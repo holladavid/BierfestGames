@@ -411,17 +411,20 @@ export default class ChugSiphon extends BaseDiscipline {
         if (this.phase === PHASE.FINISHED) this.renderFinishedOverlay(ctx, player);
     }
 
-renderPubBackdrop(ctx, player) {
-        // Warm Bavarian timber tavern wall
-        ctx.fillStyle = this.rgb([1, 1, 2]);
-        ctx.fillRect(0, 0, 320, 170);
+    renderPubBackdrop(ctx, player) {
+        // Clear full buffer first so zero ghost pixels can ever remain
+        this.renderer.clear('#000000');
 
-        // Subtle vertical wood planks
+        // Warm Bavarian timber tavern wall (reaches flush down to floor at y = 172)
+        ctx.fillStyle = this.rgb([1, 1, 2]);
+        ctx.fillRect(0, 0, 320, 172);
+
+        // Subtle vertical wood planks (24 + 148 = 172 -> no gap!)
         for (let x = 0; x < 320; x += 20) {
             ctx.fillStyle = (x / 20) % 2 === 0 ? this.rgb([2, 1, 0]) : this.rgb([3, 1, 0]);
-            ctx.fillRect(x, 24, 19, 146);
+            ctx.fillRect(x, 24, 19, 148);
             ctx.fillStyle = this.rgb([1, 0, 0]);
-            ctx.fillRect(x + 19, 24, 1, 146);
+            ctx.fillRect(x + 19, 24, 1, 148);
         }
 
         // Overhead blue-white Bavarian bunting triangles
