@@ -1,0 +1,50 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    background-color: #000000;
+    color: #00ff00;
+    font-family: 'Courier New', Courier, monospace;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden; /* Prevents scrollbars */
+}
+
+#game-container {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: #000000;
+}
+
+/* Dynamically scales 320x200 Canvas to 100% of available browser viewport
+   while strictly locking the 16:10 (8:5) Atari ST Aspect Ratio */
+canvas#atari-canvas {
+    display: block;
+
+    /* Responsive Aspect-Ratio Scaling Formula */
+    width: 100vw;
+    height: calc(100vw * (10 / 16)); /* 0.625 ratio */
+    max-height: 100vh;
+    max-width: calc(100vh * (16 / 10)); /* 1.6 ratio */
+    aspect-ratio: 16 / 10;
+
+    /* High-DPI / Retina Razor Sharp Pixel Art Rendering */
+    image-rendering: -moz-crisp-edges;
+    image-rendering: -webkit-crisp-edges;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+
+    /* Retro CRT Glow subtle shadow */
+    box-shadow: 0 0 50px rgba(0, 255, 0, 0.12);
+}
