@@ -7,6 +7,7 @@ import AssetLoader from './AssetLoader.js';
 import StateMachine, { STATES } from './StateMachine.js';
 import IntroAnimation from '../ui/IntroAnimation.js';
 import LobbyManager from '../ui/LobbyManager.js';
+import ChugSiphon from '../disciplines/ChugSiphon.js';
 
 /**
  * Main Application Controller
@@ -116,7 +117,12 @@ class App {
         // Instantiate Components
         this.intro = new IntroAnimation(this.renderer, this.synth, this.musicPlayer, this.assetLoader);
         this.lobby = new LobbyManager(this.renderer, this.synth, this.musicPlayer, this.sponsors, this.input);
-        
+        this.chugSiphon = new ChugSiphon(this.renderer, this.synth, this.musicPlayer, this.lobby);
+        this.eventPlayerIndex = 0;
+        this.eventResults = [];
+        this.playingPhase = 'EVENT'; // 'EVENT' | 'SUMMARY'
+        this.summaryLockTimer = 0;
+
         // Register States
         this.stateMachine.registerState(STATES.INTRO, {
             onEnter: () => {
@@ -157,15 +163,59 @@ class App {
             render: () => this.lobby.render()
         });
 
-        // STATES.PLAYING als sauberer Platzhalter für den nächsten Meilenstein (Disziplinen!)
         this.stateMachine.registerState(STATES.PLAYING, {
+            onEnter: () => {
+                this.eventPlayerIndex = 0;
+                this.eventResults = [];
+                this.playingPhase = 'EVENT';
+                this.summaryLockTimer = 0;
+                this.chugSiphon.init(this.lobby.players, 0);
+            },
             update: (dt, input) => {
-                if (input.isJustPressed('START')) {
-                    this.synth.playSelectSFX();
-                    this.stateMachine.transitionTo(STATES.LOBBY);
+                if (this.playingPhase === 'EVENT') {
+                    this.chugSiphon.update(dt, input);
+                    if (this.chugSiphon.isFinished()) {
+                        const result = this.chugSiphon.getLastResult();
+                        if (result) {
+                            const p = this.lobby.players[this.eventPlayerIndex];
+                            if (p) {
+                                p.promille = Math.round((p.promille + result.promille_added) * 100) / 100;
+                            }
+                            this.eventResults.push(result);
+                        }
+
+                        this.eventPlayerIndex++;
+                        if (this.eventPlayerIndex < this.lobby.players.length) {
+                            this.chugSiphon.init(this.lobby.players, this.eventPlayerIndex);
+                        } else {
+                            this.eventResults.sort((a, b) =>
+                                b.calculated_score - a.calculated_score || a.raw_value - b.raw_value
+                            );
+                            this.playingPhase = 'SUMMARY';
+                            this.summaryLockTimer = 0.4;
+                            this.synth.playConfirmSFX();
+                        }
+                    }
+                } else {
+                    if (this.summaryLockTimer > 0) this.summaryLockTimer = Math.max(0, this.summaryLockTimer - dt);
+                    if (this.summaryLockTimer <= 0) {
+                        if (input.isJustPressed('BUTTON_A')) {
+                            this.synth.playSelectSFX();
+                            this.stateMachine.transitionTo(STATES.PLAYING);
+                        } else if (input.isJustPressed('START')) {
+                            this.synth.playConfirmSFX();
+                            this.stateMachine.transitionTo(STATES.LOBBY);
+                        }
+                    }
                 }
             },
-            render: () => this.renderTournamentStaging()
+            render: () => {
+                if (this.playingPhase === 'EVENT') {
+                    this.chugSiphon.render(this.renderer.ctx);
+                } else {
+                    this.renderEventStandings();
+                }
+            }
         });
 
         // Assets & System Ready! Activate Press Start Prompt on BOOT Screen
@@ -231,36 +281,45 @@ class App {
         ctx.fillText("PRESS SPACE / START TO REGISTER PLAYERS", 35, 150);
     }
 
-    renderTournamentStaging() {
+    renderEventStandings() {
         this.renderer.clear('#050508');
         this.renderer.updateAndRenderCopperbars();
-        this.renderer.renderStatusHeader('TOURNAMENT LINEUP', `${this.lobby.players.length} PLAYERS`);
+        this.renderer.renderStatusHeader('CHUG SIPHON RESULTS', `${this.eventResults.length} PLAYERS`);
 
         const ctx = this.renderer.ctx;
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.88)';
-        ctx.fillRect(14, 34, 292, 126);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.90)';
+        ctx.fillRect(10, 30, 300, 142);
         ctx.strokeStyle = '#FFDB00';
-        ctx.strokeRect(14, 34, 292, 126);
+        ctx.strokeRect(10, 30, 300, 142);
 
         ctx.fillStyle = '#FFDB00';
-        ctx.font = 'bold 8px monospace';
-        ctx.fillText('READY FOR EVENT 1: CHUG SIPHON!', 28, 50);
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText('RK  PLAYER          TIME    SCORE   BAC', 18, 44);
+        ctx.fillStyle = '#555555';
+        ctx.fillRect(16, 48, 288, 1);
 
-        this.lobby.players.forEach((p, idx) => {
-            const col = idx < 4 ? 0 : 1;
-            const row = idx % 4;
-            const x = col === 0 ? 24 : 164;
-            const y = 70 + row * 16;
-            this.lobby.renderMiniFlag(ctx, p.sponsor, x, y - 6);
-            ctx.fillStyle = p.sponsor.ui_accent || '#FFFFFF';
+        this.eventResults.forEach((r, idx) => {
+            const y = 61 + idx * 14;
+            const player = this.lobby.players.find(p => p.id === r.player_id);
+            const bac = (player?.promille ?? 0).toFixed(1);
+
+            ctx.fillStyle = idx === 0 ? '#FFDB00' : (r.sponsor?.ui_accent || '#FFFFFF');
             ctx.font = 'bold 7px monospace';
-            ctx.fillText(`${idx + 1}. ${p.name}`, x + 15, y);
+            if (r.sponsor) this.lobby.renderMiniFlag(ctx, r.sponsor, 28, y - 6);
+
+            const name = r.player_name.padEnd(10, ' ').slice(0, 10);
+            ctx.fillText(`${idx + 1}.`, 16, y);
+            ctx.fillText(name, 42, y);
+            ctx.fillText(`${r.raw_value.toFixed(2)}s`, 122, y);
+            ctx.fillText(`${r.calculated_score.toFixed(1)}`, 188, y);
+            ctx.fillText(`${bac}‰`, 250, y);
         });
 
         ctx.fillStyle = '#00FF00';
         ctx.font = '7px monospace';
-        ctx.fillText('NEXT MILESTONE: BASEDISCIPLINE & CHUG SIPHON', 44, 148);
-        ctx.fillText('PRESS SPACE / START TO RETURN TO LOBBY', 58, 184);
+        ctx.textAlign = 'center';
+        ctx.fillText('A: REMATCH  |  SPACE: BACK TO LOBBY', 160, 186);
+        ctx.textAlign = 'left';
     }
 }
 
