@@ -98,10 +98,12 @@ class App {
                 'stadium_bg': 'assets/gfx/background/stadium_intro.png',
                 'podium_bg': 'assets/gfx/background/podium_scene.png',
                 'judges_sheet': 'assets/gfx/judges/judges_sheet.png',
-                'bavarian_athlete': 'assets/gfx/sprites/bavarian_athlete_spritesheet.png'
+                'bavarian_athlete': 'assets/gfx/sprites/bavarian_athlete_spritesheet.png',
+                'dirndl_sheet': 'assets/gfx/sprites/dirndl_cheerleader.png'
             }),
             this.assetLoader.loadJsonManifest({
-                'bavarian_athlete_json': 'assets/gfx/sprites/bavarian_athlete_spritesheet.json'
+                'bavarian_athlete_json': 'assets/gfx/sprites/bavarian_athlete_spritesheet.json',
+                'dirndl_json': 'assets/gfx/sprites/dirndl_cheerleader.json'
             })
         ]);
 
@@ -120,7 +122,8 @@ class App {
             onEnter: () => {
                 this.intro.reset(
                     this.musicAssets['bierzelt_polka'] || this.musicAssets['intro_theme'],
-                    this.assetLoader.getJson('bavarian_athlete_json')
+                    this.assetLoader.getJson('bavarian_athlete_json'),
+                    this.assetLoader.getJson('dirndl_json')
                 );
             },
             update: (dt, input) => {

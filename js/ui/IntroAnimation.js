@@ -17,6 +17,8 @@ export default class IntroAnimation {
         this.synth = synth;
         this.musicPlayer = musicPlayer;
         this.assetLoader = assetLoader;
+        this.athleteFlipX = false;
+        this.finaleEmote = null; // null | 'heart_red' | 'heart_gold' | 'question'
 
         // Calibrated directly to the barrel faucet spout in the 320x200 Bierzelt PNG
         this.layout = {
@@ -30,7 +32,9 @@ export default class IntroAnimation {
             tapX: 278,   // Metal faucet spout center
             tapY: 109,
             mugX: 274,   // Masskrug centered directly under tapX (interior center = 278)
-            mugY: 114
+            mugY: 114,
+            dirndlX: 194, // Upstage beside the mic stand (athlete runs cleanly in front)
+            dirndlY: 121
         };
 
         // Center line of the wooden staircase (between left and right handrails)
@@ -124,9 +128,11 @@ export default class IntroAnimation {
         this.sfxNodes = [];
         this.activeMusicAsset = null;
         this.animator = null;
+
+        this.dirndlAnimator = null;
     }
 
-    reset(introMusicAsset, athleteJson = null) {
+    reset(introMusicAsset, athleteJson = null, dirndlJson = null) {
         this.stopAudio();
 
         this.isFinished = false;
@@ -157,12 +163,24 @@ export default class IntroAnimation {
         this.dustSpawnTimer = 0;
         this.particles = [];
 
+        this.athleteFlipX = false;
+        this.finaleEmote = null;
+
         this.activeMusicAsset = introMusicAsset;
 
         const spriteImg = this.assetLoader.get('bavarian_athlete');
         this.animator = new AthleteAnimator(this.renderer.ctx, spriteImg, athleteJson);
         this.animator.setAnimation('run');
 
+        const dirndlImg = this.assetLoader.get('dirndl_sheet');
+        if (dirndlImg && dirndlJson) {
+            this.dirndlAnimator = new AthleteAnimator(this.renderer.ctx, dirndlImg, dirndlJson);
+            this.dirndlAnimator.spriteWidth = 32;
+            this.dirndlAnimator.spriteHeight = 48;
+            this.dirndlAnimator.setAnimation('cheer');
+        } else {
+            this.dirndlAnimator = null;
+        }
         if (this.musicPlayer && introMusicAsset) {
             this.musicPlayer.playTrack(introMusicAsset, 0.0);
         }
@@ -186,6 +204,7 @@ export default class IntroAnimation {
             this.snareRollTimer = 0;
             this.feedbackText = 'AIM FOR THE GREEN!';
             this.animator.setAnimation('windup');
+            this.dirndlAnimator?.setAnimation('tense');
         } else if (newState === INTRO_STATES.FOUNTAIN) {
             this.runnerX = this.layout.standX;
             this.runnerY = this.layout.stageY;
@@ -193,6 +212,7 @@ export default class IntroAnimation {
             this.beerFill = 0;
             this.shakeTimer = 0.25;
             this.flashAlpha = 0.65;
+            this.dirndlAnimator?.setAnimation('clap');
             this.animator.setAnimation('triumph');
             this.spawnFountainBurst();
             this.spawnConfettiBurst();
@@ -201,6 +221,7 @@ export default class IntroAnimation {
             this.finaleLockTimer = 0.55;
             this.beerFill = 1;
             this.animator.setAnimation('triumph');
+            this.dirndlAnimator?.setAnimation('clap');
             if (this.musicPlayer && this.activeMusicAsset) {
                 this.musicPlayer.playTrack(this.activeMusicAsset, 0.0);
             }
@@ -339,6 +360,39 @@ case INTRO_STATES.RUN_IN: {
             case INTRO_STATES.FINALE:
                 if (this.finaleLockTimer > 0) this.finaleLockTimer = Math.max(0, this.finaleLockTimer - dt);
                 this.updateFoamSpawner(dt, 0.065);
+
+                // Comic indecisive double-take: beer vs. Dirndl lady
+                const cycle = this.stateTimer % 6.2;
+                if (cycle < 1.9) {
+                    this.athleteFlipX = false;
+                    this.finaleEmote = null;
+                    this.dirndlAnimator?.setAnimation('clap');
+                } else if (cycle < 2.8) {
+                    this.athleteFlipX = true;
+                    this.finaleEmote = 'heart_red';
+                    this.dirndlAnimator?.setAnimation('cheer');
+                } else if (cycle < 3.6) {
+                    this.athleteFlipX = false;
+                    this.finaleEmote = 'heart_gold';
+                    this.dirndlAnimator?.setAnimation('clap');
+                } else if (cycle < 4.1) {
+                    this.athleteFlipX = true;
+                    this.finaleEmote = 'question';
+                    this.dirndlAnimator?.setAnimation('cheer');
+                } else if (cycle < 4.55) {
+                    this.athleteFlipX = false;
+                    this.finaleEmote = 'question';
+                    this.dirndlAnimator?.setAnimation('clap');
+                } else if (cycle < 5.2) {
+                    this.athleteFlipX = true;
+                    this.finaleEmote = 'heart_red';
+                    this.dirndlAnimator?.setAnimation('cheer');
+                } else {
+                    this.athleteFlipX = false;
+                    this.finaleEmote = null;
+                    this.dirndlAnimator?.setAnimation('clap');
+                }
+
                 if (this.finaleLockTimer <= 0 && (input.isJustPressed('START') || input.isJustPressed('BUTTON_A'))) {
                     this.synth.playConfirmSFX();
                     this.enterState(INTRO_STATES.TRANSITION);
@@ -354,6 +408,9 @@ case INTRO_STATES.RUN_IN: {
 
         if (this.animator) {
             this.animator.update(dt);
+        }
+        if (this.dirndlAnimator) {
+            this.dirndlAnimator.update(dt);
         }
 
         this.updateParticles(dt);
@@ -386,6 +443,7 @@ case INTRO_STATES.RUN_IN: {
                 if (this.pendingTapOpen) {
                     this.enterState(INTRO_STATES.FOUNTAIN);
                 } else {
+                    this.dirndlAnimator?.setAnimation('tense');
                     this.swingPhase = 'ready';
                     this.animator.setAnimation('windup');
                 }
@@ -436,6 +494,7 @@ case INTRO_STATES.RUN_IN: {
                 this.ratingText = 'AUTO-TAPPED! PROST!';
             } else if (this.hitCount === 1) {
                 this.ratingText = 'MASTER TAPPER! (1 HIT)';
+                this.dirndlAnimator?.setAnimation('clap');
             } else if (this.hitCount === 2) {
                 this.ratingText = 'SOLID TAPPING! (2 HITS)';
             } else {
@@ -630,9 +689,15 @@ case INTRO_STATES.RUN_IN: {
         // 3. Crowd Beer Mugs (depth-layered)
         this.renderCrowdCheers(ctx, beat, beatPulse);
 
-        // 4. Bavarian Athlete Sprite (drawn from foot-pivot)
+        // Dirndl cheering lady stands slightly upstage (drawn behind the athlete)
+        if (this.dirndlAnimator) {
+            this.dirndlAnimator.draw(this.layout.dirndlX, this.layout.dirndlY);
+        }
+
+        // 4. Bavarian Athlete Sprite (drawn from foot-pivot, flips cleanly in place)
         if (this.animator) {
-            this.animator.draw(this.runnerX, this.runnerY);
+            this.animator.draw(this.runnerX, this.runnerY, this.athleteFlipX);
+            this.renderAthleteEmote(ctx);
         }
 
         // 5. Particles (dust, wood splinters, beer foam, confetti)
@@ -866,6 +931,47 @@ renderSpotlights(ctx, beat) {
         }
     }
 
+    renderAthleteEmote(ctx) {
+        if (!this.finaleEmote) return;
+
+        const bob = Math.floor(Math.sin(this.totalTimer * 8) * 1.5);
+        const ex = Math.floor(this.runnerX - 3);
+        const ey = Math.floor(this.runnerY - 47 + bob);
+
+        if (this.finaleEmote === 'question') {
+            // Crisp 3x5 retro pixel '?'
+            const ink = '#000000';
+            const fg = this.renderer.atari9BitToRgb([7, 7, 7]);
+            ctx.fillStyle = ink;
+            ctx.fillRect(ex + 1, ey - 1, 5, 7);
+            ctx.fillStyle = fg;
+            ctx.fillRect(ex + 2, ey, 3, 1);
+            ctx.fillRect(ex + 4, ey + 1, 1, 1);
+            ctx.fillRect(ex + 3, ey + 2, 1, 1);
+            ctx.fillRect(ex + 3, ey + 4, 1, 1);
+            return;
+        }
+
+        // Crisp 5x4 retro pixel heart (red for Dirndl, gold for beer!)
+        const heartColor = this.finaleEmote === 'heart_red'
+            ? this.renderer.atari9BitToRgb([7, 0, 1])
+            : this.renderer.atari9BitToRgb([7, 6, 1]);
+
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(ex, ey - 1, 7, 6);
+
+        ctx.fillStyle = heartColor;
+        ctx.fillRect(ex + 1, ey, 2, 2);
+        ctx.fillRect(ex + 4, ey, 2, 2);
+        ctx.fillRect(ex + 1, ey + 1, 5, 2);
+        ctx.fillRect(ex + 2, ey + 3, 3, 1);
+        ctx.fillRect(ex + 3, ey + 4, 1, 1);
+
+        // Specular shine pixel
+        ctx.fillStyle = this.renderer.atari9BitToRgb([7, 7, 7]);
+        ctx.fillRect(ex + 1, ey, 1, 1);
+    }
+    
     renderUI(ctx) {
         // Top header strip
         ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
