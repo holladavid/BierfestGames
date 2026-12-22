@@ -1,13 +1,14 @@
 /**
  * Animated 3-Judge Scoring Screen (Clara, Dieter, Svetlana)
- * Calculates individual weighted scores from the discipline base score,
- * mistakes/chokes, and player promille level.
+ * Renders real 48x64 I8 pixel-art portraits from judges_sheet.png with
+ * weighted scoring, mood animations and unobstructed desk scorecards.
  */
 export default class ScoringScreen {
-    constructor(renderer, synth, lobby = null) {
+    constructor(renderer, synth, lobby = null, assetLoader = null) {
         this.renderer = renderer;
         this.synth = synth;
         this.lobby = lobby;
+        this.assetLoader = assetLoader;
 
         this.result = null;
         this.isLastPlayer = false;
@@ -15,7 +16,7 @@ export default class ScoringScreen {
         this.finalScore = 0;
 
         this.timer = 0;
-        this.revealedCount = 0; // 0..3 judges revealed
+        this.revealedCount = 0;
         this.finalRevealed = false;
         this.actionLock = 0;
         this.finished = false;
@@ -25,9 +26,6 @@ export default class ScoringScreen {
         return Math.round(Math.max(0, Math.min(10, v)) * 10) / 10;
     }
 
-    /**
-     * Computes Clara (35%), Dieter (35%), Svetlana (30%) & official final score.
-     */
     static evaluate(result) {
         const base = Number(result?.calculated_score ?? 5.0);
         const mistakes = Number(result?.chokes ?? result?.mistakes ?? 0);
@@ -57,42 +55,24 @@ export default class ScoringScreen {
             finalScore,
             judges: [
                 {
-                    id: 'clara',
-                    name: 'CLARA',
-                    weight: '35%',
-                    x: 68,
-                    score: claraScore,
-                    mood: moodFor(claraScore),
-                    comment: claraScore >= 8.5
-                        ? 'CLARA: PURE RHYTHM!'
-                        : claraScore >= 5.0
-                            ? 'CLARA: FAIR TECHNIQUE.'
+                    id: 'clara', name: 'CLARA', weight: '35%', x: 68, col: 0,
+                    score: claraScore, mood: moodFor(claraScore),
+                    comment: claraScore >= 8.5 ? 'CLARA: PURE RHYTHM!'
+                        : claraScore >= 5.0 ? 'CLARA: FAIR TECHNIQUE.'
                             : 'CLARA: SO SLOPPY!'
                 },
                 {
-                    id: 'dieter',
-                    name: 'DIETER',
-                    weight: '35%',
-                    x: 160,
-                    score: dieterScore,
-                    mood: moodFor(dieterScore),
-                    comment: dieterScore >= 8.5
-                        ? 'DIETER: PROST MEISTER!'
-                        : dieterScore >= 5.0
-                            ? 'DIETER: PASST SCHO!'
+                    id: 'dieter', name: 'DIETER', weight: '35%', x: 160, col: 1,
+                    score: dieterScore, mood: moodFor(dieterScore),
+                    comment: dieterScore >= 8.5 ? 'DIETER: PROST MEISTER!'
+                        : dieterScore >= 5.0 ? 'DIETER: PASST SCHO!'
                             : 'DIETER: MEHR SCHWUNG!'
                 },
                 {
-                    id: 'svetlana',
-                    name: 'SVETLANA',
-                    weight: '30%',
-                    x: 252,
-                    score: svetlanaScore,
-                    mood: moodFor(svetlanaScore),
-                    comment: svetlanaScore >= 8.5
-                        ? 'SVETLANA: ACCEPTABLE.'
-                        : svetlanaScore >= 5.0
-                            ? 'SVETLANA: MEDIOCRE.'
+                    id: 'svetlana', name: 'SVETLANA', weight: '30%', x: 252, col: 2,
+                    score: svetlanaScore, mood: moodFor(svetlanaScore),
+                    comment: svetlanaScore >= 8.5 ? 'SVETLANA: ACCEPTABLE.'
+                        : svetlanaScore >= 5.0 ? 'SVETLANA: MEDIOCRE.'
                             : 'SVETLANA: DISGRACE.'
                 }
             ]
@@ -113,23 +93,14 @@ export default class ScoringScreen {
         this.finished = false;
     }
 
-    isFinished() {
-        return this.finished;
-    }
-
-    getFinalScore() {
-        return this.finalScore;
-    }
-
-    getJudgeBreakdown() {
-        return this.judges.map(j => ({ name: j.name, score: j.score }));
-    }
+    isFinished() { return this.finished; }
+    getFinalScore() { return this.finalScore; }
+    getJudgeBreakdown() { return this.judges.map(j => ({ name: j.name, score: j.score })); }
 
     update(dt, input) {
         this.timer += dt;
         if (this.actionLock > 0) this.actionLock = Math.max(0, this.actionLock - dt);
 
-        // Sequential reveal timings: Clara -> Dieter -> Svetlana -> Final
         const revealTimes = [0.85, 1.65, 2.45];
         while (this.revealedCount < 3 && this.timer >= revealTimes[this.revealedCount]) {
             const j = this.judges[this.revealedCount];
@@ -144,7 +115,6 @@ export default class ScoringScreen {
 
         if (this.actionLock <= 0 && (input.isJustPressed('START') || input.isJustPressed('BUTTON_A'))) {
             if (!this.finalRevealed) {
-                // Fast-forward reveal immediately
                 this.revealedCount = 3;
                 this.finalRevealed = true;
                 this.actionLock = 0.28;
@@ -185,7 +155,6 @@ export default class ScoringScreen {
             this.synth.playTone(440.00, now, 0.14, 0.18, 0, 'brass');
             this.synth.playTone(554.37, now + 0.12, 0.22, 0.18, 0, 'brass');
         } else {
-            // Classic sad trombone fail!
             this.synth.playTone(293.66, now, 0.16, 0.20, 0, 'bass');
             this.synth.playTone(277.18, now + 0.16, 0.16, 0.20, 0, 'bass');
             this.synth.playTone(261.63, now + 0.32, 0.16, 0.20, 0, 'bass');
@@ -208,50 +177,59 @@ export default class ScoringScreen {
             ctx.fillRect(x, 24, 23, 176);
         }
 
-        // Top header bar
+        // Top header bar & player strip
         this.renderer.renderStatusHeader('JUDGES PANEL', 'CHUG SIPHON');
-
-        // Player info strip
         this.renderPlayerStrip(ctx);
 
-        // Draw all 3 judges behind the shared wooden table
+        // Draw all 3 judges FULLY VISIBLE above the desk (y = 44..108)
+        const sheet = this.assetLoader?.get('judges_sheet');
+        const json = this.assetLoader?.getJson('judges_json');
+
         this.judges.forEach((judge, idx) => {
             const revealed = idx < this.revealedCount;
             const mood = revealed ? judge.mood : 'idle';
-            this.drawJudge(ctx, judge, mood);
+            this.drawJudgePortrait(ctx, judge, mood, sheet, json);
         });
 
-        // Shared wooden judges tribune desk
+        // Wooden judges tribune desk (y = 108..141) — scorecards sit cleanly ON THE DESK!
         ctx.fillStyle = '#000000';
-        ctx.fillRect(16, 110, 288, 28);
+        ctx.fillRect(16, 107, 288, 34);
         ctx.fillStyle = this.rgb([5, 3, 1]);
-        ctx.fillRect(17, 111, 286, 4);
+        ctx.fillRect(17, 108, 286, 3);
         ctx.fillStyle = this.rgb([4, 2, 0]);
-        ctx.fillRect(17, 115, 286, 22);
+        ctx.fillRect(17, 111, 286, 29);
         ctx.fillStyle = this.rgb([2, 1, 0]);
-        ctx.fillRect(17, 126, 286, 1);
-        ctx.fillRect(114, 115, 1, 22);
-        ctx.fillRect(206, 115, 1, 22);
+        ctx.fillRect(114, 111, 1, 29);
+        ctx.fillRect(206, 111, 1, 29);
 
-        // Brass name plaques + weight badges + revealed scorecards
+        // Scorecards + high-contrast dark walnut nameplates on desk front
         this.judges.forEach((judge, idx) => {
             const cx = judge.x;
-            // Brass nameplate
-            ctx.fillStyle = '#000000';
-            ctx.fillRect(cx - 28, 117, 56, 16);
-            ctx.fillStyle = this.rgb([7, 5, 0]);
-            ctx.fillRect(cx - 27, 118, 54, 14);
-            ctx.fillStyle = '#000000';
-            ctx.font = 'bold 7px monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText(judge.name, cx, 125);
-            ctx.fillStyle = this.rgb([3, 1, 0]);
-            ctx.font = '6px monospace';
-            ctx.fillText(judge.weight, cx, 131);
+            const revealed = idx < this.revealedCount;
 
-            if (idx < this.revealedCount) {
-                this.drawScoreCard(ctx, cx, judge.score);
+            if (revealed) {
+                this.drawDeskScoreCard(ctx, cx, 111, judge.score);
+            } else {
+                // Face-down card placeholder
+                ctx.fillStyle = '#221810';
+                ctx.fillRect(cx - 20, 111, 40, 16);
+                ctx.strokeStyle = this.rgb([6, 4, 1]);
+                ctx.strokeRect(cx - 20, 111, 40, 16);
+                ctx.fillStyle = this.rgb([7, 5, 0]);
+                ctx.font = 'bold 8px monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText('?.?', cx, 122);
             }
+
+            // Crisp readable dark nameplate with gold name & weight
+            ctx.fillStyle = '#140A02';
+            ctx.fillRect(cx - 38, 129, 76, 10);
+            ctx.strokeStyle = this.rgb([7, 5, 0]);
+            ctx.strokeRect(cx - 38, 129, 76, 10);
+            ctx.fillStyle = this.rgb([7, 6, 1]);
+            ctx.font = 'bold 6px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${judge.name} (${judge.weight})`, cx, 136);
             ctx.textAlign = 'left';
         });
 
@@ -260,20 +238,114 @@ export default class ScoringScreen {
 
         // Footer prompt
         ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
-        ctx.fillRect(0, 178, 320, 22);
+        ctx.fillRect(0, 180, 320, 20);
         ctx.textAlign = 'center';
         ctx.font = 'bold 8px monospace';
         ctx.fillStyle = Math.floor(this.timer * 3) % 2 === 0 ? '#00FF00' : this.rgb([0, 4, 1]);
-        if (!this.finalRevealed) {
-            ctx.fillText('SPACE: REVEAL ALL SCORES', 160, 192);
-        } else {
-            ctx.fillText(
-                this.isLastPlayer ? 'SPACE: VIEW STANDINGS' : 'SPACE: NEXT CHALLENGER',
-                160,
-                192
+        ctx.fillText(
+            !this.finalRevealed
+                ? 'SPACE: REVEAL ALL SCORES'
+                : (this.isLastPlayer ? 'SPACE: VIEW STANDINGS' : 'SPACE: NEXT CHALLENGER'),
+            160,
+            193
+        );
+        ctx.textAlign = 'left';
+    }
+
+    drawJudgePortrait(ctx, judge, mood, sheet, json) {
+        const cx = judge.x;
+        const t = this.timer;
+
+        // Subtle arched wood frame / booth behind each judge
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(cx - 26, 46, 52, 62);
+        ctx.fillStyle = this.rgb([2, 1, 0]);
+        ctx.fillRect(cx - 25, 47, 50, 60);
+        ctx.fillStyle = this.rgb([1, 2, 3]);
+        ctx.fillRect(cx - 23, 49, 46, 58);
+
+        const hop = mood === 'cheer' ? -Math.floor(Math.abs(Math.sin(t * 9)) * 2) : 0;
+        const shakeX = mood === 'disappointed' && judge.id === 'dieter'
+            ? Math.round(Math.sin(t * 8) * 1.5)
+            : 0;
+
+        if (sheet) {
+            const key = `${judge.id}_${mood}.png`;
+            const frameInfo = json?.frames?.[key]?.frame;
+            const row = mood === 'idle' ? 0 : (mood === 'cheer' ? 1 : 2);
+            const sx = frameInfo ? frameInfo.x : judge.col * 48;
+            const sy = frameInfo ? frameInfo.y : row * 64;
+            const sw = frameInfo ? frameInfo.w : 48;
+            const sh = frameInfo ? frameInfo.h : 64;
+
+            ctx.drawImage(
+                sheet,
+                sx, sy, sw, sh,
+                Math.floor(cx - sw / 2 + shakeX),
+                Math.floor(44 + hop),
+                sw, sh
             );
         }
-        ctx.textAlign = 'left';
+
+        // Animated pixel-art emotional particles around the portrait!
+        if (mood === 'cheer') {
+            if (judge.id === 'clara') {
+                // Floating red heart
+                const hy = 48 - Math.floor((t * 10) % 7);
+                ctx.fillStyle = this.rgb([7, 0, 1]);
+                ctx.fillRect(cx + 14, hy, 2, 2);
+                ctx.fillRect(cx + 17, hy, 2, 2);
+                ctx.fillRect(cx + 14, hy + 1, 5, 2);
+                ctx.fillRect(cx + 15, hy + 3, 3, 1);
+            } else if (judge.id === 'dieter') {
+                // Foam droplets flying off his Stein!
+                const fy = 52 - Math.floor((t * 14) % 8);
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(cx + 16, fy, 2, 2);
+                ctx.fillRect(cx + 20, fy + 2, 1, 1);
+            } else {
+                // Rare floating crimson kiss!
+                const kx = cx - 14 - Math.floor((t * 10) % 8);
+                ctx.fillStyle = this.rgb([7, 0, 1]);
+                ctx.fillRect(kx, 60, 2, 2);
+                ctx.fillRect(kx + 2, 61, 1, 1);
+            }
+        } else if (mood === 'disappointed') {
+            if (judge.id === 'clara') {
+                // Animated falling sweat drop
+                const dropY = 58 + Math.floor((t * 14) % 12);
+                ctx.fillStyle = this.rgb([3, 6, 7]);
+                ctx.fillRect(cx + 12, dropY, 2, 3);
+            } else if (judge.id === 'svetlana') {
+                // Icy frost-sigh cloud drifting outward
+                const sx = cx + 10 + Math.floor((t * 12) % 9);
+                ctx.fillStyle = this.rgb([6, 7, 7]);
+                ctx.fillRect(sx, 66, 3, 2);
+                ctx.fillRect(sx + 2, 64, 2, 2);
+            }
+        }
+    }
+
+    drawDeskScoreCard(ctx, cx, y, score) {
+        const bg = score >= 8.0
+            ? this.rgb([0, 6, 1])
+            : score >= 5.0
+                ? this.rgb([7, 4, 0])
+                : this.rgb([7, 0, 0]);
+
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(cx - 21, y - 1, 42, 18);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(cx - 20, y, 40, 16);
+        ctx.fillStyle = bg;
+        ctx.fillRect(cx - 19, y + 1, 38, 14);
+
+        ctx.font = 'bold 10px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#000000';
+        ctx.fillText(score.toFixed(1), cx + 1, y + 12);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(score.toFixed(1), cx, y + 11);
     }
 
     renderPlayerStrip(ctx) {
@@ -281,17 +353,17 @@ export default class ScoringScreen {
         const r = this.result;
 
         ctx.fillStyle = 'rgba(0, 0, 0, 0.82)';
-        ctx.fillRect(16, 28, 288, 17);
+        ctx.fillRect(16, 26, 288, 16);
         ctx.strokeStyle = r.sponsor?.ui_accent || this.rgb([7, 5, 0]);
-        ctx.strokeRect(16, 28, 288, 17);
+        ctx.strokeRect(16, 26, 288, 16);
 
         if (r.sponsor && this.lobby) {
-            this.lobby.renderMiniFlag(ctx, r.sponsor, 22, 33);
+            this.lobby.renderMiniFlag(ctx, r.sponsor, 22, 31);
         }
 
         ctx.fillStyle = r.sponsor?.ui_accent || '#FFDB00';
         ctx.font = 'bold 8px monospace';
-        ctx.fillText(r.player_name, 38, 39);
+        ctx.fillText(r.player_name, 38, 37);
 
         ctx.fillStyle = '#FFFFFF';
         ctx.font = '7px monospace';
@@ -299,191 +371,16 @@ export default class ScoringScreen {
         ctx.fillText(
             `${r.raw_value.toFixed(2)}s  BASE:${r.calculated_score.toFixed(1)}  CHOKES:${r.chokes ?? 0}`,
             298,
-            39
+            37
         );
         ctx.textAlign = 'left';
     }
 
-    drawScoreCard(ctx, cx, score) {
-        const cardColor = score >= 8.0
-            ? this.rgb([0, 6, 1])
-            : score >= 5.0
-                ? this.rgb([7, 5, 0])
-                : this.rgb([7, 0, 0]);
-
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(cx - 17, 87, 34, 21);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(cx - 16, 88, 32, 19);
-        ctx.fillStyle = cardColor;
-        ctx.fillRect(cx - 15, 89, 30, 17);
-
-        ctx.fillStyle = '#000000';
-        ctx.font = 'bold 10px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(score.toFixed(1), cx + 1, 101);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillText(score.toFixed(1), cx, 100);
-    }
-
-    drawJudge(ctx, judge, mood) {
-        const cx = judge.x;
-        const t = this.timer;
-        const hop = mood === 'cheer' ? -Math.floor(Math.abs(Math.sin(t * 9)) * 3) : 0;
-        const shakeX = mood === 'disappointed' && judge.id === 'dieter'
-            ? Math.round(Math.sin(t * 8) * 1.5)
-            : 0;
-        const by = 82 + hop;
-
-        // Subtle seat backrest behind each judge
-        ctx.fillStyle = this.rgb([3, 1, 0]);
-        ctx.fillRect(cx - 20, 56, 40, 54);
-        ctx.fillStyle = this.rgb([2, 1, 0]);
-        ctx.fillRect(cx - 18, 58, 36, 50);
-
-        if (judge.id === 'clara') {
-            // Sporty teal jacket shoulders
-            ctx.fillStyle = '#000000';
-            ctx.fillRect(cx - 13, by + 6, 26, 24);
-            ctx.fillStyle = this.rgb([0, 5, 5]);
-            ctx.fillRect(cx - 12, by + 7, 24, 23);
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(cx - 2, by + 7, 4, 20);
-
-            // Neck & head
-            ctx.fillStyle = this.rgb([7, 5, 3]);
-            ctx.fillRect(cx - 7, by - 10, 14, 16);
-            // Red hair up-do + sporty white headband
-            ctx.fillStyle = this.rgb([6, 1, 0]);
-            ctx.fillRect(cx - 8, by - 15, 16, 7);
-            ctx.fillRect(cx - 4, by - 20, 8, 5); // bun
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(cx - 7, by - 10, 14, 2);
-            // Glasses
-            ctx.fillStyle = '#000000';
-            ctx.fillRect(cx - 5, by - 6, 4, 3);
-            ctx.fillRect(cx + 1, by - 6, 4, 3);
-            ctx.fillRect(cx - 1, by - 5, 2, 1);
-
-            if (mood === 'cheer') {
-                // Raised cheering arms + tiny red heart!
-                ctx.fillStyle = this.rgb([0, 5, 5]);
-                ctx.fillRect(cx - 18, by - 6, 6, 15);
-                ctx.fillRect(cx + 12, by - 6, 6, 15);
-                const hy = by - 22 - Math.floor(Math.sin(t * 7) * 2);
-                ctx.fillStyle = this.rgb([7, 0, 1]);
-                ctx.fillRect(cx + 11, hy, 2, 2);
-                ctx.fillRect(cx + 14, hy, 2, 2);
-                ctx.fillRect(cx + 11, hy + 1, 5, 2);
-                ctx.fillRect(cx + 12, hy + 3, 3, 1);
-            } else if (mood === 'disappointed') {
-                // Hands on face + falling blue sweat drop
-                ctx.fillStyle = this.rgb([7, 5, 3]);
-                ctx.fillRect(cx - 6, by - 5, 4, 7);
-                ctx.fillRect(cx + 2, by - 5, 4, 7);
-                const dropY = by - 10 + Math.floor((t * 14) % 9);
-                ctx.fillStyle = this.rgb([3, 6, 7]);
-                ctx.fillRect(cx + 8, dropY, 2, 3);
-            } else {
-                // Pencil tap
-                ctx.fillStyle = this.rgb([7, 6, 1]);
-                const tap = Math.floor(t * 4) % 2;
-                ctx.fillRect(cx + 10, by + 2 + tap, 2, 7);
-            }
-        } else if (judge.id === 'dieter') {
-            // Broad Bavarian shoulders & traditional shirt
-            ctx.fillStyle = '#000000';
-            ctx.fillRect(cx - 16, by + 5, 32, 25);
-            ctx.fillStyle = this.rgb([0, 4, 1]);
-            ctx.fillRect(cx - 15, by + 6, 30, 24);
-            ctx.fillStyle = this.rgb([4, 2, 0]);
-            ctx.fillRect(cx - 9, by + 6, 4, 24);
-            ctx.fillRect(cx + 5, by + 6, 4, 24);
-
-            // Head + bushy grey beard!
-            const hx = cx + shakeX;
-            ctx.fillStyle = this.rgb([7, 5, 3]);
-            ctx.fillRect(hx - 8, by - 11, 16, 16);
-            ctx.fillStyle = this.rgb([5, 5, 5]);
-            ctx.fillRect(hx - 9, by - 1, 18, 10); // full beard
-            ctx.fillRect(hx - 7, by + 7, 14, 4);
-            // Green Bavarian hat
-            ctx.fillStyle = this.rgb([0, 4, 1]);
-            ctx.fillRect(hx - 9, by - 14, 18, 3);
-            ctx.fillRect(hx - 6, by - 19, 12, 5);
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(hx - 8, by - 21, 2, 4);
-            // Eyes
-            ctx.fillStyle = '#000000';
-            ctx.fillRect(hx - 4, by - 6, 2, 2);
-            ctx.fillRect(hx + 2, by - 6, 2, 2);
-
-            if (mood === 'cheer') {
-                // Swinging foaming beer stein high!
-                const mx = cx + 15;
-                const my = by - 10 + Math.round(Math.sin(t * 10) * 2);
-                ctx.fillStyle = this.rgb([0, 4, 1]);
-                ctx.fillRect(cx + 12, by - 4, 6, 12);
-                ctx.fillStyle = '#000000';
-                ctx.fillRect(mx - 1, my - 1, 9, 10);
-                ctx.fillStyle = this.rgb([5, 5, 5]);
-                ctx.fillRect(mx, my + 1, 7, 7);
-                ctx.fillStyle = '#FFFFFF';
-                ctx.fillRect(mx, my - 2, 7, 3);
-                ctx.fillRect(mx + 2, my - 5 - (Math.floor(t * 8) % 2), 2, 2);
-            } else if (mood === 'idle') {
-                // Casual sip mug beside beard
-                ctx.fillStyle = this.rgb([5, 5, 5]);
-                ctx.fillRect(cx + 10, by + 2, 6, 6);
-                ctx.fillStyle = '#FFFFFF';
-                ctx.fillRect(cx + 10, by + 1, 6, 1);
-            }
-        } else {
-            // Svetlana: sleek ice-blue coat + fluffy white fur collar
-            ctx.fillStyle = '#000000';
-            ctx.fillRect(cx - 13, by + 6, 26, 24);
-            ctx.fillStyle = this.rgb([1, 2, 5]);
-            ctx.fillRect(cx - 12, by + 7, 24, 23);
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(cx - 12, by + 5, 24, 5); // fur collar
-
-            // Head & sleek blonde hair
-            ctx.fillStyle = this.rgb([7, 5, 3]);
-            ctx.fillRect(cx - 7, by - 10, 14, 15);
-            ctx.fillStyle = this.rgb([7, 6, 3]);
-            ctx.fillRect(cx - 8, by - 14, 16, 6);
-            ctx.fillRect(cx - 8, by - 9, 2, 13);
-            ctx.fillRect(cx + 6, by - 9, 2, 13);
-            // Stern glasses
-            ctx.fillStyle = '#000000';
-            ctx.fillRect(cx - 5, by - 6, 4, 2);
-            ctx.fillRect(cx + 1, by - 6, 4, 2);
-
-            if (mood === 'cheer') {
-                // Rare smile + floating pixel kiss!
-                ctx.fillStyle = this.rgb([7, 0, 1]);
-                ctx.fillRect(cx - 2, by + 1, 4, 2);
-                const kx = cx - 10 - Math.floor((t * 10) % 10);
-                ctx.fillRect(kx, by - 2, 2, 2);
-                ctx.fillRect(kx + 2, by - 1, 1, 1);
-            } else if (mood === 'disappointed') {
-                // Raised icy eyebrow + animated frost-sigh puff!
-                ctx.fillStyle = '#000000';
-                ctx.fillRect(cx - 5, by - 8, 4, 1);
-                ctx.fillRect(cx - 2, by + 2, 4, 1);
-                const sx = cx + 8 + Math.floor((t * 12) % 8);
-                ctx.fillStyle = this.rgb([6, 7, 7]);
-                ctx.fillRect(sx, by - 1, 3, 2);
-                ctx.fillRect(sx + 2, by - 3, 2, 2);
-            }
-        }
-    }
-
     renderScoreBox(ctx) {
         ctx.fillStyle = 'rgba(0, 0, 0, 0.90)';
-        ctx.fillRect(16, 141, 288, 33);
+        ctx.fillRect(16, 144, 288, 32);
         ctx.strokeStyle = this.finalRevealed ? this.rgb([7, 6, 1]) : '#555555';
-        ctx.strokeRect(16, 141, 288, 33);
+        ctx.strokeRect(16, 144, 288, 32);
 
         ctx.textAlign = 'center';
         if (this.finalRevealed) {
@@ -492,7 +389,7 @@ export default class ScoringScreen {
             const breakdown = this.judges
                 .map(j => `${j.name} ${j.score.toFixed(1)}`)
                 .join('  |  ');
-            ctx.fillText(breakdown, 160, 152);
+            ctx.fillText(breakdown, 160, 155);
 
             ctx.fillStyle = this.finalScore >= 8.0
                 ? '#00FF00'
@@ -500,16 +397,18 @@ export default class ScoringScreen {
                     ? this.rgb([7, 6, 1])
                     : this.rgb([7, 2, 2]);
             ctx.font = 'bold 11px monospace';
-            ctx.fillText(`FINAL SCORE: ${this.finalScore.toFixed(1)} / 10.0`, 160, 167);
+            ctx.fillText(`FINAL SCORE: ${this.finalScore.toFixed(1)} / 10.0`, 160, 169);
         } else if (this.revealedCount > 0) {
             const latest = this.judges[this.revealedCount - 1];
-            ctx.fillStyle = latest.score >= 8.0 ? '#00FF00' : (latest.score >= 5.0 ? this.rgb([7, 6, 1]) : this.rgb([7, 2, 2]));
+            ctx.fillStyle = latest.score >= 8.0
+                ? '#00FF00'
+                : (latest.score >= 5.0 ? this.rgb([7, 6, 1]) : this.rgb([7, 2, 2]));
             ctx.font = 'bold 9px monospace';
-            ctx.fillText(latest.comment, 160, 161);
+            ctx.fillText(latest.comment, 160, 163);
         } else {
             ctx.fillStyle = '#CCCCCC';
             ctx.font = 'bold 8px monospace';
-            ctx.fillText('JUDGES ARE DELIBERATING...', 160, 161);
+            ctx.fillText('JUDGES ARE DELIBERATING...', 160, 163);
         }
         ctx.textAlign = 'left';
     }

@@ -168,7 +168,8 @@ render: () => {
             }),
             this.assetLoader.loadJsonManifest({
                 'bavarian_athlete_json': 'assets/gfx/sprites/bavarian_athlete_spritesheet.json',
-                'dirndl_json': 'assets/gfx/sprites/dirndl_cheerleader.json'
+                'dirndl_json': 'assets/gfx/sprites/dirndl_cheerleader.json',
+                'judges_json': 'assets/gfx/judges/judges_sheet.json'
             })
         ]);
 
@@ -182,7 +183,7 @@ render: () => {
         this.intro = new IntroAnimation(this.renderer, this.synth, this.musicPlayer, this.assetLoader);
         this.lobby = new LobbyManager(this.renderer, this.synth, this.musicPlayer, this.sponsors, this.input);
         this.chugSiphon = new ChugSiphon(this.renderer, this.synth, this.musicPlayer, this.lobby);
-        this.scoringScreen = new ScoringScreen(this.renderer, this.synth, this.lobby);
+        this.scoringScreen = new ScoringScreen(this.renderer, this.synth, this.lobby, this.assetLoader);        
         this.pendingResult = null;
         this.eventPlayerIndex = 0;
         this.eventResults = [];
