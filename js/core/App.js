@@ -35,7 +35,7 @@ class App {
         this.synth = new ChiptuneSynth();
         this.musicPlayer = new MusicPlayer(this.synth);
         this.assetLoader = new AssetLoader();
-
+        this.summaryTimer = 0;
         this.sponsors = [];
         this.musicAssets = {};
         this.stateMachine = new StateMachine();
@@ -285,7 +285,11 @@ this.stateMachine.registerState(STATES.PLAYING, {
         });
 
         this.stateMachine.registerState(STATES.SUMMARY, {
+            onEnter: () => {
+                this.summaryTimer = 0;
+            },
             update: (dt, input) => {
+                this.summaryTimer += dt;
                 if (this.summaryLockTimer > 0) this.summaryLockTimer = Math.max(0, this.summaryLockTimer - dt);
                 if (this.summaryLockTimer <= 0) {
                     if (input.isJustPressed('BUTTON_A')) {
@@ -521,43 +525,191 @@ renderStartScreen() {
     }
 
     renderEventStandings() {
-        this.renderer.clear('#050508');
-        this.renderer.updateAndRenderCopperbars();
-        this.renderer.renderStatusHeader('CHUG SIPHON RESULTS', `${this.eventResults.length} PLAYERS`);
-
         const ctx = this.renderer.ctx;
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.90)';
-        ctx.fillRect(10, 30, 300, 142);
-        ctx.strokeStyle = '#FFDB00';
-        ctx.strokeRect(10, 30, 300, 142);
+        const t = this.summaryTimer || 0;
+        const count = this.eventResults.length;
+        const gold = this.renderer.atari9BitToRgb([7, 6, 1]);
+        const amber = this.renderer.atari9BitToRgb([7, 4, 0]);
+        const silver = this.renderer.atari9BitToRgb([6, 6, 6]);
+        const bronze = this.renderer.atari9BitToRgb([6, 3, 1]);
 
-        ctx.fillStyle = '#FFDB00';
+        this.renderer.clear('#05050A');
+        this.renderer.updateAndRenderCopperbars();
+
+        // Subtle falling celebratory confetti behind scoreboard
+        const confColors = [gold, '#FFFFFF', this.renderer.atari9BitToRgb([2, 5, 7])];
+        for (let i = 0; i < 18; i++) {
+            const cx = Math.floor((i * 23 + Math.sin(t * 2 + i) * 6 + 320) % 320);
+            const cy = Math.floor((i * 19 + t * (16 + (i % 3) * 8)) % 176) + 22;
+            ctx.fillStyle = confColors[i % confColors.length];
+            ctx.fillRect(cx, cy, 2, 2);
+        }
+
+        // Top Med-Res header (singular / plural safe!)
+        this.renderer.renderStatusHeader(
+            'CHUG SIPHON RESULTS',
+            `${count} ${count === 1 ? 'PLAYER' : 'PLAYERS'}`
+        );
+
+        // Festive Bavarian blue-white mini pennants across top
+        for (let x = 0; x < 320; x += 16) {
+            ctx.fillStyle = (x / 16) % 2 === 0
+                ? this.renderer.atari9BitToRgb([1, 4, 7])
+                : '#FFFFFF';
+            ctx.fillRect(x, 24, 16, 2);
+            ctx.fillRect(x + 3, 26, 10, 2);
+            ctx.fillRect(x + 6, 28, 4, 2);
+        }
+
+        // Framed scoreboard bezel with brass corner rivets
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.92)';
+        ctx.fillRect(8, 33, 304, 141);
+        ctx.strokeStyle = gold;
+        ctx.strokeRect(8, 33, 304, 141);
+        ctx.strokeStyle = amber;
+        ctx.strokeRect(10, 35, 300, 137);
+        // Brass corner rivets
+        ctx.fillStyle = gold;
+        ctx.fillRect(11, 36, 2, 2);
+        ctx.fillRect(307, 36, 2, 2);
+        ctx.fillRect(11, 169, 2, 2);
+        ctx.fillRect(307, 169, 2, 2);
+
+        // Single source of truth for column alignment!
+        const col = {
+            rk: 23,
+            flag: 38,
+            name: 53,
+            timeRight: 180,
+            scoreRight: 226,
+            bacRight: 266,
+            errRight: 298
+        };
+
+        // Table header bar
+        ctx.fillStyle = this.renderer.atari9BitToRgb([1, 1, 3]);
+        ctx.fillRect(12, 37, 296, 13);
+        ctx.fillStyle = gold;
         ctx.font = 'bold 7px monospace';
-        ctx.fillText('RK  PLAYER          TIME    SCORE   BAC', 18, 44);
-        ctx.fillStyle = '#555555';
-        ctx.fillRect(16, 48, 288, 1);
+        ctx.textAlign = 'center';
+        ctx.fillText('RK', col.rk, 46);
+        ctx.textAlign = 'left';
+        ctx.fillText('PLAYER', col.flag, 46);
+        ctx.textAlign = 'right';
+        ctx.fillText('TIME', col.timeRight, 46);
+        ctx.fillText('SCORE', col.scoreRight, 46);
+        ctx.fillText('BAC', col.bacRight, 46);
+        ctx.fillText('ERR', col.errRight, 46);
+        ctx.textAlign = 'left';
 
+        ctx.fillStyle = amber;
+        ctx.fillRect(12, 50, 296, 1);
+
+        // Up to 8 result rows (zebra-striped + highlighted champion row!)
         this.eventResults.forEach((r, idx) => {
-            const y = 61 + idx * 14;
+            const ry = 53 + idx * 12;
             const player = this.lobby.players.find(p => p.id === r.player_id);
-            const bac = (player?.promille ?? 0).toFixed(1);
+            const bac = (player?.promille ?? 0).toFixed(2);
+            const chokes = r.chokes ?? 0;
 
-            ctx.fillStyle = idx === 0 ? '#FFDB00' : (r.sponsor?.ui_accent || '#FFFFFF');
+            if (idx === 0) {
+                ctx.fillStyle = this.renderer.atari9BitToRgb([3, 2, 0]);
+                ctx.fillRect(12, ry, 296, 11);
+            } else if (idx % 2 === 1) {
+                ctx.fillStyle = '#0E0E1A';
+                ctx.fillRect(12, ry, 296, 11);
+            }
+
+            // Crisp pixel medal coin for top 3, numeral otherwise
+            if (idx < 3) {
+                const medalCol = idx === 0 ? gold : (idx === 1 ? silver : bronze);
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(col.rk - 4, ry + 1, 8, 8);
+                ctx.fillStyle = medalCol;
+                ctx.fillRect(col.rk - 3, ry + 2, 6, 6);
+                ctx.fillStyle = '#000000';
+                ctx.font = 'bold 6px monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(String(idx + 1), col.rk, ry + 7);
+            } else {
+                ctx.fillStyle = '#AAAAAA';
+                ctx.font = 'bold 7px monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(`${idx + 1}.`, col.rk, ry + 8);
+            }
+
+            ctx.textAlign = 'left';
+            if (r.sponsor) this.lobby.renderMiniFlag(ctx, r.sponsor, col.flag, ry + 2);
+
             ctx.font = 'bold 7px monospace';
-            if (r.sponsor) this.lobby.renderMiniFlag(ctx, r.sponsor, 28, y - 6);
+            ctx.fillStyle = idx === 0 ? gold : (r.sponsor?.ui_accent || '#FFFFFF');
+            ctx.fillText(r.player_name.slice(0, 10), col.name, ry + 8);
 
-            const name = r.player_name.padEnd(10, ' ').slice(0, 10);
-            ctx.fillText(`${idx + 1}.`, 16, y);
-            ctx.fillText(name, 42, y);
-            ctx.fillText(`${r.raw_value.toFixed(2)}s`, 122, y);
-            ctx.fillText(`${r.calculated_score.toFixed(1)}`, 188, y);
-            ctx.fillText(`${bac}‰`, 250, y);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillText(`${r.raw_value.toFixed(2)}s`, col.timeRight, ry + 8);
+
+            ctx.fillStyle = r.calculated_score >= 8.0 ? '#00FF00' : (r.calculated_score >= 5.0 ? gold : this.renderer.atari9BitToRgb([7, 2, 2]));
+            ctx.fillText(r.calculated_score.toFixed(1), col.scoreRight, ry + 8);
+
+            ctx.fillStyle = amber;
+            ctx.fillText(bac, col.bacRight, ry + 8);
+
+            ctx.fillStyle = chokes > 0 ? this.renderer.atari9BitToRgb([7, 2, 2]) : '#888888';
+            ctx.fillText(String(chokes), col.errRight, ry + 8);
+            ctx.textAlign = 'left';
         });
 
-        ctx.fillStyle = '#00FF00';
-        ctx.font = '7px monospace';
+        // Festive Leader Spotlight Strip inside lower part of board (fills empty space!)
+        const leader = this.eventResults[0];
+        if (leader) {
+            ctx.fillStyle = this.renderer.atari9BitToRgb([1, 1, 2]);
+            ctx.fillRect(14, 150, 292, 18);
+            ctx.strokeStyle = amber;
+            ctx.strokeRect(14, 150, 292, 18);
+
+            // Tiny pixel gold trophy cup
+            const tx = 20;
+            const ty = 154;
+            ctx.fillStyle = gold;
+            ctx.fillRect(tx, ty, 6, 4);
+            ctx.fillRect(tx + 1, ty + 4, 4, 2);
+            ctx.fillRect(tx + 2, ty + 6, 2, 2);
+            ctx.fillRect(tx + 1, ty + 8, 4, 1);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(tx + 1, ty + 1, 1, 2);
+
+            ctx.fillStyle = gold;
+            ctx.font = 'bold 7px monospace';
+            ctx.fillText(`LEADER: ${leader.player_name}`, 32, 158);
+
+            if (Array.isArray(leader.judges) && leader.judges.length === 3) {
+                ctx.fillStyle = '#CCCCCC';
+                ctx.font = '6px monospace';
+                const jLine = leader.judges.map(j => `${j.name[0]}:${j.score.toFixed(1)}`).join('  ');
+                ctx.fillText(`JUDGES ${jLine}`, 32, 165);
+            }
+
+            ctx.fillStyle = '#AAAAAA';
+            ctx.font = '6px monospace';
+            ctx.textAlign = 'right';
+            ctx.fillText('BAC IN PERMILLE', 300, 165);
+            ctx.fillStyle = '#00FF00';
+            ctx.font = 'bold 7px monospace';
+            ctx.fillText(`${leader.calculated_score.toFixed(1)} PTS`, 300, 158);
+            ctx.textAlign = 'left';
+        }
+
+        // Solid bottom footer bar
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 178, 320, 22);
+        ctx.fillStyle = amber;
+        ctx.fillRect(0, 178, 320, 1);
         ctx.textAlign = 'center';
-        ctx.fillText('SPACE: MEDAL CEREMONY  |  A: REMATCH  |  B: LOBBY', 160, 186);        ctx.textAlign = 'left';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillStyle = Math.floor(t * 3) % 2 === 0 ? '#00FF00' : this.renderer.atari9BitToRgb([0, 5, 1]);
+        ctx.fillText('SPACE: MEDAL CEREMONY  |  A: REMATCH  |  B: LOBBY', 160, 192);
+        ctx.textAlign = 'left';
     }
 
     startChugSiphonEvent() {
