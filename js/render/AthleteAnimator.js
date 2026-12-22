@@ -1,32 +1,92 @@
 /**
- * Bavarian Athlete Spritesheet Animator (32x48 Low-Res Grid)
- * Controls 18 frames across 4 animation states: run, climb, swing, triumph.
+ * Bavarian Athlete Spritesheet Animator (Aseprite JSON Driven)
+ * Draws relative to bottom-center foot pivot with strict integer coordinates.
  */
 export default class AthleteAnimator {
-    constructor(canvasContext, spritesheetImage) {
+    constructor(canvasContext, spritesheetImage, asepriteJson = null) {
         this.ctx = canvasContext;
         this.image = spritesheetImage;
 
-        // Atari ST 320x200 Standard Sprite Dimensions
-        this.spriteWidth = 32;
+        this.spriteWidth = 48;
         this.spriteHeight = 48;
+        this.customPivot = null; // Optional { x, y } override
 
-        // Animations: [Row in Sheet, Frame Count, Frame Duration in MS]
+        // Default frames matching bavarian_athlete_spritesheet.json (144x96, 48x48 cells)
+        const strikeFrames = [{ x: 48, y: 48, w: 48, h: 48, duration: 100 }];
         this.animations = {
-            'run':     { row: 0, frameCount: 6, speed: 100 }, // Row 0 (Y = 0)
-            'climb':   { row: 1, frameCount: 4, speed: 120 }, // Row 1 (Y = 48)
-            'swing':   { row: 2, frameCount: 4, speed: 80  }, // Row 2 (Y = 96) - Fast tap
-            'triumph': { row: 3, frameCount: 4, speed: 150 }  // Row 3 (Y = 144) - Victory
+            run: {
+                frameCount: 3,
+                speed: 120,
+                frames: [
+                    { x: 0, y: 0, w: 48, h: 48, duration: 120 },
+                    { x: 48, y: 0, w: 48, h: 48, duration: 120 },
+                    { x: 96, y: 0, w: 48, h: 48, duration: 120 }
+                ]
+            },
+            climb: {
+                frameCount: 1,
+                speed: 150,
+                frames: [{ x: 0, y: 48, w: 48, h: 48, duration: 150 }]
+            },
+            strike: { frameCount: 1, speed: 100, frames: strikeFrames },
+            swing: { frameCount: 1, speed: 100, frames: strikeFrames },
+            triumph: {
+                frameCount: 1,
+                speed: 300,
+                frames: [{ x: 96, y: 48, w: 48, h: 48, duration: 300 }]
+            }
         };
 
         this.currentAnim = 'run';
         this.currentFrame = 0;
         this.timer = 0;
+
+        if (asepriteJson) {
+            this.parseAsepriteJson(asepriteJson);
+        }
     }
 
-    /**
-     * Changes active animation state
-     */
+    setPivot(pivotX, pivotY) {
+        this.customPivot = { x: pivotX, y: pivotY };
+    }
+
+    parseAsepriteJson(json) {
+        if (!json || !json.meta || !json.meta.frameTags) return;
+
+        const frameList = Array.isArray(json.frames)
+            ? json.frames
+            : Object.values(json.frames || {});
+
+        json.meta.frameTags.forEach(tag => {
+            const tagFrames = [];
+            for (let i = tag.from; i <= tag.to; i++) {
+                if (frameList[i]) {
+                    const f = frameList[i];
+                    tagFrames.push({
+                        x: f.frame.x,
+                        y: f.frame.y,
+                        w: f.frame.w,
+                        h: f.frame.h,
+                        duration: f.duration || 120
+                    });
+                }
+            }
+
+            if (tagFrames.length > 0) {
+                const animData = {
+                    frameCount: tagFrames.length,
+                    frames: tagFrames,
+                    speed: tagFrames[0].duration
+                };
+
+                this.animations[tag.name] = animData;
+                if (tag.name === 'strike') this.animations['swing'] = animData;
+                if (tag.name === 'swing') this.animations['strike'] = animData;
+            }
+        });
+        console.log("Parsed Aseprite JSON Tags:", Object.keys(this.animations));
+    }
+
     setAnimation(animName) {
         if (this.animations[animName] && this.currentAnim !== animName) {
             this.currentAnim = animName;
@@ -35,48 +95,58 @@ export default class AthleteAnimator {
         }
     }
 
-    /**
-     * Updates frame index based on delta time in seconds
-     * @param {number} dt - Delta time in seconds
-     */
     update(dt) {
         const anim = this.animations[this.currentAnim];
-        this.timer += (dt * 1000); // Convert seconds to milliseconds
+        if (!anim || anim.frameCount <= 1) return;
 
-        if (this.timer >= anim.speed) {
-            this.timer = 0;
+        this.timer += dt * 1000;
+
+        let safety = 0;
+        while (safety++ < 8) {
+            const currentFrameData = anim.frames && anim.frames[this.currentFrame];
+            const frameDuration = Math.max(16, currentFrameData ? currentFrameData.duration : anim.speed);
+            if (this.timer < frameDuration) break;
+
+            this.timer -= frameDuration;
             this.currentFrame = (this.currentFrame + 1) % anim.frameCount;
         }
     }
 
-    /**
-     * Blits active sprite frame onto canvas
-     */
     draw(x, y, flipX = false) {
         if (!this.image) return;
 
         const anim = this.animations[this.currentAnim];
-        const sourceX = this.currentFrame * this.spriteWidth;
-        const sourceY = anim.row * this.spriteHeight;
+        if (!anim) return;
 
-        this.ctx.save();
+        let sourceX = 0;
+        let sourceY = 0;
+        let w = this.spriteWidth;
+        let h = this.spriteHeight;
 
-        if (flipX) {
-            this.ctx.translate(x + this.spriteWidth, y);
-            this.ctx.scale(-1, 1);
-            this.ctx.drawImage(
-                this.image,
-                sourceX, sourceY, this.spriteWidth, this.spriteHeight,
-                0, 0, this.spriteWidth, this.spriteHeight
-            );
+        if (anim.frames && anim.frames[this.currentFrame]) {
+            const f = anim.frames[this.currentFrame];
+            sourceX = f.x;
+            sourceY = f.y;
+            w = f.w;
+            h = f.h;
         } else {
-            this.ctx.drawImage(
-                this.image,
-                sourceX, sourceY, this.spriteWidth, this.spriteHeight,
-                Math.floor(x), Math.floor(y), this.spriteWidth, this.spriteHeight
-            );
+            sourceX = this.currentFrame * this.spriteWidth;
+            sourceY = (anim.row || 0) * this.spriteHeight;
         }
 
+        const pivotX = this.customPivot ? this.customPivot.x : Math.floor(w / 2);
+        const pivotY = this.customPivot ? this.customPivot.y : h - 1;
+        const anchorX = Math.floor(x);
+        const anchorY = Math.floor(y);
+
+        this.ctx.save();
+        if (flipX) {
+            this.ctx.translate(anchorX, anchorY - pivotY);
+            this.ctx.scale(-1, 1);
+            this.ctx.drawImage(this.image, sourceX, sourceY, w, h, -pivotX, 0, w, h);
+        } else {
+            this.ctx.drawImage(this.image, sourceX, sourceY, w, h, anchorX - pivotX, anchorY - pivotY, w, h);
+        }
         this.ctx.restore();
     }
 }

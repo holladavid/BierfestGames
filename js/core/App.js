@@ -92,25 +92,37 @@ class App {
     }
 
     async init() {
-// 1. Load Graphic Assets Manifest
-        await this.assetLoader.loadManifest({
-            'stadium_bg': 'assets/gfx/background/stadium_intro.png',
-            'podium_bg': 'assets/gfx/background/podium_scene.png',
-            'judges_sheet': 'assets/gfx/judges/judges_sheet.png',
-            'bavarian_athlete': 'assets/gfx/sprites/bavarian_athlete_spritesheet.png'
-        });
+        // 1. Load Graphic & Sprite Metadata Assets in parallel
+        await Promise.all([
+            this.assetLoader.loadManifest({
+                'stadium_bg': 'assets/gfx/background/stadium_intro.png',
+                'podium_bg': 'assets/gfx/background/podium_scene.png',
+                'judges_sheet': 'assets/gfx/judges/judges_sheet.png',
+                'bavarian_athlete': 'assets/gfx/sprites/bavarian_athlete_spritesheet.png'
+            }),
+            this.assetLoader.loadJsonManifest({
+                'bavarian_athlete_json': 'assets/gfx/sprites/bavarian_athlete_spritesheet.json'
+            })
+        ]);
 
-        // 2. Load Sponsors & Music Assets
-        await this.loadSponsorsData();
-        await this.loadMusicAssets();
+        // 2. Load Data & Music
+        await Promise.all([
+            this.loadSponsorsData(),
+            this.loadMusicAssets()
+        ]);
 
-        // Instantiate Component Managers
+        // Instantiate Components
         this.intro = new IntroAnimation(this.renderer, this.synth, this.musicPlayer, this.assetLoader);
         this.lobby = new LobbyManager(this.renderer, this.synth, this.musicPlayer, this.sponsors);
 
         // Register States
         this.stateMachine.registerState(STATES.INTRO, {
-            onEnter: () => this.intro.reset(this.musicAssets['intro_theme']),
+            onEnter: () => {
+                this.intro.reset(
+                    this.musicAssets['intro_theme'],
+                    this.assetLoader.getJson('bavarian_athlete_json')
+                );
+            },
             update: (dt, input) => {
                 this.intro.update(dt, input);
                 if (this.intro.isFinished) {
@@ -156,7 +168,7 @@ class App {
             if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
             const data = await res.json();
             this.musicAssets['intro_theme'] = data;
-            console.log(" Loaded Music Asset: intro_theme.json");
+            console.log("Loaded Music Asset: intro_theme.json");
         } catch (err) {
             console.error("Error loading intro_theme.json", err);
         }

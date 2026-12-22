@@ -1,18 +1,16 @@
 /**
  * Asynchronous Asset Loader & Sprite Blitter Engine
- * Handles image preloading, progress tracking, sprite sheet slicing,
+ * Handles image & JSON preloading, progress tracking, sprite sheet slicing,
  * and procedural 8-bit fallbacks.
  */
 export default class AssetLoader {
     constructor() {
         this.images = {};
+        this.jsonData = {};
         this.totalAssets = 0;
         this.loadedAssets = 0;
     }
 
-    /**
-     * Loads a single Image Asset
-     */
     loadImage(key, src) {
         return new Promise((resolve) => {
             this.totalAssets++;
@@ -36,31 +34,46 @@ export default class AssetLoader {
         });
     }
 
-    /**
-     * Loads a full manifest object { key: src }
-     */
+    async loadJson(key, src) {
+        this.totalAssets++;
+        try {
+            const res = await fetch(src);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            this.jsonData[key] = data;
+            console.log(`[AssetLoader] Loaded JSON: ${key} (${src})`);
+            return data;
+        } catch (err) {
+            console.warn(`[AssetLoader] JSON '${src}' could not be loaded:`, err);
+            this.jsonData[key] = null;
+            return null;
+        } finally {
+            this.loadedAssets++;
+        }
+    }
+
     async loadManifest(manifest) {
         const promises = Object.entries(manifest).map(([key, src]) => this.loadImage(key, src));
         await Promise.all(promises);
     }
 
-    /**
-     * Returns loading progress ratio (0.0 to 1.0)
-     */
+    async loadJsonManifest(manifest) {
+        const promises = Object.entries(manifest).map(([key, src]) => this.loadJson(key, src));
+        await Promise.all(promises);
+    }
+
     getProgress() {
         return this.totalAssets > 0 ? this.loadedAssets / this.totalAssets : 1.0;
     }
 
-    /**
-     * Retrieves loaded Image
-     */
     get(key) {
         return this.images[key];
     }
 
-    /**
-     * Slices and blits a frame from a Spritesheet onto Canvas
-     */
+    getJson(key) {
+        return this.jsonData[key] ?? null;
+    }
+
     drawSprite(ctx, key, frameX, frameY, frameWidth, frameHeight, destX, destY) {
         const img = this.get(key);
         if (!img) return;
@@ -78,71 +91,77 @@ export default class AssetLoader {
         );
     }
 
-    /**
-     * Generates a procedural 8-Bit Pixel Art texture fallback if PNG files are missing
-     */
     createFallbackTexture(key) {
         const c = document.createElement('canvas');
         c.width = 320;
         c.height = 200;
         const ctx = c.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
 
         if (key === 'stadium_bg') {
-            // Procedural Retro Stadium Background
             ctx.fillStyle = '#0a0a18';
             ctx.fillRect(0, 0, 320, 200);
 
-            // Crowd Silhouettes
             for (let i = 0; i < 320; i += 8) {
                 ctx.fillStyle = (i / 8) % 2 === 0 ? '#1a1a38' : '#2a2a48';
                 ctx.fillRect(i, 110, 8, 40);
-                // Cheering pixel heads
                 ctx.fillStyle = '#ffcc99';
                 ctx.fillRect(i + 2, 105, 4, 4);
             }
 
-            // Track & Ground
-            ctx.fillStyle = '#883311'; // Clay track
+            ctx.fillStyle = '#883311';
             ctx.fillRect(0, 150, 320, 50);
             ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 150, 320, 2); // White lane line
-        }
-        else if (key === 'bavarian_athlete') {
-            // Generates an 18-Frame 32x48 Grid Spritesheet (6 cols x 4 rows = 192x192px)
-            c.width = 192;
-            c.height = 192;
+            ctx.fillRect(0, 150, 320, 2);
+        } else if (key === 'bavarian_athlete') {
+            // Matches bavarian_athlete_spritesheet.json (48x48, 3 cols x 2 rows = 144x96)
+            c.width = 144;
+            c.height = 96;
 
-            for (let row = 0; row < 4; row++) {
-                const cols = row === 0 ? 6 : 4;
-                for (let col = 0; col < cols; col++) {
-                    const x = col * 32;
+            for (let row = 0; row < 2; row++) {
+                for (let col = 0; col < 3; col++) {
+                    const x = col * 48;
                     const y = row * 48;
 
-                    // Body
-                    ctx.fillStyle = row === 3 ? '#ffcc00' : '#ffffff';
-                    ctx.fillRect(x + 10, y + 14, 12, 18);
+                    // Boots / legs (feet aligned to y + 47)
+                    ctx.fillStyle = '#000000';
+                    const stride = row === 0 ? (col - 1) * 3 : 0;
+                    ctx.fillRect(x + 17 + stride, y + 43, 6, 4);
+                    ctx.fillRect(x + 25 - stride, y + 43, 6, 4);
+                    ctx.fillStyle = '#888888';
+                    ctx.fillRect(x + 18 + stride, y + 35, 4, 8);
+                    ctx.fillRect(x + 26 - stride, y + 35, 4, 8);
 
-                    // Lederhosen / Trachten Shorts
-                    ctx.fillStyle = '#442200';
-                    ctx.fillRect(x + 10, y + 26, 12, 8);
+                    // Lederhosen & shirt
+                    ctx.fillStyle = '#553311';
+                    ctx.fillRect(x + 16, y + 27, 16, 9);
+                    ctx.fillStyle = '#eef5ff';
+                    ctx.fillRect(x + 16, y + 17, 16, 11);
 
-                    // Head
-                    ctx.fillStyle = '#ffcc99';
-                    ctx.fillRect(x + 12, y + 4, 8, 8);
+                    // Head & green Bavarian hat
+                    ctx.fillStyle = '#ffbb88';
+                    ctx.fillRect(x + 19, y + 9, 10, 9);
+                    ctx.fillStyle = '#006622';
+                    ctx.fillRect(x + 17, y + 6, 14, 4);
 
-                    // Mallet / Beer Mug
-                    if (row === 2) {
-                        ctx.fillStyle = '#884400'; // Hammer swing
-                        ctx.fillRect(x + 22, y + 18, 8, 12);
-                    } else if (row === 3) {
-                        ctx.fillStyle = '#ffcc00'; // Raising Beer
-                        ctx.fillRect(x + 18, y + 2, 8, 10);
+                    // Mallet / beer mug per pose
+                    if (row === 0 || (row === 1 && col === 0)) {
+                        ctx.fillStyle = '#884411';
+                        ctx.fillRect(x + 24, y + 22, 16, 2);
+                        ctx.fillRect(x + 38, y + 19, 6, 8);
+                    } else if (row === 1 && col === 1) {
+                        ctx.fillStyle = '#884411';
+                        ctx.fillRect(x + 8, y + 8, 12, 3);
+                        ctx.fillRect(x + 4, y + 4, 6, 10);
+                    } else {
+                        ctx.fillStyle = '#ffcc00';
+                        ctx.fillRect(x + 33, y + 6, 7, 10);
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(x + 33, y + 4, 7, 3);
                     }
                 }
             }
-        } 
-        else {
-            // Standard Grid Texture
+        } else {
             ctx.fillStyle = '#222222';
             ctx.fillRect(0, 0, 320, 200);
             ctx.fillStyle = '#00ff00';
