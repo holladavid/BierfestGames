@@ -65,42 +65,83 @@ class App {
                     }
                 }
             },
-            render: () => {
+render: () => {
                 this.renderer.clear('#000000');
                 const ctx = this.renderer.ctx;
-
-                // Header Title & Version Number
-                ctx.fillStyle = '#ffffff';
-                ctx.font = "bold 10px monospace";
-                ctx.fillText("ATARI ST DRINKING GAMES", 80, 48);
-
-                ctx.fillStyle = this.renderer.atari9BitToRgb([7, 5, 0]); // Amber Gold
-                ctx.font = "8px monospace";
-                ctx.fillText(`SYSTEM REVISION ${this.version}`, 92, 65);
-
-                // Progress Bar Frame
-                ctx.strokeStyle = '#ffffff';
-                ctx.strokeRect(40, 95, 240, 16);
-
                 const progress = this.assetLoader.getProgress();
-                ctx.fillStyle = this.renderer.atari9BitToRgb([0, 7, 0]); // Emerald Green
-                ctx.fillRect(42, 97, Math.floor(236 * progress), 12);
+                const gold = this.renderer.atari9BitToRgb([7, 6, 1]);
+                const amber = this.renderer.atari9BitToRgb([7, 5, 0]);
+                const green = this.renderer.atari9BitToRgb([0, 7, 1]);
+                const dimGreen = this.renderer.atari9BitToRgb([0, 4, 1]);
 
-                if (!this.isLoaded) {
-                    ctx.fillStyle = '#888888';
-                    ctx.font = "8px monospace";
-                    ctx.fillText(`LOADING ASSETS: ${Math.floor(progress * 100)}%`, 105, 128);
-                } else {
-                    // Blinking "PRESS START" Prompt once loaded
-                    if (Math.floor(this.blinkTimer * 3) % 2 === 0) {
-                        ctx.fillStyle = '#00ff00';
-                        ctx.font = "bold 9px monospace";
-                        ctx.fillText("PRESS SPACE / START TO BEGIN", 70, 138);
-                    }
-                    ctx.fillStyle = '#666666';
-                    ctx.font = "8px monospace";
-                    ctx.fillText("(C) 1988 GEMINI SOFT - ATARI ST", 75, 180);
+                // Subtle top & bottom Atari ST bezel rules
+                ctx.fillStyle = amber;
+                ctx.fillRect(20, 18, 280, 1);
+                ctx.fillRect(20, 170, 280, 1);
+
+                // Centered title & revision
+                ctx.save();
+                ctx.textAlign = 'center';
+
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = 'bold 10px monospace';
+                ctx.fillText('ATARI ST DRINKING GAMES', 160, 40);
+
+                ctx.fillStyle = amber;
+                ctx.font = 'bold 8px monospace';
+                ctx.fillText(`SYSTEM REVISION ${this.version}`, 160, 54);
+
+                // Retro system check lines (gives authentic 1988 TOS boot vibe)
+                ctx.font = '7px monospace';
+                ctx.textAlign = 'left';
+                const checks = [
+                    { label: 'SHIFTER 320x200 9-BIT', done: true },
+                    { label: 'YM2149 PSG AUDIO CHIP', done: true },
+                    { label: 'ASSETS & SPRITESHEETS', done: progress >= 1 },
+                    { label: '8 PARODY SPONSORS',     done: this.sponsors.length > 0 }
+                ];
+                checks.forEach((chk, i) => {
+                    const y = 70 + i * 9;
+                    ctx.fillStyle = '#AAAAAA';
+                    ctx.fillText(chk.label, 52, y);
+                    ctx.fillStyle = chk.done ? green : amber;
+                    ctx.textAlign = 'right';
+                    ctx.fillText(chk.done ? 'OK' : '...', 268, y);
+                    ctx.textAlign = 'left';
+                });
+
+                // Segmented Atari ST progress bar (20 discrete blocks)
+                const bx = 38;
+                const by = 112;
+                const bw = 244;
+                const bh = 16;
+                ctx.strokeStyle = '#FFFFFF';
+                ctx.strokeRect(bx, by, bw, bh);
+
+                const totalBlocks = 20;
+                const filledBlocks = Math.floor(progress * totalBlocks);
+                for (let i = 0; i < filledBlocks; i++) {
+                    ctx.fillStyle = i >= 16 ? gold : green;
+                    ctx.fillRect(bx + 3 + i * 12, by + 3, 10, bh - 6);
                 }
+
+                // Centered status / always-readable prompt
+                ctx.textAlign = 'center';
+                if (!this.isLoaded) {
+                    ctx.fillStyle = '#CCCCCC';
+                    ctx.font = 'bold 8px monospace';
+                    ctx.fillText(`LOADING... ${Math.floor(progress * 100)}%`, 160, 146);
+                } else {
+                    const pulse = Math.floor(this.blinkTimer * 3) % 2 === 0;
+                    ctx.fillStyle = pulse ? '#00FF00' : dimGreen;
+                    ctx.font = 'bold 8px monospace';
+                    ctx.fillText('PRESS SPACE / START TO BEGIN', 160, 146);
+                }
+
+                ctx.fillStyle = '#777777';
+                ctx.font = '7px monospace';
+                ctx.fillText('(C) 1988 GEMINI SOFT - ATARI ST', 160, 185);
+                ctx.restore();
             }
         });
 
