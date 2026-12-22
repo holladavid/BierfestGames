@@ -57,28 +57,47 @@ export default class AtariRenderer {
     }
 
     /**
-     * Animates and renders horizontal raster copperbars (Atari ST Demo Effect)
+     * Animates and renders authentic stepped 9-bit Atari ST raster copperbars
+     * (no smooth true-color gradients).
      */
     updateAndRenderCopperbars() {
         this.copperBars.forEach((bar) => {
-            // Update raster positions
             bar.y += bar.speed * bar.direction;
-            if (bar.y < 32 || bar.y > 165) {
+            if (bar.y < 30 || bar.y > 162) {
                 bar.direction *= -1;
             }
 
-            // Create smooth vertical gradient sweep for each bar
-            const grad = this.ctx.createLinearGradient(0, bar.y, 0, bar.y + bar.height);
-            const mainColor = this.atari9BitToRgb(bar.color);
-            
-            grad.addColorStop(0, "rgba(0,0,0,0)");
-            grad.addColorStop(0.3, mainColor);
-            grad.addColorStop(0.5, "#ffffff"); // White hot center core
-            grad.addColorStop(0.7, mainColor);
-            grad.addColorStop(1, "rgba(0,0,0,0)");
+            const [r, g, b] = bar.color;
+            const scale = (factor) => [
+                Math.min(7, Math.round(r * factor)),
+                Math.min(7, Math.round(g * factor)),
+                Math.min(7, Math.round(b * factor))
+            ];
 
-            this.ctx.fillStyle = grad;
-            this.ctx.fillRect(0, bar.y, this.width, bar.height);
+            // Discrete horizontal scanline palette ramp (dark -> mid -> bright -> white core -> reverse)
+            const ramp = [
+                scale(0.30),
+                scale(0.58),
+                scale(0.86),
+                [r, g, b],
+                [Math.min(7, r + 3), Math.min(7, g + 3), Math.min(7, b + 3)],
+                [7, 7, 7],
+                [Math.min(7, r + 3), Math.min(7, g + 3), Math.min(7, b + 3)],
+                [r, g, b],
+                scale(0.86),
+                scale(0.58),
+                scale(0.30)
+            ];
+
+            const topY = Math.floor(bar.y);
+            const bandH = Math.max(1, Math.floor(bar.height / ramp.length));
+            ramp.forEach((triplet, idx) => {
+                this.ctx.fillStyle = this.atari9BitToRgb(triplet);
+                const h = idx === ramp.length - 1
+                    ? Math.max(1, bar.height - bandH * idx)
+                    : bandH;
+                this.ctx.fillRect(0, topY + idx * bandH, this.width, h);
+            });
         });
     }
 

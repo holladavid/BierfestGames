@@ -9,6 +9,19 @@ import IntroAnimation from '../ui/IntroAnimation.js';
 import LobbyManager from '../ui/LobbyManager.js';
 import ChugSiphon from '../disciplines/ChugSiphon.js';
 
+const TITLE_FONT_5X7 = {
+    A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
+    D: ['11110', '10001', '10001', '10001', '10001', '10001', '11110'],
+    E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
+    G: ['01111', '10000', '10000', '10111', '10001', '10001', '01110'],
+    I: ['01110', '00100', '00100', '00100', '00100', '00100', '01110'],
+    K: ['10001', '10010', '10100', '11000', '10100', '10010', '10001'],
+    M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001'],
+    N: ['10001', '11001', '10101', '10011', '10001', '10001', '10001'],
+    R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
+    S: ['01111', '10000', '10000', '01110', '00001', '00001', '11110']
+};
+
 /**
  * Main Application Controller
  */
@@ -28,6 +41,15 @@ class App {
         // Boot & Loading State Variables
         this.isLoaded = false;
         this.blinkTimer = 0;
+
+        this.startScreenTimer = 0;
+        this.stars = Array.from({ length: 36 }, (_, i) => ({
+            x: (i * 53) % 320,
+            y: 26 + ((i * 37) % 148),
+            speed: 6 + (i % 3) * 8,
+            bright: i % 3 === 0 ? [7, 7, 7] : (i % 3 === 1 ? [5, 5, 6] : [3, 3, 4])
+        }));
+        this.scrollerText = '   (C) 1988 GEMINI SOFT   ***   7 PARODY SPONSORS   ***   UP TO 8 PLAYERS   ***   TAP THE KEG & CHUG!   ***   PROST!   ';
 
         // Register BOOT State (Shows System Info, Revision Number, Progress & Keypress Prompt)
         this.stateMachine.registerState(STATES.BOOT, {
@@ -143,6 +165,7 @@ class App {
 
         this.stateMachine.registerState(STATES.START_SCREEN, {
             update: (dt, input) => {
+                this.startScreenTimer += dt;
                 if (input.isJustPressed('START')) {
                     this.synth.playConfirmSFX();
                     this.stateMachine.transitionTo(STATES.LOBBY);
@@ -263,22 +286,163 @@ class App {
         this.renderer.present();
     }
 
-    renderStartScreen() {
-        this.renderer.clear('#050508');
-        this.renderer.updateAndRenderCopperbars();
-        this.renderer.renderStatusHeader("DRINKING GAMES 1988", "PRESS START");
-
+renderStartScreen() {
         const ctx = this.renderer.ctx;
-        ctx.fillStyle = '#ffffff';
-        ctx.font = "bold 12px monospace";
-        ctx.fillText("DRINKING GAMES", 90, 85);
+        const t = this.startScreenTimer;
 
+        this.renderer.clear('#000000');
+
+        // 1. Parallax Atari ST pixel starfield
+        this.stars.forEach(s => {
+            const sx = Math.floor((s.x + t * s.speed) % 320);
+            ctx.fillStyle = this.renderer.atari9BitToRgb(s.bright);
+            ctx.fillRect(sx, s.y, s.speed > 14 ? 2 : 1, 1);
+        });
+
+        // 2. Stepped 9-bit horizontal copperbars
+        this.renderer.updateAndRenderCopperbars();
+
+        // 3. Top header bar
+        this.renderer.renderStatusHeader('DRINKING GAMES 1988', 'ATARI ST ED.');
+
+        // 4. Giant centered metallic bitmap logo (stays razor-sharp over copperbars!)
+        const goldRamp = [
+            [7, 7, 5], [7, 6, 1], [7, 7, 7], [7, 6, 1],
+            [7, 4, 0], [6, 3, 0], [4, 2, 0]
+        ];
+        const blueRamp = [
+            [7, 7, 7], [4, 6, 7], [7, 7, 7], [3, 6, 7],
+            [1, 4, 7], [0, 3, 6], [0, 2, 4]
+        ];
+        this.drawBitmapTitle(ctx, 'DRINKING', 38, 4, goldRamp, t, 0);
+        this.drawBitmapTitle(ctx, 'GAMES', 74, 4, blueRamp, t, 1.4);
+
+        // 5. Flanking cheering pixel beer mugs beside "GAMES"
+        const mugBob = Math.round(Math.sin(t * 3.8) * 2);
+        this.drawTitleMug(ctx, 64, 78 + mugBob, false);
+        this.drawTitleMug(ctx, 238, 78 - mugBob, true);
+
+        // 6. Centered subtitle badge (high contrast against copperbars)
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.82)';
+        ctx.fillRect(58, 112, 204, 15);
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 8px monospace';
+        ctx.fillStyle = this.renderer.atari9BitToRgb([7, 6, 1]);
+        ctx.fillText('ATARI ST PARTY TOURNAMENT', 160, 122);
+        ctx.restore();
+
+        // 7. Bavarian blue-white diamond divider
+        for (let i = 0; i < 11; i++) {
+            const dx = 110 + i * 10;
+            ctx.fillStyle = i % 2 === 0
+                ? this.renderer.atari9BitToRgb([1, 4, 7])
+                : '#FFFFFF';
+            ctx.fillRect(dx, 133, 4, 2);
+            ctx.fillRect(dx + 1, 132, 2, 4);
+        }
+
+        // 8. Blinking centered START button box
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.88)';
+        ctx.fillRect(48, 146, 224, 19);
+        ctx.strokeStyle = Math.floor(t * 3) % 2 === 0
+            ? this.renderer.atari9BitToRgb([0, 7, 2])
+            : this.renderer.atari9BitToRgb([7, 6, 1]);
+        ctx.strokeRect(48, 146, 224, 19);
+
+        if (Math.floor(t * 3) % 2 === 0) {
+            ctx.save();
+            ctx.textAlign = 'center';
+            ctx.font = 'bold 8px monospace';
+            ctx.fillStyle = '#00FF00';
+            ctx.fillText('PRESS SPACE / START TO REGISTER', 160, 158);
+            ctx.restore();
+        }
+
+        // 9. Bottom demoscene scroller bar
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 180, 320, 20);
         ctx.fillStyle = this.renderer.atari9BitToRgb([7, 5, 0]);
-        ctx.font = "8px monospace";
-        ctx.fillText("ATARI ST PARTY TOURNAMENT", 85, 105);
+        ctx.fillRect(0, 179, 320, 1);
 
-        ctx.fillStyle = '#00ff00';
-        ctx.fillText("PRESS SPACE / START TO REGISTER PLAYERS", 35, 150);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(6, 181, 308, 18);
+        ctx.clip();
+        ctx.font = 'bold 8px monospace';
+        ctx.fillStyle = this.renderer.atari9BitToRgb([7, 7, 7]);
+        const scrollW = this.scrollerText.length * 4.8;
+        const scrollX = 320 - Math.floor((t * 44) % (scrollW + 320));
+        ctx.fillText(this.scrollerText, scrollX, 193);
+        ctx.restore();
+    }
+
+    drawBitmapTitle(ctx, text, baseY, scale, colorRamp, time, phaseOffset) {
+        const pitch = 6 * scale; // 5px glyph + 1px gap
+        const totalW = text.length * pitch - scale;
+        const startX = Math.floor((320 - totalW) / 2);
+
+        for (let i = 0; i < text.length; i++) {
+            const glyph = TITLE_FONT_5X7[text[i]];
+            if (!glyph) continue;
+
+            const waveY = Math.round(Math.sin(time * 2.8 + i * 0.45 + phaseOffset) * 1.5);
+            const gx = startX + i * pitch;
+            const gy = baseY + waveY;
+
+            // Pass 1: thick solid black outline + drop shadow so copperbars never wash out text
+            ctx.fillStyle = '#000000';
+            for (let r = 0; r < 7; r++) {
+                for (let c = 0; c < 5; c++) {
+                    if (glyph[r][c] !== '1') continue;
+                    const px = gx + c * scale;
+                    const py = gy + r * scale;
+                    ctx.fillRect(px - 1, py - 1, scale + 2, scale + 2);
+                    ctx.fillRect(px + 2, py + 2, scale, scale);
+                }
+            }
+
+            // Pass 2: crisp metallic horizontal raster fill
+            for (let r = 0; r < 7; r++) {
+                ctx.fillStyle = this.renderer.atari9BitToRgb(colorRamp[r]);
+                for (let c = 0; c < 5; c++) {
+                    if (glyph[r][c] !== '1') continue;
+                    ctx.fillRect(gx + c * scale, gy + r * scale, scale, scale);
+                }
+            }
+        }
+    }
+
+    drawTitleMug(ctx, x, y, mirrorHandle) {
+        // Dark outline
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(x - 1, y - 3, 18, 22);
+        // Handle (left or right side)
+        const hx = mirrorHandle ? x + 16 : x - 5;
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(hx, y + 3, 5, 11);
+        ctx.fillStyle = this.renderer.atari9BitToRgb([5, 5, 5]);
+        ctx.fillRect(mirrorHandle ? hx : hx + 1, y + 4, 3, 2);
+        ctx.fillRect(mirrorHandle ? hx + 2 : hx + 1, y + 4, 2, 9);
+        ctx.fillRect(mirrorHandle ? hx : hx + 1, y + 11, 3, 2);
+
+        // Beer body + amber shade + glass glint
+        ctx.fillStyle = this.renderer.atari9BitToRgb([7, 6, 1]);
+        ctx.fillRect(x, y + 2, 16, 14);
+        ctx.fillStyle = this.renderer.atari9BitToRgb([6, 4, 0]);
+        ctx.fillRect(x + 12, y + 2, 4, 14);
+        ctx.fillStyle = this.renderer.atari9BitToRgb([7, 7, 5]);
+        ctx.fillRect(x + 2, y + 4, 2, 10);
+        // Bottom rim
+        ctx.fillStyle = this.renderer.atari9BitToRgb([5, 5, 5]);
+        ctx.fillRect(x, y + 16, 16, 2);
+        // Overhanging foam crown
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(x - 2, y - 2, 20, 5);
+        ctx.fillRect(x + 2, y - 4, 5, 2);
+        ctx.fillRect(x + 10, y - 4, 4, 2);
+        ctx.fillStyle = this.renderer.atari9BitToRgb([7, 6, 4]);
+        ctx.fillRect(x, y + 2, 16, 1);
     }
 
     renderEventStandings() {
