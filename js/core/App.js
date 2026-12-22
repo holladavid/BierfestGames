@@ -56,6 +56,13 @@ class App {
         // Direct WebAudio unlock inside real touch/pointer/key gesture (iOS Safari / Android Chrome!)
         this.input.onUserGesture = () => this.synth.resume();
 
+        this.input.onCanvasTap = (vx, vy) => {
+            if (this.stateMachine.currentState === STATES.LOBBY && this.lobby) {
+                return this.lobby.handleCanvasTap(vx, vy);
+            }
+            return false;
+        };
+        
         // Register BOOT State (Shows System Info, Revision Number, Progress & Keypress Prompt)
         this.stateMachine.registerState(STATES.BOOT, {
             update: (dt, input) => {

@@ -40,6 +40,10 @@ export default class LobbyManager {
         this.deleteIndex = 0; // 0..players.length-1, players.length = CANCEL
         this.lastAddedSummary = '';
 
+        this.nameBarInput = document.getElementById('mobile-name-input');
+        this.nameBarOkBtn = document.getElementById('btn-name-ok');
+        this.initMobileNameBar();
+
         this.handleKeyDown = this.handleKeyDown.bind(this);
         window.addEventListener('keydown', this.handleKeyDown);
     }
@@ -58,12 +62,14 @@ export default class LobbyManager {
         } else {
             this.startNameEntry();
         }
+        this.syncNameBarVisibility();
     }
 
     exit() {
         this.isActive = false;
         this.input?.setTextEntryMode(false);
         this.musicPlayer?.stop();
+        this.syncNameBarVisibility();
     }
 
     startNameEntry() {
@@ -75,6 +81,7 @@ export default class LobbyManager {
         this.actionLock = 0.16;
         this.musicPlayer?.stop();
         this.input?.setTextEntryMode(true);
+        this.syncNameBarVisibility();
     }
 
     startSponsorSelect() {
@@ -85,6 +92,7 @@ export default class LobbyManager {
         this.actionLock = 0.18;
         this.input?.setTextEntryMode(false);
         this.playSponsorAudioPreview();
+        this.syncNameBarVisibility();
     }
 
     startDeleteMode() {
@@ -94,6 +102,7 @@ export default class LobbyManager {
         this.actionLock = 0.18;
         this.musicPlayer?.stop();
         this.input?.setTextEntryMode(false);
+        this.syncNameBarVisibility();
     }
 
     confirmPlayer() {
@@ -115,8 +124,177 @@ export default class LobbyManager {
         this.actionLock = 0.22;
         this.nextChoice = this.players.length >= this.maxPlayers ? 2 : 0;
         this.musicPlayer?.stop();
+        this.syncNameBarVisibility();
     }
 
+    initMobileNameBar() {
+        if (!this.nameBarInput) return;
+
+        this.nameBarInput.addEventListener('focus', () => {
+            if (this.isDefaultName) {
+                this.nameBarInput.select();
+            }
+        });
+
+        this.nameBarInput.addEventListener('input', () => {
+            if (!this.isActive || this.mode !== 'NAME') return;
+            const cleaned = this.nameBarInput.value
+                .toUpperCase()
+                .replace(/[^A-Z0-9\- ]/g, '')
+                .slice(0, this.maxNameLen);
+            if (this.nameBarInput.value !== cleaned) {
+                this.nameBarInput.value = cleaned;
+            }
+            this.isDefaultName = false;
+            this.inputName = cleaned;
+        });
+
+        this.nameBarInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                this.nameBarInput.blur();
+                this.synth.playConfirmSFX();
+                this.startSponsorSelect();
+            } else if (e.key === 'Escape' && this.players.length > 0) {
+                e.preventDefault();
+                this.nameBarInput.blur();
+                this.synth.playSelectSFX();
+                this.mode = 'NEXT';
+                this.nextChoice = 2;
+                this.syncNameBarVisibility();
+            }
+        });
+
+        if (this.nameBarOkBtn) {
+            this.nameBarOkBtn.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                if (!this.isActive || this.mode !== 'NAME') return;
+                this.nameBarInput.blur();
+                this.synth.playConfirmSFX();
+                this.startSponsorSelect();
+            });
+        }
+    }
+
+    syncNameBarVisibility() {
+        const show = this.isActive && this.mode === 'NAME';
+        document.body.classList.toggle('name-entry-active', show);
+        if (show && this.nameBarInput && document.activeElement !== this.nameBarInput) {
+            this.nameBarInput.value = this.inputName;
+        }
+        if (!show && this.nameBarInput && document.activeElement === this.nameBarInput) {
+            this.nameBarInput.blur();
+        }
+    }
+
+    handleCanvasTap(vx, vy) {
+        if (!this.isActive || this.actionLock > 0) return true;
+
+        if (this.mode === 'NAME') {
+            // Tap on the Name Box -> open native smartphone keyboard immediately!
+            if (vx >= 16 && vx <= 156 && vy >= 102 && vy <= 120) {
+                this.nameBarInput?.focus();
+                return true;
+            }
+            // Tap directly on any letter of the 13x3 retro keyboard grid!
+            const startX = 19;
+            const startY = 123;
+            const cellW = 22;
+            const cellH = 14;
+            if (vx >= startX && vy >= startY && vy < startY + 3 * cellH) {
+                const col = Math.floor((vx - startX) / cellW);
+                const row = Math.floor((vy - startY) / cellH);
+                if (row >= 0 && row < 3 && col >= 0 && col < 13) {
+                    this.cursorRow = row;
+                    this.cursorCol = col;
+                    this.activateGridKey();
+                    return true;
+                }
+            }
+            return true;
+        }
+
+        if (this.mode === 'SPONSOR') {
+            if (vy >= 88 && vy <= 172) {
+                if (vx < 84) {
+                    this.selectedSponsorIndex = (this.selectedSponsorIndex - 1 + this.sponsors.length) % this.sponsors.length;
+                    this.synth.playSelectSFX();
+                    this.playSponsorAudioPreview();
+                } else if (vx > 270) {
+                    this.selectedSponsorIndex = (this.selectedSponsorIndex + 1) % this.sponsors.length;
+                    this.synth.playSelectSFX();
+                    this.playSponsorAudioPreview();
+                } else {
+                    this.confirmPlayer();
+                }
+                return true;
+            }
+            return false;
+        }
+
+        if (this.mode === 'NEXT') {
+            if (vy >= 120 && vy <= 152) {
+                if (vx >= 16 && vx <= 104 && this.players.length < this.maxPlayers) {
+                    this.synth.playSelectSFX();
+                    this.startNameEntry();
+                    return true;
+                }
+                if (vx >= 116 && vx <= 204) {
+                    this.synth.playSelectSFX();
+                    this.startDeleteMode();
+                    return true;
+                }
+                if (vx >= 216 && vx <= 304) {
+                    this.synth.playConfirmSFX();
+                    this.exit();
+                    this.isReadyToStart = true;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        if (this.mode === 'DELETE') {
+            // Direct tap on any player in the top 2x4 roster (1st tap selects, 2nd tap deletes!)
+            for (let slot = 0; slot < this.players.length; slot++) {
+                const col = slot < 4 ? 0 : 1;
+                const row = slot % 4;
+                const px = col === 0 ? 14 : 164;
+                const py = 47 + row * 10;
+                if (vx >= px - 2 && vx <= px + 142 && vy >= py - 8 && vy <= py + 2) {
+                    if (this.deleteIndex === slot) {
+                        const [removed] = this.players.splice(slot, 1);
+                        this.synth.playErrorSFX();
+                        if (this.players.length === 0) {
+                            this.lastAddedSummary = '';
+                            this.startNameEntry();
+                        } else {
+                            this.lastAddedSummary = `REMOVED: ${removed.name}`;
+                            this.mode = 'NEXT';
+                            this.nextChoice = 2;
+                            this.syncNameBarVisibility();
+                        }
+                    } else {
+                        this.deleteIndex = slot;
+                        this.synth.playSelectSFX();
+                    }
+                    return true;
+                }
+            }
+            // Tap lower card to cancel
+            if (vy >= 94 && vy <= 170) {
+                this.synth.playSelectSFX();
+                this.mode = 'NEXT';
+                this.nextChoice = 1;
+                this.syncNameBarVisibility();
+                return true;
+            }
+            return true;
+        }
+
+        return false;
+    }
+    
     handleKeyDown(e) {
         if (!this.isActive) return;
 
@@ -128,6 +306,7 @@ export default class LobbyManager {
                 this.nextChoice = 2;
                 this.actionLock = 0.18;
                 this.input?.setTextEntryMode(false);
+                this.syncNameBarVisibility();
                 return;
             }
             if (e.key === 'Backspace') {

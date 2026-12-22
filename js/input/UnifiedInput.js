@@ -19,6 +19,8 @@ export default class UnifiedInput {
             START: false
         };
 
+        this.onCanvasTap = null; // Optional (vx, vy) => boolean in 320x200 virtual coords
+
         // Raw sources
         this.keysDown = {};
         this.uiTouch = { a: false, b: false, start: false };
@@ -112,6 +114,7 @@ export default class UnifiedInput {
 
     initKeyboardListeners() {
         window.addEventListener('keydown', (e) => {
+            if (e.target && e.target.tagName === 'INPUT') return;
             this.keysDown[e.code] = true;
             this.triggerGesture();
 
@@ -192,10 +195,16 @@ export default class UnifiedInput {
             this.markTouchActive();
             this.triggerGesture();
 
+            const rect = this.canvas.getBoundingClientRect();
+            const vx = ((e.clientX - rect.left) / rect.width) * this.canvas.width;
+            const vy = ((e.clientY - rect.top) / rect.height) * this.canvas.height;
+            if (typeof this.onCanvasTap === 'function' && this.onCanvasTap(vx, vy)) {
+                return; // Handled by direct canvas button hit!
+            }
+
             try { this.canvas.setPointerCapture(e.pointerId); } catch (_) {}
             activePointers.set(e.pointerId, e.clientX);
 
-            const rect = this.canvas.getBoundingClientRect();
             const midX = rect.left + rect.width / 2;
             if (this.canvasMode === 'start') {
                 this.pendingPulse.start = true;
