@@ -102,7 +102,7 @@ export default class UnifiedInput {
         );
 
         this.state.BUTTON_B = Boolean(
-            (allowKeyActions && (this.keysDown['KeyD'] || this.keysDown['ArrowRight'])) ||
+            (allowKeyActions && (this.keysDown['KeyD'] || this.keysDown['KeyB'] || this.keysDown['ArrowRight'])) ||
             this.touchState.right ||
             gp.b
         );
