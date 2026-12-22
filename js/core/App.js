@@ -49,7 +49,7 @@ class App {
             speed: 6 + (i % 3) * 8,
             bright: i % 3 === 0 ? [7, 7, 7] : (i % 3 === 1 ? [5, 5, 6] : [3, 3, 4])
         }));
-        this.scrollerText = '   (C) 1988 GEMINI SOFT   ***   7 PARODY SPONSORS   ***   UP TO 8 PLAYERS   ***   TAP THE KEG & CHUG!   ***   PROST!   ';
+        this.scrollerText = '   (C) 1988 GEMINI SOFT   ***   8 PARODY SPONSORS   ***   UP TO 8 PLAYERS   ***   TAP THE KEG & CHUG!   ***   PROST!   ';
 
         // Register BOOT State (Shows System Info, Revision Number, Progress & Keypress Prompt)
         this.stateMachine.registerState(STATES.BOOT, {

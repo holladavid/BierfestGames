@@ -563,6 +563,17 @@ export default class LobbyManager {
                     ctx.fillStyle = '#FFFFFF';
                     ctx.fillRect(dx, dy + 12 - span, 1, span * 2);
                 }
+            } else if (id === 'tyger_brew') {
+                // Royal blue with vivid tiger-orange sash & side stripes
+                ctx.fillStyle = secondary;
+                ctx.fillRect(dx, dy + 6, 1, 12);
+                if ((sx >= 4 && sx <= 10) || (sx >= 37 && sx <= 43)) {
+                    if ((sx % 3) === 0) {
+                        ctx.fillStyle = '#000000';
+                        ctx.fillRect(dx, dy + 6, 1, 5);
+                        ctx.fillRect(dx, dy + 13, 1, 5);
+                    }
+                }
             }
 
             // Top & bottom border
@@ -661,6 +672,40 @@ export default class LobbyManager {
             ctx.fillRect(lx + 6, ly + 5, 4, 5);
             ctx.fillStyle = '#FFFFFF';
             ctx.fillRect(lx + 6, ly + 5, 2, 2);
-        }
+      } else if (symbol === 'derpy_tabby') {
+            // Tyger Brew: goofy grinning orange tabby housecat over a tiny gold sun
+            ctx.fillStyle = '#FFDB00';
+            ctx.fillRect(lx + 2, ly + 2, 12, 5); // sun backdrop
+            // Pointy ears
+            ctx.fillStyle = '#FF9200';
+            ctx.fillRect(lx + 3, ly + 3, 3, 3);
+            ctx.fillRect(lx + 10, ly + 3, 3, 3);
+            ctx.fillStyle = '#FF9292';
+            ctx.fillRect(lx + 4, ly + 4, 1, 1);
+            ctx.fillRect(lx + 11, ly + 4, 1, 1);
+            // Round tabby head
+            ctx.fillStyle = '#FF9200';
+            ctx.fillRect(lx + 3, ly + 5, 10, 8);
+            ctx.fillRect(lx + 2, ly + 6, 12, 6);
+            // Tiger stripes on forehead & cheeks
+            ctx.fillStyle = '#492400';
+            ctx.fillRect(lx + 7, ly + 5, 2, 2);
+            ctx.fillRect(lx + 2, ly + 8, 2, 1);
+            ctx.fillRect(lx + 12, ly + 8, 2, 1);
+            // Slightly goofy uneven eyes
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(lx + 4, ly + 7, 3, 3);
+            ctx.fillRect(lx + 9, ly + 8, 3, 2);
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(lx + 6, ly + 8, 1, 1);
+            ctx.fillRect(lx + 9, ly + 8, 1, 1);
+            // Tiny pink nose + grin + white whiskers
+            ctx.fillStyle = '#FF9292';
+            ctx.fillRect(lx + 7, ly + 10, 2, 1);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(lx + 1, ly + 10, 2, 1);
+            ctx.fillRect(lx + 13, ly + 10, 2, 1);
+            ctx.fillRect(lx + 6, ly + 12, 4, 1);
+        }  
     }
 }

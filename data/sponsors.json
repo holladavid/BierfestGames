@@ -174,6 +174,31 @@
           ]
         }
       }
+    },
+    {
+      "id": "tyger_brew",
+      "name": "Tyger Brew",
+      "original_inspiration": "Tiger Beer",
+      "drink_type": "Singapore Lager",
+      "theme_color": "#00246D",
+      "ui_accent": "#FF9200",
+      "atari_palette_9bit": ["000", "014", "026", "740", "760", "fff", "777", "555", "720", "047", "753", "420", "112", "002", "000", "000"],
+      "flag": { "primary_color": "#014", "secondary_color": "#740", "border_color": "#760", "logo_symbol": "derpy_tabby" },
+      "chiptune_anthem": {
+        "tempo_bpm": 118,
+        "ym2149_channels": {
+          "channel_A": [
+            { "note": "A4", "duration": 0.5 }, { "note": "B4", "duration": 0.5 }, { "note": "D5", "duration": 1.0 },
+            { "note": "B4", "duration": 0.5 }, { "note": "A4", "duration": 0.5 }, { "note": "F#4", "duration": 1.0 }, { "note": "D4", "duration": 1.0 }
+          ],
+          "channel_B": [
+            { "note": "D3", "duration": 1.0 }, { "note": "A2", "duration": 1.0 }, { "note": "F#2", "duration": 1.0 }, { "note": "D3", "duration": 1.0 }
+          ],
+          "channel_C": [
+            { "note": "F#3", "duration": 0.5 }, { "note": "A3", "duration": 0.5 }, { "note": "D4", "duration": 1.0 }, { "note": "B3", "duration": 1.0 }, { "note": "A3", "duration": 1.0 }
+          ]
+        }
+      }
     }
   ]
 }
