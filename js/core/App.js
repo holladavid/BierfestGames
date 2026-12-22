@@ -8,6 +8,7 @@ import StateMachine, { STATES } from './StateMachine.js';
 import IntroAnimation from '../ui/IntroAnimation.js';
 import LobbyManager from '../ui/LobbyManager.js';
 import ChugSiphon from '../disciplines/ChugSiphon.js';
+import ScoringScreen from '../ui/ScoringScreen.js';
 
 const TITLE_FONT_5X7 = {
     A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
@@ -181,6 +182,8 @@ render: () => {
         this.intro = new IntroAnimation(this.renderer, this.synth, this.musicPlayer, this.assetLoader);
         this.lobby = new LobbyManager(this.renderer, this.synth, this.musicPlayer, this.sponsors, this.input);
         this.chugSiphon = new ChugSiphon(this.renderer, this.synth, this.musicPlayer, this.lobby);
+        this.scoringScreen = new ScoringScreen(this.renderer, this.synth, this.lobby);
+        this.pendingResult = null;
         this.eventPlayerIndex = 0;
         this.eventResults = [];
         this.playingPhase = 'EVENT'; // 'EVENT' | 'SUMMARY'
@@ -221,65 +224,77 @@ render: () => {
             update: (dt, input) => {
                 this.lobby.update(dt, input);
                 if (this.lobby.isReadyToStart) {
-                    this.stateMachine.transitionTo(STATES.PLAYING);
+                    this.startChugSiphonEvent();
                 }
             },
             render: () => this.lobby.render()
         });
 
-        this.stateMachine.registerState(STATES.PLAYING, {
+this.stateMachine.registerState(STATES.PLAYING, {
             onEnter: () => {
-                this.eventPlayerIndex = 0;
-                this.eventResults = [];
-                this.playingPhase = 'EVENT';
-                this.summaryLockTimer = 0;
-                this.chugSiphon.init(this.lobby.players, 0);
+                this.chugSiphon.init(this.lobby.players, this.eventPlayerIndex);
             },
             update: (dt, input) => {
-                if (this.playingPhase === 'EVENT') {
-                    this.chugSiphon.update(dt, input);
-                    if (this.chugSiphon.isFinished()) {
-                        const result = this.chugSiphon.getLastResult();
-                        if (result) {
-                            const p = this.lobby.players[this.eventPlayerIndex];
-                            if (p) {
-                                p.promille = Math.round((p.promille + result.promille_added) * 100) / 100;
-                            }
-                            this.eventResults.push(result);
-                        }
-
-                        this.eventPlayerIndex++;
-                        if (this.eventPlayerIndex < this.lobby.players.length) {
-                            this.chugSiphon.init(this.lobby.players, this.eventPlayerIndex);
-                        } else {
-                            this.eventResults.sort((a, b) =>
-                                b.calculated_score - a.calculated_score || a.raw_value - b.raw_value
-                            );
-                            this.playingPhase = 'SUMMARY';
-                            this.summaryLockTimer = 0.4;
-                            this.synth.playConfirmSFX();
-                        }
-                    }
-                } else {
-                    if (this.summaryLockTimer > 0) this.summaryLockTimer = Math.max(0, this.summaryLockTimer - dt);
-                    if (this.summaryLockTimer <= 0) {
-                        if (input.isJustPressed('BUTTON_A')) {
-                            this.synth.playSelectSFX();
-                            this.stateMachine.transitionTo(STATES.PLAYING);
-                        } else if (input.isJustPressed('START')) {
-                            this.synth.playConfirmSFX();
-                            this.stateMachine.transitionTo(STATES.LOBBY);
-                        }
+                this.chugSiphon.update(dt, input);
+                if (this.chugSiphon.isFinished()) {
+                    const result = this.chugSiphon.getLastResult();
+                    const p = this.lobby.players[this.eventPlayerIndex];
+                    if (result && p) {
+                        result.player_bac = p.promille;
+                        p.promille = Math.round((p.promille + result.promille_added) * 100) / 100;
+                        this.pendingResult = result;
+                        const isLast = (this.eventPlayerIndex + 1) >= this.lobby.players.length;
+                        this.scoringScreen.show(result, isLast);
+                        this.stateMachine.transitionTo(STATES.JUDGES_SCORING);
                     }
                 }
             },
-            render: () => {
-                if (this.playingPhase === 'EVENT') {
-                    this.chugSiphon.render(this.renderer.ctx);
-                } else {
-                    this.renderEventStandings();
+            render: () => this.chugSiphon.render(this.renderer.ctx)
+        });
+
+        this.stateMachine.registerState(STATES.JUDGES_SCORING, {
+            update: (dt, input) => {
+                this.scoringScreen.update(dt, input);
+                if (this.scoringScreen.isFinished()) {
+                    if (this.pendingResult) {
+                        this.eventResults.push({
+                            ...this.pendingResult,
+                            base_score: this.pendingResult.calculated_score,
+                            calculated_score: this.scoringScreen.getFinalScore(),
+                            judges: this.scoringScreen.getJudgeBreakdown()
+                        });
+                        this.pendingResult = null;
+                    }
+
+                    this.eventPlayerIndex++;
+                    if (this.eventPlayerIndex < this.lobby.players.length) {
+                        this.stateMachine.transitionTo(STATES.PLAYING);
+                    } else {
+                        this.eventResults.sort((a, b) =>
+                            b.calculated_score - a.calculated_score || a.raw_value - b.raw_value
+                        );
+                        this.summaryLockTimer = 0.35;
+                        this.stateMachine.transitionTo(STATES.SUMMARY);
+                    }
                 }
-            }
+            },
+            render: () => this.scoringScreen.render()
+        });
+
+        this.stateMachine.registerState(STATES.SUMMARY, {
+            update: (dt, input) => {
+                if (this.summaryLockTimer > 0) this.summaryLockTimer = Math.max(0, this.summaryLockTimer - dt);
+                if (this.summaryLockTimer <= 0) {
+                    if (input.isJustPressed('BUTTON_A')) {
+                        this.synth.playSelectSFX();
+                        this.startChugSiphonEvent();
+                    } else if (input.isJustPressed('START')) {
+                        this.synth.playConfirmSFX();
+                        this.stateMachine.transitionTo(STATES.LOBBY);
+                    }
+                }
+            },
+            render: () => this.renderEventStandings()
         });
 
         // Assets & System Ready! Activate Press Start Prompt on BOOT Screen
@@ -525,6 +540,13 @@ renderStartScreen() {
         ctx.textAlign = 'center';
         ctx.fillText('A: REMATCH  |  SPACE: BACK TO LOBBY', 160, 186);
         ctx.textAlign = 'left';
+    }
+
+    startChugSiphonEvent() {
+        this.eventPlayerIndex = 0;
+        this.eventResults = [];
+        this.pendingResult = null;
+        this.stateMachine.transitionTo(STATES.PLAYING);
     }
 }
 

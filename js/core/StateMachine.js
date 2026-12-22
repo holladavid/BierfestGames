@@ -7,7 +7,9 @@ export const STATES = {
     INTRO: 'INTRO',
     START_SCREEN: 'START_SCREEN',
     LOBBY: 'LOBBY',
-    PLAYING: 'PLAYING'
+    PLAYING: 'PLAYING',
+    JUDGES_SCORING: 'JUDGES_SCORING',
+    SUMMARY: 'SUMMARY'
 };
 
 export default class StateMachine {
