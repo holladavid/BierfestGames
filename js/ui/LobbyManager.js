@@ -433,8 +433,9 @@ export default class LobbyManager {
 
         ctx.fillStyle = '#AAAAAA';
         ctx.font = '7px monospace';
-        ctx.fillText(this.players.length > 0 ? 'TYPE+ENTER OR ESC' : 'TYPE OR GRID + ENTER', 164, 114);
-
+        const mobile = Boolean(this.input?.isMobileMode());
+        ctx.fillText(mobile ? 'USE ◀ / OK / ▶ BELOW' : (this.players.length > 0 ? 'TYPE+ENTER OR ESC' : 'TYPE OR GRID + ENTER'), 164, 114);
+        
         const startX = 19;
         const startY = 123;
         const cellW = 22;
@@ -509,7 +510,8 @@ export default class LobbyManager {
 
         ctx.fillStyle = '#00FF00';
         ctx.font = '7px monospace';
-        ctx.fillText('PRESS SPACE / START TO LOCK IN!', 88, 163);
+        const mobile = Boolean(this.input?.isMobileMode());
+        ctx.fillText(mobile ? 'TAP PICK TO LOCK IN!' : 'PRESS SPACE / START TO LOCK IN!', 88, 163);    
     }
 
     renderNextCard(ctx, accent) {
@@ -590,12 +592,15 @@ export default class LobbyManager {
             ctx.font = '7px monospace';
             ctx.fillText(`(${target.sponsor?.name?.toUpperCase() || ''})`, 160, 141);
             ctx.fillStyle = '#FF4949';
-            ctx.fillText('SPACE: DELETE  |  ESC: CANCEL', 160, 158);
+            const mobile = Boolean(this.input?.isMobileMode());
+            ctx.fillText(mobile ? 'TAP OK TO DELETE | PICK CANCEL' : 'SPACE: DELETE | ESC: CANCEL', 160, 158);
         }
         ctx.textAlign = 'left';
     }
 
     renderFooter(ctx) {
+        const mobile = Boolean(this.input?.isMobileMode());
+
         ctx.fillStyle = 'rgba(0, 0, 0, 0.90)';
         ctx.fillRect(0, 178, 320, 22);
         ctx.fillStyle = '#00FF00';

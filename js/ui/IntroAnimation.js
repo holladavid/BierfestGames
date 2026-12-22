@@ -985,9 +985,12 @@ renderSpotlights(ctx, beat) {
         ctx.fillStyle = this.renderer.atari9BitToRgb([7, 5, 0]);
         ctx.fillRect(0, 22, 320, 1);
 
+        const mobile = Boolean(window.app?.input?.isMobileMode());
+
         if (this.subState === INTRO_STATES.FOUNTAIN || this.subState === INTRO_STATES.FINALE) {
             this.drawCenteredText(ctx, "O'ZAPFT IS! - DRINKING GAMES", 14, this.renderer.atari9BitToRgb([7, 6, 1]), 'bold 9px monospace');
         } else if (this.subState === INTRO_STATES.TAP_CHALLENGE) {
+            this.renderBottomBanner(ctx, mobile ? 'TAP HIT! TO SWING MALLET!' : 'SPACE / TOUCH: SWING MALLET!', '#00ff00');
             this.drawCenteredText(ctx, 'OPENING CEREMONY - TAP THE KEG!', 14, '#ffffff', 'bold 8px monospace');
         } else {
             this.drawCenteredText(ctx, 'DRINKING GAMES 1988', 14, '#ffffff', 'bold 9px monospace');
@@ -1007,6 +1010,7 @@ renderSpotlights(ctx, beat) {
             ctx.strokeStyle = this.renderer.atari9BitToRgb([7, 5, 0]);
             ctx.strokeRect(62, 27, 196, 15);
             this.drawCenteredText(ctx, this.ratingText, 37, '#ffffff', 'bold 8px monospace');
+            this.renderBottomBanner(ctx, mobile ? 'TAP ENTER TO CONTINUE' : 'PRESS SPACE / START TO ENTER', '#00ff00');
 
             if (Math.floor(this.totalTimer * 3) % 2 === 0) {
                 this.renderBottomBanner(ctx, 'PRESS SPACE / START TO ENTER', '#00ff00');
@@ -1026,7 +1030,7 @@ renderSpotlights(ctx, beat) {
                 ctx.fillRect(166, 180, 148, 15);
                 ctx.fillStyle = '#00ff00';
                 ctx.font = '7px monospace';
-                ctx.fillText('SPACE: JUMP TO KEG TAP', 173, 190);
+                ctx.fillText(mobile ? 'TAP: JUMP TO KEG TAP' : 'SPACE: JUMP TO KEG TAP', 173, 190);
             }
         }
     }

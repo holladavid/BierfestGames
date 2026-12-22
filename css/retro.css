@@ -3,48 +3,180 @@
     margin: 0;
     padding: 0;
     user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
 }
 
 html, body {
     width: 100%;
     height: 100%;
+    height: 100dvh;
     background-color: #000000;
     color: #00ff00;
     font-family: 'Courier New', Courier, monospace;
     display: flex;
     justify-content: center;
     align-items: center;
-    overflow: hidden; /* Prevents scrollbars */
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: manipulation;
 }
 
 #game-container {
     position: relative;
     width: 100vw;
     height: 100vh;
+    height: 100dvh;
     display: flex;
+    flex-direction: column;
     justify-content: center;
     align-items: center;
+    gap: 14px;
+    padding:
+        env(safe-area-inset-top)
+        env(safe-area-inset-right)
+        env(safe-area-inset-bottom)
+        env(safe-area-inset-left);
     background-color: #000000;
 }
 
-/* Dynamically scales 320x200 Canvas to 100% of available browser viewport
-   while strictly locking the 16:10 (8:5) Atari ST Aspect Ratio */
+/* Crisp 320x200 Atari ST 16:10 canvas */
 canvas#atari-canvas {
     display: block;
-
-    /* Responsive Aspect-Ratio Scaling Formula */
     width: 100vw;
-    height: calc(100vw * (10 / 16)); /* 0.625 ratio */
-    max-height: 100vh;
-    max-width: calc(100vh * (16 / 10)); /* 1.6 ratio */
+    height: calc(100vw * (10 / 16));
+    max-height: 100%;
+    max-width: calc(100dvh * (16 / 10));
     aspect-ratio: 16 / 10;
+    touch-action: none;
 
-    /* High-DPI / Retina Razor Sharp Pixel Art Rendering */
     image-rendering: -moz-crisp-edges;
     image-rendering: -webkit-crisp-edges;
     image-rendering: pixelated;
     image-rendering: crisp-edges;
 
-    /* Retro CRT Glow subtle shadow */
     box-shadow: 0 0 50px rgba(0, 255, 0, 0.12);
+}
+
+/* Hidden by default on desktop mouse/keyboard setups */
+#mobile-controls {
+    display: none;
+    width: min(100%, 480px);
+    padding: 0 12px;
+    gap: 10px;
+    justify-content: space-between;
+    align-items: stretch;
+    touch-action: none;
+}
+
+/* Auto-enable on coarse-pointer / touch devices or once a touch is detected */
+@media (pointer: coarse), (hover: none) {
+    #mobile-controls {
+        display: flex;
+    }
+
+    canvas#atari-canvas {
+        max-height: calc(100dvh - 118px);
+        max-width: calc((100dvh - 118px) * (16 / 10));
+    }
+}
+
+body.mobile-active #mobile-controls {
+    display: flex;
+}
+
+body.mobile-active canvas#atari-canvas {
+    max-height: calc(100dvh - 118px);
+    max-width: calc((100dvh - 118px) * (16 / 10));
+}
+
+.touch-btn {
+    flex: 1;
+    min-height: 68px;
+    background: #141414;
+    color: #00ff00;
+    border: 3px solid #00b624;
+    border-radius: 6px;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    touch-action: none;
+    box-shadow: inset 0 -4px 0 #000000, 0 2px 0 #004900;
+    transition: transform 0.04s ease, background-color 0.04s ease;
+}
+
+.touch-btn-a {
+    color: #ffffff;
+    border-color: #00db24;
+    background: #0d2210;
+}
+
+.touch-btn-start {
+    flex: 1.2;
+    color: #ffdb24;
+    border-color: #ffdb24;
+    background: #221b00;
+    box-shadow: inset 0 -4px 0 #000000, 0 2px 0 #6d4900;
+}
+
+.touch-btn-b {
+    color: #ffffff;
+    border-color: #6db6ff;
+    background: #0d1a2c;
+    box-shadow: inset 0 -4px 0 #000000, 0 2px 0 #002449;
+}
+
+.touch-btn.is-pressed {
+    transform: translateY(2px);
+    background: #ffdb24 !important;
+    color: #000000 !important;
+    border-color: #ffffff !important;
+    box-shadow: none;
+}
+
+.touch-btn.is-dim {
+    opacity: 0.35;
+}
+
+/* Compact translucent bottom bar on landscape smartphones */
+@media (orientation: landscape) and (max-height: 520px) {
+    #game-container {
+        gap: 0;
+        padding:
+            0
+            env(safe-area-inset-right)
+            env(safe-area-inset-bottom)
+            env(safe-area-inset-left);
+    }
+
+    canvas#atari-canvas,
+    body.mobile-active canvas#atari-canvas {
+        max-height: 100dvh;
+        max-width: calc(100dvh * (16 / 10));
+    }
+
+    #mobile-controls {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: max(6px, env(safe-area-inset-bottom));
+        width: 100%;
+        padding: 0 max(10px, env(safe-area-inset-left));
+        pointer-events: none;
+        z-index: 20;
+    }
+
+    .touch-btn {
+        pointer-events: auto;
+        min-height: 46px;
+        max-width: 140px;
+        font-size: 11px;
+        opacity: 0.86;
+    }
+
+    .touch-btn-start {
+        margin: 0 auto;
+    }
 }
