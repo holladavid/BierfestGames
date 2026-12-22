@@ -9,6 +9,7 @@ import IntroAnimation from '../ui/IntroAnimation.js';
 import LobbyManager from '../ui/LobbyManager.js';
 import ChugSiphon from '../disciplines/ChugSiphon.js';
 import ScoringScreen from '../ui/ScoringScreen.js';
+import VictoryPodium from '../ui/VictoryPodium.js';
 
 const TITLE_FONT_5X7 = {
     A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
@@ -184,6 +185,7 @@ render: () => {
         this.lobby = new LobbyManager(this.renderer, this.synth, this.musicPlayer, this.sponsors, this.input);
         this.chugSiphon = new ChugSiphon(this.renderer, this.synth, this.musicPlayer, this.lobby);
         this.scoringScreen = new ScoringScreen(this.renderer, this.synth, this.lobby, this.assetLoader);        
+        this.podium = new VictoryPodium(this.renderer, this.synth, this.musicPlayer, this.lobby, this.assetLoader);
         this.pendingResult = null;
         this.eventPlayerIndex = 0;
         this.eventResults = [];
@@ -289,13 +291,29 @@ this.stateMachine.registerState(STATES.PLAYING, {
                     if (input.isJustPressed('BUTTON_A')) {
                         this.synth.playSelectSFX();
                         this.startChugSiphonEvent();
+                    } else if (input.isJustPressed('BUTTON_B')) {
+                        this.synth.playSelectSFX();
+                        this.stateMachine.transitionTo(STATES.LOBBY);
                     } else if (input.isJustPressed('START')) {
                         this.synth.playConfirmSFX();
-                        this.stateMachine.transitionTo(STATES.LOBBY);
+                        this.stateMachine.transitionTo(STATES.PODIUM);
                     }
                 }
             },
             render: () => this.renderEventStandings()
+        });
+
+        this.stateMachine.registerState(STATES.PODIUM, {
+            onEnter: () => this.podium.start(this.eventResults, this.lobby.players),
+            update: (dt, input) => {
+                this.podium.update(dt, input);
+                if (this.podium.exitAction === 'REMATCH') {
+                    this.startChugSiphonEvent();
+                } else if (this.podium.exitAction === 'LOBBY') {
+                    this.stateMachine.transitionTo(STATES.LOBBY);
+                }
+            },
+            render: () => this.podium.render()
         });
 
         // Assets & System Ready! Activate Press Start Prompt on BOOT Screen
@@ -539,8 +557,7 @@ renderStartScreen() {
         ctx.fillStyle = '#00FF00';
         ctx.font = '7px monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('A: REMATCH  |  SPACE: BACK TO LOBBY', 160, 186);
-        ctx.textAlign = 'left';
+        ctx.fillText('SPACE: MEDAL CEREMONY  |  A: REMATCH  |  B: LOBBY', 160, 186);        ctx.textAlign = 'left';
     }
 
     startChugSiphonEvent() {
