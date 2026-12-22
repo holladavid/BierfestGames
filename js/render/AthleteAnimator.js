@@ -2,6 +2,14 @@
  * Bavarian Athlete Spritesheet Animator (Aseprite JSON Driven)
  * Draws relative to bottom-center foot pivot with strict integer coordinates.
  */
+const TAG_FALLBACKS = {
+    idle: ['run'],
+    windup: ['strike', 'run'],
+    miss: ['strike', 'run'],
+    swing: ['strike', 'run'],
+    strike: ['swing', 'run']
+};
+
 export default class AthleteAnimator {
     constructor(canvasContext, spritesheetImage, asepriteJson = null) {
         this.ctx = canvasContext;
@@ -9,31 +17,53 @@ export default class AthleteAnimator {
 
         this.spriteWidth = 48;
         this.spriteHeight = 48;
-        this.customPivot = null; // Optional { x, y } override
+        this.customPivot = null;
 
-        // Default frames matching bavarian_athlete_spritesheet.json (144x96, 48x48 cells)
-        const strikeFrames = [{ x: 48, y: 48, w: 48, h: 48, duration: 100 }];
+        // Default frames matching the 12-frame 192x144 (4x3 grid) sheet
+        const strikeFrames = [{ x: 0, y: 96, w: 48, h: 48, duration: 120 }];
         this.animations = {
             run: {
-                frameCount: 3,
-                speed: 120,
+                frameCount: 4,
+                speed: 100,
                 frames: [
-                    { x: 0, y: 0, w: 48, h: 48, duration: 120 },
-                    { x: 48, y: 0, w: 48, h: 48, duration: 120 },
-                    { x: 96, y: 0, w: 48, h: 48, duration: 120 }
+                    { x: 0,   y: 0, w: 48, h: 48, duration: 100 },
+                    { x: 48,  y: 0, w: 48, h: 48, duration: 100 },
+                    { x: 96,  y: 0, w: 48, h: 48, duration: 100 },
+                    { x: 144, y: 0, w: 48, h: 48, duration: 100 }
                 ]
             },
             climb: {
-                frameCount: 1,
-                speed: 150,
-                frames: [{ x: 0, y: 48, w: 48, h: 48, duration: 150 }]
+                frameCount: 2,
+                speed: 140,
+                frames: [
+                    { x: 0,  y: 48, w: 48, h: 48, duration: 140 },
+                    { x: 48, y: 48, w: 48, h: 48, duration: 140 }
+                ]
             },
-            strike: { frameCount: 1, speed: 100, frames: strikeFrames },
-            swing: { frameCount: 1, speed: 100, frames: strikeFrames },
-            triumph: {
+            idle: {
                 frameCount: 1,
-                speed: 300,
-                frames: [{ x: 96, y: 48, w: 48, h: 48, duration: 300 }]
+                speed: 250,
+                frames: [{ x: 96, y: 48, w: 48, h: 48, duration: 250 }]
+            },
+            windup: {
+                frameCount: 1,
+                speed: 160,
+                frames: [{ x: 144, y: 48, w: 48, h: 48, duration: 160 }]
+            },
+            strike: { frameCount: 1, speed: 120, frames: strikeFrames },
+            swing:  { frameCount: 1, speed: 120, frames: strikeFrames },
+            miss: {
+                frameCount: 1,
+                speed: 200,
+                frames: [{ x: 48, y: 96, w: 48, h: 48, duration: 200 }]
+            },
+            triumph: {
+                frameCount: 2,
+                speed: 220,
+                frames: [
+                    { x: 96,  y: 96, w: 48, h: 48, duration: 220 },
+                    { x: 144, y: 96, w: 48, h: 48, duration: 220 }
+                ]
             }
         };
 
@@ -57,6 +87,8 @@ export default class AthleteAnimator {
             ? json.frames
             : Object.values(json.frames || {});
 
+        // Reset defaults to actual tags present in the loaded JSON
+        const parsed = {};
         json.meta.frameTags.forEach(tag => {
             const tagFrames = [];
             for (let i = tag.from; i <= tag.to; i++) {
@@ -78,18 +110,35 @@ export default class AthleteAnimator {
                     frames: tagFrames,
                     speed: tagFrames[0].duration
                 };
-
-                this.animations[tag.name] = animData;
-                if (tag.name === 'strike') this.animations['swing'] = animData;
-                if (tag.name === 'swing') this.animations['strike'] = animData;
+                parsed[tag.name] = animData;
+                if (tag.name === 'strike') parsed['swing'] = animData;
+                if (tag.name === 'swing') parsed['strike'] = animData;
             }
         });
-        console.log("Parsed Aseprite JSON Tags:", Object.keys(this.animations));
+
+        if (Object.keys(parsed).length > 0) {
+            this.animations = parsed;
+            if (!this.animations[this.currentAnim]) {
+                this.currentAnim = Object.keys(parsed)[0];
+                this.currentFrame = 0;
+            }
+            console.log("Parsed Aseprite JSON Tags:", Object.keys(this.animations));
+        }
+    }
+
+    resolveAnimationName(animName) {
+        if (this.animations[animName]) return animName;
+        const candidates = TAG_FALLBACKS[animName] || [];
+        for (const name of candidates) {
+            if (this.animations[name]) return name;
+        }
+        return this.currentAnim;
     }
 
     setAnimation(animName) {
-        if (this.animations[animName] && this.currentAnim !== animName) {
-            this.currentAnim = animName;
+        const target = this.resolveAnimationName(animName);
+        if (this.animations[target] && this.currentAnim !== target) {
+            this.currentAnim = target;
             this.currentFrame = 0;
             this.timer = 0;
         }

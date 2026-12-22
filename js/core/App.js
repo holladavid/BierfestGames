@@ -119,7 +119,7 @@ class App {
         this.stateMachine.registerState(STATES.INTRO, {
             onEnter: () => {
                 this.intro.reset(
-                    this.musicAssets['intro_theme'],
+                    this.musicAssets['bierzelt_polka'] || this.musicAssets['intro_theme'],
                     this.assetLoader.getJson('bavarian_athlete_json')
                 );
             },
@@ -163,15 +163,23 @@ class App {
     }
 
     async loadMusicAssets() {
-        try {
-            const res = await fetch('./data/music/intro_theme.json');
-            if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-            const data = await res.json();
-            this.musicAssets['intro_theme'] = data;
-            console.log("Loaded Music Asset: intro_theme.json");
-        } catch (err) {
-            console.error("Error loading intro_theme.json", err);
-        }
+        const tracks = {
+            intro_theme: './data/music/intro_theme.json',
+            bierzelt_polka: './data/music/bierzelt_polka.json'
+        };
+
+        await Promise.all(
+            Object.entries(tracks).map(async ([key, url]) => {
+                try {
+                    const res = await fetch(url);
+                    if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+                    this.musicAssets[key] = await res.json();
+                    console.log(`Loaded Music Asset: ${key}`);
+                } catch (err) {
+                    console.warn(`Could not load ${url}`, err);
+                }
+            })
+        );
     }
 
     update(dt) {
