@@ -18,6 +18,7 @@ export default class IntroAnimation {
         this.musicPlayer = musicPlayer;
         this.assetLoader = assetLoader;
         this.athleteFlipX = false;
+        this.dirndlFlipX = true; // Faces left while athlete approaches from the left
         this.finaleEmote = null; // null | 'heart_red' | 'heart_gold' | 'question'
 
         // Calibrated directly to the barrel faucet spout in the 320x200 Bierzelt PNG
@@ -164,6 +165,7 @@ export default class IntroAnimation {
         this.particles = [];
 
         this.athleteFlipX = false;
+        this.dirndlFlipX = true;
         this.finaleEmote = null;
 
         this.activeMusicAsset = introMusicAsset;
@@ -409,6 +411,10 @@ case INTRO_STATES.RUN_IN: {
         if (this.animator) {
             this.animator.update(dt);
         }
+
+        // Dirndl lady tracks the athlete: look left until he passes her, then turn right
+        this.dirndlFlipX = this.runnerX < this.layout.dirndlX;
+
         if (this.dirndlAnimator) {
             this.dirndlAnimator.update(dt);
         }
@@ -691,7 +697,7 @@ case INTRO_STATES.RUN_IN: {
 
         // Dirndl cheering lady stands slightly upstage (drawn behind the athlete)
         if (this.dirndlAnimator) {
-            this.dirndlAnimator.draw(this.layout.dirndlX, this.layout.dirndlY);
+            this.dirndlAnimator.draw(this.layout.dirndlX, this.layout.dirndlY, this.dirndlFlipX);
         }
 
         // 4. Bavarian Athlete Sprite (drawn from foot-pivot, flips cleanly in place)
@@ -971,7 +977,7 @@ renderSpotlights(ctx, beat) {
         ctx.fillStyle = this.renderer.atari9BitToRgb([7, 7, 7]);
         ctx.fillRect(ex + 1, ey, 1, 1);
     }
-    
+
     renderUI(ctx) {
         // Top header strip
         ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
