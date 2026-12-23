@@ -1,0 +1,118 @@
+# How to Cut a Release (Atari ST Drinking Games)
+
+This guide keeps every release clean, repeatable, and consistent with our repo rules (Semantic Versioning, Conventional Commits via `.husky/commit-msg`, and synced docs).
+
+---
+
+## 1. Pick the Version Number (SemVer)
+
+Format: `vMAJOR.MINOR.PATCH` (e.g., `v0.2.0`)
+
+* **PATCH (`0.2.1`):** Bug fixes, tiny pixel/coordinate tweaks, typo fixes.
+* **MINOR (`0.3.0`):** New discipline, major UX/mobile feature, new sponsor, new screen.
+* **MAJOR (`1.0.0`):** Full tournament release (all 4 disciplines + multi-event standings).
+
+---
+
+## 2. Regenerate Assets (only if a generator changed)
+
+If you edited any script in `tools/`, regenerate its `I8` PNG + JSON before tagging:
+
+```bash
+node tools/generate_athlete_sheet.mjs
+node tools/generate_dirndl_sheet.mjs
+node tools/generate_judges_sheet.mjs
+```
+
+Open the updated PNGs briefly in Aseprite or the browser (`Ctrl+F5` / `Cmd+Shift+R`) to confirm nothing clipped.
+
+---
+
+## 3. Bump Version Strings
+
+Update the version in **all 3 places**:
+
+1. `package.json` → `"version": "X.Y.Z"` *(no leading `v`)*
+2. `js/core/App.js` → `this.version = "vX.Y.Z";`
+3. `index.html` → `<title>Atari ST Drinking Games vX.Y.Z</title>`
+
+---
+
+## 4. Update Documentation
+
+1. **`README.md`:**
+   * Bump the version tag in the title & intro note.
+   * Move newly finished features from **Roadmap** into **What's Working Right Now**.
+   * Update **Controls** or **Project Layout** if anything changed.
+2. **Release notes & PR docs in `doc/releases/`:**
+   * Create `doc/releases/vX.Y.Z-release-notes.md` (casual English, user-facing highlights, fixes, how to run, roadmap).
+   * Create `doc/releases/vX.Y.Z-pull-request.md` (summary, key changes by area, test checklist, follow-up work).
+3. **Specs in `doc/`:**
+   * If controls, architecture, audio, or discipline rules changed, update the matching spec doc (e.g., `doc/drinking-games-ui-ux-guidelines.md`).
+
+---
+
+## 5. Smoke-Test Checklist (Before Committing)
+
+Run via VS Code Live Server (`http://127.0.0.1:5501`) or `npm run dev`:
+
+- [ ] **Boot Screen:** Loads to 100%, shows correct `SYSTEM REVISION vX.Y.Z`, advances cleanly on key/click/tap.
+- [ ] **Intro:** Audio plays cleanly (no overlap), keg tap works, skipping stops audio immediately.
+- [ ] **Title Screen:** Logo sharp over stepped copperbars, scroller text accurate.
+- [ ] **Lobby:** Typing names with `A`/`D`/`B` works, all 8 sponsors cycle with flags & anthems, return opens `NEXT` (`START!` pre-selected), delete removes the chosen player.
+- [ ] **Gameplay (`ChugSiphon` + any new event):** Runs cleanly without ghost pixels, passes results into **Judges**, adds promille (`BAC`).
+- [ ] **Standings & Podium:** Columns aligned, `B` returns to Lobby from Standings, `B` triggers `+0.8‰` Lall-Test on Podium.
+- [ ] **Desktop Mouse:** Left-clicks work on menus, lobby & gameplay **without** showing `#mobile-controls`.
+- [ ] **Mobile Touch (Portrait + Landscape):** Check button labels, canvas framing, native name keyboard (no iOS auto-zoom), and WebAudio unlock on first tap.
+- [ ] **Browser Console:** Zero red errors / missing asset warnings.
+
+---
+
+## 6. Commit, Tag & Push
+
+Check status first so no junk/temp files sneak in:
+
+```bash
+git status
+```
+
+Stage and commit using a valid **Conventional Commit** (enforced by `.husky/commit-msg`):
+
+```bash
+git add -A
+git commit -m "chore(release): prepare vX.Y.Z release notes, docs and version bump"
+```
+
+Create an **annotated Git tag** and push both branch and tag:
+
+```bash
+git tag -a vX.Y.Z -m "vX.Y.Z - Short release title"
+git push
+git push --tags
+```
+
+> **Tip:** If you use a Pull Request flow on `main`, open the PR first using the contents of `doc/releases/vX.Y.Z-pull-request.md`, merge it, then pull `main` and create/push the `vX.Y.Z` tag on the merge commit.
+
+---
+
+## 7. Publish the GitHub Release
+
+1. Open your repository on GitHub → **Releases** → **Draft a new release**.
+2. Choose tag **`vX.Y.Z`**.
+3. Set the title (e.g., `v0.2.0 — Mobile & UX Update`).
+4. Paste the contents of `doc/releases/vX.Y.Z-release-notes.md`.
+5. *(Optional)* Attach screenshots or a short GIF of the new feature.
+6. Click **Publish release**!
+
+---
+
+## 8. Quick Troubleshooting
+
+* **Husky rejects the commit message:** Make sure it starts with an allowed prefix like `feat(...)`, `fix(...)`, `docs(...)`, `style(...)`, `refactor(...)`, or `chore(release): ...`.
+* **Need to move a tag before sharing?**
+  ```bash
+  git tag -d vX.Y.Z
+  git push origin :refs/tags/vX.Y.Z
+  ```
+  Then re-tag on the right commit and `git push --tags`.
+* **Browser still shows old sprites/JS:** Hard-reload (`Ctrl+F5` / `Cmd+Shift+R`) or disable cache in DevTools.

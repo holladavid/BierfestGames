@@ -29,7 +29,7 @@ const TITLE_FONT_5X7 = {
  */
 class App {
     constructor() {
-        this.version = "v0.1.0";
+        this.version = "v0.2.0";
         this.renderer = new AtariRenderer('atari-canvas');
         this.input = new UnifiedInput();
         this.synth = new ChiptuneSynth();
@@ -53,6 +53,16 @@ class App {
         }));
         this.scrollerText = '   (C) 1988 GEMINI SOFT   ***   8 PARODY SPONSORS   ***   UP TO 8 PLAYERS   ***   TAP THE KEG & CHUG!   ***   PROST!   ';
 
+        // Direct WebAudio unlock inside real touch/pointer/key gesture (iOS Safari / Android Chrome!)
+        this.input.onUserGesture = () => this.synth.resume();
+
+        this.input.onCanvasTap = (vx, vy) => {
+            if (this.stateMachine.currentState === STATES.LOBBY && this.lobby) {
+                return this.lobby.handleCanvasTap(vx, vy);
+            }
+            return false;
+        };
+        
         // Register BOOT State (Shows System Info, Revision Number, Progress & Keypress Prompt)
         this.stateMachine.registerState(STATES.BOOT, {
             update: (dt, input) => {
@@ -60,7 +70,7 @@ class App {
 
                 // Wait for explicit user input once loading hits 100%
                 if (this.isLoaded) {
-                    if (input.isJustPressed('START') || input.isJustPressed('BUTTON_A')) {
+                    if (input.isJustPressed('START') || input.isJustPressed('BUTTON_A') || input.isJustPressed('BUTTON_B')) {
                         this.synth.resume();
                         this.synth.playConfirmSFX();
                         this.stateMachine.transitionTo(STATES.INTRO);
@@ -137,7 +147,13 @@ render: () => {
                     const pulse = Math.floor(this.blinkTimer * 3) % 2 === 0;
                     ctx.fillStyle = pulse ? '#00FF00' : dimGreen;
                     ctx.font = 'bold 8px monospace';
-                    ctx.fillText('PRESS SPACE / START TO BEGIN', 160, 146);
+                    ctx.fillText(
+                        this.input.isMobileMode()
+                            ? 'TAP SCREEN OR START TO BEGIN'
+                            : 'PRESS SPACE / START TO BEGIN',
+                        160,
+                        146
+                    );
                 }
 
                 ctx.fillStyle = '#777777';
@@ -211,9 +227,12 @@ render: () => {
         });
 
         this.stateMachine.registerState(STATES.START_SCREEN, {
+
             update: (dt, input) => {
                 this.startScreenTimer += dt;
-                if (input.isJustPressed('START')) {
+                const trigger = input.isJustPressed('START') ||
+                    (input.isMobileMode() && (input.isJustPressed('BUTTON_A') || input.isJustPressed('BUTTON_B')));
+                if (trigger) {
                     this.synth.playConfirmSFX();
                     this.stateMachine.transitionTo(STATES.LOBBY);
                 }
@@ -358,6 +377,7 @@ this.stateMachine.registerState(STATES.PLAYING, {
     update(dt) {
         this.input.update();
         this.stateMachine.update(dt, this.input);
+        this.updateMobileControls();
     }
 
     render() {
@@ -434,7 +454,13 @@ renderStartScreen() {
             ctx.textAlign = 'center';
             ctx.font = 'bold 8px monospace';
             ctx.fillStyle = '#00FF00';
-            ctx.fillText('PRESS SPACE / START TO REGISTER', 160, 158);
+            ctx.fillText(
+                this.input.isMobileMode()
+                    ? 'TAP SCREEN / START TO REGISTER'
+                    : 'PRESS SPACE / START TO REGISTER',
+                160,
+                158
+            );
             ctx.restore();
         }
 
@@ -708,7 +734,14 @@ renderStartScreen() {
         ctx.textAlign = 'center';
         ctx.font = 'bold 7px monospace';
         ctx.fillStyle = Math.floor(t * 3) % 2 === 0 ? '#00FF00' : this.renderer.atari9BitToRgb([0, 5, 1]);
-        ctx.fillText('SPACE: MEDAL CEREMONY  |  A: REMATCH  |  B: LOBBY', 160, 192);
+        ctx.fillText(
+            this.input.isMobileMode()
+                ? 'PODIUM: CEREMONY | REMATCH | LOBBY'
+                : 'SPACE: MEDAL CEREMONY  |  A: REMATCH  |  B: LOBBY',
+            160,
+            192
+        );
+        
         ctx.textAlign = 'left';
     }
 
@@ -717,6 +750,58 @@ renderStartScreen() {
         this.eventResults = [];
         this.pendingResult = null;
         this.stateMachine.transitionTo(STATES.PLAYING);
+    }
+
+    updateMobileControls() {
+        const s = this.stateMachine.currentState;
+        const set = (mode, labels) => {
+            this.input.setCanvasMode(mode);
+            this.input.setTouchLabels(labels);
+        };
+
+        if (s === STATES.BOOT) {
+            if (!this.isLoaded) {
+                set('start', { a: '...', start: 'LOADING', b: '...', aDim: true, startDim: true, bDim: true });
+            } else {
+                set('start', { a: '—', start: 'START', b: '—', aDim: true, startDim: false, bDim: true });
+            }
+        } else if (s === STATES.INTRO) {
+            const sub = this.intro?.subState;
+            if (sub === 'TAP_CHALLENGE') {
+                set('split', { a: 'SWING', start: 'HIT!', b: 'SWING' });
+            } else if (sub === 'FOUNTAIN' || sub === 'FINALE' || sub === 'TRANSITION') {
+                set('start', { a: '—', start: 'ENTER', b: '—', aDim: true, bDim: true });
+            } else {
+                set('split', { a: 'SKIP', start: 'TAP KEG', b: 'SKIP' });
+            }
+        } else if (s === STATES.START_SCREEN) {
+            set('start', { a: 'PLAY', start: 'START', b: 'PLAY' });
+        } else if (s === STATES.LOBBY) {
+            const mode = this.lobby?.mode;
+            if (mode === 'SPONSOR') {
+                set('split', { a: '◀', start: 'PICK', b: '▶' });
+            } else {
+                set('split', { a: '◀', start: 'OK', b: '▶' });
+            }
+        } else if (s === STATES.PLAYING) {
+            const phase = this.chugSiphon?.phase;
+            if (phase === 'INTRO') {
+                set('start', { a: '—', start: 'START', b: '—', aDim: true, bDim: true });
+            } else if (phase === 'COUNTDOWN') {
+                set('split', { a: 'WAIT', start: '—', b: 'WAIT', aDim: true, startDim: true, bDim: true });
+            } else if (phase === 'FINISHED') {
+                set('start', { a: '—', start: 'NEXT', b: '—', aDim: true, bDim: true });
+            } else {
+                set('split', { a: 'A', start: '—', b: 'B', startDim: true });
+            }
+        } else if (s === STATES.JUDGES_SCORING) {
+            const label = this.scoringScreen?.finalRevealed ? 'NEXT' : 'REVEAL';
+            set('start', { a: '—', start: label, b: '—', aDim: true, bDim: true });
+        } else if (s === STATES.SUMMARY) {
+            set('split', { a: 'REMATCH', start: 'PODIUM', b: 'LOBBY' });
+        } else if (s === STATES.PODIUM) {
+            set('split', { a: 'REMATCH', start: 'LOBBY', b: '+0.8‰' });
+        }
     }
 }
 

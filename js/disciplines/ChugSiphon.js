@@ -1023,6 +1023,8 @@ export default class ChugSiphon extends BaseDiscipline {
     }
 
     renderKeyPrompts(ctx) {
+        const mobile = Boolean(window.app?.input?.isMobileMode());
+
         const active = this.phase === PHASE.PLAYING && this.chokeTimer <= 0;
         const needA = active && this.expectedButton === 'BUTTON_A';
         const needB = active && this.expectedButton === 'BUTTON_B';
@@ -1046,11 +1048,13 @@ export default class ChugSiphon extends BaseDiscipline {
             ctx.textAlign = 'left';
         };
 
-        drawBtn(26, 118, 'A', 'LEFT / [A]', needA, this.flashA);
-        drawBtn(244, 118, 'B', 'RIGHT / [D]', needB, this.flashB);
+        drawBtn(26, 118, mobile ? 'TAP A' : 'LEFT / [A]', needA, this.flashA);
+        drawBtn(244, 118, mobile ? 'TAP B' : 'RIGHT / [D]', needB, this.flashB);
     }
 
     renderIntroOverlay(ctx, player) {
+        const mobile = Boolean(window.app?.input?.isMobileMode());
+
         ctx.fillStyle = 'rgba(0, 0, 0, 0.90)';
         ctx.fillRect(36, 48, 248, 108);
         ctx.strokeStyle = player.sponsor?.ui_accent || '#FFDB00';
@@ -1077,7 +1081,7 @@ export default class ChugSiphon extends BaseDiscipline {
             ctx.fillStyle = '#00FF00';
             ctx.font = 'bold 8px monospace';
             ctx.textAlign = 'center';
-            ctx.fillText('PRESS SPACE / [A] TO START!', 160, 144);
+            ctx.fillText(mobile ? 'TAP START TO BEGIN!' : 'PRESS SPACE / [A] TO START!', 160, 144);
             ctx.textAlign = 'left';
         }
     }
@@ -1096,7 +1100,9 @@ export default class ChugSiphon extends BaseDiscipline {
         ctx.textAlign = 'left';
     }
 
-    renderFinishedOverlay(ctx, player) {
+renderFinishedOverlay(ctx, player) {
+        const mobile = Boolean(window.app?.input?.isMobileMode());
+
         ctx.fillStyle = 'rgba(0, 0, 0, 0.90)';
         ctx.fillRect(42, 46, 236, 114);
         ctx.strokeStyle = '#00FF00';
@@ -1113,21 +1119,22 @@ export default class ChugSiphon extends BaseDiscipline {
 
         ctx.fillStyle = this.rgb([7, 6, 1]);
         ctx.font = 'bold 10px monospace';
-        ctx.fillText(`SCORE: ${this.finalScore.toFixed(1)} / 10.0`, 160, 100);
+        ctx.fillText(`BASE SCORE: ${this.finalScore.toFixed(1)} / 10.0`, 160, 100);
 
         ctx.fillStyle = '#CCCCCC';
         ctx.font = '7px monospace';
         ctx.fillText(`${this.ratingText}  |  CHOKES: ${this.chokeCount}`, 160, 116);
         ctx.fillStyle = this.rgb([7, 4, 0]);
-        ctx.fillText(`PROMILLE: +${this.promilleDelta.toFixed(1)}‰ ADDED`, 160, 129);
+        ctx.fillText(`BAC: +${this.promilleDelta.toFixed(2)} PERMILLE`, 160, 129);
 
         if (Math.floor(this.totalTimer * 3) % 2 === 0) {
             ctx.fillStyle = '#00FF00';
             ctx.font = 'bold 8px monospace';
-            const nextLabel = this.currentPlayerIndex + 1 < this.players.length
-                ? 'SPACE: NEXT CHALLENGER'
-                : 'SPACE: VIEW STANDINGS';
-            ctx.fillText(nextLabel, 160, 148);
+            ctx.fillText(
+                mobile ? 'TAP NEXT FOR JUDGES!' : 'SPACE: JUDGES SCORING',
+                160,
+                148
+            );
         }
         ctx.textAlign = 'left';
     }

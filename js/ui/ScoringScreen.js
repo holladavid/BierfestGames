@@ -242,10 +242,13 @@ export default class ScoringScreen {
         ctx.textAlign = 'center';
         ctx.font = 'bold 8px monospace';
         ctx.fillStyle = Math.floor(this.timer * 3) % 2 === 0 ? '#00FF00' : this.rgb([0, 4, 1]);
+        const mobile = Boolean(window.app?.input?.isMobileMode());
         ctx.fillText(
             !this.finalRevealed
-                ? 'SPACE: REVEAL ALL SCORES'
-                : (this.isLastPlayer ? 'SPACE: VIEW STANDINGS' : 'SPACE: NEXT CHALLENGER'),
+                ? (mobile ? 'TAP REVEAL TO SHOW SCORES' : 'SPACE: REVEAL ALL SCORES')
+                : (this.isLastPlayer
+                    ? (mobile ? 'TAP NEXT FOR STANDINGS' : 'SPACE: VIEW STANDINGS')
+                    : (mobile ? 'TAP NEXT FOR CHALLENGER' : 'SPACE: NEXT CHALLENGER')),
             160,
             193
         );

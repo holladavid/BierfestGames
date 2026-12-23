@@ -523,7 +523,15 @@ export default class VictoryPodium {
         ctx.font = 'bold 6px monospace';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#00FF00';
-        ctx.fillText('B: +0.8‰ LALL TEST  |  A: REMATCH  |  SPACE: LOBBY', 160, 192);
+        const mobile = Boolean(window.app?.input?.isMobileMode());
+        ctx.fillText(
+            mobile
+                ? 'USE BUTTONS BELOW: REMATCH | LOBBY | +0.8‰'
+                : 'B: +0.8‰ LALL TEST  |  A: REMATCH  |  SPACE: LOBBY',
+            160,
+            192
+        );
+
         ctx.textAlign = 'left';
     }
 }
