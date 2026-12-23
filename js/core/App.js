@@ -30,7 +30,7 @@ const TITLE_FONT_5X7 = {
  */
 class App {
     constructor() {
-        this.version = "v0.2.0";
+        this.version = "v0.3.0";
         this.renderer = new AtariRenderer('atari-canvas');
         this.input = new UnifiedInput();
         this.synth = new ChiptuneSynth();
