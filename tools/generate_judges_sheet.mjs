@@ -145,9 +145,6 @@ function autoOutline(buf) {
     return out;
 }
 
-/**
- * Shared rounded female arm (shoulder -> dropped elbow -> hand).
- */
 function drawSkinArm(buf, sx, sy, ex, ey, hx, hy) {
     drawCapsule(buf, sx, sy + 0.5, ex, ey + 0.5, 2.2, C.SKIN_DARK);
     drawCapsule(buf, sx, sy, ex, ey, 2.0, C.SKIN);
@@ -158,16 +155,15 @@ function drawSkinArm(buf, sx, sy, ex, ey, hx, hy) {
 }
 
 /**
- * Shared female Dirndl upper body with puffed white sleeves,
- * clean sweetheart Ausschnitt, sculpted bodice & golden lacing.
+ * Female Dirndl torso with puffed white sleeves, clean sweetheart Ausschnitt,
+ * seamless neck connection (no chin outline gap!), sculpted bodice & golden lacing.
  * bustScale = 0 (sporty Clara), bustScale = 1 (fuller hourglass Svetlana).
  */
 function drawDirndlTorso(buf, cx, oy, bodiceCol, bodiceDark, trimCol, apronCol, furCollar = false, bustScale = 0) {
     const sleeveX = 12 + bustScale * 1.5;
 
-    // Upper chest & shoulders (smooth skin)
+    // Upper chest & seamless neck connecting behind chin at y=25
     fillEllipse(buf, cx, 36 + oy, 11.0 + bustScale, 5.0, C.SKIN);
-    // Neck starts at y=25 so it connects seamlessly behind the chin (no black auto-outline gap!)
     fillRect(buf, cx - 3, 25 + oy, 7, 11, C.SKIN);
     fillRect(buf, cx - 3, 26 + oy, 1, 8, C.SKIN_DARK);
     fillRect(buf, cx - 2, 28 + oy, 5, 1, C.SKIN_DARK); // soft natural under-chin shadow
@@ -178,37 +174,35 @@ function drawDirndlTorso(buf, cx, oy, bodiceCol, bodiceDark, trimCol, apronCol, 
     fillEllipse(buf, cx - sleeveX, 42 + oy, 3.0, 1.9, C.GREY);
     fillEllipse(buf, cx + sleeveX, 42 + oy, 3.0, 1.9, C.GREY);
 
-    // White ruffled blouse ONLY framing outer shoulders (leaves sweetheart neckline crisp!)
+    // Crisp scalloped white blouse trim ONLY on outer shoulders
     fillEllipse(buf, cx - 8.5 - bustScale * 0.5, 39 + oy, 3.6, 3.0, C.WHITE);
     fillEllipse(buf, cx + 8.5 + bustScale * 0.5, 39 + oy, 3.6, 3.0, C.WHITE);
 
-    // Clean smooth skin zone for the classic Dirndl Ausschnitt
+    // Smooth skin zone for the classic Dirndl Ausschnitt
     fillEllipse(buf, cx, 42 + oy, 8.2 + bustScale * 1.4, 5.8 + bustScale * 0.6, C.SKIN);
 
-    // Soft sculpted bust volume shading (clear 3D curve inside sweetheart neckline)
     const bx = 4.2 + bustScale * 0.9;
     const brx = 4.4 + bustScale * 1.0;
     const bry = 3.8 + bustScale * 1.0;
     fillEllipse(buf, cx - bx, 43 + bustScale * 0.5 + oy, brx, bry, C.SKIN);
     fillEllipse(buf, cx + bx, 43 + bustScale * 0.5 + oy, brx, bry, C.SKIN);
 
-    // Center shadow groove (deeper & crisper for fuller bust!)
+    // Subtle shaded contour between curves
     const grooveStart = 41;
     const grooveEnd = 44 + bustScale * 2;
     for (let y = grooveStart; y <= grooveEnd; y++) {
         px(buf, cx, y + oy, C.SKIN_DARK);
     }
     if (bustScale > 0) {
-        // Soft curved inner shadow on both sides of the neckline
         px(buf, cx - 1, grooveEnd + oy, C.SKIN_DARK);
         px(buf, cx + 1, grooveEnd + oy, C.SKIN_DARK);
         px(buf, cx - 2, grooveStart + oy, C.SKIN_DARK);
         px(buf, cx + 2, grooveStart + oy, C.SKIN_DARK);
-        px(buf, cx - 5, 42 + oy, C.WHITE); // soft upper skin highlight
+        px(buf, cx - 5, 42 + oy, C.WHITE);
         px(buf, cx + 5, 42 + oy, C.WHITE);
     }
 
-    // Fitted sculpted Dirndl bodice (dramatic hourglass curve for Svetlana!)
+    // Fitted sculpted Dirndl bodice
     const dipEnd = 44 + bustScale * 2;
     for (let y = 40; y <= 57; y++) {
         let halfW;
@@ -225,7 +219,6 @@ function drawDirndlTorso(buf, cx, oy, bodiceCol, bodiceDark, trimCol, apronCol, 
 
         const hw = Math.round(halfW);
         if (y <= dipEnd) {
-            // Curved sweetheart neckline opening down to center V
             const dip = Math.max(0, Math.round((dipEnd - y) * (1.05 + bustScale * 0.35)));
             const leftW = Math.max(1, hw - dip);
             fillRect(buf, cx - hw, y + oy, leftW, 1, bodiceCol);
@@ -239,11 +232,9 @@ function drawDirndlTorso(buf, cx, oy, bodiceCol, bodiceDark, trimCol, apronCol, 
             fillRect(buf, cx - hw, y + oy, hw * 2 + 1, 1, bodiceCol);
         }
 
-        // Side shading for rich 3D volume
         fillRect(buf, cx - hw, y + oy, 2, 1, bodiceDark);
         fillRect(buf, cx + hw - 1, y + oy, 2, 1, bodiceDark);
 
-        // Under-bust contour curve (gives unmistakable 3D form!)
         if (bustScale > 0 && y === 50) {
             fillRect(buf, cx - 9, y + oy, 6, 1, bodiceDark);
             fillRect(buf, cx + 4, y + oy, 6, 1, bodiceDark);
@@ -252,14 +243,13 @@ function drawDirndlTorso(buf, cx, oy, bodiceCol, bodiceDark, trimCol, apronCol, 
             fillRect(buf, cx - 8, y + oy, 4, 1, bodiceDark);
             fillRect(buf, cx + 5, y + oy, 4, 1, bodiceDark);
         }
-        // Subtle velvet sheen across front curve
         if (bustScale > 0 && y === 46) {
             fillRect(buf, cx - 8, y + oy, 2, 1, C.WHITE);
             fillRect(buf, cx + 7, y + oy, 2, 1, C.WHITE);
         }
     }
 
-    // Golden criss-cross Mieder lacing down front center
+    // Golden criss-cross Mieder lacing
     for (let y = dipEnd + 1; y <= 55; y += 2) {
         drawLine(buf, cx - 2, y + oy, cx + 2, y + 1 + oy, C.GOLD);
         drawLine(buf, cx + 2, y + oy, cx - 2, y + 1 + oy, C.GOLD);
@@ -267,7 +257,7 @@ function drawDirndlTorso(buf, cx, oy, bodiceCol, bodiceDark, trimCol, apronCol, 
         px(buf, cx + 3, y + oy, C.GOLD_DARK);
     }
 
-    // Soft white fur trim kept ONLY on outer shoulders (Svetlana) so neckline shines!
+    // Fluffy white fur trim strictly along outer shoulders (Svetlana)
     if (furCollar) {
         fillEllipse(buf, cx - 13, 35 + oy, 3.8, 2.5, C.WHITE);
         fillEllipse(buf, cx + 13, 35 + oy, 3.8, 2.5, C.WHITE);
@@ -275,18 +265,18 @@ function drawDirndlTorso(buf, cx, oy, bodiceCol, bodiceDark, trimCol, apronCol, 
         px(buf, cx + 12, 36 + oy, C.GREY);
     }
 
-    // Waist apron & satin ribbon peeking above desk edge
+    // Waist apron & satin ribbon + tiny delicate lace hem
     fillRect(buf, cx - 9, 57 + oy, 19, 7, bodiceDark);
     fillRect(buf, cx - 7, 58 + oy, 15, 6, apronCol);
+    for (let x = cx - 7; x <= cx + 7; x += 2) {
+        px(buf, x, 62 + oy, C.WHITE);
+    }
     fillRect(buf, cx - 8, 56 + oy, 17, 2, C.GOLD);
     fillRect(buf, cx - 1, 56 + oy, 3, 3, C.GOLD);
     px(buf, cx - 2, 59 + oy, C.GOLD_DARK);
     px(buf, cx + 2, 59 + oy, C.GOLD_DARK);
 }
 
-/**
- * Bright, expressive retro eyes (no dark sunglasses boxes!).
- */
 function drawBrightEyes(buf, cx, ey, irisCol, browCol, mood = 'idle', glasses = false) {
     if (mood === 'disappointed') {
         drawLine(buf, cx - 6, ey - 3, cx - 2, ey - 2, browCol);
@@ -299,14 +289,11 @@ function drawBrightEyes(buf, cx, ey, irisCol, browCol, mood = 'idle', glasses = 
         fillRect(buf, cx + 2, ey - 2, 4, 1, browCol);
     }
 
-    // Crisp bright sclera
     fillRect(buf, cx - 5, ey, 4, 2, C.WHITE);
     fillRect(buf, cx + 1, ey, 4, 2, C.WHITE);
-    // Upper lash line
     fillRect(buf, cx - 6, ey - 1, 5, 1, C.INK);
     fillRect(buf, cx + 1, ey - 1, 5, 1, C.INK);
 
-    // Colored iris + dark pupil + white sparkle glint
     fillRect(buf, cx - 4, ey, 2, 2, irisCol);
     fillRect(buf, cx + 2, ey, 2, 2, irisCol);
     px(buf, cx - 3, ey, C.INK);
@@ -315,7 +302,6 @@ function drawBrightEyes(buf, cx, ey, irisCol, browCol, mood = 'idle', glasses = 
     px(buf, cx + 2, ey, C.WHITE);
 
     if (glasses) {
-        // Delicate thin wire rims only
         px(buf, cx - 6, ey, C.INK);
         px(buf, cx - 6, ey + 1, C.INK);
         px(buf, cx, ey, C.INK);
@@ -326,21 +312,18 @@ function drawBrightEyes(buf, cx, ey, irisCol, browCol, mood = 'idle', glasses = 
     }
 }
 
-// --- JUDGE 0: CLARA (Copper-red hair, CLEAN jawline - no beard!, sporty Emerald Dirndl) ---
+// --- JUDGE 0: CLARA (Sporty copper-redhead, Edelweiss headband, Emerald Dirndl) ---
 function drawClara(buf, mood) {
     const cx = 24;
     const oy = mood === 'cheer' ? -1 : 0;
 
-    // 1. Hair back layer kept HIGH behind head (stops ABOVE jawline -> NO beard!)
     fillEllipse(buf, cx, 16 + oy, 8.8, 6.2, C.RED_DARK);
 
-    // 2. Dirndl body (sporty bustScale = 0)
     drawDirndlTorso(buf, cx, oy, C.GREEN, C.GREEN_DARK, C.RED, C.RED, false, 0);
     // Gold choker necklace high on neck
     fillRect(buf, cx - 3, 32 + oy, 7, 1, C.GOLD_DARK);
     px(buf, cx, 33 + oy, C.GOLD);
 
-    // 3. Natural dropped-elbow arms
     if (mood === 'cheer') {
         drawSkinArm(buf, cx - 13, 41 + oy, cx - 17, 46 + oy, cx - 16, 33 + oy);
         drawSkinArm(buf, cx + 13, 41 + oy, cx + 17, 46 + oy, cx + 16, 35 + oy);
@@ -364,24 +347,27 @@ function drawClara(buf, mood) {
         fillEllipse(buf, cx + 12, 57, 2.1, 1.8, C.SKIN);
     }
 
-    // 4. Copper-red hair bun & ribbon
+    // Copper-red bun & crimson hair tie
     fillEllipse(buf, cx, 9 + oy, 4.6, 3.6, C.GINGER);
     fillEllipse(buf, cx - 1, 8 + oy, 2.5, 1.6, C.GOLD);
     fillRect(buf, cx - 3, 12 + oy, 7, 1, C.RED);
 
-    // 5. Smooth rounded face (clean jaw!) + hair framing sides ONLY
+    // Clean smooth oval face (no stray dark cheek dot!)
     fillEllipse(buf, cx, 19 + oy, 7.6, 8.0, C.SKIN);
-    fillEllipse(buf, cx - 6.5, 20 + oy, 1.4, 3.0, C.SKIN_DARK);
-    // Side hair locks stop at y=22 (well above chin!)
     fillEllipse(buf, cx - 5, 14 + oy, 4.5, 2.5, C.GINGER);
     fillEllipse(buf, cx + 5, 14 + oy, 4.5, 2.5, C.GINGER);
     fillEllipse(buf, cx - 8, 18 + oy, 1.8, 3.2, C.GINGER);
     fillEllipse(buf, cx + 8, 18 + oy, 1.8, 3.2, C.GINGER);
-    // Slim sporty white headband
+
+    // Sporty white headband + tiny Edelweiss accent pin
     fillRect(buf, cx - 7, 14 + oy, 15, 1, C.WHITE);
     px(buf, cx - 1, 14 + oy, C.RED);
     px(buf, cx, 14 + oy, C.RED);
     px(buf, cx + 1, 14 + oy, C.RED);
+    px(buf, cx + 6, 13 + oy, C.WHITE);
+    px(buf, cx + 5, 14 + oy, C.WHITE);
+    px(buf, cx + 6, 14 + oy, C.GOLD);
+    px(buf, cx + 7, 14 + oy, C.WHITE);
 
     drawBrightEyes(buf, cx, 19 + oy, C.GREEN, C.RED_DARK, mood, true);
 
@@ -398,12 +384,12 @@ function drawClara(buf, mood) {
     }
 }
 
-// --- JUDGE 1: DIETER (Broad Bavarian Urgestein, Trachtenjanker & full beard) ---
+// --- JUDGE 1: DIETER (Rustic Bavarian Urgestein with TRUE shaggy Rauschebart — NO FFP mask!) ---
 function drawDieter(buf, mood) {
     const cx = 24;
     const oy = mood === 'cheer' ? -1 : 0;
 
-    // Broad shoulders & checkered shirt torso
+    // 1. Broad shoulders & checkered shirt torso
     for (let y = 36; y <= 63; y++) {
         const hw = y < 42 ? Math.round(11 + (y - 36) * 0.85) : 15;
         for (let x = cx - hw; x <= cx + hw; x++) {
@@ -412,7 +398,7 @@ function drawDieter(buf, mood) {
         }
     }
 
-    // Forest-green Trachtenjanker vest panels with gold buttons
+    // 2. Forest-green Trachtenjanker vest panels with gold buttons
     fillRect(buf, cx - 12, 35 + oy, 8, 29, C.GREEN_DARK);
     fillRect(buf, cx + 5, 35 + oy, 8, 29, C.GREEN_DARK);
     fillRect(buf, cx - 11, 36 + oy, 6, 28, C.GREEN);
@@ -422,50 +408,107 @@ function drawDieter(buf, mood) {
         px(buf, cx + 6, y + oy, C.GOLD);
     }
 
-    // Leather Hosenträger suspenders + golden H-bar emblem
+    // 3. Leather Hosenträger suspenders + golden H-bar emblem
     fillRect(buf, cx - 6, 35 + oy, 3, 29, C.BROWN);
     fillRect(buf, cx + 4, 35 + oy, 3, 29, C.BROWN);
     fillRect(buf, cx - 6, 47 + oy, 13, 3, C.BROWN);
     fillRect(buf, cx - 1, 47 + oy, 3, 3, C.GOLD);
 
-    // Broad neck & warm jovial face
-    fillRect(buf, cx - 5, 31 + oy, 11, 5, C.SKIN_DARK);
+    // 4. Broad weathered face & ears
     fillEllipse(buf, cx, 23 + oy, 8.2, 8.4, C.SKIN);
-    fillEllipse(buf, cx - 8, 23 + oy, 1.8, 2.5, C.SKIN_DARK);
-    fillEllipse(buf, cx + 8, 23 + oy, 1.8, 2.5, C.SKIN_DARK);
+    fillEllipse(buf, cx - 8, 22 + oy, 1.8, 2.4, C.SKIN_DARK);
+    fillEllipse(buf, cx + 8, 22 + oy, 1.8, 2.4, C.SKIN_DARK);
 
-    // Full grey-white beard & mustache
-    fillEllipse(buf, cx, 29 + oy, 8.8, 5.8, C.GREY);
-    fillEllipse(buf, cx, 33 + oy, 6.2, 3.8, C.GREY);
-    fillEllipse(buf, cx, 28 + oy, 6.8, 4.2, C.WHITE);
-    fillEllipse(buf, cx - 3, 26 + oy, 3.0, 1.4, C.WHITE);
-    fillEllipse(buf, cx + 3, 26 + oy, 3.0, 1.4, C.WHITE);
+    // 5. TRUE SHAGGY BAVARIAN "RAUSCHEBART" (sideburns + tufted cascading strands — zero mask look!)
+    // Sideburns linking hat hair smoothly down into beard
+    fillRect(buf, cx - 8, 17 + oy, 2, 10, C.GREY);
+    fillRect(buf, cx + 7, 17 + oy, 2, 10, C.GREY);
+    px(buf, cx - 7, 18 + oy, C.WHITE);
+    px(buf, cx + 7, 18 + oy, C.WHITE);
 
-    fillEllipse(buf, cx, 23 + oy, 2.1, 1.7, C.SKIN_DARK);
-    px(buf, cx - 1, 22 + oy, C.SKIN);
-    px(buf, cx - 5, 24 + oy, C.RED);
-    px(buf, cx + 5, 24 + oy, C.RED);
+    // Irregular hanging vertical beard tufts (length varies across width!)
+    // Index -8 .. +8 relative to cx
+    const tuftDepth = [
+        4, 6, 8, 9, 10, 12, 11, 13, 14, 13, 11, 12, 10, 9, 8, 6, 4
+    ];
+    for (let i = 0; i < tuftDepth.length; i++) {
+        const dx = i - 8;
+        const x = cx + dx;
+        const startY = Math.abs(dx) >= 6 ? 24 : 26;
+        const endY = 26 + tuftDepth[i];
 
+        for (let y = startY; y <= endY; y++) {
+            // Salt-and-pepper vertical beard strand texture!
+            let col = C.GREY;
+            if ((Math.abs(dx) % 3 === 1 && y < endY - 1) || (dx === 0 && y > 30 && y < endY - 1)) {
+                col = C.WHITE;
+            }
+            if (y === endY && Math.abs(dx) % 2 === 0) {
+                col = C.NAVY; // subtle deep whisker tip shadow
+            }
+            // Soft shadow right under cheeks / outer jaw
+            if (y === startY && Math.abs(dx) <= 4) {
+                col = C.NAVY;
+            }
+            px(buf, x, y + oy, col);
+        }
+    }
+
+    // Mouth tucked cleanly right beneath the mustache!
     if (mood === 'cheer') {
-        drawLine(buf, cx - 5, 21 + oy, cx - 3, 20 + oy, C.INK);
-        drawLine(buf, cx + 3, 20 + oy, cx + 5, 21 + oy, C.INK);
-        fillRect(buf, cx - 2, 27 + oy, 5, 2, C.RED_DARK);
+        fillRect(buf, cx - 2, 27 + oy, 5, 3, C.RED_DARK);
+        fillRect(buf, cx - 1, 27 + oy, 3, 1, C.WHITE);
+    } else if (mood === 'disappointed') {
+        fillRect(buf, cx - 2, 28 + oy, 5, 1, C.INK);
+    } else {
+        fillRect(buf, cx - 2, 28 + oy, 4, 1, C.RED_DARK);
+    }
+
+    // Glorious curled Handlebar Mustache (sweeping outward & curling up at tips!)
+    fillRect(buf, cx - 5, 25 + oy, 5, 2, C.WHITE);
+    fillRect(buf, cx + 1, 25 + oy, 5, 2, C.WHITE);
+    fillRect(buf, cx - 4, 26 + oy, 4, 1, C.GREY);
+    fillRect(buf, cx + 1, 26 + oy, 4, 1, C.GREY);
+    // Outward curling tips
+    px(buf, cx - 6, 25 + oy, C.WHITE);
+    px(buf, cx - 7, 24 + oy, C.WHITE);
+    px(buf, cx - 7, 23 + oy, C.GREY);
+    px(buf, cx + 6, 25 + oy, C.WHITE);
+    px(buf, cx + 7, 24 + oy, C.WHITE);
+    px(buf, cx + 7, 23 + oy, C.GREY);
+    px(buf, cx, 25 + oy, C.GREY); // center parting
+
+    // Jolly rosy beer-nose & cheeks
+    fillEllipse(buf, cx, 22.5 + oy, 2.2, 1.8, C.RED);
+    px(buf, cx - 1, 21.5 + oy, C.SKIN); // nose shine
+    px(buf, cx - 5, 22 + oy, C.RED);
+    px(buf, cx + 5, 22 + oy, C.RED);
+
+    // Expressive eyes & bushy grey eyebrows
+    if (mood === 'cheer') {
+        drawLine(buf, cx - 5, 20 + oy, cx - 3, 19 + oy, C.INK);
+        drawLine(buf, cx + 3, 19 + oy, cx + 5, 20 + oy, C.INK);
+        fillRect(buf, cx - 6, 17 + oy, 4, 2, C.GREY);
+        fillRect(buf, cx + 2, 17 + oy, 4, 2, C.GREY);
+        px(buf, cx - 5, 17 + oy, C.WHITE);
+        px(buf, cx + 3, 17 + oy, C.WHITE);
     } else if (mood === 'disappointed') {
         fillRect(buf, cx - 5, 20 + oy, 2, 2, C.INK);
         fillRect(buf, cx + 3, 20 + oy, 2, 2, C.INK);
         drawLine(buf, cx - 6, 18 + oy, cx - 2, 19 + oy, C.GREY);
         drawLine(buf, cx + 6, 18 + oy, cx + 2, 19 + oy, C.GREY);
-        fillRect(buf, cx - 2, 28 + oy, 4, 1, C.INK);
     } else {
-        fillRect(buf, cx - 5, 20 + oy, 2, 2, C.INK);
-        fillRect(buf, cx + 3, 20 + oy, 2, 2, C.INK);
-        px(buf, cx - 5, 20 + oy, C.WHITE);
-        px(buf, cx + 3, 20 + oy, C.WHITE);
-        fillRect(buf, cx - 6, 18 + oy, 4, 1, C.GREY);
-        fillRect(buf, cx + 2, 18 + oy, 4, 1, C.GREY);
+        fillRect(buf, cx - 5, 19 + oy, 2, 2, C.INK);
+        fillRect(buf, cx + 3, 19 + oy, 2, 2, C.INK);
+        px(buf, cx - 5, 19 + oy, C.WHITE);
+        px(buf, cx + 3, 19 + oy, C.WHITE);
+        fillRect(buf, cx - 6, 17 + oy, 4, 2, C.GREY);
+        fillRect(buf, cx + 2, 17 + oy, 4, 2, C.GREY);
+        px(buf, cx - 5, 17 + oy, C.WHITE);
+        px(buf, cx + 3, 17 + oy, C.WHITE);
     }
 
-    // Green Seppelhut + white feather (fits cleanly inside frame!)
+    // 6. Green Bavarian Seppelhut + compact white Gamsbart feather
     fillEllipse(buf, cx, 15 + oy, 11.0, 2.5, C.GREEN_DARK);
     fillRect(buf, cx - 7, 10 + oy, 14, 5, C.GREEN);
     fillEllipse(buf, cx, 10 + oy, 6.6, 2.2, C.GREEN);
@@ -474,6 +517,7 @@ function drawDieter(buf, mood) {
     drawLine(buf, cx - 5, 11 + oy, cx - 8, 6 + oy, C.WHITE);
     px(buf, cx - 10, 5 + oy, C.GREY);
 
+    // 7. BOTH arms in checkered shirt sleeves + stoneware Maßkrug!
     const drawStein = (mx, my, full = true) => {
         fillRect(buf, mx, my, 9, 12, C.GREY);
         fillRect(buf, mx + 1, my + 1, 2, 10, C.WHITE);
@@ -492,7 +536,6 @@ function drawDieter(buf, mood) {
     };
 
     if (mood === 'cheer') {
-        // Natural dropped elbows -> fist pump left & foaming stein right
         drawCheckeredCapsule(buf, cx - 14, 41 + oy, cx - 18, 47 + oy, 3.0);
         drawCapsule(buf, cx - 18, 47 + oy, cx - 17, 37 + oy, 2.2, C.SKIN);
         fillEllipse(buf, cx - 17, 36 + oy, 2.5, 2.3, C.SKIN);
@@ -516,26 +559,26 @@ function drawDieter(buf, mood) {
     }
 }
 
-// --- JUDGE 2: SVETLANA (Clean feminine jawline - no beard!, hourglass Crimson Dirndl!) ---
+// --- JUDGE 2: SVETLANA (Glamorous blonde, icy blue eyes, fuller Crimson Velvet Dirndl) ---
 function drawSvetlana(buf, mood) {
     const cx = 24;
     const oy = mood === 'cheer' ? -1 : 0;
 
-    // 1. Hair back layer kept HIGH behind head (stops ABOVE jawline -> NO beard!)
+    // Soft flowing blonde back hair waves (kept clear of jaw!)
     fillEllipse(buf, cx, 16 + oy, 8.8, 6.2, C.GOLD_DARK);
-    // Glamorous side hair waves hanging outside her neck/shoulders
-    fillEllipse(buf, cx - 9, 24 + oy, 2.2, 6.2, C.GOLD_DARK);
-    fillEllipse(buf, cx + 9, 24 + oy, 2.2, 6.2, C.GOLD_DARK);
+    fillEllipse(buf, cx - 9, 25 + oy, 2.4, 5.8, C.GOLD_DARK);
+    fillEllipse(buf, cx + 9, 25 + oy, 2.4, 5.8, C.GOLD_DARK);
+    fillEllipse(buf, cx - 10, 29 + oy, 1.8, 2.2, C.GOLD);
+    fillEllipse(buf, cx + 10, 29 + oy, 1.8, 2.2, C.GOLD);
 
-    // 2. Fuller classic hourglass crimson velvet Dirndl (bustScale = 1)
+    // Fuller classic hourglass crimson velvet Dirndl (bustScale = 1)
     drawDirndlTorso(buf, cx, oy, C.RED, C.RED_DARK, C.GOLD, C.NAVY, true, 1);
 
-    // Delicate pearl necklace cleanly high around her neck (y = 33, NOT over neckline!)
+    // Delicate pearl necklace cleanly high around her neck
     for (let x = cx - 4; x <= cx + 4; x += 2) {
         px(buf, x, 33 + oy, C.WHITE);
     }
 
-    // 3. Natural dropped-elbow arms (cleared outside wider bodice!)
     if (mood === 'cheer') {
         drawSkinArm(buf, cx - 14, 41 + oy, cx - 18, 49 + oy, cx - 2, 55 + oy);
         drawSkinArm(buf, cx + 14, 41 + oy, cx + 18, 49 + oy, cx + 2, 55 + oy);
@@ -558,9 +601,8 @@ function drawSvetlana(buf, mood) {
         fillEllipse(buf, cx + 14, 55, 2.1, 1.8, C.SKIN);
     }
 
-    // 4. Clean smooth face + platinum-blonde crown & framing side locks
+    // Smooth aristocratic face (no stray dark cheek dot!)
     fillEllipse(buf, cx, 19 + oy, 7.2, 8.0, C.SKIN);
-    fillEllipse(buf, cx - 6, 21 + oy, 1.3, 2.8, C.SKIN_DARK);
     fillEllipse(buf, cx, 12 + oy, 8.2, 4.0, C.GOLD);
     fillEllipse(buf, cx - 2, 11 + oy, 4.6, 1.8, C.WHITE);
     fillEllipse(buf, cx - 8, 19 + oy, 2.0, 5.2, C.GOLD);
@@ -568,7 +610,7 @@ function drawSvetlana(buf, mood) {
     fillEllipse(buf, cx - 4, 14 + oy, 4.0, 2.1, C.GOLD);
     fillEllipse(buf, cx + 4, 14 + oy, 4.0, 2.1, C.GOLD);
 
-    // Bright icy-blue eyes
+    // Bright icy-blue eyes + subtle arched brow
     drawBrightEyes(buf, cx, 19 + oy, C.BLUE, C.GOLD_DARK, mood, false);
     if (mood === 'disappointed') {
         drawLine(buf, cx + 1, 15 + oy, cx + 6, 14 + oy, C.GOLD_DARK);

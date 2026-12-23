@@ -899,6 +899,8 @@ renderStartScreen() {
                 set('split', { a: 'WAIT', start: '—', b: 'WAIT', aDim: true, startDim: true, bDim: true });
             } else if (phase === 'FINISHED') {
                 set('start', { a: '—', start: 'NEXT', b: '—', aDim: true, bDim: true });
+            } else if (this.chugSiphon?.isSwallowLocked?.()) {
+                set('split', { a: 'HOLD', start: '—', b: 'HOLD', aDim: true, startDim: true, bDim: true });
             } else {
                 set('split', { a: 'A', start: '—', b: 'B', startDim: true });
             }
