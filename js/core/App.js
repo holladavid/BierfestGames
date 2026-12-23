@@ -10,6 +10,7 @@ import LobbyManager from '../ui/LobbyManager.js';
 import ChugSiphon from '../disciplines/ChugSiphon.js';
 import ScoringScreen from '../ui/ScoringScreen.js';
 import VictoryPodium from '../ui/VictoryPodium.js';
+import JukeboxScreen from '../ui/JukeboxScreen.js';
 
 const TITLE_FONT_5X7 = {
     A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
@@ -62,6 +63,18 @@ class App {
         this.input.onCanvasTap = (vx, vy) => {
             if (this.stateMachine.currentState === STATES.LOBBY && this.lobby) {
                 return this.lobby.handleCanvasTap(vx, vy);
+            }
+            if (this.stateMachine.currentState === STATES.JUKEBOX && this.jukebox) {
+                return this.jukebox.handleCanvasTap(vx, vy);
+            }
+            // Click/Tap directly on the [ JUKEBOX ] pill in START_SCREEN!
+            if (
+                this.stateMachine.currentState === STATES.START_SCREEN &&
+                vx >= 112 && vx <= 208 && vy >= 163 && vy <= 178
+            ) {
+                this.synth.playConfirmSFX();
+                this.stateMachine.transitionTo(STATES.JUKEBOX);
+                return true;
             }
             return false;
         };
@@ -205,6 +218,26 @@ render: () => {
         this.chugSiphon = new ChugSiphon(this.renderer, this.synth, this.musicPlayer, this.lobby);
         this.scoringScreen = new ScoringScreen(this.renderer, this.synth, this.lobby, this.assetLoader);        
         this.podium = new VictoryPodium(this.renderer, this.synth, this.musicPlayer, this.lobby, this.assetLoader);
+        this.jukebox = new JukeboxScreen(
+            this.renderer,
+            this.synth,
+            this.musicPlayer,
+            this.lobby,
+            this.sponsors,
+            this.musicAssets
+        );
+
+        this.stateMachine.registerState(STATES.JUKEBOX, {
+            onEnter: () => this.jukebox.enter(),
+            update: (dt, input) => {
+                this.jukebox.update(dt, input);
+                if (this.jukebox.wantsExit) {
+                    this.stateMachine.transitionTo(STATES.START_SCREEN);
+                }
+            },
+            render: () => this.jukebox.render()
+        });
+
         this.pendingResult = null;
         this.eventPlayerIndex = 0;
         this.eventResults = [];
@@ -401,9 +434,18 @@ this.stateMachine.registerState(STATES.PLAYING, {
             }
         });
 
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'KeyJ' && this.stateMachine.currentState === STATES.START_SCREEN) {
+                e.preventDefault();
+                this.synth.resume();
+                this.synth.playConfirmSFX();
+                this.stateMachine.transitionTo(STATES.JUKEBOX);
+            }
+        });
+
         updateLabel();
     }
-    
+
     async loadMusicAssets() {
         const tracks = {
             intro_theme: './data/music/intro_theme.json',
@@ -493,7 +535,7 @@ renderStartScreen() {
 
         // 8. Blinking centered START button box
         ctx.fillStyle = 'rgba(0, 0, 0, 0.88)';
-        ctx.fillRect(48, 146, 224, 19);
+        ctx.fillRect(48, 143, 224, 18)
         ctx.strokeStyle = Math.floor(t * 3) % 2 === 0
             ? this.renderer.atari9BitToRgb([0, 7, 2])
             : this.renderer.atari9BitToRgb([7, 6, 1]);
@@ -509,10 +551,26 @@ renderStartScreen() {
                     ? 'TAP SCREEN / START TO REGISTER'
                     : 'PRESS SPACE / START TO REGISTER',
                 160,
-                158
+                155
             );
             ctx.restore();
         }
+
+        // Compact clickable [ JUKEBOX ] pill (press J or tap/click directly!)
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.88)';
+        ctx.fillRect(114, 165, 92, 12);
+        ctx.strokeStyle = this.renderer.atari9BitToRgb([7, 5, 0]);
+        ctx.strokeRect(114, 165, 92, 12);
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 6px monospace';
+        ctx.fillStyle = this.renderer.atari9BitToRgb([7, 6, 1]);
+        ctx.fillText(
+            this.input.isMobileMode() ? 'JUKEBOX / SFX' : 'JUKEBOX [J]',
+            160,
+            173
+        );
+        ctx.restore();
 
         // 9. Bottom demoscene scroller bar
         ctx.fillStyle = '#000000';
@@ -851,7 +909,9 @@ renderStartScreen() {
             set('split', { a: 'REMATCH', start: 'PODIUM', b: 'LOBBY' });
         } else if (s === STATES.PODIUM) {
             set('split', { a: 'REMATCH', start: 'LOBBY', b: '+0.8‰' });
-        }
+        } else if (s === STATES.JUKEBOX) {
+            set('split', { a: 'PREV', start: '+0.8 BAC', b: 'NEXT' }); 
+        }   
     }
 }
 

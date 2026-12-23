@@ -88,9 +88,12 @@ export default class ChiptuneSynth {
             this.ctx.currentTime
         );
 
-        // Real-time FFT analyser ready for Lobby / Podium spectrum bars
+        // Real-time FFT analyser ready for Lobby / Podium spectrum bars        this.analyser = this.ctx.createAnalyser();
         this.analyser = this.ctx.createAnalyser();
-        this.analyser.fftSize = 64;
+        this.analyser.fftSize = 128;
+        this.analyser.smoothingTimeConstant = 0.72;
+        this.freqBins = new Uint8Array(this.analyser.frequencyBinCount);
+        this.waveSamples = new Uint8Array(this.analyser.fftSize);        
         this.analyser.smoothingTimeConstant = 0.72;
         this.freqBins = new Uint8Array(this.analyser.frequencyBinCount);
 
@@ -153,6 +156,15 @@ export default class ChiptuneSynth {
         if (!this.analyser || !this.freqBins || this.isMuted) return null;
         this.analyser.getByteFrequencyData(this.freqBins);
         return this.freqBins;
+    }
+
+    /**
+     * Returns live time-domain waveform bytes (0..255, 128 = center) for oscilloscope.
+     */
+    getWaveformData() {
+        if (!this.analyser || !this.waveSamples || this.isMuted) return null;
+        this.analyser.getByteTimeDomainData(this.waveSamples);
+        return this.waveSamples;
     }
 
     resume() {
@@ -418,7 +430,7 @@ export default class ChiptuneSynth {
                 harm.frequency.setValueAtTime(baseFreq * 1.06, startTime);
                 harm.frequency.linearRampToValueAtTime(baseFreq, startTime + 0.022);
             }
-            
+
             if (safeDur >= 0.20) {
                 attachVibrato(osc.frequency, 5.8, baseFreq * 0.012);
                 attachVibrato(harm.frequency, 5.8, baseFreq * 0.012);
