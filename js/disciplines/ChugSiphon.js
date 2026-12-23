@@ -1,14 +1,12 @@
 import BaseDiscipline from './BaseDiscipline.js';
 
 /**
- * Discipline 1: Chug Siphon v2 ("Trichter-Exen")
- * "Easy to Learn, Hard to Master" 2-button rhythm game:
- * - Alternate A & B to drink
- * - Every gulp triggers a visible SWALLOW phase (red HOLD -> green PERFECT -> SAFE OPEN)
- * - Pressing ANY button during red HOLD triggers an immediate COUGH choke!
- * - Difficulty ramps from 0% -> 100% drunk (variable swallow times, heartbeat, 2 BUBBLE events)
- * - Existing player BAC adds slight wobble tension
- * - Hilarious multi-stage BURP animation at finish before showing the score card!
+ * Discipline 1: Chug Siphon v2.1 ("Trichter-Exen")
+ * - Smooth, readable 2-button rhythm: alternate A/B, hold through red SWALLOW, hit green OK!
+ * - Multi-harmonic reactive beer waves sloshing inside the funnel on every gulp
+ * - Seamless metallic/rubber funnel-to-hose collar clamp
+ * - Progressive beer-belly swell (0% -> 100% drunk) + Elk-Roar MEGA BURP finale!
+ * - Relieved C-major victory jingle with full 2.55s pause before showing the score card
  */
 const PHASE = {
     INTRO: 'INTRO',
@@ -24,7 +22,7 @@ export default class ChugSiphon extends BaseDiscipline {
         super(
             'trichter_exen',
             'CHUG SIPHON',
-            'Alternate A/B! Wait out red HOLD, hit green PERFECT!',
+            'Alternate A/B! Wait out red HOLD, hit green OK!',
             0.4
         );
         this.renderer = renderer;
@@ -43,23 +41,26 @@ export default class ChugSiphon extends BaseDiscipline {
         this.actionLock = 0.3;
         this.lastCountdownNum = 4;
 
-        // Liquid & pacing
+        // Liquid & wave physics
         this.maxLiquid = 100.0;
         this.liquid = 100.0;
         this.displayLiquid = 100.0;
+        this.waveEnergy = 0.15;
+        this.wavePhase = 0;
+        this.waveDir = 1;
         this.elapsed = 0;
         this.flowRate = 0;
         this.expectedButton = 'BUTTON_A';
 
-        // Swallow-phase rhythm state
+        // Calmer, smoother swallow-phase rhythm state
         this.swallowTimer = 0;
-        this.swallowDuration = 0.24;
-        this.holdRatio = 0.56;      // First 56% of swallow = red HOLD lockout
+        this.swallowDuration = 0.42;
+        this.holdRatio = 0.52;
         this.readyTickPlayed = true;
         this.isBubbleSwallow = false;
 
         // Scripted air-bubble traps in final 30%
-        this.bubbleTriggers = [72, 88]; // % drunk
+        this.bubbleTriggers = [72, 88];
         this.triggeredBubbles = 0;
         this.bubbleWarnTimer = 0;
         this.funnelShake = 0;
@@ -130,7 +131,7 @@ export default class ChugSiphon extends BaseDiscipline {
             this.bubbles.push({
                 x: -24 + Math.random() * 48,
                 y: Math.random(),
-                speed: 0.25 + Math.random() * 0.45
+                speed: 0.22 + Math.random() * 0.40
             });
         }
     }
@@ -147,10 +148,11 @@ export default class ChugSiphon extends BaseDiscipline {
                 });
             }
         };
-        pushLine(160, 84, 160, 88);
-        pushLine(160, 88, 170, 90);
-        pushLine(170, 90, 176, 95);
-        pushLine(176, 95, 176, 112);
+        // Starts slightly inside the funnel clamp collar (y = 82) for a seamless joint
+        pushLine(160, 82, 160, 89);
+        pushLine(160, 89, 170, 91);
+        pushLine(170, 91, 176, 96);
+        pushLine(176, 96, 176, 112);
         pushLine(176, 112, 172, 116);
         pushLine(172, 116, 162, 116);
         return pts;
@@ -164,8 +166,8 @@ export default class ChugSiphon extends BaseDiscipline {
         if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
         if (this.funnelShake > 0) this.funnelShake = Math.max(0, this.funnelShake - dt);
         if (this.bubbleWarnTimer > 0) this.bubbleWarnTimer = Math.max(0, this.bubbleWarnTimer - dt);
-        if (this.throatBob > 0) this.throatBob = Math.max(0, this.throatBob - dt * 4.5);
-        if (this.perfectFlash > 0) this.perfectFlash = Math.max(0, this.perfectFlash - dt * 4);
+        if (this.throatBob > 0) this.throatBob = Math.max(0, this.throatBob - dt * 3.0);
+        if (this.perfectFlash > 0) this.perfectFlash = Math.max(0, this.perfectFlash - dt * 3.5);
         if (this.flashA > 0) this.flashA = Math.max(0, this.flashA - dt * 4);
         if (this.flashB > 0) this.flashB = Math.max(0, this.flashB - dt * 4);
         if (this.calloutTimer > 0) {
@@ -173,15 +175,19 @@ export default class ChugSiphon extends BaseDiscipline {
             if (this.calloutTimer <= 0) this.statusCallout = '';
         }
 
-        this.displayLiquid += (this.liquid - this.displayLiquid) * Math.min(1, dt * 13);
+        // Smooth beer surface catch-up & lively damped wave physics
+        this.displayLiquid += (this.liquid - this.displayLiquid) * Math.min(1, dt * 8.5);
+        this.wavePhase += dt * (4.5 + this.waveEnergy * 5.2) * this.waveDir;
+        this.waveEnergy = Math.max(0.08, this.waveEnergy - dt * 1.45);
+
         this.bubbles.forEach(b => {
-            b.y += b.speed * dt * (this.bubbleWarnTimer > 0 ? 2.8 : 1.0);
+            b.y += b.speed * dt * (this.bubbleWarnTimer > 0 ? 2.6 : 1.0);
             if (b.y > 1) {
                 b.y = 0;
                 b.x = -24 + Math.random() * 48;
             }
         });
-        this.hosePulses.forEach(p => { p.t += dt * (p.isAir ? 3.2 : 4.8); });
+        this.hosePulses.forEach(p => { p.t += dt * (p.isAir ? 2.1 : 3.2); });
         this.hosePulses = this.hosePulses.filter(p => p.t < 1.0);
         this.particles.forEach(p => {
             p.x += p.vx * dt;
@@ -211,8 +217,9 @@ export default class ChugSiphon extends BaseDiscipline {
                 this.playCountdownBeep(true);
                 this.phase = PHASE.PLAYING;
                 this.phaseTimer = 0;
+                this.waveEnergy = 0.7;
                 this.statusCallout = 'CHUG!!';
-                this.calloutTimer = 0.65;
+                this.calloutTimer = 0.7;
             }
             return;
         }
@@ -237,11 +244,11 @@ export default class ChugSiphon extends BaseDiscipline {
 
         // Rising adrenaline heartbeat kick after 35% consumed
         if (pct >= 35 && this.chokeTimer <= 0) {
-            const hbInterval = pct >= 70 ? 0.44 : 0.68;
+            const hbInterval = pct >= 70 ? 0.48 : 0.72;
             this.heartbeatTimer += dt;
             if (this.heartbeatTimer >= hbInterval) {
                 this.heartbeatTimer -= hbInterval;
-                this.playHeartbeatSFX(pct >= 70 ? 0.14 : 0.08);
+                this.playHeartbeatSFX(pct >= 70 ? 0.13 : 0.08);
             }
         }
 
@@ -265,9 +272,9 @@ export default class ChugSiphon extends BaseDiscipline {
             }
         }
 
-        // Continuous smooth flow momentum
+        // Continuous smooth flow momentum (gentle decay matching calmer pace)
         this.liquid = Math.max(0, this.liquid - this.flowRate * dt);
-        this.flowRate = Math.max(0, this.flowRate - 18 * dt);
+        this.flowRate = Math.max(0, this.flowRate - 12 * dt);
 
         if (this.liquid <= 0) {
             this.finishRun();
@@ -299,7 +306,7 @@ export default class ChugSiphon extends BaseDiscipline {
                 return;
             }
 
-            // 3. Evaluate PERFECT timing (hitting inside the glowing green end of swallow!)
+            // 3. Clean gulp — check PERFECT zone boost!
             const hitPerfect = this.swallowTimer > 0 && this.getSwallowProgress() >= this.holdRatio;
             const prevBubble = this.isBubbleSwallow;
 
@@ -308,23 +315,30 @@ export default class ChugSiphon extends BaseDiscipline {
             this.combo = Math.min(14, this.combo + 1);
             this.throatBob = 1.0;
 
-            let drainBurst = 4.6;
+            // Slosh beer waves dynamically left/right on every gulp!
+            this.waveDir = pressed === 'BUTTON_A' ? -1 : 1;
+            this.waveEnergy = Math.min(1.6, this.waveEnergy + (hitPerfect ? 0.95 : 0.62));
+
+            let drainBurst = 5.4;
             if (hitPerfect) {
                 this.perfectCount++;
-                drainBurst = prevBubble ? 6.8 : 5.8;
-                this.flowRate = Math.min(14, 7.5 + this.combo * 0.45);
+                drainBurst = prevBubble ? 8.0 : 6.9;
+                this.flowRate = Math.min(14, 8.2 + this.combo * 0.45);
                 this.perfectFlash = 1.0;
-                this.statusCallout = prevBubble ? 'CLUTCH GULP!' : (this.perfectCount >= 3 ? `PERFECT x${this.combo}!` : 'PERFECT!');
-                this.calloutTimer = 0.48;
+                this.statusCallout = prevBubble
+                    ? 'CLUTCH GULP!'
+                    : (this.perfectCount >= 3 ? `PERFECT x${this.combo}!` : 'PERFECT!');
+                this.calloutTimer = 0.58;
+                this.spawnFunnelSplash(3);
             } else {
-                this.flowRate = Math.min(9, 4.2 + this.combo * 0.2);
+                this.flowRate = Math.min(9, 4.8 + this.combo * 0.22);
+                this.spawnFunnelSplash(1);
             }
 
             this.liquid = Math.max(0, this.liquid - drainBurst);
             this.hosePulses.push({ t: 0.0, isAir: false });
             this.playGulpSFX(this.combo, hitPerfect);
 
-            // Cheer roar when reaching 80% cleanly!
             if (!this.crowdCheerPlayed && this.getDrunkProgress() >= 0.8 && this.combo >= 4) {
                 this.crowdCheerPlayed = true;
                 this.synth?.playCrowdCheerSFX?.(1.0);
@@ -335,7 +349,6 @@ export default class ChugSiphon extends BaseDiscipline {
                 return;
             }
 
-            // Trigger next progressive swallow phase (with scripted BUBBLE traps at 72% & 88%)
             this.startNextSwallow();
         }
     }
@@ -343,37 +356,38 @@ export default class ChugSiphon extends BaseDiscipline {
     startNextSwallow() {
         const pct = this.getDrunkProgress() * 100;
         const playerBac = this.getActivePlayer().promille || 0;
-        const bacJitter = Math.min(0.06, playerBac * 0.025);
+        const bacJitter = Math.min(0.08, playerBac * 0.03);
 
-        // Check scripted air-bubble traps in final 30%
         const nextBubble = this.bubbleTriggers[this.triggeredBubbles];
         if (nextBubble !== undefined && pct >= nextBubble) {
             this.triggeredBubbles++;
             this.isBubbleSwallow = true;
-            this.swallowDuration = 0.56;
-            this.holdRatio = 0.72; // 0.40s HOLD, 0.16s juicy golden PERFECT clutch!
-            this.bubbleWarnTimer = 0.56;
-            this.funnelShake = 0.45;
+            this.swallowDuration = 0.85; // ~0.58s HOLD, ~0.27s golden clutch OK!
+            this.holdRatio = 0.68;
+            this.bubbleWarnTimer = 0.85;
+            this.funnelShake = 0.65;
+            this.waveEnergy = 1.5;
+            this.spawnFunnelSplash(5);
             this.statusCallout = 'BUBBLE! HOLD!';
-            this.calloutTimer = 0.55;
+            this.calloutTimer = 0.82;
             this.hosePulses.push({ t: 0.0, isAir: true });
             this.playBubbleSFX();
         } else {
             this.isBubbleSwallow = false;
             if (pct < 35) {
-                // Phase 1: Friendly, learnable rhythm
-                this.swallowDuration = 0.24;
-                this.holdRatio = 0.56;
+                // Phase 1: Relaxed, super readable (~200ms green window)
+                this.swallowDuration = 0.42;
+                this.holdRatio = 0.52;
             } else if (pct < 70) {
-                // Phase 2: Building pressure (gentle variation — can't blindly memorize!)
-                const wave = Math.sin(this.gulpCount * 1.4) * 0.05;
-                this.swallowDuration = 0.27 + wave + (Math.random() - 0.5) * bacJitter;
-                this.holdRatio = 0.65;
+                // Phase 2: Gentle variable rhythm (~150-220ms green)
+                const wave = Math.sin(this.gulpCount * 1.4) * 0.08;
+                this.swallowDuration = 0.46 + wave + (Math.random() - 0.5) * bacJitter;
+                this.holdRatio = 0.60;
             } else {
-                // Phase 3: Final crunch!
-                const wave = Math.cos(this.gulpCount * 1.9) * 0.06;
-                this.swallowDuration = 0.30 + wave + (Math.random() - 0.5) * bacJitter;
-                this.holdRatio = 0.70;
+                // Phase 3: Final crunch (~150-210ms green)
+                const wave = Math.cos(this.gulpCount * 1.9) * 0.09;
+                this.swallowDuration = 0.52 + wave + (Math.random() - 0.5) * bacJitter;
+                this.holdRatio = 0.66;
             }
         }
 
@@ -389,6 +403,7 @@ export default class ChugSiphon extends BaseDiscipline {
         this.isBubbleSwallow = false;
         this.chokeTimer = 1.25;
         this.shakeTimer = 0.25;
+        this.waveEnergy = 1.1;
         this.statusCallout = reason;
         this.calloutTimer = 1.15;
         this.playChokeSFX();
@@ -401,21 +416,23 @@ export default class ChugSiphon extends BaseDiscipline {
     finishRun() {
         this.phase = PHASE.FINISHED;
         this.phaseTimer = 0;
-        this.actionLock = 2.65; // Let burp blast, fanfare and victory grin finish first        this.liquid = 0;
+        this.actionLock = 2.65; // Full pause to enjoy Elk-Roar Burp + Victory Jingle!
+        this.liquid = 0;
         this.swallowTimer = 0;
         this.isBubbleSwallow = false;
         this.statusCallout = '';
         this.burpRumblePlayed = false;
         this.burpSfxPlayed = false;
 
+        // Rebalanced score curve matching the smoother, calmer bar pace
         const time = Math.round(this.elapsed * 100) / 100;
         let score;
-        if (time <= 4.0) {
+        if (time <= 5.8) {
             score = 10.0;
-        } else if (time <= 4.5) {
-            score = 9.5 + ((4.5 - time) / 0.5) * 0.5;
+        } else if (time <= 6.8) {
+            score = 9.5 + ((6.8 - time) / 1.0) * 0.5;
         } else {
-            score = 9.5 - ((time - 4.5) * 0.72);
+            score = 9.5 - ((time - 6.8) * 0.58);
         }
         this.finalScore = this.roundScore(Math.max(1.0, score));
 
@@ -440,31 +457,29 @@ export default class ChugSiphon extends BaseDiscipline {
         this.results.push(this.lastResult);
     }
 
-    updateFinishedBurp(dt) {
+    updateFinishedBurp() {
         const t = this.phaseTimer;
 
-        // Stage 1: Belly rumble buildup (0.0 -> 0.35s)
         if (!this.burpRumblePlayed) {
             this.burpRumblePlayed = true;
             this.playBellyRumbleSFX();
         }
 
-        // Stage 2: MEGA BURP BLAST! (0.35 -> 1.25s)
         if (t >= 0.35 && !this.burpSfxPlayed) {
             this.burpSfxPlayed = true;
-            this.shakeTimer = 0.36;
+            this.shakeTimer = 0.38;
             this.playMegaBurpSFX();
 
-            // Comic green/white gas clouds shooting outward from mouth!
+            // Comic green/white gas clouds drifting up & right from mouth
             for (let i = 0; i < 16; i++) {
                 this.particles.push({
                     x: 162,
                     y: 112,
                     vx: 30 + Math.random() * 68,
                     vy: -36 + (Math.random() - 0.5) * 42,
-                    gravity: -22, // gas floats slightly UP!
+                    gravity: -22,
                     size: Math.random() > 0.4 ? 3 : 2,
-                    life: 0.65 + Math.random() * 0.4,
+                    life: 0.70 + Math.random() * 0.45,
                     color: i % 3 === 0 ? [5, 7, 3] : (i % 3 === 1 ? [7, 7, 7] : [7, 7, 4])
                 });
             }
@@ -473,7 +488,7 @@ export default class ChugSiphon extends BaseDiscipline {
         }
     }
 
-    // --- Sound Effects (YM2149 WebAudio) ---
+    // --- Sound Effects (100% WebAudio YM2149) ---
     playCountdownBeep(isGo) {
         if (!this.synth) return;
         this.synth.resume();
@@ -554,15 +569,13 @@ export default class ChugSiphon extends BaseDiscipline {
         const now = ctx.currentTime;
         const dest = this.synth.masterInput || this.synth.masterGain || ctx.destination;
 
-        // --- 1. Authentic guttural "Elk-Roar" Burp (0.00 -> 0.56s) ---
-        // Deep vocal-fold sawtooth sweeping down like a mighty moose bellow
+        // 1. Authentic guttural "Elk-Roar" Burp (0.00 -> 0.56s)
         const voice = ctx.createOscillator();
         voice.type = 'sawtooth';
         voice.frequency.setValueAtTime(142, now);
         voice.frequency.exponentialRampToValueAtTime(82, now + 0.22);
         voice.frequency.exponentialRampToValueAtTime(56, now + 0.54);
 
-        // Rough 31Hz throat-rattle FM modulator (creates the wet gargling buzz!)
         const rattle = ctx.createOscillator();
         rattle.type = 'triangle';
         rattle.frequency.setValueAtTime(34, now);
@@ -573,7 +586,6 @@ export default class ChugSiphon extends BaseDiscipline {
         rattle.connect(rattleGain);
         rattleGain.connect(voice.frequency);
 
-        // Vocal-tract formant bandpass filter: "O" -> "UURRR" -> "P"
         const formant = ctx.createBiquadFilter();
         formant.type = 'bandpass';
         formant.Q.setValueAtTime(5.2, now);
@@ -587,7 +599,6 @@ export default class ChugSiphon extends BaseDiscipline {
         burpEnv.gain.setValueAtTime(0.46, now + 0.30);
         burpEnv.gain.exponentialRampToValueAtTime(0.001, now + 0.56);
 
-        // Subtle second lower harmonic for chest resonance
         const sub = ctx.createOscillator();
         sub.type = 'square';
         sub.frequency.setValueAtTime(71, now);
@@ -614,34 +625,54 @@ export default class ChugSiphon extends BaseDiscipline {
         sub.stop(now + 0.56);
         rattle.stop(now + 0.58);
 
-        // Wet air-blast noise layer matching throat sweep
         this.synth.playNoise(now + 0.02, 0.50, 0.18, dest, 520, 'bandpass', 2.2);
 
-        // --- 2. Relieved joyful victory jingle after short breath (0.68 -> 2.31s) ---
+        // 2. Relieved joyful C-major victory jingle (0.68 -> 2.31s)
         const t = now + 0.68;
-        this.synth.playTone(392.00, t + 0.00, 0.10, 0.18, 0, 'trumpet'); // G4
-        this.synth.playTone(523.25, t + 0.11, 0.10, 0.20, 0, 'trumpet'); // C5
-        this.synth.playTone(659.25, t + 0.22, 0.10, 0.20, 0, 'trumpet'); // E5
+        this.synth.playTone(392.00, t + 0.00, 0.10, 0.18, 0, 'trumpet');
+        this.synth.playTone(523.25, t + 0.11, 0.10, 0.20, 0, 'trumpet');
+        this.synth.playTone(659.25, t + 0.22, 0.10, 0.20, 0, 'trumpet');
 
-        this.synth.playTone(783.99, t + 0.33, 0.22, 0.24, 0, 'trumpet'); // G5
+        this.synth.playTone(783.99, t + 0.33, 0.22, 0.24, 0, 'trumpet');
         this.synth.playTone(261.63, t + 0.33, 0.22, 0.18, 0, 'bass');
         this.synth.playDrum(110,    t + 0.33, 0.12, 0.20, null, 'kick');
         this.synth.playDrum(260,    t + 0.33, 0.08, 0.14, null, 'clap');
 
-        this.synth.playTone(659.25, t + 0.57, 0.10, 0.18, 0, 'whistle'); // E5
-        this.synth.playTone(783.99, t + 0.69, 0.10, 0.20, 0, 'whistle'); // G5
+        this.synth.playTone(659.25, t + 0.57, 0.10, 0.18, 0, 'whistle');
+        this.synth.playTone(783.99, t + 0.69, 0.10, 0.20, 0, 'whistle');
 
-        // Warm resolved C-major triumph chord ringing out with echo!
-        this.synth.playTone(1046.50, t + 0.81, 0.82, 0.18, 0, 'whistle'); // C6
-        this.synth.playTone(783.99,  t + 0.81, 0.82, 0.14, 0, 'brass');   // G5
-        this.synth.playTone(659.25,  t + 0.81, 0.82, 0.16, 0, 'brass');   // E5
-        this.synth.playTone(130.81,  t + 0.81, 0.82, 0.22, 0, 'bass');    // C3
+        this.synth.playTone(1046.50, t + 0.81, 0.82, 0.18, 0, 'whistle');
+        this.synth.playTone(783.99,  t + 0.81, 0.82, 0.14, 0, 'brass');
+        this.synth.playTone(659.25,  t + 0.81, 0.82, 0.16, 0, 'brass');
+        this.synth.playTone(130.81,  t + 0.81, 0.82, 0.22, 0, 'bass');
         this.synth.playDrum(110,     t + 0.81, 0.14, 0.22, null, 'kick');
         this.synth.playDrum(260,     t + 0.81, 0.10, 0.16, null, 'clap');
     }
 
+    spawnFunnelSplash(count) {
+        const fillRatio = Math.max(0.05, Math.min(1, this.displayLiquid / this.maxLiquid));
+        const topY = 42;
+        const h = 42;
+        const surfY = topY + Math.floor(h * (1 - fillRatio));
+        const halfW = Math.max(6, Math.floor(32 * fillRatio));
+
+        for (let i = 0; i < count; i++) {
+            if (this.particles.length >= 85) break;
+            this.particles.push({
+                x: 160 + (Math.random() - 0.5) * halfW * 1.4,
+                y: surfY,
+                vx: (Math.random() - 0.5) * 32 + this.waveDir * 12,
+                vy: -22 - Math.random() * 24,
+                gravity: 110,
+                size: i === 0 ? 2 : 1,
+                life: 0.35 + Math.random() * 0.2,
+                color: i % 2 === 0 ? [7, 7, 7] : [7, 6, 1]
+            });
+        }
+    }
+
     spawnSprayParticle(x, y, dirX) {
-        if (this.particles.length >= 70) return;
+        if (this.particles.length >= 85) return;
         this.particles.push({
             x,
             y,
@@ -684,7 +715,7 @@ export default class ChugSiphon extends BaseDiscipline {
 
         this.renderPubBackdrop(ctx, player);
         this.renderFunnelAndHose(ctx);
-        this.renderChuggerAthlete(ctx, player);
+        this.renderChuggerAthlete(ctx);
 
         this.particles.forEach(p => {
             ctx.fillStyle = this.rgb(p.color);
@@ -713,17 +744,14 @@ export default class ChugSiphon extends BaseDiscipline {
 
         if (this.phase === PHASE.INTRO) this.renderIntroOverlay(ctx, player);
         if (this.phase === PHASE.COUNTDOWN) this.renderCountdownOverlay(ctx);
-        // Show score card cleanly AFTER the full burp + victory fanfare!
         if (this.phase === PHASE.FINISHED && this.phaseTimer >= 2.55) {
             this.renderFinishedOverlay(ctx, player);
         }
     }
 
     renderPubBackdrop(ctx, player) {
-        // Clear full buffer first so zero ghost pixels ever remain!
         this.renderer.clear('#000000');
 
-        // Timber tavern wall (flush down to floor at y = 172)
         ctx.fillStyle = this.rgb([1, 1, 2]);
         ctx.fillRect(0, 0, 320, 172);
         for (let x = 0; x < 320; x += 20) {
@@ -733,7 +761,6 @@ export default class ChugSiphon extends BaseDiscipline {
             ctx.fillRect(x + 19, 24, 1, 148);
         }
 
-        // Overhead blue-white Bavarian bunting
         for (let x = 0; x < 320; x += 16) {
             ctx.fillStyle = (x / 16) % 2 === 0 ? this.rgb([1, 4, 7]) : this.rgb([7, 7, 7]);
             ctx.fillRect(x, 24, 16, 4);
@@ -756,7 +783,7 @@ export default class ChugSiphon extends BaseDiscipline {
             ctx.fillText(player.sponsor.name.toUpperCase().slice(0, 10), 34, 52);
         }
 
-        // Small wooden shelf with bottles & mugs
+        // Wooden shelf with bottles & mugs
         ctx.fillStyle = '#000000';
         ctx.fillRect(18, 76, 68, 5);
         ctx.fillStyle = this.rgb([4, 2, 0]);
@@ -836,7 +863,7 @@ export default class ChugSiphon extends BaseDiscipline {
         guests.forEach(g => {
             let bounce = 0;
             if (isChoking || isBurpBlast) {
-                bounce = 4; // Ducks back from cough spray OR giant burp blast!
+                bounce = 4;
             } else if (isWild) {
                 bounce = -Math.floor(Math.abs(Math.sin(this.totalTimer * 9.5 + g.phase)) * 4);
             } else if (isPlaying) {
@@ -910,60 +937,15 @@ export default class ChugSiphon extends BaseDiscipline {
 
     renderFunnelAndHose(ctx) {
         const fillRatio = Math.max(0, Math.min(1, this.displayLiquid / this.maxLiquid));
-        const wobble = this.flowRate > 2 ? Math.sin(this.totalTimer * 24) * 1.5 : 0;
         const fShakeX = this.funnelShake > 0 ? Math.floor((Math.random() - 0.5) * 4) : 0;
 
         const topY = 42;
-        const botY = 84;
+        const botY = 82;
         const h = botY - topY;
+        const baseLiqDy = Math.floor(h * (1 - fillRatio));
+        const waveAmp = 0.6 + this.waveEnergy * 3.4;
 
-        for (let dy = 0; dy <= h; dy++) {
-            const t = dy / h;
-            const halfW = Math.floor(36 * (1 - t) + 5 * t);
-            const y = topY + dy;
-
-            ctx.fillStyle = '#000000';
-            ctx.fillRect(160 + fShakeX - halfW - 1, y, halfW * 2 + 2, 1);
-            ctx.fillStyle = this.rgb([1, 2, 3]);
-            ctx.fillRect(160 + fShakeX - halfW, y, halfW * 2, 1);
-
-            const liquidStartDy = Math.floor(h * (1 - fillRatio) + wobble);
-            if (dy >= liquidStartDy && fillRatio > 0.01) {
-                const isFoam = dy <= liquidStartDy + 4;
-                ctx.fillStyle = isFoam ? this.rgb([7, 7, 7]) : this.rgb([7, 6, 1]);
-                ctx.fillRect(160 + fShakeX - halfW, y, halfW * 2, 1);
-                if (!isFoam && halfW > 4) {
-                    ctx.fillStyle = this.rgb([6, 4, 0]);
-                    ctx.fillRect(160 + fShakeX + halfW - 3, y, 3, 1);
-                }
-            }
-            if (halfW > 4) {
-                ctx.fillStyle = this.rgb([7, 7, 6]);
-                ctx.fillRect(160 + fShakeX - halfW + 2, y, 2, 1);
-            }
-        }
-
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(121 + fShakeX, topY - 2, 78, 4);
-        ctx.fillStyle = this.rgb([5, 5, 5]);
-        ctx.fillRect(122 + fShakeX, topY - 1, 76, 2);
-
-        if (fillRatio > 0.05) {
-            ctx.fillStyle = this.rgb([7, 7, 5]);
-            const topLiqY = topY + Math.floor(h * (1 - fillRatio)) + 5;
-            this.bubbles.forEach(b => {
-                const by = Math.floor(botY - b.y * Math.max(4, botY - topLiqY));
-                const t = (by - topY) / h;
-                const halfW = Math.max(2, Math.floor(32 * (1 - t) + 3 * t));
-                const bx = Math.floor(160 + fShakeX + Math.max(-halfW + 1, Math.min(halfW - 1, b.x * (1 - t * 0.8))));
-                if (by > topLiqY && by < botY) {
-                    const sz = this.bubbleWarnTimer > 0 ? 2 : 1;
-                    ctx.fillRect(bx, by, sz, sz);
-                }
-            });
-        }
-
-        // Curved clear siphon hose
+        // 1. Curved clear siphon hose drawn FIRST so it enters cleanly INSIDE the clamp collar!
         const pts = this.hosePoints;
         const innerColor = this.flowRate > 2 ? this.rgb([7, 6, 1]) : this.rgb([4, 4, 5]);
 
@@ -992,6 +974,109 @@ export default class ChugSiphon extends BaseDiscipline {
                 ctx.fillRect(p.x - 1, p.y - 1, 2, 2);
             }
         });
+
+        // 2. Column-rendered glass funnel with REAL sloshing multi-harmonic beer waves!
+        for (let dx = -36; dx <= 36; dx++) {
+            const absDx = Math.abs(dx);
+            const maxDy = absDx <= 5
+                ? h
+                : Math.max(0, Math.floor((h * (36 - absDx)) / 31));
+            const x = 160 + fShakeX + dx;
+
+            // Empty dark glass interior
+            ctx.fillStyle = this.rgb([1, 2, 3]);
+            ctx.fillRect(x, topY, 1, maxDy + 1);
+
+            if (fillRatio > 0.01) {
+                // Multi-harmonic sloshing wave reacting to every gulp & bubble!
+                const w1 = Math.sin(dx * 0.22 + this.wavePhase) * waveAmp;
+                const w2 = Math.cos(dx * 0.37 - this.wavePhase * 0.7) * (waveAmp * 0.45);
+                const surfDy = Math.max(0, Math.round(baseLiqDy + w1 + w2));
+
+                if (surfDy <= maxDy) {
+                    const colH = maxDy - surfDy + 1;
+                    // Golden beer fill (amber depth toward right side)
+                    const isShade = dx > 12 - Math.floor((baseLiqDy / h) * 8);
+                    ctx.fillStyle = isShade ? this.rgb([6, 4, 0]) : this.rgb([7, 6, 1]);
+                    ctx.fillRect(x, topY + surfDy, 1, colH);
+
+                    // Thick frothy white foam riding the wave crests!
+                    const foamH = Math.min(colH, 3 + (Math.sin(dx * 0.45 + this.wavePhase) > 0.2 ? 1 : 0));
+                    ctx.fillStyle = this.rgb([7, 7, 7]);
+                    ctx.fillRect(x, topY + surfDy, 1, foamH);
+                    if (colH > foamH) {
+                        ctx.fillStyle = this.rgb([7, 6, 4]);
+                        ctx.fillRect(x, topY + surfDy + foamH, 1, 1);
+                    }
+                }
+            }
+
+            // Crisp diagonal glass wall outline along funnel taper
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(x, topY + maxDy + 1, 1, 2);
+            if (absDx === 36) {
+                ctx.fillRect(x, topY, 1, maxDy + 2);
+            }
+        }
+
+        // Specular diagonal glass shine on left side
+        for (let dy = 2; dy < h; dy++) {
+            const halfW = Math.floor(36 * (1 - dy / h) + 5 * (dy / h));
+            if (halfW > 5) {
+                ctx.fillStyle = this.rgb([7, 7, 6]);
+                ctx.fillRect(160 + fShakeX - halfW + 2, topY + dy, 2, 1);
+            }
+        }
+
+        // Top funnel rim
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(121 + fShakeX, topY - 2, 78, 4);
+        ctx.fillStyle = this.rgb([5, 5, 5]);
+        ctx.fillRect(122 + fShakeX, topY - 1, 76, 2);
+
+        // Animated carbonation bubbles rising through the beer
+        if (fillRatio > 0.05) {
+            ctx.fillStyle = this.rgb([7, 7, 5]);
+            const topLiqY = topY + baseLiqDy + 5;
+            this.bubbles.forEach(b => {
+                const by = Math.floor(botY - b.y * Math.max(4, botY - topLiqY));
+                const t = (by - topY) / h;
+                const halfW = Math.max(2, Math.floor(32 * (1 - t) + 3 * t));
+                const bx = Math.floor(160 + fShakeX + Math.max(-halfW + 1, Math.min(halfW - 1, b.x * (1 - t * 0.8))));
+                if (by > topLiqY && by < botY) {
+                    const sz = this.bubbleWarnTimer > 0 ? 2 : 1;
+                    ctx.fillRect(bx, by, sz, sz);
+                }
+            });
+        }
+
+        // 3. Seamless tapered glass neck + brass clamp collar into hose!
+        const cx = 160 + fShakeX;
+        // Upper steel glass neck ring
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(cx - 7, 79, 14, 4);
+        ctx.fillStyle = this.rgb([5, 5, 5]);
+        ctx.fillRect(cx - 6, 80, 12, 2);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(cx - 5, 80, 3, 2);
+
+        // Golden brass hose clamp + tiny screw tab on right
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(cx - 6, 83, 12, 4);
+        ctx.fillStyle = this.rgb([7, 6, 1]);
+        ctx.fillRect(cx - 5, 84, 10, 2);
+        ctx.fillStyle = this.rgb([7, 7, 5]);
+        ctx.fillRect(cx - 4, 84, 3, 1);
+        ctx.fillStyle = this.rgb([4, 2, 0]);
+        ctx.fillRect(cx + 6, 84, 2, 2); // clamp screw head
+
+        // Lower dark rubber sleeve gripping the curved clear hose seamlessly
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(cx - 5, 87, 10, 3);
+        ctx.fillStyle = this.rgb([2, 2, 2]);
+        ctx.fillRect(cx - 4, 87, 8, 2);
+        ctx.fillStyle = this.rgb([4, 4, 5]);
+        ctx.fillRect(cx - 3, 87, 2, 2);
     }
 
     renderChuggerAthlete(ctx) {
@@ -1003,11 +1088,22 @@ export default class ChugSiphon extends BaseDiscipline {
         const isSwallowing = this.isSwallowLocked();
 
         const bob = Math.round(this.throatBob * 1.5);
-        const bellyExtra = burpSwell ? 3 : (burpBlast ? Math.max(0, Math.round((1.55 - this.phaseTimer) * 2.5)) : 0);
 
-        // Ground shadow
+        // Progressive beer belly grows smoothly as you drink 0% -> 100%!
+        const drunkBelly = Math.floor(this.getDrunkProgress() * 4.2); // 0 -> +4px each side!
+        let bellyExtra = drunkBelly;
+        if (burpSwell) {
+            bellyExtra = 6; // Maximum comedic tension before burp!
+        } else if (burpBlast) {
+            const p = (this.phaseTimer - 0.35) / 1.2;
+            bellyExtra = Math.max(1, Math.round(6 - p * 5)); // Deflates visibly!
+        } else if (done) {
+            bellyExtra = 1; // Satisfied post-burp belly
+        }
+
+        // Ground shadow widens subtly with beer belly
         ctx.fillStyle = this.rgb([2, 1, 0]);
-        ctx.fillRect(cx - 14 - bellyExtra, 171, 30 + bellyExtra * 2, 3);
+        ctx.fillRect(cx - 14 - Math.floor(bellyExtra / 2), 171, 30 + bellyExtra, 3);
         ctx.fillRect(cx - 10, 170, 22, 1);
 
         // Leather boots
@@ -1040,14 +1136,15 @@ export default class ChugSiphon extends BaseDiscipline {
         drawLeg(cx - 9);
         drawLeg(cx + 5);
 
-        // Lederhosen shorts (bulges outward during belly-burp swell!)
+        // Lederhosen shorts (waist swells smoothly with the beer belly!)
+        const waistExtra = Math.round(bellyExtra * 0.85);
         ctx.fillStyle = '#000000';
-        ctx.fillRect(cx - 12 - bellyExtra, 138, 25 + bellyExtra * 2, 13);
+        ctx.fillRect(cx - 12 - waistExtra, 138, 25 + waistExtra * 2, 13);
         ctx.fillStyle = this.rgb([4, 2, 0]);
-        ctx.fillRect(cx - 11 - bellyExtra, 139, 23 + bellyExtra * 2, 11);
+        ctx.fillRect(cx - 11 - waistExtra, 139, 23 + waistExtra * 2, 11);
         ctx.fillStyle = this.rgb([2, 1, 0]);
-        ctx.fillRect(cx - 11 - bellyExtra, 139, 3, 11);
-        ctx.fillRect(cx - 11 - bellyExtra, 139, 23 + bellyExtra * 2, 2);
+        ctx.fillRect(cx - 11 - waistExtra, 139, 3, 11);
+        ctx.fillRect(cx - 11 - waistExtra, 139, 23 + waistExtra * 2, 2);
         ctx.fillRect(cx - 6, 142, 12, 1);
         ctx.fillRect(cx - 1, 147, 3, 4);
         ctx.fillStyle = this.rgb([7, 6, 1]);
@@ -1055,30 +1152,46 @@ export default class ChugSiphon extends BaseDiscipline {
         ctx.fillRect(cx - 5, 141, 1, 1);
         ctx.fillRect(cx + 5, 141, 1, 1);
 
-        // 2x2 checkered shirt torso (also puffs outward during burp swell!)
-        const tx = cx - 11 - bellyExtra;
-        const tw = 23 + bellyExtra * 2;
+        // 2x2 checkered shirt torso — curves rounder outward around the bottom as belly fills!
         const ty = 124 + bob;
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(tx - 1, ty - 1, tw + 2, 16);
         for (let dy = 0; dy < 14; dy++) {
-            for (let dx = 0; dx < tw; dx++) {
-                const check = (Math.floor(dx / 2) + Math.floor(dy / 2)) % 2 === 0;
+            // Top stays tailored at shoulders; lower half swells roundly like a real beer belly!
+            const bellyCurve = dy < 4 ? 0 : Math.round(Math.sin(((dy - 3) / 11) * Math.PI * 0.72) * bellyExtra);
+            const rowHalfW = 11 + bellyCurve;
+            const rowX = cx - rowHalfW;
+            const rowW = rowHalfW * 2 + 1;
+
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(rowX - 1, ty + dy, rowW + 2, 1);
+            for (let dx = 0; dx < rowW; dx++) {
+                const check = (Math.floor((dx - bellyCurve) / 2) + Math.floor(dy / 2)) % 2 === 0;
                 ctx.fillStyle = check ? this.rgb([7, 7, 7]) : this.rgb([3, 5, 7]);
-                ctx.fillRect(tx + dx, ty + dy, 1, 1);
+                ctx.fillRect(rowX + dx, ty + dy, 1, 1);
             }
         }
-        // Suspenders
+        // Top & bottom shirt outline
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(cx - 12, ty - 1, 25, 1);
+        ctx.fillRect(cx - 12 - waistExtra, ty + 14, 25 + waistExtra * 2, 1);
+
+        // Subtle belly overhang shade when nicely full!
+        if (bellyExtra >= 3) {
+            ctx.fillStyle = this.rgb([2, 1, 0]);
+            ctx.fillRect(cx - 8, 139, 17, 1);
+        }
+
+        // Stretched Hosenträger suspenders curving outward slightly over belly
+        const strapShift = bellyExtra >= 3 ? 1 : 0;
         ctx.fillStyle = this.rgb([2, 1, 0]);
-        ctx.fillRect(cx - 7, ty, 3, 14);
-        ctx.fillRect(cx + 5, ty, 3, 14);
-        ctx.fillRect(cx - 7, ty + 5, 15, 3);
+        ctx.fillRect(cx - 7 - strapShift, ty, 3, 14);
+        ctx.fillRect(cx + 5 + strapShift, ty, 3, 14);
+        ctx.fillRect(cx - 7 - strapShift, ty + 5, 15 + strapShift * 2, 3);
         ctx.fillStyle = this.rgb([7, 6, 1]);
         ctx.fillRect(cx - 1, ty + 5, 3, 3);
         ctx.fillStyle = this.rgb([4, 2, 0]);
         ctx.fillRect(cx, ty + 6, 1, 1);
 
-        // Neck + visibly travelling gulp lump!
+        // Neck + travelling gulp lump!
         const swProg = this.swallowTimer > 0 ? this.getSwallowProgress() : -1;
         const gulpY = swProg >= 0
             ? Math.round(118 + swProg * 6) + bob
@@ -1088,22 +1201,24 @@ export default class ChugSiphon extends BaseDiscipline {
         ctx.fillStyle = this.rgb([6, 4, 2]);
         ctx.fillRect(cx - 3, 118 + bob, 7, 6);
         ctx.fillStyle = swProg >= 0 && swProg >= this.holdRatio ? this.rgb([0, 7, 2]) : this.rgb([7, 5, 3]);
-        ctx.fillRect(cx - 2, gulpY, 5, 2); // Big clear gulp lump!
+        ctx.fillRect(cx - 2, gulpY, 5, 2);
 
-        // Arms per state
+        // Arms per state (shift outward smoothly with bellyExtra!)
+        const tx = cx - 11 - bellyExtra;
+        const tw = 23 + bellyExtra * 2;
         if (choking) {
             const wave = Math.floor(Math.sin(this.totalTimer * 35) * 4);
             ctx.fillStyle = '#000000';
-            ctx.fillRect(tx - 10, ty - 4 + wave, 11, 7);
-            ctx.fillRect(tx + tw - 1, ty - 4 - wave, 11, 7);
+            ctx.fillRect(cx - 21, ty - 4 + wave, 11, 7);
+            ctx.fillRect(cx + 11, ty - 4 - wave, 11, 7);
             ctx.fillStyle = this.rgb([7, 7, 7]);
-            ctx.fillRect(tx - 4, ty - 2 + wave, 5, 4);
-            ctx.fillRect(tx + tw - 1, ty - 2 - wave, 5, 4);
+            ctx.fillRect(cx - 15, ty - 2 + wave, 5, 4);
+            ctx.fillRect(cx + 11, ty - 2 - wave, 5, 4);
             ctx.fillStyle = this.rgb([7, 5, 3]);
-            ctx.fillRect(tx - 9, ty - 3 + wave, 5, 5);
-            ctx.fillRect(tx + tw + 4, ty - 3 - wave, 5, 5);
+            ctx.fillRect(cx - 20, ty - 3 + wave, 5, 5);
+            ctx.fillRect(cx + 16, ty - 3 - wave, 5, 5);
         } else if (burpSwell) {
-            // Hands clutching bulging belly!
+            // Hands clutching the swollen belly!
             ctx.fillStyle = '#000000';
             ctx.fillRect(tx - 5, ty + 2, 6, 8);
             ctx.fillRect(tx + tw - 1, ty + 2, 6, 8);
@@ -1111,36 +1226,37 @@ export default class ChugSiphon extends BaseDiscipline {
             ctx.fillRect(tx - 2, ty + 9, 7, 4);
             ctx.fillRect(tx + tw - 5, ty + 9, 7, 4);
         } else if (done) {
-            // Victory V-arms!
             ctx.fillStyle = '#000000';
-            ctx.fillRect(tx - 8, ty - 14, 7, 17);
-            ctx.fillRect(tx + tw + 1, ty - 14, 7, 17);
+            ctx.fillRect(cx - 19, ty - 14, 7, 17);
+            ctx.fillRect(cx + 13, ty - 14, 7, 17);
             ctx.fillStyle = this.rgb([7, 7, 7]);
-            ctx.fillRect(tx - 6, ty - 1, 5, 4);
-            ctx.fillRect(tx + tw + 1, ty - 1, 5, 4);
+            ctx.fillRect(cx - 17, ty - 1, 5, 4);
+            ctx.fillRect(cx + 13, ty - 1, 5, 4);
             ctx.fillStyle = this.rgb([7, 5, 3]);
-            ctx.fillRect(tx - 7, ty - 13, 5, 12);
-            ctx.fillRect(tx + tw + 2, ty - 13, 5, 12);
-            ctx.fillRect(tx - 8, ty - 15, 6, 4);
-            ctx.fillRect(tx + tw + 2, ty - 15, 6, 4);
+            ctx.fillRect(cx - 18, ty - 13, 5, 12);
+            ctx.fillRect(cx + 14, ty - 13, 5, 12);
+            ctx.fillRect(cx - 19, ty - 15, 6, 4);
+            ctx.fillRect(cx + 14, ty - 15, 6, 4);
         } else {
-            // Left hand on hip, right arm holding curved hose
+            // Left hand rests outward on his swelling hip
+            const leftOff = Math.floor(bellyExtra * 0.6);
             ctx.fillStyle = '#000000';
-            ctx.fillRect(tx - 6, ty + 1, 6, 7);
-            ctx.fillRect(tx - 7, ty + 6, 6, 10);
+            ctx.fillRect(cx - 17 - leftOff, ty + 1, 6, 7);
+            ctx.fillRect(cx - 18 - leftOff, ty + 6, 6, 10);
             ctx.fillStyle = this.rgb([7, 7, 7]);
-            ctx.fillRect(tx - 5, ty + 2, 5, 5);
+            ctx.fillRect(cx - 16 - leftOff, ty + 2, 5, 5);
             ctx.fillStyle = this.rgb([7, 5, 3]);
-            ctx.fillRect(tx - 6, ty + 7, 4, 5);
-            ctx.fillRect(tx - 4, ty + 12, 4, 3);
+            ctx.fillRect(cx - 17 - leftOff, ty + 7, 4, 5);
+            ctx.fillRect(cx - 15 - leftOff, ty + 12, 4, 3);
 
+            // Right arm reaches cleanly to grip the curved hose at (176, 111)
             ctx.fillStyle = '#000000';
-            ctx.fillRect(tx + tw, ty, 6, 7);
-            ctx.fillRect(tx + tw + 3, 112 + bob, 6, ty - (112 + bob) + 5);
+            ctx.fillRect(cx + 12, ty, 6, 7);
+            ctx.fillRect(cx + 15, 112 + bob, 6, ty - (112 + bob) + 5);
             ctx.fillStyle = this.rgb([7, 7, 7]);
-            ctx.fillRect(tx + tw, ty + 1, 5, 5);
+            ctx.fillRect(cx + 12, ty + 1, 5, 5);
             ctx.fillStyle = this.rgb([7, 5, 3]);
-            ctx.fillRect(tx + tw + 4, 113 + bob, 4, ty - (113 + bob) + 4);
+            ctx.fillRect(cx + 16, 113 + bob, 4, ty - (113 + bob) + 4);
         }
 
         // Front-facing head with cheek-puff & burp expressions!
@@ -1154,7 +1270,6 @@ export default class ChugSiphon extends BaseDiscipline {
         ctx.fillRect(hx - 3, hy + 4, 3, 4);
         ctx.fillRect(hx + 15, hy + 4, 3, 4);
 
-        // Skin color shifts warm pink during swallowing / burp swell, crimson when choking!
         const skinCol = choking
             ? this.rgb([7, 2, 2])
             : (burpSwell ? this.rgb([7, 4, 3]) : (isSwallowing ? this.rgb([7, 4, 2]) : this.rgb([7, 5, 3])));
@@ -1164,7 +1279,6 @@ export default class ChugSiphon extends BaseDiscipline {
         ctx.fillRect(hx - 2, hy + 5, 2, 2);
         ctx.fillRect(hx + 15, hy + 5, 2, 2);
 
-        // Side hair
         ctx.fillStyle = this.rgb([2, 1, 0]);
         ctx.fillRect(hx, hy, 2, 5);
         ctx.fillRect(hx + 13, hy, 2, 5);
@@ -1179,7 +1293,7 @@ export default class ChugSiphon extends BaseDiscipline {
             hatLift = -1;
             hatTiltX = Math.round(Math.sin(this.totalTimer * 40) * 1);
         } else if (burpBlast) {
-            const p = Math.min(1, (this.phaseTimer - 0.35) / 1.2); // 0..1 arc!
+            const p = Math.min(1, (this.phaseTimer - 0.35) / 1.2);
             hatLift = -Math.round(Math.sin(p * Math.PI) * 16);
             hatTiltX = Math.round(Math.sin(p * Math.PI * 2) * 3);
         }
@@ -1196,7 +1310,6 @@ export default class ChugSiphon extends BaseDiscipline {
         ctx.fillRect(hx + 1 + hatTiltX, hy - 10 + hatLift, 2, 4);
         ctx.fillRect(hx + hatTiltX, hy - 11 + hatLift, 1, 2);
 
-        // Eyes & Mouth
         if (choking) {
             ctx.fillStyle = '#000000';
             ctx.fillRect(hx + 3, hy + 4, 3, 1);
@@ -1207,7 +1320,6 @@ export default class ChugSiphon extends BaseDiscipline {
             ctx.fillStyle = this.rgb([7, 6, 1]);
             ctx.fillRect(hx + 8, hy + 8, 4, 2);
         } else if (burpSwell) {
-            // Wide startled eyes + tightly clamped puffed lips!
             ctx.fillStyle = '#FFFFFF';
             ctx.fillRect(hx + 3, hy + 3, 3, 3);
             ctx.fillRect(hx + 9, hy + 3, 3, 3);
@@ -1216,7 +1328,6 @@ export default class ChugSiphon extends BaseDiscipline {
             ctx.fillRect(hx + 10, hy + 4, 1, 1);
             ctx.fillRect(hx + 5, hy + 8, 5, 1);
         } else if (burpBlast) {
-            // Squeezed shut eyes + MASSIVE comic roaring burp mouth!
             ctx.fillStyle = '#000000';
             ctx.fillRect(hx + 3, hy + 4, 3, 1);
             ctx.fillRect(hx + 9, hy + 4, 3, 1);
@@ -1224,9 +1335,8 @@ export default class ChugSiphon extends BaseDiscipline {
             ctx.fillStyle = this.rgb([6, 0, 1]);
             ctx.fillRect(hx + 5, hy + 8, 6, 3);
             ctx.fillStyle = this.rgb([5, 7, 3]);
-            ctx.fillRect(hx + 9, hy + 7, 4, 3); // burp puff!
+            ctx.fillRect(hx + 9, hy + 7, 4, 3);
         } else if (done) {
-            // Proud beaming post-burp relief grin!
             ctx.fillStyle = '#000000';
             ctx.fillRect(hx + 4, hy + 4, 2, 2);
             ctx.fillRect(hx + 9, hy + 4, 2, 2);
@@ -1238,7 +1348,6 @@ export default class ChugSiphon extends BaseDiscipline {
             ctx.fillStyle = '#FFFFFF';
             ctx.fillRect(hx + 5, hy + 8, 5, 1);
         } else {
-            // Focused eyes glancing up toward the beer stream
             ctx.fillStyle = this.rgb([2, 1, 0]);
             ctx.fillRect(hx + 3, hy + 2, 3, 1);
             ctx.fillRect(hx + 9, hy + 2, 3, 1);
@@ -1262,20 +1371,17 @@ export default class ChugSiphon extends BaseDiscipline {
             ctx.fillStyle = this.rgb([7, 6, 1]);
             ctx.fillRect(hx + 12, hy + 9, 2, 2);
 
-            // Right hand gripping hose
             ctx.fillStyle = '#000000';
             ctx.fillRect(173, 108 + bob, 6, 6);
             ctx.fillStyle = this.rgb([7, 5, 3]);
             ctx.fillRect(174, 109 + bob, 4, 4);
 
-            // Sweat droplets once pressure rises!
             if (this.getDrunkProgress() >= 0.35 && Math.floor(this.totalTimer * 8) % 2 === 0) {
                 ctx.fillStyle = this.rgb([3, 6, 7]);
                 ctx.fillRect(hx - 4, hy + 1, 2, 2);
             }
         }
 
-        // Giant comic "BUUURRP!" starburst speech bubble during burp blast!
         if (burpBlast) {
             const jx = Math.floor((Math.random() - 0.5) * 2);
             const jy = Math.floor((Math.random() - 0.5) * 2);
@@ -1303,7 +1409,6 @@ export default class ChugSiphon extends BaseDiscipline {
             return;
         }
 
-        // Diegetic Swallow Rhythm Bar right beneath the athlete's boots!
         const bx = 100;
         const by = 180;
         const bw = 120;
@@ -1324,13 +1429,11 @@ export default class ChugSiphon extends BaseDiscipline {
             const prog = this.getSwallowProgress();
             const mx = bx + Math.floor(prog * (bw - 3));
 
-            // Red HOLD zone -> Bright Green/Gold PERFECT zone!
             ctx.fillStyle = this.isBubbleSwallow ? this.rgb([7, 2, 0]) : this.rgb([6, 0, 0]);
             ctx.fillRect(bx, by, holdW, bh);
             ctx.fillStyle = this.isBubbleSwallow ? this.rgb([7, 6, 1]) : this.rgb([0, 6, 1]);
             ctx.fillRect(bx + holdW, by, bw - holdW, bh);
 
-            // Moving white needle
             ctx.fillStyle = '#FFFFFF';
             ctx.fillRect(mx, by - 1, 3, bh + 2);
 
@@ -1379,7 +1482,6 @@ export default class ChugSiphon extends BaseDiscipline {
         ctx.fillStyle = this.chokeCount > 0 ? this.rgb([7, 2, 2]) : '#888888';
         ctx.fillText(`ERR:  ${this.chokeCount}`, 272, 69);
 
-        // Progress pressure phase tag
         const pct = Math.floor(this.getDrunkProgress() * 100);
         ctx.fillStyle = pct >= 70 ? this.rgb([7, 2, 2]) : (pct >= 35 ? this.rgb([7, 5, 0]) : '#AAAAAA');
         ctx.fillText(
@@ -1388,7 +1490,6 @@ export default class ChugSiphon extends BaseDiscipline {
             82
         );
 
-        // Flow momentum bar
         ctx.fillStyle = '#AAAAAA';
         ctx.fillText('FLOW', 228, 95);
         ctx.fillStyle = '#222222';
