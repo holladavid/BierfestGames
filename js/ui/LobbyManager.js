@@ -689,17 +689,24 @@ export default class LobbyManager {
             148
         );
 
-        // Mini live YM2149 Equalizer bars (punches higher during CHORUS!)
+        // Live real-time FFT spectrum equalizer driven by AnalyserNode!
         const isPlaying = this.musicPlayer?.isPlaying && !this.musicPlayer?.isMuted?.();
-        const maxBar = isChorus ? 12 : 8;
-        for (let i = 0; i < 6; i++) {
-            const h = isPlaying
-                ? 2 + Math.floor(Math.abs(Math.sin(this.timer * (11 + i * 2.1) + i)) * maxBar)
-                : 2;
+        const freqData = isPlaying ? this.synth?.getFrequencyData?.() : null;
+        const maxBar = isChorus ? 13 : 10;
+
+        for (let i = 0; i < 8; i++) {
+            let h = 2;
+            if (freqData && freqData.length >= 16) {
+                // Spread 8 bars across bass -> mids -> bright harmonics
+                const binVal = (freqData[i * 2] + freqData[i * 2 + 1]) * 0.5;
+                h = 2 + Math.floor((binVal / 255) * maxBar);
+            } else if (isPlaying) {
+                h = 2 + Math.floor(Math.abs(Math.sin(this.timer * (11 + i * 2.1) + i)) * (maxBar - 2));
+            }
             ctx.fillStyle = isChorus
                 ? (i % 2 === 0 ? '#FFDB24' : accent)
                 : (i % 2 === 0 ? accent : '#FFFFFF');
-            ctx.fillRect(198 + i * 6, 150 - h, 4, h);
+            ctx.fillRect(194 + i * 5, 150 - h, 4, h);
         }
 
         ctx.fillStyle = '#00FF00';

@@ -207,8 +207,16 @@ export default class MusicPlayer {
         this.trackGain = cycleGain;
         this.activeNodes = cycleNodes;
 
-        const playCycle = (scheduledStartTime, startBeatOffset) => {
+        const playCycle = (scheduledStartTime, startBeatOffset, cycleIndex = 0) => {
             if (!this.isPlaying || this.trackGain !== cycleGain) return;
+
+            // Signature Kalinka accelerando! Resets cleanly when playTrack() is called again.
+            const accel = (this.currentTrackId === 'schmirnoffski' && cycleIndex > 0)
+                ? Math.min(0.32, cycleIndex * 0.09)
+                : 0;
+            const cycleRate = 1.0 + accel;
+            const cycleSecPerBeat = (this.baseSecondsPerBeat * this.tempoStretch) / cycleRate;
+            this.effectiveSecondsPerBeat = cycleSecPerBeat;
 
             const now = this.synth.ctx.currentTime;
             const cycleStart = Math.max(scheduledStartTime, now + 0.02);
@@ -216,7 +224,34 @@ export default class MusicPlayer {
             this.cycleBeatOffset = startBeatOffset;
 
             const expectedBeats = Math.max(0.5, this.totalLoopBeats - startBeatOffset);
-            let maxChannelDuration = expectedBeats * this.effectiveSecondsPerBeat;
+            let maxChannelDuration = expectedBeats * cycleSecPerBeat;
+
+            // Track returned nodes helper
+            const registerNodes = (nodes) => {
+                nodes.forEach(node => {
+                    cycleNodes.push(node);
+                    node.addEventListener('ended', () => {
+                        const idx = cycleNodes.indexOf(node);
+                        if (idx >= 0) cycleNodes.splice(idx, 1);
+                    }, { once: true });
+                });
+            };
+
+            // Grinness Irish bagpipe fifth drone (D3 + A3) underneath the CHORUS!
+            if (this.currentTrackId === 'grinness' && typeof this.synth.playDrone === 'function') {
+                const droneBeatStart = 16;
+                const droneBeatEnd = this.totalLoopBeats - 0.5;
+                if (startBeatOffset < droneBeatEnd) {
+                    const localStart = Math.max(0, droneBeatStart - startBeatOffset);
+                    const localDur = Math.max(0, droneBeatEnd - Math.max(startBeatOffset, droneBeatStart));
+                    if (localDur >= 1) {
+                        const tStart = cycleStart + localStart * cycleSecPerBeat;
+                        const tDur = localDur * cycleSecPerBeat;
+                        registerNodes(this.synth.playDrone(146.83, tStart, tDur, 0.042, cycleGain, -0.18)); // D3
+                        registerNodes(this.synth.playDrone(220.00, tStart, tDur, 0.032, cycleGain,  0.18)); // A3
+                    }
+                }
+            }
 
             Object.entries(channels).forEach(([channelName, rawCh], chIndex) => {
                 const channel = this.normalizeChannel(rawCh, chIndex);
@@ -228,38 +263,37 @@ export default class MusicPlayer {
                     const durBeats = item.duration || 0.25;
                     const baseDuration = durBeats * this.baseSecondsPerBeat;
                     const jitter = drunkenness * 0.11 * Math.sin(noteIndex * 1.7);
-                    const actualDuration = Math.max(0.06, (baseDuration * this.tempoStretch) + jitter);
+                    const actualDuration = Math.max(0.055, ((baseDuration * this.tempoStretch) / cycleRate) + jitter);
 
-                    // Non-drifting swing offset on off-beat eighth notes
                     const frac = beatCursor % 1.0;
                     const isOffEighth = Math.abs(frac - 0.5) < 0.06;
-                    const swingShift = isOffEighth ? swing * 0.5 * this.effectiveSecondsPerBeat : 0;
+                    const swingShift = isOffEighth ? swing * 0.5 * cycleSecPerBeat : 0;
 
                     const noteTime = cycleStart + timeOffset + swingShift;
                     const baseFreq = this.synth.noteToFreq(item.note);
                     const inst = item.inst || channel.instrument || 'lead';
+                    const isChorusNow = this.getSectionAtBeat(beatCursor) === 'CHORUS';
+                    const isDrum = DRUM_INSTRUMENTS.has(inst);
 
-                    // Dynamic velocity accenting (downbeats pop, Chorus pushes harder!)
                     let vel = typeof item.vel === 'number' ? item.vel : 1.0;
                     if (beatCursor % 4.0 < 0.06) vel *= 1.08;
                     else if (frac > 0.25 && frac < 0.75) vel *= 0.80;
-                    if (this.getSectionAtBeat(beatCursor) === 'CHORUS') vel *= chorusBoost;
+                    if (isChorusNow) vel *= isDrum ? Math.max(1.15, chorusBoost) : chorusBoost;
 
                     const finalVol = channel.volume * vel;
-
-                    // Explicit arp OR safe octave chip-shimmer on sustained channel_C notes
                     const arp = item.arp || channel.arp ||
-                        (channelName === 'channel_C' && !DRUM_INSTRUMENTS.has(inst) && durBeats >= 0.75 ? 'oct' : null);
+                        (channelName === 'channel_C' && !isDrum && durBeats >= 0.75 ? 'oct' : null);
 
                     const extra = {
                         pan: typeof item.pan === 'number' ? item.pan : channel.pan,
                         echo: typeof item.echo === 'number' ? item.echo : channel.echo,
-                        arp
+                        arp,
+                        graceCut: inst === 'whistle' && (beatCursor % 2.0 < 0.06) && durBeats >= 0.45
                     };
 
                     if (baseFreq > 0) {
                         let nodes = [];
-                        if (DRUM_INSTRUMENTS.has(inst)) {
+                        if (isDrum) {
                             nodes = this.synth.playDrum(
                                 baseFreq,
                                 noteTime,
@@ -287,14 +321,7 @@ export default class MusicPlayer {
                                 extra
                             );
                         }
-
-                        nodes.forEach(node => {
-                            cycleNodes.push(node);
-                            node.addEventListener('ended', () => {
-                                const idx = cycleNodes.indexOf(node);
-                                if (idx >= 0) cycleNodes.splice(idx, 1);
-                            }, { once: true });
-                        });
+                        registerNodes(nodes);
                     }
 
                     timeOffset += actualDuration;
@@ -311,7 +338,7 @@ export default class MusicPlayer {
                 const wakeMs = Math.max(20, (nextStart - this.synth.ctx.currentTime - 0.09) * 1000);
                 const loopTimeout = setTimeout(() => {
                     if (this.isPlaying && this.isLooping && this.trackGain === cycleGain) {
-                        playCycle(nextStart, 0);
+                        playCycle(nextStart, 0, cycleIndex + 1);
                     }
                 }, wakeMs);
                 this.activeTimeouts.push(loopTimeout);
@@ -326,7 +353,7 @@ export default class MusicPlayer {
             }
         };
 
-        playCycle(this.synth.ctx.currentTime + 0.05, initialBeat);
+        playCycle(this.synth.ctx.currentTime + 0.05, initialBeat, 0);
     }
 
     playSponsorAnthem(sponsor, bac = 0.0, options = {}) {

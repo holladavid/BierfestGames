@@ -411,6 +411,14 @@ export default class ChiptuneSynth {
             createdNodes.push(harm);
             secondOscFreqParam = harm.frequency;
 
+            // Authentic Irish tin-whistle grace-note cut on accented notes
+            if (extra.graceCut && safeDur >= 0.16) {
+                osc.frequency.setValueAtTime(baseFreq * 1.06, startTime);
+                osc.frequency.linearRampToValueAtTime(baseFreq, startTime + 0.022);
+                harm.frequency.setValueAtTime(baseFreq * 1.06, startTime);
+                harm.frequency.linearRampToValueAtTime(baseFreq, startTime + 0.022);
+            }
+            
             if (safeDur >= 0.20) {
                 attachVibrato(osc.frequency, 5.8, baseFreq * 0.012);
                 attachVibrato(harm.frequency, 5.8, baseFreq * 0.012);
@@ -502,6 +510,40 @@ export default class ChiptuneSynth {
         osc.start(startTime);
         osc.stop(stopAt);
         return createdNodes;
+    }
+
+    /**
+     * Warm filtered 12.5% pulse drone (used for Grinness Irish bagpipe fifth in Chorus).
+     */
+    playDrone(freq, startTime, duration, volume = 0.04, outputNode = null, pan = -0.1) {
+        if (!this.isInitialized || !this.ctx || freq <= 0 || duration < 0.3) return [];
+
+        const dest = outputNode || this.masterInput;
+        const osc = this.ctx.createOscillator();
+        osc.setPeriodicWave(this.waves.pulse12);
+        osc.frequency.setValueAtTime(freq, startTime);
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(760, startTime);
+        filter.Q.setValueAtTime(1.2, startTime);
+
+        const env = this.ctx.createGain();
+        const fade = Math.min(0.28, duration * 0.2);
+        env.gain.setValueAtTime(0.0005, startTime);
+        env.gain.linearRampToValueAtTime(Math.max(0.002, volume), startTime + fade);
+        env.gain.setValueAtTime(Math.max(0.002, volume), startTime + duration - fade);
+        env.gain.exponentialRampToValueAtTime(0.0005, startTime + duration);
+
+        const cleanup = [filter, env];
+        osc.connect(filter);
+        filter.connect(env);
+        this.routeVoice(env, dest, startTime, pan, 0.08, cleanup);
+        this.cleanupOnEnd(osc, cleanup);
+
+        osc.start(startTime);
+        osc.stop(startTime + duration + 0.03);
+        return [osc];
     }
 
     playNoise(

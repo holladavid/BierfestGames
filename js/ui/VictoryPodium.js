@@ -250,6 +250,18 @@ export default class VictoryPodium {
             ctx.fillRect(0, b.y, 320, b.h);
         });
 
+        // Subtle real-time bass/kick pulse along the festival horizon!
+        const freqData = this.synth?.getFrequencyData?.();
+        if (freqData && this.musicPlayer?.isPlaying) {
+            const bass = (freqData[0] + freqData[1] + freqData[2]) / (3 * 255);
+            if (bass > 0.35) {
+                const glowH = Math.floor((bass - 0.3) * 26);
+                const alpha = Math.min(0.28, (bass - 0.3) * 0.45).toFixed(2);
+                ctx.fillStyle = `rgba(255, 219, 80, ${alpha})`;
+                ctx.fillRect(0, 124 - glowH, 320, glowH);
+            }
+        }
+
         // 2. Twinkling pixel stars & crescent moon
         this.stars.forEach(s => {
             const twinkle = Math.sin(this.timer * 3.5 + s.phase) > 0.3;
