@@ -1,18 +1,60 @@
 /**
- * Yamaha YM2149-Inspired Procedural Audio Engine (WebAudio API)
- * Features folk/regional chiptune instruments, filtered noise percussion,
- * master DynamicsCompressor, mute control, live in-note drunken pitch bend,
- * and centralized retro SFX.
+ * Yamaha YM2149 / C64-SID-Inspired Procedural Audio Engine (v0.3 Tier 1)
+ * - Exact Fourier PeriodicWave pulse widths (12.5%, 25%, 50%)
+ * - Subtle 4-bit stepped warmth WaveShaper + DynamicsCompressor limiter
+ * - Stereo panning bus + warm slapback echo send for regional leads
+ * - 1-channel chip arpeggios, expressive regional instruments & percussion
+ * - Real-time in-note drunken "Lall-Effekt" pitch wobble
+ * - Built-in AnalyserNode for future real-time FFT visualizers
  */
+const ARP_PATTERNS = {
+    maj:  [0, 4, 7],
+    min:  [0, 3, 7],
+    '7':  [0, 4, 7, 10],
+    min7: [0, 3, 7, 10],
+    '5':  [0, 7, 12],
+    oct:  [0, 12],
+    pent: [0, 2, 4, 7, 9]
+};
+
+const INST_DEFAULTS = {
+    lead:      { pan:  0.00, echo: 0.14 },
+    bass:      { pan:  0.00, echo: 0.00 },
+    brass:     { pan: -0.18, echo: 0.14 },
+    horn:      { pan: -0.18, echo: 0.15 },
+    trumpet:   { pan:  0.10, echo: 0.20 },
+    accordion: { pan: -0.22, echo: 0.10 },
+    whistle:   { pan:  0.08, echo: 0.22 },
+    pluck:     { pan: -0.32, echo: 0.16 },
+    banjo:     { pan:  0.15, echo: 0.12 },
+    balalaika: { pan:  0.12, echo: 0.22 },
+    marimba:   { pan: -0.30, echo: 0.24 },
+    erhu:      { pan:  0.06, echo: 0.28 },
+    kick:      { pan:  0.00, echo: 0.00 },
+    snare:     { pan:  0.18, echo: 0.06 },
+    clap:      { pan:  0.22, echo: 0.08 },
+    hat:       { pan:  0.36, echo: 0.03 },
+    shaker:    { pan:  0.38, echo: 0.05 },
+    rim:       { pan:  0.32, echo: 0.06 },
+    woodblock: { pan:  0.30, echo: 0.08 },
+    gong:      { pan:  0.00, echo: 0.30 }
+};
+
 export default class ChiptuneSynth {
     constructor() {
         this.ctx = null;
         this.masterInput = null;
+        this.echoSendBus = null;
         this.compressor = null;
+        this.warmer = null;
         this.masterGain = null;
+        this.analyser = null;
+        this.freqBins = null;
+
+        this.waves = {};
         this.isInitialized = false;
         this.isMuted = false;
-        this.baseMasterVolume = 0.40;
+        this.baseMasterVolume = 0.42;
         this.noiseBuffer = null;
     }
 
@@ -22,7 +64,17 @@ export default class ChiptuneSynth {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         this.ctx = new AudioContextClass();
 
-        // Soft limiter/compressor keeps dense 4-channel anthems punchy without clipping on phones
+        // Precompute crisp Fourier pulse waves (12.5%, 25%, 50% duty cycle)
+        this.waves.pulse12 = this.createPulseWave(0.125);
+        this.waves.pulse25 = this.createPulseWave(0.25);
+        this.waves.pulse50 = this.createPulseWave(0.50);
+
+        // Soft 4-bit retro DAC warmth curve (clean, zero mobile lag)
+        this.warmer = this.ctx.createWaveShaper();
+        this.warmer.curve = this.createWarmRetroCurve();
+        this.warmer.oversample = 'none';
+
+        // Master compressor keeps 4-channel anthems punchy without clipping
         this.compressor = this.ctx.createDynamicsCompressor();
         this.compressor.threshold.setValueAtTime(-12, this.ctx.currentTime);
         this.compressor.knee.setValueAtTime(10, this.ctx.currentTime);
@@ -31,15 +83,76 @@ export default class ChiptuneSynth {
         this.compressor.release.setValueAtTime(0.12, this.ctx.currentTime);
 
         this.masterGain = this.ctx.createGain();
-        this.masterGain.gain.setValueAtTime(this.isMuted ? 0.0 : this.baseMasterVolume, this.ctx.currentTime);
+        this.masterGain.gain.setValueAtTime(
+            this.isMuted ? 0.0 : this.baseMasterVolume,
+            this.ctx.currentTime
+        );
 
+        // Real-time FFT analyser ready for Lobby / Podium spectrum bars
+        this.analyser = this.ctx.createAnalyser();
+        this.analyser.fftSize = 64;
+        this.analyser.smoothingTimeConstant = 0.72;
+        this.freqBins = new Uint8Array(this.analyser.frequencyBinCount);
+
+        // Subtle slapback retro echo send bus (widens regional leads cleanly)
+        this.echoSendBus = this.ctx.createGain();
+        this.echoSendBus.gain.setValueAtTime(1.0, this.ctx.currentTime);
+        const echoDelay = this.ctx.createDelay(0.5);
+        echoDelay.delayTime.setValueAtTime(0.145, this.ctx.currentTime);
+        const echoFilter = this.ctx.createBiquadFilter();
+        echoFilter.type = 'lowpass';
+        echoFilter.frequency.setValueAtTime(2600, this.ctx.currentTime);
+        const echoFeedback = this.ctx.createGain();
+        echoFeedback.gain.setValueAtTime(0.22, this.ctx.currentTime);
+        const echoWet = this.ctx.createGain();
+        echoWet.gain.setValueAtTime(0.26, this.ctx.currentTime);
+
+        this.echoSendBus.connect(echoDelay);
+        echoDelay.connect(echoFilter);
+        echoFilter.connect(echoFeedback);
+        echoFeedback.connect(echoDelay);
+        echoFilter.connect(echoWet);
+        echoWet.connect(this.warmer);
+
+        // Master chain: voices -> warmer -> compressor -> masterGain -> analyser -> speakers
+        this.warmer.connect(this.compressor);
         this.compressor.connect(this.masterGain);
-        this.masterGain.connect(this.ctx.destination);
-        this.masterInput = this.compressor;
+        this.masterGain.connect(this.analyser);
+        this.analyser.connect(this.ctx.destination);
+        this.masterInput = this.warmer;
 
         this.noiseBuffer = this.createNoiseBuffer();
         this.isInitialized = true;
-        console.log('YM2149 Audio Context Activated (v0.3 synth)!');
+        console.log('YM2149 Audio Context Activated (v0.3 Tier-1 Pulse/Echo/Stereo)!');
+    }
+
+    createPulseWave(dutyCycle, harmonics = 32) {
+        const real = new Float32Array(harmonics + 1);
+        const imag = new Float32Array(harmonics + 1);
+        for (let k = 1; k <= harmonics; k++) {
+            imag[k] = (2 / (k * Math.PI)) * Math.sin(k * Math.PI * dutyCycle);
+        }
+        return this.ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+    }
+
+    createWarmRetroCurve() {
+        const n = 256;
+        const curve = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+            const x = (i * 2) / n - 1;
+            const quant = Math.round(x * 16) / 16; // gentle 16-step DAC flavor
+            curve[i] = x * 0.84 + quant * 0.16;
+        }
+        return curve;
+    }
+
+    /**
+     * Returns live FFT frequency byte array (0..255) for visual equalizers.
+     */
+    getFrequencyData() {
+        if (!this.analyser || !this.freqBins || this.isMuted) return null;
+        this.analyser.getByteFrequencyData(this.freqBins);
+        return this.freqBins;
     }
 
     resume() {
@@ -81,9 +194,6 @@ export default class ChiptuneSynth {
         return buffer;
     }
 
-    /**
-     * Converts Note String (e.g. "C4", "F#4", "Bb3") or MIDI number to Hz.
-     */
     noteToFreq(note) {
         if (typeof note === 'number') {
             return 440 * Math.pow(2, (note - 69) / 12);
@@ -111,8 +221,60 @@ export default class ChiptuneSynth {
     }
 
     /**
-     * Plays a YM2149-style melodic instrument (or delegates percussion).
-     * Returns all scheduled source nodes (incl. vibrato/tremolo LFOs) for clean stop().
+     * Routes a voice node with stereo pan & optional slapback echo send.
+     * Note: echo send taps pre-masterGain so mute kills both dry and wet cleanly.
+     */
+    routeVoice(voiceOut, dest, startTime, panValue, echoAmount, disconnectList) {
+        let finalNode = voiceOut;
+        if (typeof this.ctx.createStereoPanner === 'function' && Math.abs(panValue) > 0.01) {
+            const panner = this.ctx.createStereoPanner();
+            panner.pan.setValueAtTime(Math.max(-1, Math.min(1, panValue)), startTime);
+            voiceOut.connect(panner);
+            disconnectList.push(panner);
+            finalNode = panner;
+        }
+
+        finalNode.connect(dest);
+
+        if (echoAmount > 0.01 && this.echoSendBus && dest === this.masterInput) {
+            const sendGain = this.ctx.createGain();
+            sendGain.gain.setValueAtTime(echoAmount, startTime);
+            finalNode.connect(sendGain);
+            sendGain.connect(this.echoSendBus);
+            disconnectList.push(sendGain);
+        } else if (echoAmount > 0.01 && this.echoSendBus && dest !== this.masterInput) {
+            // Music tracks use a dedicated trackGain routed to masterInput -> gate echo via trackGain
+            const sendGain = this.ctx.createGain();
+            sendGain.gain.setValueAtTime(echoAmount, startTime);
+            finalNode.connect(sendGain);
+            sendGain.connect(this.echoSendBus);
+            disconnectList.push(sendGain);
+        }
+    }
+
+    applyArpeggio(param, baseFreq, startTime, duration, arpSpec, lallIntensity = 0) {
+        const intervals = Array.isArray(arpSpec) ? arpSpec : ARP_PATTERNS[arpSpec];
+        if (!intervals || intervals.length < 2 || duration < 0.12) return false;
+
+        const stepSec = 0.036;
+        let t = startTime;
+        let idx = 0;
+        while (t < startTime + duration - 0.01) {
+            const semi = intervals[idx % intervals.length];
+            let f = baseFreq * Math.pow(2, semi / 12);
+            if (lallIntensity > 0.1) {
+                f *= 1 + Math.sin(idx * 1.9 + startTime * 4) * 0.045 * lallIntensity;
+            }
+            param.setValueAtTime(Math.max(20, f), t);
+            t += stepSec;
+            idx++;
+        }
+        return true;
+    }
+
+    /**
+     * Plays a YM2149 / SID-style melodic voice (or delegates percussion).
+     * extra: { pan, echo, arp }
      */
     playTone(
         freq,
@@ -122,13 +284,14 @@ export default class ChiptuneSynth {
         detuneHz = 0,
         inst = 'lead',
         outputNode = null,
-        lallIntensity = 0.0
+        lallIntensity = 0.0,
+        extra = {}
     ) {
         if (!this.isInitialized || !this.ctx || freq <= 0) return [];
 
         const drumSet = new Set(['drum', 'kick', 'snare', 'hat', 'shaker', 'rim', 'woodblock', 'clap', 'gong']);
         if (drumSet.has(inst)) {
-            return this.playDrum(freq, startTime, duration, volume, outputNode, inst);
+            return this.playDrum(freq, startTime, duration, volume, outputNode, inst, extra);
         }
 
         const safeDur = Math.max(0.025, duration);
@@ -136,13 +299,15 @@ export default class ChiptuneSynth {
         const baseFreq = Math.max(20, freq + detuneHz);
         const dest = outputNode || this.masterInput;
         const stopAt = startTime + safeDur + 0.02;
+        const defaults = INST_DEFAULTS[inst] || INST_DEFAULTS.lead;
+        const pan = typeof extra.pan === 'number' ? extra.pan : defaults.pan;
+        const echo = typeof extra.echo === 'number' ? extra.echo : defaults.echo;
+
         const createdNodes = [];
         const disconnectList = [];
-
         const env = this.ctx.createGain();
         disconnectList.push(env);
 
-        // Optional warmth filter for softer/regional voices
         let voiceOut = env;
         const addFilter = (type, cutoff, q = 1.0) => {
             const f = this.ctx.createBiquadFilter();
@@ -155,11 +320,10 @@ export default class ChiptuneSynth {
         };
 
         const osc = this.ctx.createOscillator();
-        osc.type = 'square';
+        osc.setPeriodicWave(this.waves.pulse25);
         osc.frequency.setValueAtTime(baseFreq, startTime);
         createdNodes.push(osc);
 
-        // Helper for subtle pitch vibrato (whistle / erhu)
         const attachVibrato = (targetParam, rateHz, depthHz) => {
             const lfo = this.ctx.createOscillator();
             const lfoGain = this.ctx.createGain();
@@ -174,80 +338,106 @@ export default class ChiptuneSynth {
             createdNodes.push(lfo);
         };
 
-        // Instrument shaping
+        let secondOscFreqParam = null;
+
         if (inst === 'bass') {
-            addFilter('lowpass', 920, 0.8);
-            env.gain.setValueAtTime(safeVol, startTime);
+            osc.setPeriodicWave(this.waves.pulse50);
+            addFilter('lowpass', 880, 0.9);
+            env.gain.setValueAtTime(safeVol * 1.05, startTime);
             env.gain.exponentialRampToValueAtTime(0.001, startTime + Math.max(0.02, safeDur * 0.84));
         } else if (inst === 'brass' || inst === 'horn') {
-            addFilter('lowpass', 2200, 1.0);
+            osc.setPeriodicWave(this.waves.pulse25);
+            addFilter('lowpass', 2100, 1.0);
             const atk = Math.min(0.018, safeDur * 0.22);
             env.gain.setValueAtTime(0.001, startTime);
             env.gain.linearRampToValueAtTime(safeVol, startTime + atk);
             env.gain.setValueAtTime(safeVol * 0.86, startTime + Math.max(atk, safeDur * 0.72));
             env.gain.exponentialRampToValueAtTime(0.001, startTime + safeDur);
         } else if (inst === 'trumpet') {
-            addFilter('lowpass', 3000, 1.2);
-            // Tiny upward mariachi/brass lip-scoop on attack
+            osc.setPeriodicWave(this.waves.pulse25);
+            addFilter('lowpass', 3200, 1.2);
+            // Bright narrow bite layer + mariachi lip scoop
+            const bite = this.ctx.createOscillator();
+            bite.setPeriodicWave(this.waves.pulse12);
+            bite.frequency.setValueAtTime(Math.max(20, baseFreq * 0.96), startTime);
+            bite.frequency.linearRampToValueAtTime(baseFreq, startTime + Math.min(0.028, safeDur * 0.25));
+            const bGain = this.ctx.createGain();
+            bGain.gain.setValueAtTime(0.28, startTime);
+            bite.connect(bGain);
+            bGain.connect(env);
+            this.cleanupOnEnd(bite, [bGain]);
+            bite.start(startTime);
+            bite.stop(stopAt);
+            createdNodes.push(bite);
+            secondOscFreqParam = bite.frequency;
+
             osc.frequency.setValueAtTime(Math.max(20, baseFreq * 0.96), startTime);
             osc.frequency.linearRampToValueAtTime(baseFreq, startTime + Math.min(0.028, safeDur * 0.25));
             env.gain.setValueAtTime(0.001, startTime);
             env.gain.linearRampToValueAtTime(safeVol, startTime + 0.01);
             env.gain.exponentialRampToValueAtTime(0.001, startTime + safeDur);
         } else if (inst === 'accordion') {
+            osc.setPeriodicWave(this.waves.pulse50);
             addFilter('lowpass', 2400, 0.7);
-            // Dual detuned square reed chorus for classic squeezebox warmth!
             const osc2 = this.ctx.createOscillator();
-            osc2.type = 'square';
-            osc2.frequency.setValueAtTime(baseFreq + 3.2, startTime);
+            osc2.setPeriodicWave(this.waves.pulse25);
+            osc2.frequency.setValueAtTime(baseFreq + 3.5, startTime);
             const g2 = this.ctx.createGain();
-            g2.gain.setValueAtTime(0.45, startTime);
+            g2.gain.setValueAtTime(0.42, startTime);
             osc2.connect(g2);
             g2.connect(env);
             this.cleanupOnEnd(osc2, [g2]);
             osc2.start(startTime);
             osc2.stop(stopAt);
             createdNodes.push(osc2);
+            secondOscFreqParam = osc2.frequency;
 
             env.gain.setValueAtTime(0.001, startTime);
-            env.gain.linearRampToValueAtTime(safeVol * 0.82, startTime + 0.016);
-            env.gain.setValueAtTime(safeVol * 0.72, startTime + Math.max(0.02, safeDur * 0.78));
+            env.gain.linearRampToValueAtTime(safeVol * 0.85, startTime + 0.015);
+            env.gain.setValueAtTime(safeVol * 0.74, startTime + Math.max(0.02, safeDur * 0.78));
             env.gain.exponentialRampToValueAtTime(0.001, startTime + safeDur);
         } else if (inst === 'whistle') {
             osc.type = 'triangle';
-            const oscHarm = this.ctx.createOscillator();
-            oscHarm.type = 'square';
-            oscHarm.frequency.setValueAtTime(baseFreq, startTime);
+            const harm = this.ctx.createOscillator();
+            harm.setPeriodicWave(this.waves.pulse25);
+            harm.frequency.setValueAtTime(baseFreq, startTime);
             const hGain = this.ctx.createGain();
-            hGain.gain.setValueAtTime(0.28, startTime);
-            oscHarm.connect(hGain);
+            hGain.gain.setValueAtTime(0.24, startTime);
+            harm.connect(hGain);
             hGain.connect(env);
-            this.cleanupOnEnd(oscHarm, [hGain]);
-            oscHarm.start(startTime);
-            oscHarm.stop(stopAt);
-            createdNodes.push(oscHarm);
+            this.cleanupOnEnd(harm, [hGain]);
+            harm.start(startTime);
+            harm.stop(stopAt);
+            createdNodes.push(harm);
+            secondOscFreqParam = harm.frequency;
 
-            if (safeDur >= 0.22) {
-                attachVibrato(osc.frequency, 5.5, baseFreq * 0.011);
-                attachVibrato(oscHarm.frequency, 5.5, baseFreq * 0.011);
+            if (safeDur >= 0.20) {
+                attachVibrato(osc.frequency, 5.8, baseFreq * 0.012);
+                attachVibrato(harm.frequency, 5.8, baseFreq * 0.012);
             }
             env.gain.setValueAtTime(0.001, startTime);
-            env.gain.linearRampToValueAtTime(safeVol * 1.15, startTime + 0.014);
+            env.gain.linearRampToValueAtTime(safeVol * 1.18, startTime + 0.012);
             env.gain.exponentialRampToValueAtTime(0.001, startTime + safeDur);
         } else if (inst === 'pluck' || inst === 'banjo') {
-            addFilter('highpass', inst === 'banjo' ? 280 : 120, 0.7);
-            const decay = Math.min(safeDur, inst === 'banjo' ? 0.16 : 0.22);
-            env.gain.setValueAtTime(safeVol * 1.1, startTime);
+            // Sharp 12.5% nasal pulse wave = unmistakable banjo/lute twang!
+            osc.setPeriodicWave(this.waves.pulse12);
+            addFilter('highpass', inst === 'banjo' ? 320 : 160, 0.8);
+            if (inst === 'banjo') {
+                osc.frequency.setValueAtTime(Math.max(20, baseFreq * 1.018), startTime);
+                osc.frequency.linearRampToValueAtTime(baseFreq, startTime + 0.018);
+            }
+            const decay = Math.min(safeDur, inst === 'banjo' ? 0.16 : 0.23);
+            env.gain.setValueAtTime(safeVol * 1.15, startTime);
             env.gain.exponentialRampToValueAtTime(0.001, startTime + Math.max(0.04, decay));
         } else if (inst === 'balalaika') {
-            addFilter('highpass', 240, 0.7);
-            // Rapid Russian tremolo amplitude flutter!
+            osc.setPeriodicWave(this.waves.pulse12);
+            addFilter('highpass', 260, 0.8);
             const trem = this.ctx.createOscillator();
             const tremGain = this.ctx.createGain();
             const tremBase = this.ctx.createGain();
             trem.type = 'square';
-            trem.frequency.setValueAtTime(12.5, startTime);
-            tremGain.gain.setValueAtTime(safeVol * 0.4, startTime);
+            trem.frequency.setValueAtTime(13.0, startTime);
+            tremGain.gain.setValueAtTime(safeVol * 0.42, startTime);
             tremBase.gain.setValueAtTime(safeVol * 0.72, startTime);
             trem.connect(tremGain);
             tremGain.connect(tremBase.gain);
@@ -259,32 +449,40 @@ export default class ChiptuneSynth {
             env.gain.setValueAtTime(safeVol, startTime);
             env.gain.exponentialRampToValueAtTime(0.001, startTime + safeDur);
             voiceOut.connect(tremBase);
+            disconnectList.push(tremBase);
             voiceOut = tremBase;
         } else if (inst === 'marimba') {
             osc.type = 'triangle';
-            addFilter('lowpass', 1800, 1.0);
-            env.gain.setValueAtTime(safeVol * 1.25, startTime);
+            addFilter('lowpass', 1850, 1.0);
+            env.gain.setValueAtTime(safeVol * 1.28, startTime);
             env.gain.exponentialRampToValueAtTime(0.001, startTime + Math.min(safeDur, 0.24));
         } else if (inst === 'erhu') {
-            addFilter('bandpass', Math.min(3400, baseFreq * 2.1), 1.1);
-            // Expressive upward Asian bowed pitch slide!
-            osc.frequency.setValueAtTime(Math.max(20, baseFreq * 0.92), startTime);
+            osc.setPeriodicWave(this.waves.pulse25);
+            addFilter('bandpass', Math.min(3400, baseFreq * 2.0), 1.1);
+            osc.frequency.setValueAtTime(Math.max(20, baseFreq * 0.93), startTime);
             osc.frequency.linearRampToValueAtTime(baseFreq, startTime + Math.min(0.06, safeDur * 0.35));
             if (safeDur >= 0.20) {
-                attachVibrato(osc.frequency, 5.2, baseFreq * 0.014);
+                attachVibrato(osc.frequency, 5.4, baseFreq * 0.015);
             }
-            const atk = Math.min(0.03, safeDur * 0.25);
+            const atk = Math.min(0.028, safeDur * 0.25);
             env.gain.setValueAtTime(0.001, startTime);
             env.gain.linearRampToValueAtTime(safeVol * 1.45, startTime + atk);
             env.gain.exponentialRampToValueAtTime(0.001, startTime + safeDur);
         } else {
-            // Classic YM2149 'lead' square wave
+            // Classic crisp 25% pulse lead (much livelier than flat 50%!)
+            osc.setPeriodicWave(this.waves.pulse25);
             env.gain.setValueAtTime(safeVol, startTime);
             env.gain.exponentialRampToValueAtTime(0.001, startTime + safeDur);
         }
 
-        // Real-time in-note drunken "Lall-Effekt" pitch drift for sustained notes!
-        if (lallIntensity > 0.1 && safeDur >= 0.16) {
+        // Apply fast 1-channel chip arpeggio OR live in-note drunken pitch slur
+        const arped = extra.arp
+            ? this.applyArpeggio(osc.frequency, baseFreq, startTime, safeDur, extra.arp, lallIntensity)
+            : false;
+
+        if (arped && secondOscFreqParam) {
+            this.applyArpeggio(secondOscFreqParam, baseFreq + (inst === 'accordion' ? 3.5 : 0), startTime, safeDur, extra.arp, lallIntensity);
+        } else if (!arped && lallIntensity > 0.1 && safeDur >= 0.16) {
             const slurAmt = baseFreq * 0.055 * lallIntensity;
             const driftDir = Math.sin(startTime * 5.7) >= 0 ? 1 : -1;
             osc.frequency.linearRampToValueAtTime(
@@ -298,12 +496,11 @@ export default class ChiptuneSynth {
         }
 
         osc.connect(env);
-        voiceOut.connect(dest);
+        this.routeVoice(voiceOut, dest, startTime, pan, echo, disconnectList);
 
         this.cleanupOnEnd(osc, disconnectList);
         osc.start(startTime);
         osc.stop(stopAt);
-
         return createdNodes;
     }
 
@@ -314,7 +511,9 @@ export default class ChiptuneSynth {
         outputNode = null,
         filterFreq = 0,
         filterType = 'bandpass',
-        q = 1.0
+        q = 1.0,
+        pan = 0.0,
+        echo = 0.0
     ) {
         if (!this.isInitialized || !this.ctx || !this.noiseBuffer) return [];
 
@@ -343,31 +542,31 @@ export default class ChiptuneSynth {
             noiseSource.connect(gain);
         }
 
-        gain.connect(dest);
+        this.routeVoice(gain, dest, startTime, pan, echo, cleanupNodes);
         this.cleanupOnEnd(noiseSource, cleanupNodes);
         noiseSource.start(startTime);
         noiseSource.stop(startTime + safeDur + 0.015);
         return [noiseSource];
     }
 
-    /**
-     * Synthesizes YM2149-style percussion (kick, snare, hat, shaker, rim, woodblock, clap, gong).
-     */
-    playDrum(freq, startTime, duration, volume = 0.2, outputNode = null, drumType = 'drum') {
+    playDrum(freq, startTime, duration, volume = 0.2, outputNode = null, drumType = 'drum', extra = {}) {
         if (!this.isInitialized || !this.ctx) return [];
 
         const dest = outputNode || this.masterInput;
         const resolved = drumType === 'drum' ? (freq < 180 ? 'kick' : 'snare') : drumType;
+        const defaults = INST_DEFAULTS[resolved] || { pan: 0, echo: 0 };
+        const pan = typeof extra.pan === 'number' ? extra.pan : defaults.pan;
+        const echo = typeof extra.echo === 'number' ? extra.echo : defaults.echo;
         const nodes = [];
 
         if (resolved === 'kick') {
             const kickDur = Math.min(Math.max(0.07, duration), 0.16);
             const osc = this.ctx.createOscillator();
+            osc.setPeriodicWave(this.waves.pulse50);
             const gain = this.ctx.createGain();
-            osc.type = 'square';
-            osc.frequency.setValueAtTime(145, startTime);
-            osc.frequency.exponentialRampToValueAtTime(42, startTime + kickDur);
-            gain.gain.setValueAtTime(Math.max(0.002, volume * 0.9), startTime);
+            osc.frequency.setValueAtTime(150, startTime);
+            osc.frequency.exponentialRampToValueAtTime(40, startTime + kickDur);
+            gain.gain.setValueAtTime(Math.max(0.002, volume * 0.92), startTime);
             gain.gain.exponentialRampToValueAtTime(0.001, startTime + kickDur);
             osc.connect(gain);
             gain.connect(dest);
@@ -377,11 +576,11 @@ export default class ChiptuneSynth {
             nodes.push(osc);
             nodes.push(...this.playNoise(startTime, 0.025, volume * 0.3, dest, 600, 'lowpass'));
         } else if (resolved === 'hat') {
-            nodes.push(...this.playNoise(startTime, Math.min(duration, 0.048), volume * 0.55, dest, 5800, 'highpass'));
+            nodes.push(...this.playNoise(startTime, Math.min(duration, 0.048), volume * 0.55, dest, 5800, 'highpass', 1.0, pan, echo));
         } else if (resolved === 'shaker') {
-            nodes.push(...this.playNoise(startTime, Math.min(duration, 0.075), volume * 0.42, dest, 4600, 'highpass', 0.8));
+            nodes.push(...this.playNoise(startTime, Math.min(duration, 0.075), volume * 0.42, dest, 4600, 'highpass', 0.8, pan, echo));
         } else if (resolved === 'rim') {
-            nodes.push(...this.playNoise(startTime, 0.032, volume * 0.8, dest, 1700, 'bandpass', 3.0));
+            nodes.push(...this.playNoise(startTime, 0.032, volume * 0.8, dest, 1700, 'bandpass', 3.0, pan, echo));
         } else if (resolved === 'woodblock') {
             const osc = this.ctx.createOscillator();
             const gain = this.ctx.createGain();
@@ -391,20 +590,19 @@ export default class ChiptuneSynth {
             osc.frequency.exponentialRampToValueAtTime(f * 0.72, startTime + 0.045);
             gain.gain.setValueAtTime(Math.max(0.002, volume * 1.1), startTime);
             gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.05);
+            const cleanup = [gain];
             osc.connect(gain);
-            gain.connect(dest);
-            this.cleanupOnEnd(osc, [gain]);
+            this.routeVoice(gain, dest, startTime, pan, echo, cleanup);
+            this.cleanupOnEnd(osc, cleanup);
             osc.start(startTime);
             osc.stop(startTime + 0.055);
             nodes.push(osc);
         } else if (resolved === 'clap') {
-            // Double-burst retro handclap!
-            nodes.push(...this.playNoise(startTime, 0.04, volume * 0.8, dest, 1450, 'bandpass', 1.5));
-            nodes.push(...this.playNoise(startTime + 0.015, 0.09, volume * 0.85, dest, 1300, 'bandpass', 1.2));
+            nodes.push(...this.playNoise(startTime, 0.04, volume * 0.8, dest, 1450, 'bandpass', 1.5, pan, echo));
+            nodes.push(...this.playNoise(startTime + 0.015, 0.09, volume * 0.85, dest, 1300, 'bandpass', 1.2, pan, echo));
         } else if (resolved === 'gong') {
-            // Shimmering Asian lion-dance gong crash!
-            nodes.push(...this.playNoise(startTime, 1.35, volume * 0.95, dest, 950, 'bandpass', 0.7));
-            nodes.push(...this.playNoise(startTime, 1.05, volume * 0.55, dest, 2600, 'highpass', 0.8));
+            nodes.push(...this.playNoise(startTime, 1.35, volume * 0.95, dest, 950, 'bandpass', 0.7, 0, echo));
+            nodes.push(...this.playNoise(startTime, 1.05, volume * 0.55, dest, 2600, 'highpass', 0.8, 0.1, echo));
             const res = this.ctx.createOscillator();
             const rGain = this.ctx.createGain();
             res.type = 'triangle';
@@ -419,16 +617,15 @@ export default class ChiptuneSynth {
             res.stop(startTime + 1.35);
             nodes.push(res);
         } else {
-            // Crisp snare
             const snareDur = Math.min(Math.max(0.05, duration), 0.14);
-            nodes.push(...this.playNoise(startTime, snareDur, volume, dest, 1800, 'bandpass'));
+            nodes.push(...this.playNoise(startTime, snareDur, volume, dest, 1800, 'bandpass', 1.0, pan, echo));
 
             const body = this.ctx.createOscillator();
+            body.setPeriodicWave(this.waves.pulse50);
             const bodyGain = this.ctx.createGain();
-            body.type = 'square';
             body.frequency.setValueAtTime(195, startTime);
             body.frequency.exponentialRampToValueAtTime(95, startTime + 0.05);
-            bodyGain.gain.setValueAtTime(Math.max(0.002, volume * 0.38), startTime);
+            bodyGain.gain.setValueAtTime(Math.max(0.002, volume * 0.36), startTime);
             bodyGain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.055);
             body.connect(bodyGain);
             bodyGain.connect(dest);
@@ -447,25 +644,25 @@ export default class ChiptuneSynth {
         this.resume();
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
-        this.playTone(800, now, 0.045, 0.18);
-        this.playTone(1200, now + 0.04, 0.065, 0.18);
+        this.playTone(800, now, 0.045, 0.18, 0, 'lead', null, 0, { echo: 0 });
+        this.playTone(1200, now + 0.04, 0.065, 0.18, 0, 'lead', null, 0, { echo: 0 });
     }
 
     playConfirmSFX() {
         this.resume();
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
-        this.playTone(400, now, 0.06, 0.25);
-        this.playTone(600, now + 0.06, 0.06, 0.25);
-        this.playTone(1000, now + 0.12, 0.14, 0.26);
+        this.playTone(400, now, 0.06, 0.25, 0, 'brass', null, 0, { echo: 0.1 });
+        this.playTone(600, now + 0.06, 0.06, 0.25, 0, 'brass', null, 0, { echo: 0.1 });
+        this.playTone(1000, now + 0.12, 0.14, 0.26, 0, 'trumpet', null, 0, { echo: 0.15 });
     }
 
     playErrorSFX() {
         this.resume();
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
-        this.playTone(180, now, 0.12, 0.26);
-        this.playTone(130, now + 0.10, 0.20, 0.26);
+        this.playTone(180, now, 0.12, 0.26, 0, 'lead', null, 0, { echo: 0 });
+        this.playTone(130, now + 0.10, 0.20, 0.26, 0, 'lead', null, 0, { echo: 0 });
         this.playNoise(now, 0.2, 0.16, null, 1100, 'bandpass');
     }
 
@@ -502,8 +699,8 @@ export default class ChiptuneSynth {
         this.resume();
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
-        this.playNoise(now, 0.28, 0.16, null, 520, 'lowpass');
-        this.playNoise(now + 0.04, 0.38, 0.10, null, 3800, 'highpass');
+        this.playNoise(now, 0.28, 0.16, null, 520, 'lowpass', 1.0, (Math.random() - 0.5) * 0.6, 0.2);
+        this.playNoise(now + 0.04, 0.38, 0.10, null, 3800, 'highpass', 1.0, (Math.random() - 0.5) * 0.6, 0.2);
     }
 
     playCameraFlashSFX() {

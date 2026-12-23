@@ -1,13 +1,25 @@
 /**
- * Precision Chiptune Tracker Engine (v0.3)
- * - Full looping support for anthems & background tracks
- * - startAtBeat / chorus_start_beat entry so Lobby previews jump straight into the Chorus
- * - Live section reporting (VERSE / CHORUS) via getCurrentSection() / isChorus()
- * - Sample-accurate scheduling + real-time drunken Lall-Effekt
+ * Precision Chiptune Tracker Engine (v0.3 Tier 1)
+ * - Full looping, startAtBeat/Chorus entry, live section reporting
+ * - Groove engine: per-song swing shuffle, beat velocity accents, Chorus energy boost
+ * - Explicit chip arpeggio support + safe octave shimmer on long channel_C notes
+ * - Real-time drunken Lall-Effekt (tempo stretch + jitter + in-note pitch bend)
  */
 const DRUM_INSTRUMENTS = new Set([
     'drum', 'kick', 'snare', 'hat', 'shaker', 'rim', 'woodblock', 'clap', 'gong'
 ]);
+
+const TRACK_FEEL = {
+    grinness:         { swing: 0.14, chorusBoost: 1.12 },
+    heineklon:        { swing: 0.02, chorusBoost: 1.14 },
+    jaegerkleister:   { swing: 0.00, chorusBoost: 1.12 },
+    mack_damions_no8: { swing: 0.16, chorusBoost: 1.12 },
+    caronas_extra:    { swing: 0.10, chorusBoost: 1.14 },
+    budweicher:       { swing: 0.00, chorusBoost: 1.14 },
+    schmirnoffski:    { swing: 0.04, chorusBoost: 1.18 },
+    tyger_brew:       { swing: 0.05, chorusBoost: 1.14 },
+    bierzelt_polka:   { swing: 0.03, chorusBoost: 1.12 }
+};
 
 export default class MusicPlayer {
     constructor(synth) {
@@ -20,7 +32,6 @@ export default class MusicPlayer {
         this.activeNodes = [];
         this.trackCache = {};
 
-        // Timing & section sync
         this.startTime = 0;
         this.cycleBeatOffset = 0;
         this.baseSecondsPerBeat = 0.5;
@@ -74,9 +85,6 @@ export default class MusicPlayer {
         }, 25);
     }
 
-    /**
-     * Exact current beat inside the full song (0..totalLoopBeats), even when started mid-track!
-     */
     getCurrentBeat() {
         if (!this.isPlaying || !this.synth?.ctx || this.effectiveSecondsPerBeat <= 0) return 0;
         const elapsedSeconds = Math.max(0, this.synth.ctx.currentTime - this.startTime);
@@ -84,17 +92,18 @@ export default class MusicPlayer {
         return (this.cycleBeatOffset + elapsedBeats) % this.totalLoopBeats;
     }
 
-    /**
-     * Returns current section name (e.g. 'VERSE', 'CHORUS') if track defines sections.
-     */
-    getCurrentSection() {
-        if (!this.isPlaying || this.sections.length === 0) return null;
-        const beat = this.getCurrentBeat();
+    getSectionAtBeat(beat) {
+        if (this.sections.length === 0) return null;
         let active = this.sections[0]?.name || null;
         for (const sec of this.sections) {
             if (beat >= sec.startBeat) active = sec.name;
         }
         return active;
+    }
+
+    getCurrentSection() {
+        if (!this.isPlaying) return null;
+        return this.getSectionAtBeat(this.getCurrentBeat());
     }
 
     isChorus() {
@@ -106,12 +115,18 @@ export default class MusicPlayer {
             return {
                 instrument: channelIndex === 1 ? 'bass' : 'lead',
                 volume: channelIndex === 0 ? 0.22 : 0.16,
+                arp: null,
+                pan: undefined,
+                echo: undefined,
                 track: channel
             };
         }
         return {
             instrument: channel?.instrument || 'lead',
             volume: channel?.volume ?? 0.2,
+            arp: channel?.arp || null,
+            pan: typeof channel?.pan === 'number' ? channel.pan : undefined,
+            echo: typeof channel?.echo === 'number' ? channel.echo : undefined,
             track: Array.isArray(channel?.track) ? channel.track : []
         };
     }
@@ -127,9 +142,6 @@ export default class MusicPlayer {
         return Math.max(1, maxBeats);
     }
 
-    /**
-     * Slices a note array so playback starts cleanly at startBeat (syncs all channels!).
-     */
     sliceTrackFromBeat(track, startBeat) {
         if (startBeat <= 0) return track;
         const sliced = [];
@@ -169,6 +181,10 @@ export default class MusicPlayer {
         this.currentTrackId = trackData.id || null;
         this.sections = Array.isArray(trackData.sections) ? trackData.sections : [];
 
+        const feel = TRACK_FEEL[this.currentTrackId] || {};
+        const swing = typeof trackData.swing === 'number' ? trackData.swing : (feel.swing || 0);
+        const chorusBoost = feel.chorusBoost || 1.12;
+
         const bpm = trackData.tempo_bpm || 140;
         const drunkenness = Math.min(Math.max(bac, 0) / 3.0, 1.0);
         const channels = trackData.ym2149_channels;
@@ -202,19 +218,44 @@ export default class MusicPlayer {
             const expectedBeats = Math.max(0.5, this.totalLoopBeats - startBeatOffset);
             let maxChannelDuration = expectedBeats * this.effectiveSecondsPerBeat;
 
-            Object.values(channels).forEach((rawCh, chIndex) => {
+            Object.entries(channels).forEach(([channelName, rawCh], chIndex) => {
                 const channel = this.normalizeChannel(rawCh, chIndex);
                 const notes = this.sliceTrackFromBeat(channel.track, startBeatOffset);
                 let timeOffset = 0;
+                let beatCursor = startBeatOffset;
 
                 notes.forEach((item, noteIndex) => {
-                    const baseDuration = (item.duration || 0.25) * this.baseSecondsPerBeat;
+                    const durBeats = item.duration || 0.25;
+                    const baseDuration = durBeats * this.baseSecondsPerBeat;
                     const jitter = drunkenness * 0.11 * Math.sin(noteIndex * 1.7);
                     const actualDuration = Math.max(0.06, (baseDuration * this.tempoStretch) + jitter);
 
-                    const noteTime = cycleStart + timeOffset;
+                    // Non-drifting swing offset on off-beat eighth notes
+                    const frac = beatCursor % 1.0;
+                    const isOffEighth = Math.abs(frac - 0.5) < 0.06;
+                    const swingShift = isOffEighth ? swing * 0.5 * this.effectiveSecondsPerBeat : 0;
+
+                    const noteTime = cycleStart + timeOffset + swingShift;
                     const baseFreq = this.synth.noteToFreq(item.note);
                     const inst = item.inst || channel.instrument || 'lead';
+
+                    // Dynamic velocity accenting (downbeats pop, Chorus pushes harder!)
+                    let vel = typeof item.vel === 'number' ? item.vel : 1.0;
+                    if (beatCursor % 4.0 < 0.06) vel *= 1.08;
+                    else if (frac > 0.25 && frac < 0.75) vel *= 0.80;
+                    if (this.getSectionAtBeat(beatCursor) === 'CHORUS') vel *= chorusBoost;
+
+                    const finalVol = channel.volume * vel;
+
+                    // Explicit arp OR safe octave chip-shimmer on sustained channel_C notes
+                    const arp = item.arp || channel.arp ||
+                        (channelName === 'channel_C' && !DRUM_INSTRUMENTS.has(inst) && durBeats >= 0.75 ? 'oct' : null);
+
+                    const extra = {
+                        pan: typeof item.pan === 'number' ? item.pan : channel.pan,
+                        echo: typeof item.echo === 'number' ? item.echo : channel.echo,
+                        arp
+                    };
 
                     if (baseFreq > 0) {
                         let nodes = [];
@@ -223,9 +264,10 @@ export default class MusicPlayer {
                                 baseFreq,
                                 noteTime,
                                 actualDuration,
-                                channel.volume,
+                                finalVol,
                                 cycleGain,
-                                inst
+                                inst,
+                                extra
                             );
                         } else {
                             let detuneHz = 0;
@@ -237,11 +279,12 @@ export default class MusicPlayer {
                                 baseFreq,
                                 noteTime,
                                 actualDuration,
-                                channel.volume,
+                                finalVol,
                                 detuneHz,
                                 inst,
                                 cycleGain,
-                                drunkenness
+                                drunkenness,
+                                extra
                             );
                         }
 
@@ -255,6 +298,7 @@ export default class MusicPlayer {
                     }
 
                     timeOffset += actualDuration;
+                    beatCursor += durBeats;
                 });
 
                 if (timeOffset > maxChannelDuration) {
@@ -267,7 +311,7 @@ export default class MusicPlayer {
                 const wakeMs = Math.max(20, (nextStart - this.synth.ctx.currentTime - 0.09) * 1000);
                 const loopTimeout = setTimeout(() => {
                     if (this.isPlaying && this.isLooping && this.trackGain === cycleGain) {
-                        playCycle(nextStart, 0); // Subsequent loops always play full Verse -> Chorus!
+                        playCycle(nextStart, 0);
                     }
                 }, wakeMs);
                 this.activeTimeouts.push(loopTimeout);
@@ -285,10 +329,6 @@ export default class MusicPlayer {
         playCycle(this.synth.ctx.currentTime + 0.05, initialBeat);
     }
 
-    /**
-     * Plays a sponsor anthem (looping by default!).
-     * options: { loop = true, startAtChorus = false, startAtBeat = 0 }
-     */
     playSponsorAnthem(sponsor, bac = 0.0, options = {}) {
         if (!sponsor) return;
 
