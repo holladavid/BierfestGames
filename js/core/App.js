@@ -56,13 +56,16 @@ class App {
         // Direct WebAudio unlock inside real touch/pointer/key gesture (iOS Safari / Android Chrome!)
         this.input.onUserGesture = () => this.synth.resume();
 
+        this.btnMute = document.getElementById('btn-mute');
+        this.initMuteControl();
+
         this.input.onCanvasTap = (vx, vy) => {
             if (this.stateMachine.currentState === STATES.LOBBY && this.lobby) {
                 return this.lobby.handleCanvasTap(vx, vy);
             }
             return false;
         };
-        
+
         // Register BOOT State (Shows System Info, Revision Number, Progress & Keypress Prompt)
         this.stateMachine.registerState(STATES.BOOT, {
             update: (dt, input) => {
@@ -348,12 +351,59 @@ this.stateMachine.registerState(STATES.PLAYING, {
             const res = await fetch('./data/sponsors.json');
             if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
             const data = await res.json();
-            this.sponsors = data.sponsors;
+            this.sponsors = data.sponsors || [];
+
+            // Preload full 4-channel looping anthems (falls back gracefully to inline chiptune_anthem)
+            await Promise.all(
+                this.sponsors.map(async (sponsor) => {
+                    if (!sponsor.anthem_file) return;
+                    try {
+                        const aRes = await fetch(sponsor.anthem_file);
+                        if (!aRes.ok) throw new Error(`HTTP ${aRes.status}`);
+                        const anthemData = await aRes.json();
+                        sponsor.anthemData = anthemData;
+                        this.musicPlayer.registerTrack(sponsor.id, anthemData);
+                        console.log(`Loaded Anthem: ${sponsor.id} (${anthemData.title})`);
+                    } catch (err) {
+                        console.warn(`Could not load anthem for ${sponsor.id}:`, err);
+                    }
+                })
+            );
         } catch (err) {
             console.error("Error loading sponsors.json", err);
         }
     }
 
+    initMuteControl() {
+        const updateLabel = () => {
+            if (!this.btnMute) return;
+            const muted = this.synth.getMuted();
+            this.btnMute.textContent = muted ? 'MUTE' : 'SFX: ON';
+            this.btnMute.classList.toggle('is-muted', muted);
+        };
+
+        if (this.btnMute) {
+            this.btnMute.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                this.synth.resume();
+                this.synth.toggleMute();
+                updateLabel();
+            });
+        }
+
+        // Keyboard shortcut 'M' (ignored while typing a player name in Lobby!)
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'KeyM' && !this.input.textEntryMode && e.target?.tagName !== 'INPUT') {
+                this.synth.resume();
+                this.synth.toggleMute();
+                updateLabel();
+            }
+        });
+
+        updateLabel();
+    }
+    
     async loadMusicAssets() {
         const tracks = {
             intro_theme: './data/music/intro_theme.json',

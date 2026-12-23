@@ -294,7 +294,7 @@ export default class LobbyManager {
 
         return false;
     }
-    
+
     handleKeyDown(e) {
         if (!this.isActive) return;
 
@@ -502,7 +502,11 @@ export default class LobbyManager {
     playSponsorAudioPreview() {
         const sponsor = this.sponsors[this.selectedSponsorIndex];
         if (sponsor && this.musicPlayer) {
-            this.musicPlayer.playSponsorAnthem(sponsor, 0.0);
+            // Jump straight into the catchy Chorus and loop seamlessly!
+            this.musicPlayer.playSponsorAnthem(sponsor, 0.0, {
+                loop: true,
+                startAtChorus: true
+            });
         }
     }
 
@@ -673,18 +677,29 @@ export default class LobbyManager {
         ctx.font = '8px monospace';
         ctx.fillText(`STYLE: ${sponsor.drink_type.toUpperCase()}`, 88, 135);
 
-        const bpm = sponsor.chiptune_anthem?.tempo_bpm || 120;
-        ctx.fillStyle = '#AAAAAA';
-        ctx.font = '7px monospace';
-        ctx.fillText(`ANTHEM: ${bpm} BPM`, 88, 148);
+        const bpm = sponsor.anthemData?.tempo_bpm || sponsor.chiptune_anthem?.tempo_bpm || 120;
+        const section = this.musicPlayer?.getCurrentSection();
+        const isChorus = section === 'CHORUS';
 
-        const isPlaying = this.musicPlayer?.isPlaying;
+        ctx.fillStyle = isChorus ? '#FFDB24' : '#AAAAAA';
+        ctx.font = '7px monospace';
+        ctx.fillText(
+            section ? `${section} ${bpm}BPM` : `ANTHEM: ${bpm} BPM`,
+            88,
+            148
+        );
+
+        // Mini live YM2149 Equalizer bars (punches higher during CHORUS!)
+        const isPlaying = this.musicPlayer?.isPlaying && !this.musicPlayer?.isMuted?.();
+        const maxBar = isChorus ? 12 : 8;
         for (let i = 0; i < 6; i++) {
             const h = isPlaying
-                ? 2 + Math.floor(Math.abs(Math.sin(this.timer * (11 + i * 2.1) + i)) * 9)
+                ? 2 + Math.floor(Math.abs(Math.sin(this.timer * (11 + i * 2.1) + i)) * maxBar)
                 : 2;
-            ctx.fillStyle = i % 2 === 0 ? accent : '#FFFFFF';
-            ctx.fillRect(184 + i * 6, 150 - h, 4, h);
+            ctx.fillStyle = isChorus
+                ? (i % 2 === 0 ? '#FFDB24' : accent)
+                : (i % 2 === 0 ? accent : '#FFFFFF');
+            ctx.fillRect(198 + i * 6, 150 - h, 4, h);
         }
 
         ctx.fillStyle = '#00FF00';

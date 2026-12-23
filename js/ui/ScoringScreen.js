@@ -127,6 +127,7 @@ export default class ScoringScreen {
     }
 
     playJudgeSFX(score) {
+        this.synth?.playCardFlipSFX?.();
         if (!this.synth) return;
         this.synth.resume();
         if (!this.synth.ctx) return;
@@ -151,14 +152,12 @@ export default class ScoringScreen {
             this.synth.playTone(523.25, now, 0.12, 0.20, 0, 'brass');
             this.synth.playTone(659.25, now + 0.10, 0.12, 0.20, 0, 'brass');
             this.synth.playTone(783.99, now + 0.20, 0.30, 0.24, 0, 'brass');
+            this.synth?.playCrowdCheerSFX?.(1.0);
         } else if (score >= 5.0) {
             this.synth.playTone(440.00, now, 0.14, 0.18, 0, 'brass');
             this.synth.playTone(554.37, now + 0.12, 0.22, 0.18, 0, 'brass');
         } else {
-            this.synth.playTone(293.66, now, 0.16, 0.20, 0, 'bass');
-            this.synth.playTone(277.18, now + 0.16, 0.16, 0.20, 0, 'bass');
-            this.synth.playTone(261.63, now + 0.32, 0.16, 0.20, 0, 'bass');
-            this.synth.playTone(246.94, now + 0.48, 0.36, 0.20, 0, 'bass');
+            this.synth.playSadTromboneSFX();
         }
     }
 
