@@ -189,17 +189,21 @@ export default class UnifiedInput {
             }
         };
 
-        this.canvas.addEventListener('pointerdown', (e) => {
-            if (e.pointerType === 'mouse') return; // Keep desktop mouse clean
+    this.canvas.addEventListener('pointerdown', (e) => {
+            const isMouse = e.pointerType === 'mouse';
+            if (isMouse && e.button !== 0) return; // Left mouse button only
+
             e.preventDefault();
-            this.markTouchActive();
+            if (!isMouse) {
+                this.markTouchActive(); // Never show mobile bar for desktop mouse!
+            }
             this.triggerGesture();
 
             const rect = this.canvas.getBoundingClientRect();
             const vx = ((e.clientX - rect.left) / rect.width) * this.canvas.width;
             const vy = ((e.clientY - rect.top) / rect.height) * this.canvas.height;
             if (typeof this.onCanvasTap === 'function' && this.onCanvasTap(vx, vy)) {
-                return; // Handled by direct canvas button hit!
+                return;
             }
 
             try { this.canvas.setPointerCapture(e.pointerId); } catch (_) {}

@@ -49,6 +49,7 @@ canvas#atari-canvas {
     max-width: calc(100dvh * (16 / 10));
     aspect-ratio: 16 / 10;
     touch-action: none;
+    cursor: pointer;
 
     image-rendering: -moz-crisp-edges;
     image-rendering: -webkit-crisp-edges;
