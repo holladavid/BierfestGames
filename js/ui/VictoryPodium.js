@@ -80,6 +80,7 @@ export default class VictoryPodium {
         });
 
         this.playOpeningDrumroll();
+        this.synth?.playCrowdCheerSFX?.(1.3);
     }
 
     playOpeningDrumroll() {
@@ -98,40 +99,11 @@ export default class VictoryPodium {
      */
     playExtendedAnthem(sponsor, bac) {
         if (!sponsor || !this.musicPlayer) return;
-
-        if (sponsor.chiptune_anthem && sponsor.chiptune_anthem.ym2149_channels) {
-            const rawChannels = sponsor.chiptune_anthem.ym2149_channels;
-            const entries = Object.entries(rawChannels);
-
-            let maxBeats = 0;
-            entries.forEach(([, arr]) => {
-                const sum = (Array.isArray(arr) ? arr : []).reduce((a, n) => a + (n.duration || 0), 0);
-                if (sum > maxBeats) maxBeats = sum;
-            });
-
-            const padded = {};
-            entries.forEach(([key, arr], idx) => {
-                const track = Array.isArray(arr) ? [...arr] : [];
-                const sum = track.reduce((a, n) => a + (n.duration || 0), 0);
-                if (sum < maxBeats) {
-                    track.push({ note: 'REST', duration: Math.round((maxBeats - sum) * 100) / 100 });
-                }
-                padded[key] = {
-                    instrument: idx === 1 ? 'bass' : 'lead',
-                    volume: idx === 0 ? 0.24 : 0.16,
-                    track: [...track, ...track] // 2 majestic anthem verses
-                };
-            });
-
-            this.musicPlayer.playTrack({
-                tempo_bpm: sponsor.chiptune_anthem.tempo_bpm || 115,
-                loop: false,
-                ym2149_channels: padded
-            }, bac);
-            return;
-        }
-
-        this.musicPlayer.playSponsorAnthem(sponsor, bac);
+        // Full Verse -> Chorus -> seamless Loop on the Victory Podium!
+        this.musicPlayer.playSponsorAnthem(sponsor, bac, {
+            loop: true,
+            startAtChorus: false
+        });
     }
 
     replayWithMoreBeer() {
@@ -188,7 +160,8 @@ export default class VictoryPodium {
             }
         } else if (this.phase === 'CELEBRATE') {
             this.fireworkTimer += dt;
-            if (this.fireworkTimer >= 1.1) {
+            const interval = this.musicPlayer?.isChorus?.() ? 0.65 : 1.15;
+            if (this.fireworkTimer >= interval) {
                 this.fireworkTimer = 0;
                 this.spawnFirework(36 + Math.random() * 190, 38 + Math.random() * 44);
             }
@@ -246,6 +219,7 @@ export default class VictoryPodium {
                 css: palette[i % palette.length]
             });
         }
+        this.synth?.playFireworkSFX?.();
     }
 
     rgb(triplet) {
@@ -275,6 +249,18 @@ export default class VictoryPodium {
             ctx.fillStyle = this.rgb(b.c);
             ctx.fillRect(0, b.y, 320, b.h);
         });
+
+        // Subtle real-time bass/kick pulse along the festival horizon!
+        const freqData = this.synth?.getFrequencyData?.();
+        if (freqData && this.musicPlayer?.isPlaying) {
+            const bass = (freqData[0] + freqData[1] + freqData[2]) / (3 * 255);
+            if (bass > 0.35) {
+                const glowH = Math.floor((bass - 0.3) * 26);
+                const alpha = Math.min(0.28, (bass - 0.3) * 0.45).toFixed(2);
+                ctx.fillStyle = `rgba(255, 219, 80, ${alpha})`;
+                ctx.fillRect(0, 124 - glowH, 320, glowH);
+            }
+        }
 
         // 2. Twinkling pixel stars & crescent moon
         this.stars.forEach(s => {
@@ -477,6 +463,7 @@ export default class VictoryPodium {
             ctx.fillStyle = '#FFFFFF';
             ctx.fillRect(fx, fy, 3, 1);
             ctx.fillRect(fx + 1, fy - 1, 1, 3);
+            this.synth?.playCameraFlashSFX?.();
         }
     }
 
@@ -510,7 +497,17 @@ export default class VictoryPodium {
 
         ctx.fillStyle = this.demoBac >= 1.2 ? this.rgb([7, 4, 0]) : this.rgb([0, 7, 2]);
         ctx.textAlign = 'right';
-        ctx.fillText(this.getBacLabel(this.demoBac), 224, 52);
+        const sec = this.musicPlayer?.getCurrentSection?.();
+        ctx.fillText(
+            sec ? `${this.getBacLabel(this.demoBac)}` : this.getBacLabel(this.demoBac),
+            224,
+            52
+        );
+        if (sec) {
+            ctx.fillStyle = sec === 'CHORUS' ? '#FFDB24' : '#AAAAAA';
+            ctx.font = 'bold 6px monospace';
+            ctx.fillText(sec, 224, 40);
+        }
         ctx.textAlign = 'left';
     }
 

@@ -1,6 +1,6 @@
 {
   "name": "retro-drinking-games",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Atari ST-style turn-based party drinking game",
   "main": "index.html",
   "type": "module",

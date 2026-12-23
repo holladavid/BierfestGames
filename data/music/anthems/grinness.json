@@ -1,0 +1,98 @@
+{
+  "id": "grinness",
+  "title": "Emerald Pub Reel",
+  "tempo_bpm": 138,
+  "loop": true,
+  "total_beats": 32,
+  "chorus_start_beat": 16,
+  "sections": [
+    { "name": "VERSE", "startBeat": 0 },
+    { "name": "CHORUS", "startBeat": 16 }
+  ],
+  "ym2149_channels": {
+    "channel_A": {
+      "instrument": "whistle",
+      "volume": 0.21,
+      "track": [
+        { "note": "F#5", "duration": 0.5 }, { "note": "E5", "duration": 0.5 }, { "note": "D5", "duration": 0.5 }, { "note": "A4", "duration": 0.5 },
+        { "note": "B4", "duration": 0.5 }, { "note": "A4", "duration": 0.5 }, { "note": "F#4", "duration": 0.5 }, { "note": "A4", "duration": 0.5 },
+        { "note": "G4", "duration": 0.5 }, { "note": "B4", "duration": 0.5 }, { "note": "D5", "duration": 0.5 }, { "note": "B4", "duration": 0.5 },
+        { "note": "G5", "duration": 0.5 }, { "note": "F#5", "duration": 0.5 }, { "note": "E5", "duration": 0.5 }, { "note": "D5", "duration": 0.5 },
+        { "note": "F#5", "duration": 0.5 }, { "note": "E5", "duration": 0.5 }, { "note": "D5", "duration": 0.5 }, { "note": "A4", "duration": 0.5 },
+        { "note": "D5", "duration": 0.5 }, { "note": "E5", "duration": 0.5 }, { "note": "F#5", "duration": 0.5 }, { "note": "D5", "duration": 0.5 },
+        { "note": "E5", "duration": 0.5 }, { "note": "C#5", "duration": 0.5 }, { "note": "A4", "duration": 0.5 }, { "note": "C#5", "duration": 0.5 },
+        { "note": "D5", "duration": 1.0 }, { "note": "A4", "duration": 0.5 }, { "note": "D5", "duration": 0.5 },
+
+        { "note": "G5", "duration": 0.75 }, { "note": "F#5", "duration": 0.25 }, { "note": "G5", "duration": 0.5 }, { "note": "D5", "duration": 0.5 },
+        { "note": "B4", "duration": 0.5 }, { "note": "D5", "duration": 0.5 }, { "note": "G5", "duration": 1.0 },
+        { "note": "A5", "duration": 0.75 }, { "note": "G5", "duration": 0.25 }, { "note": "F#5", "duration": 0.5 }, { "note": "D5", "duration": 0.5 },
+        { "note": "A4", "duration": 0.5 }, { "note": "D5", "duration": 0.5 }, { "note": "F#5", "duration": 1.0 },
+        { "note": "E5", "duration": 0.5 }, { "note": "F#5", "duration": 0.5 }, { "note": "G5", "duration": 0.5 }, { "note": "E5", "duration": 0.5 },
+        { "note": "C#5", "duration": 0.5 }, { "note": "E5", "duration": 0.5 }, { "note": "A4", "duration": 1.0 },
+        { "note": "D5", "duration": 0.5 }, { "note": "F#5", "duration": 0.5 }, { "note": "A5", "duration": 0.5 }, { "note": "F#5", "duration": 0.5 },
+        { "note": "D5", "duration": 1.5 }, { "note": "REST", "duration": 0.5 }
+      ]
+    },
+    "channel_B": {
+      "instrument": "bass",
+      "volume": 0.21,
+      "track": [
+        { "note": "D3", "duration": 1.0 }, { "note": "A2", "duration": 1.0 }, { "note": "D3", "duration": 1.0 }, { "note": "A2", "duration": 1.0 },
+        { "note": "G2", "duration": 1.0 }, { "note": "D3", "duration": 1.0 }, { "note": "G2", "duration": 1.0 }, { "note": "D3", "duration": 1.0 },
+        { "note": "D3", "duration": 1.0 }, { "note": "A2", "duration": 1.0 }, { "note": "D3", "duration": 1.0 }, { "note": "A2", "duration": 1.0 },
+        { "note": "A2", "duration": 1.0 }, { "note": "E2", "duration": 1.0 }, { "note": "D3", "duration": 1.0 }, { "note": "A2", "duration": 1.0 },
+
+        { "note": "G2", "duration": 1.0 }, { "note": "B2", "duration": 1.0 }, { "note": "D3", "duration": 1.0 }, { "note": "G2", "duration": 1.0 },
+        { "note": "D3", "duration": 1.0 }, { "note": "F#2", "duration": 1.0 }, { "note": "A2", "duration": 1.0 }, { "note": "D3", "duration": 1.0 },
+        { "note": "A2", "duration": 1.0 }, { "note": "C#3", "duration": 1.0 }, { "note": "E3", "duration": 1.0 }, { "note": "A2", "duration": 1.0 },
+        { "note": "D3", "duration": 1.0 }, { "note": "A2", "duration": 1.0 }, { "note": "D3", "duration": 1.5 }, { "note": "REST", "duration": 0.5 }
+      ]
+    },
+    "channel_C": {
+      "instrument": "pluck",
+      "volume": 0.14,
+      "track": [
+        { "note": "D4", "duration": 0.5 }, { "note": "F#4", "duration": 0.5 }, { "note": "A4", "duration": 0.5 }, { "note": "F#4", "duration": 0.5 },
+        { "note": "D4", "duration": 0.5 }, { "note": "F#4", "duration": 0.5 }, { "note": "A4", "duration": 0.5 }, { "note": "F#4", "duration": 0.5 },
+        { "note": "G4", "duration": 0.5 }, { "note": "B4", "duration": 0.5 }, { "note": "D5", "duration": 0.5 }, { "note": "B4", "duration": 0.5 },
+        { "note": "G4", "duration": 0.5 }, { "note": "B4", "duration": 0.5 }, { "note": "D5", "duration": 0.5 }, { "note": "B4", "duration": 0.5 },
+        { "note": "D4", "duration": 0.5 }, { "note": "F#4", "duration": 0.5 }, { "note": "A4", "duration": 0.5 }, { "note": "F#4", "duration": 0.5 },
+        { "note": "D4", "duration": 0.5 }, { "note": "F#4", "duration": 0.5 }, { "note": "A4", "duration": 0.5 }, { "note": "F#4", "duration": 0.5 },
+        { "note": "A3", "duration": 0.5 }, { "note": "C#4", "duration": 0.5 }, { "note": "E4", "duration": 0.5 }, { "note": "G4", "duration": 0.5 },
+        { "note": "F#4", "duration": 0.5 }, { "note": "D4", "duration": 0.5 }, { "note": "A3", "duration": 0.5 }, { "note": "REST", "duration": 0.5 },
+
+        { "note": "B4", "duration": 0.5 }, { "note": "D5", "duration": 0.5 }, { "note": "G4", "duration": 0.5 }, { "note": "D5", "duration": 0.5 },
+        { "note": "B4", "duration": 0.5 }, { "note": "D5", "duration": 0.5 }, { "note": "G4", "duration": 0.5 }, { "note": "D5", "duration": 0.5 },
+        { "note": "A4", "duration": 0.5 }, { "note": "D5", "duration": 0.5 }, { "note": "F#4", "duration": 0.5 }, { "note": "D5", "duration": 0.5 },
+        { "note": "A4", "duration": 0.5 }, { "note": "D5", "duration": 0.5 }, { "note": "F#4", "duration": 0.5 }, { "note": "D5", "duration": 0.5 },
+        { "note": "G4", "duration": 0.5 }, { "note": "C#5", "duration": 0.5 }, { "note": "E4", "duration": 0.5 }, { "note": "C#5", "duration": 0.5 },
+        { "note": "G4", "duration": 0.5 }, { "note": "C#5", "duration": 0.5 }, { "note": "E4", "duration": 0.5 }, { "note": "A4", "duration": 0.5 },
+        { "note": "F#4", "duration": 0.5 }, { "note": "A4", "duration": 0.5 }, { "note": "D5", "duration": 0.5 }, { "note": "A4", "duration": 0.5 },
+        { "note": "F#4", "duration": 1.0 }, { "note": "D4", "duration": 0.5 }, { "note": "REST", "duration": 0.5 }
+      ]
+    },
+    "noise_drums": {
+      "instrument": "shaker",
+      "volume": 0.14,
+      "track": [
+        { "note": "C3", "duration": 0.5, "inst": "kick" }, { "note": "C5", "duration": 0.5, "inst": "shaker" }, { "note": "C5", "duration": 0.5, "inst": "shaker" }, { "note": "C3", "duration": 0.5, "inst": "kick" },
+        { "note": "C3", "duration": 0.5, "inst": "kick" }, { "note": "C5", "duration": 0.5, "inst": "shaker" }, { "note": "C4", "duration": 0.5, "inst": "rim" }, { "note": "C5", "duration": 0.5, "inst": "shaker" },
+        { "note": "C3", "duration": 0.5, "inst": "kick" }, { "note": "C5", "duration": 0.5, "inst": "shaker" }, { "note": "C5", "duration": 0.5, "inst": "shaker" }, { "note": "C3", "duration": 0.5, "inst": "kick" },
+        { "note": "C3", "duration": 0.5, "inst": "kick" }, { "note": "C5", "duration": 0.5, "inst": "shaker" }, { "note": "C4", "duration": 0.5, "inst": "rim" }, { "note": "C5", "duration": 0.5, "inst": "shaker" },
+        { "note": "C3", "duration": 0.5, "inst": "kick" }, { "note": "C5", "duration": 0.5, "inst": "shaker" }, { "note": "C5", "duration": 0.5, "inst": "shaker" }, { "note": "C3", "duration": 0.5, "inst": "kick" },
+        { "note": "C3", "duration": 0.5, "inst": "kick" }, { "note": "C5", "duration": 0.5, "inst": "shaker" }, { "note": "C4", "duration": 0.5, "inst": "rim" }, { "note": "C5", "duration": 0.5, "inst": "shaker" },
+        { "note": "C3", "duration": 0.5, "inst": "kick" }, { "note": "C5", "duration": 0.5, "inst": "shaker" }, { "note": "C5", "duration": 0.5, "inst": "shaker" }, { "note": "C3", "duration": 0.5, "inst": "kick" },
+        { "note": "C3", "duration": 0.5, "inst": "kick" }, { "note": "C5", "duration": 0.5, "inst": "shaker" }, { "note": "C4", "duration": 0.5, "inst": "rim" }, { "note": "C5", "duration": 0.5, "inst": "shaker" },
+
+        { "note": "C3", "duration": 0.5, "inst": "kick" }, { "note": "C5", "duration": 0.5, "inst": "shaker" }, { "note": "C4", "duration": 0.5, "inst": "clap" }, { "note": "C5", "duration": 0.5, "inst": "shaker" },
+        { "note": "C3", "duration": 0.5, "inst": "kick" }, { "note": "C5", "duration": 0.5, "inst": "shaker" }, { "note": "C4", "duration": 0.5, "inst": "clap" }, { "note": "C5", "duration": 0.5, "inst": "shaker" },
+        { "note": "C3", "duration": 0.5, "inst": "kick" }, { "note": "C5", "duration": 0.5, "inst": "shaker" }, { "note": "C4", "duration": 0.5, "inst": "clap" }, { "note": "C5", "duration": 0.5, "inst": "shaker" },
+        { "note": "C3", "duration": 0.5, "inst": "kick" }, { "note": "C5", "duration": 0.5, "inst": "shaker" }, { "note": "C4", "duration": 0.5, "inst": "clap" }, { "note": "C5", "duration": 0.5, "inst": "shaker" },
+        { "note": "C3", "duration": 0.5, "inst": "kick" }, { "note": "C5", "duration": 0.5, "inst": "shaker" }, { "note": "C4", "duration": 0.5, "inst": "clap" }, { "note": "C5", "duration": 0.5, "inst": "shaker" },
+        { "note": "C3", "duration": 0.5, "inst": "kick" }, { "note": "C5", "duration": 0.5, "inst": "shaker" }, { "note": "C4", "duration": 0.5, "inst": "clap" }, { "note": "C5", "duration": 0.5, "inst": "shaker" },
+        { "note": "C3", "duration": 0.5, "inst": "kick" }, { "note": "C5", "duration": 0.5, "inst": "shaker" }, { "note": "C4", "duration": 0.5, "inst": "clap" }, { "note": "C5", "duration": 0.5, "inst": "shaker" },
+        { "note": "C3", "duration": 0.5, "inst": "kick" }, { "note": "C4", "duration": 0.25, "inst": "snare" }, { "note": "C4", "duration": 0.25, "inst": "snare" }, { "note": "C3", "duration": 0.5, "inst": "kick" }, { "note": "REST", "duration": 0.5 }
+      ]
+    }
+  }
+}

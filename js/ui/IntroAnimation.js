@@ -219,6 +219,7 @@ export default class IntroAnimation {
             this.spawnFountainBurst();
             this.spawnConfettiBurst();
             this.playBierzeltTusch();
+            this.synth?.playCrowdCheerSFX?.(1.4);
         } else if (newState === INTRO_STATES.FINALE) {
             this.finaleLockTimer = 0.55;
             this.beerFill = 1;
@@ -535,6 +536,7 @@ case INTRO_STATES.RUN_IN: {
             this.trackNodes(this.synth.playTone(260, now, 0.06, 0.30, 0, 'bass'));
             this.trackNodes(this.synth.playTone(110, now + 0.04, 0.12, 0.30, 0, 'bass'));
             this.trackNodes(this.synth.playNoise(now + 0.05, 0.45, 0.18, null, 2400, 'highpass'));
+            this.synth.playCorkPopFizzSFX();
         } else if (quality === 'good') {
             this.trackNodes(this.synth.playTone(210, now, 0.06, 0.28, 0, 'bass'));
             this.trackNodes(this.synth.playDrum(260, now, 0.06, 0.16, null, 'snare'));
