@@ -140,6 +140,7 @@ export default class DisciplineRunner {
             player_id: player.id,
             player_name: player.name,
             sponsor: player.sponsor,
+            look: player.look,
             raw_value: outcome.value,
             calculated_score: outcome.score,
             mistakes: outcome.mistakes,

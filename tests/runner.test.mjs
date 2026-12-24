@@ -9,7 +9,7 @@ import tapSprint from './fixtures/tap-sprint.js';
 
 const synth = new Proxy({}, { get: (_, key) => (key === 'ctx' ? null : () => {}) });
 const input = (...pressed) => ({ isJustPressed: (action) => pressed.includes(action) });
-const player = { id: 'p1', name: 'BOT', sponsor: null, promille: 0 };
+const player = { id: 'p1', name: 'BOT', sponsor: null, look: 'vroni', promille: 0 };
 
 function step(runner, seconds, ...pressed) {
     runner.update(1 / 60, input(...pressed));
@@ -40,6 +40,7 @@ test('a turn goes through rules, countdown, play and result', () => {
         player_id: 'p1',
         player_name: 'BOT',
         sponsor: null,
+        look: 'vroni',
         raw_value: 6,
         calculated_score: 3,
         mistakes: 0,

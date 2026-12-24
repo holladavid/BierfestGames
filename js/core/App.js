@@ -224,11 +224,9 @@ render: () => {
                 'stadium_bg': 'assets/gfx/background/stadium_intro.png',
                 'podium_scene': 'assets/gfx/background/podium_scene.png',
                 'judges_sheet': 'assets/gfx/judges/judges_sheet.png',
-                'bavarian_athlete': 'assets/gfx/sprites/bavarian_athlete_spritesheet.png',
                 'dirndl_sheet': 'assets/gfx/sprites/dirndl_cheerleader.png'
             }),
             this.assetLoader.loadJsonManifest({
-                'bavarian_athlete_json': 'assets/gfx/sprites/bavarian_athlete_spritesheet.json',
                 'dirndl_json': 'assets/gfx/sprites/dirndl_cheerleader.json',
                 'judges_json': 'assets/gfx/judges/judges_sheet.json'
             })
@@ -278,7 +276,6 @@ render: () => {
             onEnter: () => {
                 this.intro.reset(
                     this.titleTrack(),
-                    this.assetLoader.getJson('bavarian_athlete_json'),
                     this.assetLoader.getJson('dirndl_json')
                 );
             },
@@ -697,6 +694,7 @@ render: () => {
             player_id: player.id,
             player_name: player.name,
             sponsor: player.sponsor,
+            look: player.look,
             calculated_score: total
         }));
     }
@@ -985,7 +983,7 @@ renderStartScreen() {
             set('start', { a: 'PLAY', start: 'START', b: 'PLAY' });
         } else if (s === STATES.LOBBY) {
             const mode = this.lobby?.mode;
-            if (mode === 'SPONSOR') {
+            if (mode === 'FIGURE' || mode === 'SPONSOR') {
                 set('split', { a: '◀', start: 'PICK', b: '▶' });
             } else {
                 set('split', { a: '◀', start: 'OK', b: '▶' });

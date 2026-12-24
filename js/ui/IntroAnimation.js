@@ -1,4 +1,6 @@
 import AthleteAnimator from '../render/AthleteAnimator.js';
+import { DEFAULT_LOOK } from '../shared/athlete/looks.js';
+import { athleteSheet } from '../shared/athlete/sheet.js';
 import { drawText } from '../render/PixelFont.js';
 
 const INTRO_STATES = {
@@ -134,7 +136,7 @@ export default class IntroAnimation {
         this.dirndlAnimator = null;
     }
 
-    reset(introMusicAsset, athleteJson = null, dirndlJson = null) {
+    reset(introMusicAsset, dirndlJson = null) {
         this.stopAudio();
 
         this.isFinished = false;
@@ -171,8 +173,8 @@ export default class IntroAnimation {
 
         this.activeMusicAsset = introMusicAsset;
 
-        const spriteImg = this.assetLoader.get('bavarian_athlete');
-        this.animator = new AthleteAnimator(this.renderer.ctx, spriteImg, athleteJson);
+        const athlete = athleteSheet(DEFAULT_LOOK);
+        this.animator = new AthleteAnimator(this.renderer.ctx, athlete.image, athlete.data);
         this.animator.setAnimation('run');
 
         const dirndlImg = this.assetLoader.get('dirndl_sheet');

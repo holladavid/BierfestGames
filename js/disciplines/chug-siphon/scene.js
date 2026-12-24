@@ -1,5 +1,7 @@
 import { rgb } from '../../render/palette.js';
 import { drawText } from '../../render/PixelFont.js';
+import { drawFrontFigure } from '../../shared/athlete/front.js';
+import { getLook } from '../../shared/athlete/looks.js';
 
 // What is on stage in front of the pub: scaffold, funnel and hose, the chugger.
 
@@ -188,307 +190,52 @@ export function drawFunnelAndHose(ctx, run) {
 }
 
 export function drawChugger(ctx, run) {
-    const cx = 158;
     const choking = run.chokeTimer > 0;
     const done = run.finishedFor !== null;
     const burpSwell = done && run.finishedFor < 0.35;
     const burpBlast = done && run.finishedFor >= 0.35 && run.finishedFor < 1.55;
-    const isSwallowing = run.isSwallowLocked();
-
-    const bob = Math.round(run.throatBob * 1.5);
+    const swallowing = run.isSwallowLocked();
+    const mood = choking ? 'choking' : burpSwell ? 'burpSwell' : burpBlast ? 'burpBlast' : done ? 'done' : 'normal';
 
     // Progressive beer belly grows smoothly as you drink 0% -> 100%!
-    const drunkBelly = Math.floor(run.getDrunkProgress() * 4.2); // 0 -> +4px each side!
-    let bellyExtra = drunkBelly;
+    let belly = Math.floor(run.getDrunkProgress() * 4.2); // 0 -> +4px each side!
     if (burpSwell) {
-        bellyExtra = 6; // Maximum comedic tension before burp!
+        belly = 6; // Maximum comedic tension before burp!
     } else if (burpBlast) {
         const p = (run.finishedFor - 0.35) / 1.2;
-        bellyExtra = Math.max(1, Math.round(6 - p * 5)); // Deflates visibly!
+        belly = Math.max(1, Math.round(6 - p * 5)); // Deflates visibly!
     } else if (done) {
-        bellyExtra = 1; // Satisfied post-burp belly
+        belly = 1; // Satisfied post-burp belly
     }
 
-    // Ground shadow widens subtly with beer belly
-    ctx.fillStyle = rgb([2, 1, 0]);
-    ctx.fillRect(cx - 14 - Math.floor(bellyExtra / 2), 171, 30 + bellyExtra, 3);
-    ctx.fillRect(cx - 10, 170, 22, 1);
-
-    // Leather boots
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(cx - 12, 166, 9, 6);
-    ctx.fillRect(cx - 13, 168, 2, 4);
-    ctx.fillRect(cx + 4, 166, 10, 6);
-    ctx.fillRect(cx + 13, 168, 2, 4);
-    ctx.fillStyle = rgb([4, 2, 0]);
-    ctx.fillRect(cx - 10, 167, 5, 2);
-    ctx.fillRect(cx + 6, 167, 5, 2);
-
-    // Loferl socks & bare knees
-    const drawLeg = (lx) => {
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(lx - 1, 149, 7, 17);
-        ctx.fillStyle = rgb([7, 5, 3]);
-        ctx.fillRect(lx, 149, 5, 5);
-        ctx.fillStyle = rgb([6, 4, 2]);
-        ctx.fillRect(lx + 4, 149, 1, 5);
-        ctx.fillStyle = rgb([5, 5, 5]);
-        ctx.fillRect(lx, 154, 5, 12);
-        ctx.fillStyle = rgb([4, 4, 4]);
-        ctx.fillRect(lx, 156, 5, 1);
-        ctx.fillRect(lx, 159, 5, 1);
-        ctx.fillRect(lx, 162, 5, 1);
-        ctx.fillStyle = rgb([6, 6, 6]);
-        ctx.fillRect(lx + 1, 154, 1, 12);
-    };
-    drawLeg(cx - 9);
-    drawLeg(cx + 5);
-
-    // Lederhosen shorts (waist swells smoothly with the beer belly!)
-    const waistExtra = Math.round(bellyExtra * 0.85);
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(cx - 12 - waistExtra, 138, 25 + waistExtra * 2, 13);
-    ctx.fillStyle = rgb([4, 2, 0]);
-    ctx.fillRect(cx - 11 - waistExtra, 139, 23 + waistExtra * 2, 11);
-    ctx.fillStyle = rgb([2, 1, 0]);
-    ctx.fillRect(cx - 11 - waistExtra, 139, 3, 11);
-    ctx.fillRect(cx - 11 - waistExtra, 139, 23 + waistExtra * 2, 2);
-    ctx.fillRect(cx - 6, 142, 12, 1);
-    ctx.fillRect(cx - 1, 147, 3, 4);
-    ctx.fillStyle = rgb([7, 6, 1]);
-    ctx.fillRect(cx - 1, 139, 3, 2);
-    ctx.fillRect(cx - 5, 141, 1, 1);
-    ctx.fillRect(cx + 5, 141, 1, 1);
-
-    // 2x2 checkered shirt torso — curves rounder outward around the bottom as belly fills!
-    const ty = 124 + bob;
-    for (let dy = 0; dy < 14; dy++) {
-        // Top stays tailored at shoulders; lower half swells roundly like a real beer belly!
-        const bellyCurve = dy < 4 ? 0 : Math.round(Math.sin(((dy - 3) / 11) * Math.PI * 0.72) * bellyExtra);
-        const rowHalfW = 11 + bellyCurve;
-        const rowX = cx - rowHalfW;
-        const rowW = rowHalfW * 2 + 1;
-
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(rowX - 1, ty + dy, rowW + 2, 1);
-        for (let dx = 0; dx < rowW; dx++) {
-            const check = (Math.floor((dx - bellyCurve) / 2) + Math.floor(dy / 2)) % 2 === 0;
-            ctx.fillStyle = check ? rgb([7, 7, 7]) : rgb([3, 5, 7]);
-            ctx.fillRect(rowX + dx, ty + dy, 1, 1);
-        }
-    }
-    // Top & bottom shirt outline
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(cx - 12, ty - 1, 25, 1);
-    ctx.fillRect(cx - 12 - waistExtra, ty + 14, 25 + waistExtra * 2, 1);
-
-    // Subtle belly overhang shade when nicely full!
-    if (bellyExtra >= 3) {
-        ctx.fillStyle = rgb([2, 1, 0]);
-        ctx.fillRect(cx - 8, 139, 17, 1);
-    }
-
-    // Stretched Hosenträger suspenders curving outward slightly over belly
-    const strapShift = bellyExtra >= 3 ? 1 : 0;
-    ctx.fillStyle = rgb([2, 1, 0]);
-    ctx.fillRect(cx - 7 - strapShift, ty, 3, 14);
-    ctx.fillRect(cx + 5 + strapShift, ty, 3, 14);
-    ctx.fillRect(cx - 7 - strapShift, ty + 5, 15 + strapShift * 2, 3);
-    ctx.fillStyle = rgb([7, 6, 1]);
-    ctx.fillRect(cx - 1, ty + 5, 3, 3);
-    ctx.fillStyle = rgb([4, 2, 0]);
-    ctx.fillRect(cx, ty + 6, 1, 1);
-
-    // Neck + travelling gulp lump!
-    const swProg = run.swallowTimer > 0 ? run.getSwallowProgress() : -1;
-    const gulpY = swProg >= 0
-        ? Math.round(118 + swProg * 6) + bob
-        : 121 + bob;
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(cx - 4, 118 + bob, 9, 7);
-    ctx.fillStyle = rgb([6, 4, 2]);
-    ctx.fillRect(cx - 3, 118 + bob, 7, 6);
-    ctx.fillStyle = swProg >= 0 && swProg >= run.holdRatio ? rgb([0, 7, 2]) : rgb([7, 5, 3]);
-    ctx.fillRect(cx - 2, gulpY, 5, 2);
-
-    // Arms per state (shift outward smoothly with bellyExtra!)
-    const tx = cx - 11 - bellyExtra;
-    const tw = 23 + bellyExtra * 2;
+    // The hat pops high & wobbles during MEGA BURP and CHOKE!
+    let lift = 0;
+    let tilt = 0;
     if (choking) {
-        const wave = Math.floor(Math.sin(run.time * 35) * 4);
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(cx - 21, ty - 4 + wave, 11, 7);
-        ctx.fillRect(cx + 11, ty - 4 - wave, 11, 7);
-        ctx.fillStyle = rgb([7, 7, 7]);
-        ctx.fillRect(cx - 15, ty - 2 + wave, 5, 4);
-        ctx.fillRect(cx + 11, ty - 2 - wave, 5, 4);
-        ctx.fillStyle = rgb([7, 5, 3]);
-        ctx.fillRect(cx - 20, ty - 3 + wave, 5, 5);
-        ctx.fillRect(cx + 16, ty - 3 - wave, 5, 5);
+        lift = -7 + Math.floor(Math.sin(run.time * 30) * 2);
     } else if (burpSwell) {
-        // Hands clutching the swollen belly!
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(tx - 5, ty + 2, 6, 8);
-        ctx.fillRect(tx + tw - 1, ty + 2, 6, 8);
-        ctx.fillStyle = rgb([7, 5, 3]);
-        ctx.fillRect(tx - 2, ty + 9, 7, 4);
-        ctx.fillRect(tx + tw - 5, ty + 9, 7, 4);
-    } else if (done) {
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(cx - 19, ty - 14, 7, 17);
-        ctx.fillRect(cx + 13, ty - 14, 7, 17);
-        ctx.fillStyle = rgb([7, 7, 7]);
-        ctx.fillRect(cx - 17, ty - 1, 5, 4);
-        ctx.fillRect(cx + 13, ty - 1, 5, 4);
-        ctx.fillStyle = rgb([7, 5, 3]);
-        ctx.fillRect(cx - 18, ty - 13, 5, 12);
-        ctx.fillRect(cx + 14, ty - 13, 5, 12);
-        ctx.fillRect(cx - 19, ty - 15, 6, 4);
-        ctx.fillRect(cx + 14, ty - 15, 6, 4);
-    } else {
-        // Left hand rests outward on his swelling hip
-        const leftOff = Math.floor(bellyExtra * 0.6);
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(cx - 17 - leftOff, ty + 1, 6, 7);
-        ctx.fillRect(cx - 18 - leftOff, ty + 6, 6, 10);
-        ctx.fillStyle = rgb([7, 7, 7]);
-        ctx.fillRect(cx - 16 - leftOff, ty + 2, 5, 5);
-        ctx.fillStyle = rgb([7, 5, 3]);
-        ctx.fillRect(cx - 17 - leftOff, ty + 7, 4, 5);
-        ctx.fillRect(cx - 15 - leftOff, ty + 12, 4, 3);
-
-        // Right arm reaches cleanly to grip the curved hose at (176, 111)
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(cx + 12, ty, 6, 7);
-        ctx.fillRect(cx + 15, 112 + bob, 6, ty - (112 + bob) + 5);
-        ctx.fillStyle = rgb([7, 7, 7]);
-        ctx.fillRect(cx + 12, ty + 1, 5, 5);
-        ctx.fillStyle = rgb([7, 5, 3]);
-        ctx.fillRect(cx + 16, 113 + bob, 4, ty - (113 + bob) + 4);
-    }
-
-    // Front-facing head with cheek-puff & burp expressions!
-    const hx = cx - 7;
-    const hy = 106 + bob - (burpBlast ? 2 : 0);
-    const puff = choking ? 0 : (burpSwell ? 3 : (isSwallowing ? 2 : (run.throatBob > 0.3 ? 1 : 0)));
-
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(hx - 1 - puff, hy, 17 + puff * 2, 12);
-    ctx.fillRect(hx + 1, hy - 1, 13, 14);
-    ctx.fillRect(hx - 3, hy + 4, 3, 4);
-    ctx.fillRect(hx + 15, hy + 4, 3, 4);
-
-    const skinCol = choking
-        ? rgb([7, 2, 2])
-        : (burpSwell ? rgb([7, 4, 3]) : (isSwallowing ? rgb([7, 4, 2]) : rgb([7, 5, 3])));
-    ctx.fillStyle = skinCol;
-    ctx.fillRect(hx - puff, hy + 1, 15 + puff * 2, 10);
-    ctx.fillRect(hx + 2, hy, 11, 12);
-    ctx.fillRect(hx - 2, hy + 5, 2, 2);
-    ctx.fillRect(hx + 15, hy + 5, 2, 2);
-
-    ctx.fillStyle = rgb([2, 1, 0]);
-    ctx.fillRect(hx, hy, 2, 5);
-    ctx.fillRect(hx + 13, hy, 2, 5);
-    ctx.fillRect(hx + 2, hy, 11, 1);
-
-    // Green Seppelhut (pops high & wobbles during MEGA BURP and CHOKE!)
-    let hatLift = 0;
-    let hatTiltX = 0;
-    if (choking) {
-        hatLift = -7 + Math.floor(Math.sin(run.time * 30) * 2);
-    } else if (burpSwell) {
-        hatLift = -1;
-        hatTiltX = Math.round(Math.sin(run.time * 40) * 1);
+        lift = -1;
+        tilt = Math.round(Math.sin(run.time * 40) * 1);
     } else if (burpBlast) {
         const p = Math.min(1, (run.finishedFor - 0.35) / 1.2);
-        hatLift = -Math.round(Math.sin(p * Math.PI) * 16);
-        hatTiltX = Math.round(Math.sin(p * Math.PI * 2) * 3);
+        lift = -Math.round(Math.sin(p * Math.PI) * 16);
+        tilt = Math.round(Math.sin(p * Math.PI * 2) * 3);
     }
 
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(hx - 2 + hatTiltX, hy - 3 + hatLift, 19, 4);
-    ctx.fillRect(hx + 2 + hatTiltX, hy - 8 + hatLift, 11, 5);
-    ctx.fillStyle = rgb([0, 2, 0]);
-    ctx.fillRect(hx - 1 + hatTiltX, hy - 2 + hatLift, 17, 2);
-    ctx.fillStyle = rgb([0, 4, 1]);
-    ctx.fillRect(hx + 3 + hatTiltX, hy - 7 + hatLift, 9, 4);
-    ctx.fillRect(hx + 4 + hatTiltX, hy - 8 + hatLift, 7, 1);
-    ctx.fillStyle = rgb([7, 7, 7]);
-    ctx.fillRect(hx + 1 + hatTiltX, hy - 10 + hatLift, 2, 4);
-    ctx.fillRect(hx + hatTiltX, hy - 11 + hatLift, 1, 2);
-
-    if (choking) {
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(hx + 3, hy + 4, 3, 1);
-        ctx.fillRect(hx + 4, hy + 3, 1, 3);
-        ctx.fillRect(hx + 9, hy + 4, 3, 1);
-        ctx.fillRect(hx + 10, hy + 3, 1, 3);
-        ctx.fillRect(hx + 5, hy + 8, 6, 3);
-        ctx.fillStyle = rgb([7, 6, 1]);
-        ctx.fillRect(hx + 8, hy + 8, 4, 2);
-    } else if (burpSwell) {
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(hx + 3, hy + 3, 3, 3);
-        ctx.fillRect(hx + 9, hy + 3, 3, 3);
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(hx + 4, hy + 4, 1, 1);
-        ctx.fillRect(hx + 10, hy + 4, 1, 1);
-        ctx.fillRect(hx + 5, hy + 8, 5, 1);
-    } else if (burpBlast) {
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(hx + 3, hy + 4, 3, 1);
-        ctx.fillRect(hx + 9, hy + 4, 3, 1);
-        ctx.fillRect(hx + 4, hy + 6, 8, 6);
-        ctx.fillStyle = rgb([6, 0, 1]);
-        ctx.fillRect(hx + 5, hy + 8, 6, 3);
-        ctx.fillStyle = rgb([5, 7, 3]);
-        ctx.fillRect(hx + 9, hy + 7, 4, 3);
-    } else if (done) {
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(hx + 4, hy + 4, 2, 2);
-        ctx.fillRect(hx + 9, hy + 4, 2, 2);
-        ctx.fillStyle = rgb([7, 2, 2]);
-        ctx.fillRect(hx + 2, hy + 6, 2, 2);
-        ctx.fillRect(hx + 11, hy + 6, 2, 2);
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(hx + 4, hy + 8, 7, 3);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(hx + 5, hy + 8, 5, 1);
-    } else {
-        ctx.fillStyle = rgb([2, 1, 0]);
-        ctx.fillRect(hx + 3, hy + 2, 3, 1);
-        ctx.fillRect(hx + 9, hy + 2, 3, 1);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(hx + 3, hy + 4, 3, 2);
-        ctx.fillRect(hx + 9, hy + 4, 3, 2);
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(hx + 5, hy + 4, 1, 2);
-        ctx.fillRect(hx + 11, hy + 4, 1, 2);
-
-        ctx.fillStyle = rgb([6, 4, 2]);
-        ctx.fillRect(hx + 7, hy + 6, 2, 2);
-        ctx.fillStyle = rgb([7, 2, 2]);
-        ctx.fillRect(hx + 1 - puff, hy + 7, 2 + puff, 2);
-        ctx.fillRect(hx + 12, hy + 7, 2 + puff, 2);
-
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(hx + 8, hy + 8, 6, 4);
-        ctx.fillStyle = rgb([6, 4, 2]);
-        ctx.fillRect(hx + 8, hy + 9, 4, 2);
-        ctx.fillStyle = rgb([7, 6, 1]);
-        ctx.fillRect(hx + 12, hy + 9, 2, 2);
-
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(173, 108 + bob, 6, 6);
-        ctx.fillStyle = rgb([7, 5, 3]);
-        ctx.fillRect(174, 109 + bob, 4, 4);
-
-        if (run.getDrunkProgress() >= 0.35 && Math.floor(run.time * 8) % 2 === 0) {
-            ctx.fillStyle = rgb([3, 6, 7]);
-            ctx.fillRect(hx - 4, hy + 1, 2, 2);
-        }
-    }
+    const swallow = run.swallowTimer > 0 ? run.getSwallowProgress() : -1;
+    drawFrontFigure(ctx, getLook(run.player?.look), 158, 172, {
+        mood,
+        arms: 'hold',
+        belly,
+        lift,
+        tilt,
+        swallowing,
+        time: run.time,
+        bob: Math.round(run.throatBob * 1.5),
+        puff: choking ? 0 : (burpSwell ? 3 : (swallowing ? 2 : (run.throatBob > 0.3 ? 1 : 0))),
+        gulp: swallow >= 0 ? { at: swallow, hold: swallow >= run.holdRatio } : null,
+        sweat: mood === 'normal' && run.getDrunkProgress() >= 0.35 && Math.floor(run.time * 8) % 2 === 0
+    });
 }
 
 export function drawBurpBubble(ctx) {

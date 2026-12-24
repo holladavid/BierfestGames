@@ -1,5 +1,7 @@
 import { rgb } from '../render/palette.js';
 import { drawMiniFlag } from '../shared/Flags.js';
+import { getLook } from '../shared/athlete/looks.js';
+import { drawPortrait } from '../shared/athlete/portrait.js';
 import { formatValue } from '../shared/metrics.js';
 import { drawFooterButtons, summaryButtons } from './FooterButtons.js';
 import { drawText } from '../render/PixelFont.js';
@@ -164,7 +166,7 @@ export function drawEventTable(renderer, { discipline, results, players, time, m
     const ctx = renderer.ctx;
     const gold = GOLD;
     const amber = AMBER;
-    const col = { flag: 38, name: 53, valueRight: 180, scoreRight: 226, bacRight: 266, errRight: 298 };
+    const col = { face: 30, flag: 41, name: 55, valueRight: 180, scoreRight: 226, bacRight: 266, errRight: 298 };
     const count = results.length;
 
     drawBoard(renderer, {
@@ -186,6 +188,7 @@ export function drawEventTable(renderer, { discipline, results, players, time, m
         drawRank(ctx, idx, ry);
 
         ctx.textAlign = 'left';
+        drawPortrait(ctx, getLook(r.look), col.face, ry + 1);
         if (r.sponsor) drawMiniFlag(ctx, r.sponsor, col.flag, ry + 2);
 
         ctx.font = 'bold 7px monospace';
@@ -247,10 +250,11 @@ export function drawOverallTable(renderer, { events, rows, played, time, mobile,
         const { player } = row;
         drawRank(ctx, idx, ry);
 
-        if (player.sponsor) drawMiniFlag(ctx, player.sponsor, 38, ry + 2);
+        drawPortrait(ctx, getLook(player.look), 30, ry + 1);
+        if (player.sponsor) drawMiniFlag(ctx, player.sponsor, 41, ry + 2);
         ctx.font = 'bold 7px monospace';
         ctx.fillStyle = idx === 0 ? GOLD : (player.sponsor?.ui_accent || '#FFFFFF');
-        drawText(ctx, player.name.slice(0, 10), 53, ry + 8);
+        drawText(ctx, player.name.slice(0, 10), 55, ry + 8);
 
         ctx.textAlign = 'right';
         events.forEach((_, i) => {

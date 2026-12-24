@@ -114,54 +114,6 @@ export default class AssetLoader {
             ctx.fillRect(0, 150, 320, 50);
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(0, 150, 320, 2);
-        } else if (key === 'bavarian_athlete') {
-            // Matches bavarian_athlete_spritesheet.json (48x48, 3 cols x 2 rows = 144x96)
-            c.width = 144;
-            c.height = 96;
-
-            for (let row = 0; row < 2; row++) {
-                for (let col = 0; col < 3; col++) {
-                    const x = col * 48;
-                    const y = row * 48;
-
-                    // Boots / legs (feet aligned to y + 47)
-                    ctx.fillStyle = '#000000';
-                    const stride = row === 0 ? (col - 1) * 3 : 0;
-                    ctx.fillRect(x + 17 + stride, y + 43, 6, 4);
-                    ctx.fillRect(x + 25 - stride, y + 43, 6, 4);
-                    ctx.fillStyle = '#888888';
-                    ctx.fillRect(x + 18 + stride, y + 35, 4, 8);
-                    ctx.fillRect(x + 26 - stride, y + 35, 4, 8);
-
-                    // Lederhosen & shirt
-                    ctx.fillStyle = '#553311';
-                    ctx.fillRect(x + 16, y + 27, 16, 9);
-                    ctx.fillStyle = '#eef5ff';
-                    ctx.fillRect(x + 16, y + 17, 16, 11);
-
-                    // Head & green Bavarian hat
-                    ctx.fillStyle = '#ffbb88';
-                    ctx.fillRect(x + 19, y + 9, 10, 9);
-                    ctx.fillStyle = '#006622';
-                    ctx.fillRect(x + 17, y + 6, 14, 4);
-
-                    // Mallet / beer mug per pose
-                    if (row === 0 || (row === 1 && col === 0)) {
-                        ctx.fillStyle = '#884411';
-                        ctx.fillRect(x + 24, y + 22, 16, 2);
-                        ctx.fillRect(x + 38, y + 19, 6, 8);
-                    } else if (row === 1 && col === 1) {
-                        ctx.fillStyle = '#884411';
-                        ctx.fillRect(x + 8, y + 8, 12, 3);
-                        ctx.fillRect(x + 4, y + 4, 6, 10);
-                    } else {
-                        ctx.fillStyle = '#ffcc00';
-                        ctx.fillRect(x + 33, y + 6, 7, 10);
-                        ctx.fillStyle = '#ffffff';
-                        ctx.fillRect(x + 33, y + 4, 7, 3);
-                    }
-                }
-            }
         } else {
             ctx.fillStyle = '#222222';
             ctx.fillRect(0, 0, 320, 200);

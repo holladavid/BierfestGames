@@ -7,6 +7,7 @@ only has to implement the game itself. Everything around it already exists:
 | :--- | :--- |
 | Rules card, countdown, result card, status header, toast line, name plate | `DisciplineRunner` |
 | Pause menu, skip and abort, "get ready" after a pause | `App` |
+| The player's chosen figure: on the rules card, in the tables, above the judges, on the podium | `shared/athlete/` |
 | Promille bookkeeping, turn order, ranking | `Tournament` |
 | Judges panel, event table, overall table, podium | `ScoringScreen`, `Standings`, `VictoryPodium` |
 
@@ -41,7 +42,7 @@ export default {
     short: 'LIFT',               // column in the overall table, up to 5 characters
     title: 'MASSKRUG LIFT',      // rules card
     rules: [                     // 1 to 4 lines
-        { text: '1. [A] RAISES, [B] LOWERS', color: '#CCCCCC' }
+        { text: '1. [A] RAISES, [B] LOWERS', color: '#CCCCCC' }  // fits up to 186px (about 46 characters)
     ],
     metric: { label: 'HOLD', unit: 's', decimals: 1, better: 'higher' },
     mistakes: 'SPILLS',          // what the judges call them
@@ -127,7 +128,36 @@ The picture is 320 × 200. Use whole pixels.
     moods), `drawActionButtons`, `drawMiniFlag`, `drawWavingFlag`, `this.particles`.
 *   **Shake:** set `this.shakeTimer` and draw the scene inside `this.withShake(ctx, draw)`.
 
-## 6. Sound
+## 6. The player's figure
+
+Every player picks one of 16 figures in the lobby. `player.look` holds its id, and
+`getLook()` turns that into the description (`js/shared/athlete/looks.js`). Draw the figure
+the player chose, never a fixed one.
+
+```js
+import { getLook } from '../../shared/athlete/looks.js';
+import { drawFrontFigure } from '../../shared/athlete/front.js';
+
+drawFrontFigure(ctx, getLook(this.player.look), x, groundY, {
+    mood: 'normal',   // normal, choking, burpSwell, burpBlast, done
+    arms: 'hold'      // rest, or hold: the right hand is raised to the mouth
+});
+```
+
+The figure is about 80px tall, `x` is its middle and `groundY` the line it stands on. With
+`arms: 'hold'` the right hand is raised to `x + 18`, `groundY - 61` and the mouth waits at
+`x + 4`, `groundY - 56`: draw the hose or the mug between the two. Further settings: `bob`, `belly`, `puff`, `swallowing`, `gulp`, `lift`, `tilt`,
+`time` and `sweat` (see the file).
+
+For a figure seen from the side (running, striking, cheering), `athleteSheet(look)` from
+`sheet.js` returns a 12-pose sprite sheet for `render/AthleteAnimator.js`. For a list,
+`drawPortrait(ctx, look, x, y)` draws a 9 × 9 head.
+
+A new hairstyle, hat or colour belongs in `looks.js` and in the three files that draw it
+(`front.js`, `sideSheet.js`, `portrait.js`). `tests/athlete.test.mjs` checks that the
+figures of one row stay easy to tell apart.
+
+## 7. Sound
 
 Put the sounds of an event next to it (`sounds.js`) and synthesise them with
 `synth.playTone(freq, startTime, duration, volume, detune, instrument)`.
@@ -137,7 +167,7 @@ A phone speaker plays little below about 400 Hz: a signal the player has to reac
 a high tone. Add new feedback sounds to the list in `tests/e2e/audio.mjs`, which measures
 how loud they are.
 
-## 7. Tests
+## 8. Tests
 
 *   Keep the game logic free of DOM access, so a bot can play it in Node with a simulated
     clock. See `tests/chug.test.mjs`: it checks the score curve, a perfect run, a poor run
@@ -150,4 +180,5 @@ how loud they are.
 ## Not there yet
 
 *   The judges' comments are the same for every event.
-*   There is no shared athlete figure; Chug Siphon draws its own in `scene.js`.
+*   The front view has no animation of its own for lifting; an event poses it with `lift`,
+    `tilt` and `bob`.

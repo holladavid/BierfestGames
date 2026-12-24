@@ -26,7 +26,7 @@ A turn-based retro party game inspired by the golden era of Epyx classics like *
   * **Tyger Brew:** Original Asian pentatonic festival (`erhu` + `marimba` + lion-dance **`gong`**!)
 * **YM2149 Jukebox (`J` key or button on Title Screen):** Browse all 10 tracks (8 anthems + *Bierzelt Polka* + *Drunken Sailor*) with a live green CRT oscilloscope, 16-band FFT spectrum, waving flags, live `VERSE`/`CHORUS` tags, **`BAC 0.0–3.0`** Lall-Mode toggle, and 6 clickable/tappable SFX pads (`1–6`).
 * **Mobile-First Touch & Desktop Mouse Support:** Dedicated retro `A / START / B` buttons on touch devices (dynamic labels incl. `HOLD` during Chug Siphon swallowing), landscape layout with the buttons in the side margins (never on the picture), a "turn your phone" notice in portrait, native mobile keyboard bar (`font-size: 16px`, no iOS zoom), multi-touch 1-frame tap latch, direct WebAudio unlock, and full desktop left-click mouse support.
-* **Interactive Bierzelt Opening Ceremony:** Bavarian march polka, 12-frame Lederhosen athlete, Dirndl cheerleader tracking him left-to-right, timing-bar keg tap, pouring Masskrug, Tusch fanfare, chasing rafter lights, dithered spotlights, crowd mugs, and beer-vs-Dirndl finale gag.
+* **Interactive Bierzelt Opening Ceremony:** Bavarian march polka, the 12-pose Lederhosen athlete, Dirndl cheerleader tracking him left-to-right, timing-bar keg tap, pouring Masskrug, Tusch fanfare, chasing rafter lights, dithered spotlights, crowd mugs, and beer-vs-Dirndl finale gag.
 * **Boot & Demoscene Title Screen:** Centered TOS-style boot loader (`v0.3.0`) with checks & 20-block bar; title screen (the Bierzelt polka plays on from the intro) with parallax starfield, stepped copperbars, metallic 5x7 bitmap logo, beer mugs, clickable **`JUKEBOX [J]`** pill, and scrolltext.
 * **8-Player Pass-and-Play Lobby:** 2x4 roster with mini flags, text-safe typing (names up to 10 characters, spaces allowed), retro grid, direct canvas hitboxes, optional `START!` return menu, interactive `DELETE` mode, a way back to the title (`< TITLE` or `Esc`), live 9-bit palette swap, waving `48x24` flags + `16x16` parody logos, Chorus-start looping anthem preview, and a real **8-band FFT equalizer**.
 * **Event 1 — Chug Siphon v2.1 (*Trichter-Exen*):**
@@ -37,6 +37,7 @@ A turn-based retro party game inspired by the golden era of Epyx classics like *
 * **Pause, Skip, Abort:** `Esc` / `P` / the `PAUSE` button (or switching away from the game) stops the clock. From there: resume (with a short count-in), skip the player, or abort the event. Skip, abort and rematch ask first.
 * **Tournament & Promille:** everyone starts a tournament (`START!` in the lobby) at `0.0‰` and plays every registered discipline in turn. Each run adds the discipline's promille (Chug Siphon: `0.4‰`), a rematch carries it on, and going back to the lobby ends the tournament.
 * **Overall Table:** with two or more disciplines, each event's table is followed by the standings (judges' scores added up, a tie goes to whoever won more events), and the podium honours the overall ranking.
+* **16 Figures to Choose From:** 8 Bavarians in Lederhosen and 8 in Dirndl, each with its own clothing colour and its own head (hats, braids, beards, glasses). Picked in the lobby between name and sponsor, never twice, and seen again at the Stammtisch, in the tables, above the judges and on the podium.
 * **Disciplines as Modules:** an event is a folder under `js/disciplines/` plus one line in the registry; rules card, countdown, result card, judges and tables come for free. See [`doc/ADDING_A_DISCIPLINE.md`](./doc/ADDING_A_DISCIPLINE.md).
 * **Animated 3-Judge Scoring Panel:** Refined 16-color `I8` portraits (`Clara` 35%, `Dieter` 35% with shaggy *Rauschebart*, `Svetlana` 30% in crimson velvet Dirndl), sequential desk scorecards, mood particles, card-flip/cheer/sad-trombone SFX. See [`doc/drinking-games-judges.md`](./doc/drinking-games-judges.md).
 * **Festive Standings & Epyx-Style Victory Podium:** Pixel-aligned scoreboard with medals, confetti, and leader breakdown; painted beer-tent podium under a twilight sky (`assets/gfx/background/podium_scene.png`, black areas cut out at run time; blocks drawn in code if the file is missing) with top 3 athletes, waving flag hoist to full looping `VERSE -> CHORUS` anthems, bass-reactive horizon glow, fireworks and camera clicks. `REMATCH` is its own button and asks before it clears the table.
@@ -97,11 +98,12 @@ CI (`.github/workflows/ci.yml`) runs all three on every push.
 ## Regenerating Pixel-Art Spritesheets (Zero Dependencies)
 
 ```bash
-node tools/generate_athlete_sheet.mjs   # 12-frame Bavarian athlete (192x144)
 node tools/generate_dirndl_sheet.mjs    # 6-frame Dirndl cheerleader (192x48)
 node tools/generate_judges_sheet.mjs    # 9-frame judges panel (144x192, 16 colors)
 node tools/generate_app_icons.mjs       # home-screen icons
 ```
+
+The players' figures have no image file: they are drawn in code (`js/shared/athlete/`).
 
 ---
 
@@ -125,7 +127,7 @@ drinking-games/
 │   ├── disciplines/                  # registry, DisciplineRunner, DisciplineRun, one folder per event
 │   ├── input/                        # UnifiedInput.js
 │   ├── render/                       # AtariRenderer, PixelFont + glyphs, Transition, palette, AthleteAnimator
-│   ├── shared/                       # what every event draws and plays: pub, crowd, HUD, cards, flags, particles
+│   ├── shared/                       # what every event draws and plays: athletes, pub, crowd, HUD, cards, flags, particles
 │   └── ui/                           # Intro, Lobby, Jukebox, Scoring, Standings, VictoryPodium, menus & buttons
 ├── tests/                            # node --test unit tests, e2e/ browser run
 └── doc/

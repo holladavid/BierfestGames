@@ -19,7 +19,6 @@ Format: `vMAJOR.MINOR.PATCH` (e.g., `v0.2.0`)
 If you edited any script in `tools/`, regenerate its `I8` PNG + JSON before tagging:
 
 ```bash
-node tools/generate_athlete_sheet.mjs
 node tools/generate_dirndl_sheet.mjs
 node tools/generate_judges_sheet.mjs
 ```

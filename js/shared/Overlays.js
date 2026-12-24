@@ -1,10 +1,12 @@
 import { rgb } from '../render/palette.js';
 import { drawMiniFlag } from './Flags.js';
+import { drawFrontFigure } from './athlete/front.js';
+import { getLook } from './athlete/looks.js';
 import { drawText } from '../render/PixelFont.js';
 
 // The boxes that open and close a turn: rules, countdown, result.
 
-/** Rules before a turn, so whoever takes the phone knows what to do. */
+/** Rules before a turn, so whoever takes the phone knows who and what. */
 export function drawRulesCard(ctx, { player, eventNumber, title, rules, mobile, blink }) {
     const accent = player.sponsor?.ui_accent || '#FFDB00';
     ctx.fillStyle = 'rgba(0, 0, 0, 0.92)';
@@ -15,16 +17,19 @@ export function drawRulesCard(ctx, { player, eventNumber, title, rules, mobile, 
     if (player.sponsor) drawMiniFlag(ctx, player.sponsor, 42, 55);
     ctx.fillStyle = accent;
     ctx.font = 'bold 9px monospace';
-    drawText(ctx, `UP NEXT: ${player.name}`, 60, 62, 226);
+    drawText(ctx, `UP NEXT: ${player.name}`, 60, 62, 168);
+
+    // The right side belongs to the player's figure
+    drawFrontFigure(ctx, getLook(player.look), 258, 138);
 
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 8px monospace';
-    drawText(ctx, `EVENT ${eventNumber}: ${title}`, 42, 79, 244);
+    drawText(ctx, `EVENT ${eventNumber}: ${title}`, 42, 79, 186);
 
     ctx.font = '7px monospace';
     rules.forEach((rule, i) => {
         ctx.fillStyle = rule.color;
-        drawText(ctx, rule.text, 42, 95 + i * 12, 244);
+        drawText(ctx, rule.text, 42, 95 + i * 12, 186);
     });
 
     if (blink) {

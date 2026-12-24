@@ -193,6 +193,20 @@ async function landscapeTournament(browser, base) {
                 ['NAME', 'AN NA']);
         }
         await page.locator('#btn-name-ok').tap();
+        await page.waitForFunction(() => window.app.lobby.mode === 'FIGURE');
+        await sleep(300);
+        if (i === 1) {
+            await assertPictureFree(page, 'figure picker');
+            await shot(page, '02_figure_picker');
+            // the B button moves on, a tap picks from the grid (third woman), a second tap takes it
+            await tapButton(page, 'btn-touch-b');
+            assert.equal(await page.evaluate(() => window.app.lobby.lookIndex), 1);
+            await tapCanvas(page, 96 + 2 * 27 + 13, 130);
+            assert.equal(await page.evaluate(() => window.app.lobby.lookIndex), 10);
+            await tapCanvas(page, 96 + 2 * 27 + 13, 130);
+        } else {
+            await tapStart(page); // PICK the suggested figure
+        }
         await page.waitForFunction(() => window.app.lobby.mode === 'SPONSOR');
         await sleep(300);
         await tapStart(page); // PICK
@@ -201,6 +215,9 @@ async function landscapeTournament(browser, base) {
         if (i < PLAYERS) await tapStart(page); // ADD is preselected
     }
     assert.equal(await page.evaluate(() => window.app.lobby.players.length), PLAYERS);
+    const looks = await page.evaluate(() => window.app.lobby.players.map((p) => p.look));
+    assert.equal(looks[0], 'zenzi');
+    assert.equal(new Set(looks).size, PLAYERS, `two players share a figure: ${looks}`);
     await assertPictureFree(page, 'lobby');
     await shot(page, '04_lobby_full');
     await tapCanvas(page, 260, 136); // START!
@@ -302,9 +319,14 @@ async function desktopKeyboard(browser, base) {
     await key('Space');
     for (const c of ['A', 'n', 'n', 'a', 'Space', 'B']) await key(c, 80); // a name with a space
     await key('Enter');
-    await key('Space');
+    await page.waitForFunction(() => window.app.lobby.mode === 'FIGURE');
+    await key('ArrowDown'); // to the women
+    await key('ArrowRight');
+    await key('Space'); // figure
+    await key('Space'); // sponsor
     await page.waitForFunction(() => window.app.lobby.mode === 'NEXT');
-    assert.equal(await page.evaluate(() => window.app.lobby.players[0].name), 'ANNA B');
+    assert.deepEqual(await page.evaluate(() => [window.app.lobby.players[0].name, window.app.lobby.players[0].look]),
+        ['ANNA B', 'resi']);
     await shot(page, '30_desktop_lobby');
     await key('ArrowRight');
     await key('ArrowRight'); // ADD -> DEL -> START!
@@ -377,7 +399,8 @@ async function twoEvents(browser, base) {
         DISCIPLINES.push((await import('/tests/fixtures/tap-sprint.js')).default);
         const app = window.app;
         app.stateMachine.transitionTo('LOBBY');
-        app.lobby.players = ['ANNA', 'BEN'].map((name, i) => ({ id: `p${i}`, name, sponsor: app.sponsors[i], promille: 0 }));
+        app.lobby.players = ['ANNA', 'BEN'].map((name, i) =>
+            ({ id: `p${i}`, name, sponsor: app.sponsors[i], look: ['vroni', 'xaver'][i], promille: 0 }));
         app.lobby.enter(); // shows the list instead of the name field
         app.startTournament();
     });
@@ -419,6 +442,8 @@ async function twoEvents(browser, base) {
 
     await tapTable(page, 160, 189); // PODIUM
     await inState(page, 'PODIUM');
+    // the figures chosen in the lobby reach the ceremony of the overall ranking
+    assert.deepEqual(await page.evaluate(() => window.app.ceremonyResults().map((r) => r.look)), ['xaver', 'vroni']);
     await sleep(6000);
     await shot(page, '45_overall_ceremony');
     await tapButton(page, 'btn-touch-a'); // rematch

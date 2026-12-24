@@ -1,4 +1,7 @@
 import AthleteAnimator from '../render/AthleteAnimator.js';
+import { getLook } from '../shared/athlete/looks.js';
+import { drawPortrait } from '../shared/athlete/portrait.js';
+import { athleteSheet } from '../shared/athlete/sheet.js';
 import { drawMiniFlag, drawWavingFlag } from '../shared/Flags.js';
 import { PODIUM_BUTTONS, drawFooterButtons } from './FooterButtons.js';
 import { drawText } from '../render/PixelFont.js';
@@ -149,12 +152,10 @@ export default class VictoryPodium {
         }
         this.layout = this.stage ? PAINTED : DRAWN;
 
-        // Build independent animators for up to 3 podium spots (reuses Bavarian athlete sheet!)
-        const spriteImg = this.assetLoader?.get('bavarian_athlete');
-        const spriteJson = this.assetLoader?.getJson('bavarian_athlete_json');
-        this.animators = this.topThree.map((_, rank) => {
-            if (!spriteImg) return null;
-            const anim = new AthleteAnimator(this.renderer.ctx, spriteImg, spriteJson);
+        // One animator per podium spot, each with its player's figure
+        this.animators = this.topThree.map((entry, rank) => {
+            const sheet = athleteSheet(getLook(entry.look));
+            const anim = new AthleteAnimator(this.renderer.ctx, sheet.image, sheet.data);
             anim.setAnimation(rank === 0 ? 'triumph' : 'idle');
             return anim;
         });
@@ -509,9 +510,7 @@ export default class VictoryPodium {
                 ? -Math.floor(Math.abs(Math.sin(this.timer * 6)) * 2)
                 : 0;
 
-            if (anim) {
-                anim.draw(spot.x + swayX, spot.y + hop, rank === 2); // third looks inwards
-            }
+            anim.draw(spot.x + swayX, spot.y + hop, rank === 2); // third looks inwards
 
             // Gleaming medal around chest!
             const mx = Math.floor(spot.x + swayX - 2);
@@ -602,10 +601,11 @@ export default class VictoryPodium {
             ctx.textAlign = 'left';
         }
 
-        if (this.winner.sponsor) drawMiniFlag(ctx, this.winner.sponsor, x + 6, y + 14);
+        drawPortrait(ctx, getLook(this.winner.look), x + 6, y + 13);
+        if (this.winner.sponsor) drawMiniFlag(ctx, this.winner.sponsor, x + 18, y + 14);
         ctx.fillStyle = accent;
         ctx.font = 'bold 8px monospace';
-        drawText(ctx, this.winner.player_name, x + 21, y + 21);
+        drawText(ctx, this.winner.player_name, x + 33, y + 21);
 
         ctx.fillStyle = '#FFFFFF';
         ctx.font = '7px monospace';
@@ -629,12 +629,13 @@ export default class VictoryPodium {
         ctx.strokeStyle = accent;
         ctx.strokeRect(16, 28, 214, 30);
 
-        if (this.winner.sponsor) drawMiniFlag(ctx, this.winner.sponsor, 22, 34);
+        drawPortrait(ctx, getLook(this.winner.look), 22, 33);
+        if (this.winner.sponsor) drawMiniFlag(ctx, this.winner.sponsor, 34, 34);
         ctx.fillStyle = accent;
         ctx.font = 'bold 8px monospace';
         drawText(ctx,
             `CHAMPION: ${this.winner.player_name}`,
-            38,
+            50,
             40
         );
 

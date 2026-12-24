@@ -1,4 +1,6 @@
 import { drawMiniFlag } from '../shared/Flags.js';
+import { getLook } from '../shared/athlete/looks.js';
+import { drawPortrait } from '../shared/athlete/portrait.js';
 import { formatValue } from '../shared/metrics.js';
 import { drawText } from '../render/PixelFont.js';
 
@@ -365,11 +367,12 @@ export default class ScoringScreen {
         ctx.strokeStyle = r.sponsor?.ui_accent || this.rgb([7, 5, 0]);
         ctx.strokeRect(16, 26, 288, 16);
 
-        if (r.sponsor) drawMiniFlag(ctx, r.sponsor, 22, 31);
+        drawPortrait(ctx, getLook(r.look), 21, 29);
+        if (r.sponsor) drawMiniFlag(ctx, r.sponsor, 33, 31);
 
         ctx.fillStyle = r.sponsor?.ui_accent || '#FFDB00';
         ctx.font = 'bold 8px monospace';
-        drawText(ctx, r.player_name, 38, 37);
+        drawText(ctx, r.player_name, 49, 37);
 
         ctx.fillStyle = '#FFFFFF';
         ctx.font = '7px monospace';
