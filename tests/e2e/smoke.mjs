@@ -105,7 +105,8 @@ async function startBot(page) {
             const { run, phase } = window.app.runner;
             if (window.app.stateMachine.currentState !== 'PLAYING' || phase === 'FINISHED') return;
             const green = phase === 'PLAYING' && !window.app.menu.isOpen && window.app.resumeTimer <= 0 &&
-                run.chokeTimer <= 0 && (run.swallowTimer <= 0 || run.getSwallowProgress() >= run.holdRatio);
+                run.chokeTimer <= 0 && !(run.napTimer > 0) && // never wake a sleep drinker
+                (run.swallowTimer <= 0 || run.getSwallowProgress() >= run.holdRatio);
             if (!green) readySince = null;
             else if (readySince === null) readySince = performance.now();
             else if (performance.now() - readySince > 60) {
@@ -201,9 +202,11 @@ async function landscapeTournament(browser, base) {
             // the B button moves on, a tap picks from the grid (third woman), a second tap takes it
             await tapButton(page, 'btn-touch-b');
             assert.equal(await page.evaluate(() => window.app.lobby.lookIndex), 1);
-            await tapCanvas(page, 96 + 2 * 27 + 13, 130);
+            await tapCanvas(page, 96 + 2 * 27 + 13, 85);
             assert.equal(await page.evaluate(() => window.app.lobby.lookIndex), 10);
-            await tapCanvas(page, 96 + 2 * 27 + 13, 130);
+            await tapCanvas(page, 200, 140); // the story below the grid picks nothing
+            assert.equal(await page.evaluate(() => window.app.lobby.lookIndex), 10);
+            await tapCanvas(page, 96 + 2 * 27 + 13, 85);
         } else {
             await tapStart(page); // PICK the suggested figure
         }

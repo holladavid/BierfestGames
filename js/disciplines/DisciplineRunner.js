@@ -2,6 +2,7 @@ import { drawRulesCard, drawCountdown, drawResultCard } from '../shared/Overlays
 import { drawToast, drawNamePlate } from '../shared/Hud.js';
 import { playCountdownBeep } from '../shared/sounds.js';
 import { formatValue } from '../shared/metrics.js';
+import { PERKS, perkIdOf } from '../shared/athlete/perks.js';
 
 export const PHASE = {
     INTRO: 'INTRO',
@@ -127,9 +128,20 @@ export default class DisciplineRunner {
         }
     }
 
+    /** The player's trick, if it does anything here: the card must not promise more. */
+    trick() {
+        const id = perkIdOf(this.player);
+        const perk = PERKS[id];
+        if (!perk) return null;
+        const everywhere = !perk.onPlay && (perk.judges || perk.promille);
+        return everywhere || this.discipline.tricks?.[id] ? perk : null;
+    }
+
     finish() {
         const { discipline, player } = this;
         const outcome = this.run.outcome();
+        const perk = perkIdOf(player);
+        const promille = discipline.promille * (PERKS[perk]?.promille ?? 1);
         this.enter(PHASE.FINISHED);
         this.actionLock = NEXT_LOCK;
         this.say('', 0);
@@ -144,7 +156,9 @@ export default class DisciplineRunner {
             raw_value: outcome.value,
             calculated_score: outcome.score,
             mistakes: outcome.mistakes,
-            promille_added: discipline.promille
+            perk,
+            tricks: outcome.tricks ?? {},
+            promille_added: Math.round(promille * 100) / 100
         };
     }
 
@@ -178,6 +192,7 @@ export default class DisciplineRunner {
                 eventNumber: this.eventNumber,
                 title: discipline.title,
                 rules: discipline.rules,
+                perk: this.trick(),
                 mobile: this.isMobile(),
                 blink
             });
@@ -189,7 +204,7 @@ export default class DisciplineRunner {
                 value: formatValue(discipline.metric, this.result.raw_value, { gap: true }),
                 score: this.result.calculated_score,
                 detail: `${this.rating}  |  ${this.details}`,
-                promille: discipline.promille,
+                promille: this.result.promille_added,
                 mobile: this.isMobile(),
                 blink
             });

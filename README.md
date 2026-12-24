@@ -35,9 +35,10 @@ A turn-based retro party game inspired by the golden era of Epyx classics like *
   * Multi-harmonic sloshing **beer waves** + splash droplets, seamless steel/brass funnel-to-hose clamp collar, **progressively swelling beer belly**, and a guttural WebAudio **Elk-Roar MEGA BURP** + relieved C-major victory jingle (`2.55s` pause before the score card!).
   * **Score:** `10.0` up to 4.0 s, then `-0.6` per second (minimum `1.0`). A flawless rhythm takes about 3.4 s.
 * **Pause, Skip, Abort:** `Esc` / `P` / the `PAUSE` button (or switching away from the game) stops the clock. From there: resume (with a short count-in), skip the player, or abort the event. Skip, abort and rematch ask first.
-* **Tournament & Promille:** everyone starts a tournament (`START!` in the lobby) at `0.0‰` and plays every registered discipline in turn. Each run adds the discipline's promille (Chug Siphon: `0.4‰`), a rematch carries it on, and going back to the lobby ends the tournament.
+* **Tournament & Promille:** everyone starts a tournament (`START!` in the lobby) at `0.0‰` and plays every registered discipline in turn. Each run adds the discipline's promille (Chug Siphon: `0.4‰`, half of it with an iron liver), a rematch carries it on, and going back to the lobby ends the tournament.
 * **Overall Table:** with two or more disciplines, each event's table is followed by the standings (judges' scores added up, a tie goes to whoever won more events), and the podium honours the overall ranking.
 * **16 Figures to Choose From:** 8 Bavarians in Lederhosen and 8 in Dirndl, each with its own clothing colour and its own head (hats, braids, beards, glasses). Picked in the lobby between name and sponsor, never twice, and seen again at the Stammtisch, in the tables, above the judges and on the podium.
+* **Eight Tricks, Sixteen Tall Tales:** every figure has a short story about why it is odd and can hold its drink, and a trick that a man and a woman share: the Rocket Fart pushes the beer down (and Clara holds her nose), the Sleep Drinker nods off and keeps drinking (do not wake them), the Yodeller, the Turbo Gullet, the Lucky Devil, the Iron Liver, the Charmer and the Regular. The lobby and the rules card say what each one does; the numbers sit in `js/disciplines/chug-siphon/tricks.js`.
 * **Disciplines as Modules:** an event is a folder under `js/disciplines/` plus one line in the registry; rules card, countdown, result card, judges and tables come for free. See [`doc/ADDING_A_DISCIPLINE.md`](./doc/ADDING_A_DISCIPLINE.md).
 * **Animated 3-Judge Scoring Panel:** Refined 16-color `I8` portraits (`Clara` 35%, `Dieter` 35% with shaggy *Rauschebart*, `Svetlana` 30% in crimson velvet Dirndl), sequential desk scorecards, mood particles, card-flip/cheer/sad-trombone SFX. See [`doc/drinking-games-judges.md`](./doc/drinking-games-judges.md).
 * **Festive Standings & Epyx-Style Victory Podium:** Pixel-aligned scoreboard with medals, confetti, and leader breakdown; painted beer-tent podium under a twilight sky (`assets/gfx/background/podium_scene.png`, black areas cut out at run time; blocks drawn in code if the file is missing) with top 3 athletes, waving flag hoist to full looping `VERSE -> CHORUS` anthems, bass-reactive horizon glow, fireworks and camera clicks. `REMATCH` is its own button and asks before it clears the table.
@@ -83,7 +84,7 @@ There is nothing to build: copy the repository folder to any static web host. It
 
 ```bash
 npm run lint       # ESLint
-npm test           # judges, time curve, simulated runs, discipline runner, tournament rules, music data
+npm test           # judges, time curve, simulated runs, discipline runner, tournament rules, music data, figures, trick balance
 npm run test:e2e   # plays a whole tournament in Chromium and checks audio levels (once before: npx playwright install chromium)
 ```
 

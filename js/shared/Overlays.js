@@ -6,37 +6,55 @@ import { drawText } from '../render/PixelFont.js';
 
 // The boxes that open and close a turn: rules, countdown, result.
 
-/** Rules before a turn, so whoever takes the phone knows who and what. */
-export function drawRulesCard(ctx, { player, eventNumber, title, rules, mobile, blink }) {
+/**
+ * Rules before a turn, so whoever takes the phone knows who and what. Below them the
+ * player's own trick (shared/athlete/perks.js), if it counts in this event.
+ */
+export function drawRulesCard(ctx, { player, eventNumber, title, rules, perk = null, mobile, blink }) {
     const accent = player.sponsor?.ui_accent || '#FFDB00';
     ctx.fillStyle = 'rgba(0, 0, 0, 0.92)';
-    ctx.fillRect(30, 44, 260, 118);
+    ctx.fillRect(30, 40, 260, 138);
     ctx.strokeStyle = accent;
-    ctx.strokeRect(30, 44, 260, 118);
+    ctx.strokeRect(30, 40, 260, 138);
 
-    if (player.sponsor) drawMiniFlag(ctx, player.sponsor, 42, 55);
+    if (player.sponsor) drawMiniFlag(ctx, player.sponsor, 42, 49);
     ctx.fillStyle = accent;
     ctx.font = 'bold 9px monospace';
-    drawText(ctx, `UP NEXT: ${player.name}`, 60, 62, 168);
+    drawText(ctx, `UP NEXT: ${player.name}`, 60, 56, 168);
 
     // The right side belongs to the player's figure
-    drawFrontFigure(ctx, getLook(player.look), 258, 138);
+    drawFrontFigure(ctx, getLook(player.look), 258, 128);
 
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 8px monospace';
-    drawText(ctx, `EVENT ${eventNumber}: ${title}`, 42, 79, 186);
+    drawText(ctx, `EVENT ${eventNumber}: ${title}`, 42, 71, 186);
 
     ctx.font = '7px monospace';
     rules.forEach((rule, i) => {
         ctx.fillStyle = rule.color;
-        drawText(ctx, rule.text, 42, 95 + i * 12, 186);
+        drawText(ctx, rule.text, 42, 85 + i * 11, 186);
     });
+
+    if (perk) {
+        ctx.fillStyle = '#444444';
+        ctx.fillRect(42, 131, 236, 1);
+        ctx.fillStyle = accent;
+        ctx.font = 'bold 7px monospace';
+        drawText(ctx, `YOUR TRICK: ${perk.name}`, 42, 141, 236);
+        ctx.font = '7px monospace';
+        ctx.fillStyle = rgb([2, 7, 2]);
+        drawText(ctx, `+ ${perk.pro}`, 42, 150, 236);
+        if (perk.con) {
+            ctx.fillStyle = rgb([7, 3, 2]);
+            drawText(ctx, `- ${perk.con}`, 42, 158, 236);
+        }
+    }
 
     if (blink) {
         ctx.fillStyle = '#00FF00';
         ctx.font = 'bold 8px monospace';
         ctx.textAlign = 'center';
-        drawText(ctx, mobile ? 'TAP START TO BEGIN!' : 'PRESS SPACE / [A] TO START!', 160, 150);
+        drawText(ctx, mobile ? 'TAP START TO BEGIN!' : 'PRESS SPACE / [A] TO START!', 160, 172);
         ctx.textAlign = 'left';
     }
 }

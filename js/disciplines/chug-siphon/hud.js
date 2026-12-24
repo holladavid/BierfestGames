@@ -13,7 +13,7 @@ export function drawTelemetry(ctx, run) {
     ctx.font = 'bold 8px monospace';
     drawText(ctx, `TIME: ${run.elapsed.toFixed(2)}s`, 228, 44);
 
-    const liters = ((run.displayLiquid / run.maxLiquid) * 1.5).toFixed(2);
+    const liters = ((run.displayLiquid / 100) * 1.5).toFixed(2);
     ctx.fillStyle = rgb([7, 6, 1]);
     drawText(ctx, `LEFT: ${liters}L`, 228, 56);
 
@@ -49,7 +49,14 @@ export function drawSwallowBar(ctx, run) {
     ctx.fillStyle = '#000000';
     ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
 
-    if (run.chokeTimer > 0) {
+    if (run.napTimer > 0) {
+        ctx.fillStyle = rgb([1, 2, 6]);
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 7px monospace';
+        ctx.textAlign = 'center';
+        drawText(ctx, 'ZZZ... HANDS OFF!', 160, by + 9);
+    } else if (run.chokeTimer > 0) {
         ctx.fillStyle = rgb([7, 0, 0]);
         ctx.fillRect(bx, by, bw, bh);
         ctx.fillStyle = '#FFFFFF';

@@ -58,6 +58,57 @@ export function playChoke(synth) {
     synth.playNoise(now, 0.28, 0.20, null, 1400, 'bandpass');
 }
 
+// The tricks. A phone speaker plays little below 400 Hz, so even the fart needs its
+// rasp higher up.
+
+export function playFart(synth) {
+    if (!synth) return;
+    synth.resume();
+    if (!synth.ctx) return;
+    const now = synth.ctx.currentTime;
+    for (let i = 0; i < 13; i++) {
+        const freq = 112 - i * 3 + (i % 2) * 34;
+        synth.playTone(freq, now + i * 0.034, 0.03, 0.30, 0, 'lead', null, 0, { echo: 0 });
+    }
+    synth.playNoise(now, 0.46, 0.24, null, 720, 'bandpass', 1.6);
+}
+
+export function playYodel(synth) {
+    if (!synth) return;
+    synth.resume();
+    if (!synth.ctx) return;
+    const now = synth.ctx.currentTime;
+    // chest voice, head voice, chest voice...
+    [[392, 0], [659.25, 0.1], [523.25, 0.2], [783.99, 0.3], [659.25, 0.42], [1046.5, 0.54]]
+        .forEach(([freq, delay], i) => {
+            synth.playTone(freq, now + delay, i === 5 ? 0.34 : 0.09, 0.21, 0, 'whistle');
+            synth.playTone(freq / 2, now + delay, 0.08, 0.12, 0, 'brass');
+        });
+}
+
+export function playSnore(synth) {
+    if (!synth) return;
+    synth.resume();
+    if (!synth.ctx) return;
+    const now = synth.ctx.currentTime;
+    for (let i = 0; i < 8; i++) { // the snore rattles...
+        synth.playNoise(now + i * 0.06, 0.055, 0.26, null, 560, 'bandpass', 3);
+        synth.playTone(74 + i * 3, now + i * 0.06, 0.04, 0.22, 0, 'lead', null, 0, { echo: 0 });
+    }
+    synth.playTone(880, now + 0.66, 0.1, 0.18, 0, 'whistle'); // ...and whistles
+    synth.playTone(660, now + 0.76, 0.18, 0.18, 0, 'whistle');
+}
+
+export function playAngel(synth) {
+    if (!synth) return;
+    synth.resume();
+    if (!synth.ctx) return;
+    const now = synth.ctx.currentTime;
+    [1046.5, 1318.5, 1568, 2093].forEach((freq, i) => {
+        synth.playTone(freq, now + i * 0.07, 0.28, 0.13, 0, 'marimba');
+    });
+}
+
 export function playBellyRumble(synth) {
     if (!synth) return;
     synth.resume();

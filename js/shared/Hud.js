@@ -30,8 +30,9 @@ export function drawNamePlate(ctx, player) {
  * @param {object} state
  * @param {'BUTTON_A'|'BUTTON_B'|null} state.next the button that is wanted now
  * @param {boolean} state.locked nothing may be pressed: both show HOLD
+ * @param {string} [state.lockedLabel] what they say instead of HOLD
  */
-export function drawActionButtons(ctx, { next, locked, flashA, flashB, mobile }) {
+export function drawActionButtons(ctx, { next, locked, lockedLabel = 'HOLD', flashA, flashB, mobile }) {
     const draw = (x, label, sub, isNext, flash) => {
         const y = 118;
         ctx.fillStyle = flash > 0.1
@@ -44,7 +45,7 @@ export function drawActionButtons(ctx, { next, locked, flashA, flashB, mobile })
         ctx.fillStyle = (flash > 0.1 || isNext) ? '#000000' : (locked ? '#FF9200' : '#888888');
         ctx.font = locked ? 'bold 8px monospace' : 'bold 12px monospace';
         ctx.textAlign = 'center';
-        drawText(ctx, locked ? 'HOLD' : label, x + 24, y + (locked ? 17 : 18));
+        drawText(ctx, locked ? lockedLabel : label, x + 24, y + (locked ? 17 : 18));
 
         ctx.fillStyle = '#CCCCCC';
         ctx.font = '6px monospace';

@@ -44,6 +44,8 @@ test('a turn goes through rules, countdown, play and result', () => {
         raw_value: 6,
         calculated_score: 3,
         mistakes: 0,
+        perk: 'regular',
+        tricks: {},
         promille_added: 0.2
     });
 
@@ -70,6 +72,28 @@ test('a run is told once when its turn is over, however it ends', () => {
     assert.equal(destroyed, 1, 'the run that was left is not told again');
     runner.start(event, player);
     assert.equal(destroyed, 2, 'starting over ends the run before');
+});
+
+test('a trick is only announced where it does something', () => {
+    const runner = new DisciplineRunner({ synth });
+    const trickOf = (look) => {
+        runner.start(tapSprint, { ...player, look });
+        return runner.trick()?.name ?? null;
+    };
+    assert.equal(trickOf('sepp'), 'THE REGULAR', 'the judges are there in every event');
+    assert.equal(trickOf('alois'), 'IRON LIVER', 'so is the promille');
+    assert.equal(trickOf('hias'), null, 'this event knows no farts');
+    assert.equal(trickOf(undefined), null);
+});
+
+test('an iron liver takes half the promille', () => {
+    const runner = new DisciplineRunner({ synth });
+    runner.start(tapSprint, { ...player, look: 'traudl' });
+    step(runner, 0.4);
+    step(runner, 0.1, 'START');
+    step(runner, 2.4);
+    step(runner, 3.1);
+    assert.equal(runner.result.promille_added, 0.1);
 });
 
 test('every registered discipline describes itself completely', () => {

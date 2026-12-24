@@ -1,5 +1,6 @@
 import { rgb } from '../../render/palette.js';
 import ChugSiphonRun from './ChugSiphonRun.js';
+import { TRICKS } from './tricks.js';
 
 /** Discipline 1: Chug Siphon ("Trichter-Exen"). */
 export default {
@@ -16,5 +17,6 @@ export default {
     metric: { label: 'TIME', unit: 's', decimals: 2, better: 'lower' },
     mistakes: 'CHOKES',
     promille: 0.4,
+    tricks: TRICKS,
     createRun: (context) => new ChugSiphonRun(context)
 };

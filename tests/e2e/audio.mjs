@@ -102,6 +102,10 @@ async function measure(files) {
         'perfect gulp': (s) => chug.playGulp(s, 6, true),
         'countdown beep': (s) => shared.playCountdownBeep(s, false),
         'heartbeat': (s) => chug.playHeartbeat(s, 0.13),
+        'fart': (s) => chug.playFart(s),
+        'yodel': (s) => chug.playYodel(s),
+        'snore': (s) => chug.playSnore(s),
+        'guardian angel': (s) => chug.playAngel(s),
         'intro keg hit': (s) => Intro.prototype.playTapSFX.call({ synth: s, trackNodes() {} }, 'good')
     };
     const sounds = [];

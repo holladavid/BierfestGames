@@ -1,5 +1,6 @@
 import { drawMiniFlag } from '../shared/Flags.js';
 import { getLook } from '../shared/athlete/looks.js';
+import { PERKS } from '../shared/athlete/perks.js';
 import { drawPortrait } from '../shared/athlete/portrait.js';
 import { formatValue } from '../shared/metrics.js';
 import { drawText } from '../render/PixelFont.js';
@@ -38,19 +39,25 @@ export default class ScoringScreen {
         const mistakes = Number(result?.mistakes ?? 0);
         const bac = Number(result?.player_bac ?? 0);
 
-        const claraScore = ScoringScreen.round1(
-            base + (mistakes === 0 ? 0.5 : -mistakes * 0.9)
-        );
-        const dieterScore = ScoringScreen.round1(
-            base + 0.6 - mistakes * 0.25 + (bac >= 0.8 ? 0.4 : 0.0)
-        );
-        const svetlanaScore = ScoringScreen.round1(
-            base >= 9.9 && mistakes === 0
-                ? 10.0
-                : base >= 9.7 && mistakes === 0
-                    ? 9.6
-                    : base - 0.9 - mistakes * 0.65
-        );
+        const cards = {
+            clara: ScoringScreen.round1(base + (mistakes === 0 ? 0.5 : -mistakes * 0.9)),
+            dieter: ScoringScreen.round1(base + 0.6 - mistakes * 0.25 + (bac >= 0.8 ? 0.4 : 0.0)),
+            svetlana: ScoringScreen.round1(
+                base >= 9.9 && mistakes === 0
+                    ? 10.0
+                    : base >= 9.7 && mistakes === 0
+                        ? 9.6
+                        : base - 0.9 - mistakes * 0.65
+            )
+        };
+
+        // The player's trick may sway a judge
+        const perk = PERKS[result?.perk];
+        const swayed = perk?.judges ? perk.judges(cards, result) : cards;
+        const [claraScore, dieterScore, svetlanaScore] = [swayed.clara, swayed.dieter, swayed.svetlana]
+            .map(ScoringScreen.round1);
+        const bonus = (score, card) => Math.round((score - card) * 10) / 10;
+        const said = perk && (!perk.onPlay || result.tricks?.[result.perk]) ? perk.says : null;
 
         const finalScore = ScoringScreen.round1(
             claraScore * 0.35 + dieterScore * 0.35 + svetlanaScore * 0.30
@@ -63,24 +70,25 @@ export default class ScoringScreen {
             judges: [
                 {
                     id: 'clara', name: 'CLARA', weight: '35%', x: 68, col: 0,
-                    score: claraScore, mood: moodFor(claraScore),
-                    comment: claraScore >= 8.5 ? 'CLARA: PURE RHYTHM!'
+                    score: claraScore, mood: moodFor(claraScore), bonus: bonus(claraScore, cards.clara),
+                    comment: said?.clara ?? (claraScore >= 8.5 ? 'CLARA: PURE RHYTHM!'
                         : claraScore >= 5.0 ? 'CLARA: FAIR TECHNIQUE.'
-                            : 'CLARA: SO SLOPPY!'
+                            : 'CLARA: SO SLOPPY!')
                 },
                 {
                     id: 'dieter', name: 'DIETER', weight: '35%', x: 160, col: 1,
-                    score: dieterScore, mood: moodFor(dieterScore),
-                    comment: dieterScore >= 8.5 ? 'DIETER: PROST MEISTER!'
+                    score: dieterScore, mood: moodFor(dieterScore), bonus: bonus(dieterScore, cards.dieter),
+                    comment: said?.dieter ?? (dieterScore >= 8.5 ? 'DIETER: PROST MEISTER!'
                         : dieterScore >= 5.0 ? 'DIETER: PASST SCHO!'
-                            : 'DIETER: MEHR SCHWUNG!'
+                            : 'DIETER: MEHR SCHWUNG!')
                 },
                 {
                     id: 'svetlana', name: 'SVETLANA', weight: '30%', x: 252, col: 2,
                     score: svetlanaScore, mood: moodFor(svetlanaScore),
-                    comment: svetlanaScore >= 8.5 ? 'SVETLANA: ACCEPTABLE.'
+                    bonus: bonus(svetlanaScore, cards.svetlana),
+                    comment: said?.svetlana ?? (svetlanaScore >= 8.5 ? 'SVETLANA: ACCEPTABLE.'
                         : svetlanaScore >= 5.0 ? 'SVETLANA: MEDIOCRE.'
-                            : 'SVETLANA: DISGRACE.'
+                            : 'SVETLANA: DISGRACE.')
                 }
             ]
         };
@@ -216,6 +224,7 @@ export default class ScoringScreen {
 
             if (revealed) {
                 this.drawDeskScoreCard(ctx, cx, 111, judge.score);
+                if (judge.bonus) this.drawBonusTag(ctx, cx + 22, 111, judge.bonus);
             } else {
                 // Face-down card placeholder
                 ctx.fillStyle = '#221810';
@@ -356,6 +365,18 @@ export default class ScoringScreen {
         drawText(ctx, score.toFixed(1), cx + 1, y + 12);
         ctx.fillStyle = '#FFFFFF';
         drawText(ctx, score.toFixed(1), cx, y + 11);
+    }
+
+    /** What the player's trick did to this card. */
+    drawBonusTag(ctx, x, y, bonus) {
+        const text = `${bonus > 0 ? '+' : ''}${bonus.toFixed(1)}`;
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(x, y + 3, 21, 11);
+        ctx.fillStyle = bonus > 0 ? this.rgb([3, 7, 2]) : this.rgb([7, 3, 2]);
+        ctx.font = '7px monospace';
+        ctx.textAlign = 'center';
+        drawText(ctx, text, x + 10, y + 11);
+        ctx.textAlign = 'left';
     }
 
     renderPlayerStrip(ctx) {

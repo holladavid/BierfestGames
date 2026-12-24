@@ -1,6 +1,8 @@
 import { drawMiniFlag, drawWavingFlag } from '../shared/Flags.js';
 import { drawFrontFigure } from '../shared/athlete/front.js';
 import { LOOKS, MEN, WOMEN, getLook, suggestLook } from '../shared/athlete/looks.js';
+import { PERKS } from '../shared/athlete/perks.js';
+import { STORIES } from '../shared/athlete/stories.js';
 import { drawPortrait } from '../shared/athlete/portrait.js';
 import { drawText } from '../render/PixelFont.js';
 
@@ -22,7 +24,7 @@ const OK_COL = CHAR_GRID[2].indexOf('OK');
 
 // The figure picker: a row of men and a row of women, indexes as in LOOKS.
 const FIGURES_PER_ROW = MEN.length;
-const FIGURE_CELL = { x: 96, w: 27, rows: [32, 104] };
+const FIGURE_CELL = { x: 96, w: 27, h: 42, rows: [29, 72] };
 
 /** Screen rectangle of one grid key; the longer bottom row has narrower keys. */
 function gridCell(row, col) {
@@ -412,8 +414,9 @@ export default class LobbyManager {
             return true;
         }
         const column = Math.floor((vx - FIGURE_CELL.x) / FIGURE_CELL.w);
-        if (column >= FIGURES_PER_ROW) return true;
-        const index = column + (vy < FIGURE_CELL.rows[1] ? 0 : FIGURES_PER_ROW);
+        const [, second] = FIGURE_CELL.rows;
+        if (column >= FIGURES_PER_ROW || vy >= second + FIGURE_CELL.h) return true; // the story
+        const index = column + (vy < second ? 0 : FIGURES_PER_ROW);
         if (this.lookOwner(index) >= 0) {
             this.synth.playErrorSFX();
         } else if (index === this.lookIndex) {
@@ -800,41 +803,64 @@ export default class LobbyManager {
         ctx.fillStyle = '#FFFFFF';
         ctx.font = 'bold 8px monospace';
         drawText(ctx, this.inputName, 52, 41, 80);
-        drawFrontFigure(ctx, look, 52, 150, { bob: Math.floor(this.timer * 2) % 2 });
+        drawFrontFigure(ctx, look, 52, 140, { bob: Math.floor(this.timer * 2) % 2 });
         ctx.fillStyle = accent;
-        drawText(ctx, look.name, 52, 167);
+        drawText(ctx, look.name, 52, 158);
 
         // All sixteen; taken ones are dark and carry the owner's number
+        const { x: left, w, h } = FIGURE_CELL;
         [MEN, WOMEN].forEach((row, r) => {
             row.forEach((candidate, c) => {
                 const index = r * FIGURES_PER_ROW + c;
-                const x = FIGURE_CELL.x + c * FIGURE_CELL.w;
+                const x = left + c * w;
                 const y = FIGURE_CELL.rows[r];
                 const owner = this.lookOwner(index);
 
                 ctx.save();
                 ctx.beginPath();
-                ctx.rect(x + 1, y, FIGURE_CELL.w - 2, 58);
+                ctx.rect(x + 1, y, w - 2, h);
                 ctx.clip();
-                drawFrontFigure(ctx, candidate, x + 13, y + 82); // head to hips
+                drawFrontFigure(ctx, candidate, x + 13, y + 79); // head and chest
                 ctx.restore();
 
                 if (owner >= 0) {
                     ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
-                    ctx.fillRect(x, y, FIGURE_CELL.w, 58);
-                    ctx.fillStyle = '#AAAAAA';
-                    ctx.font = 'bold 7px monospace';
-                    drawText(ctx, `P${owner + 1}`, x + 13, y + 68);
+                    ctx.fillRect(x, y, w, h);
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.font = 'bold 8px monospace';
+                    drawText(ctx, `P${owner + 1}`, x + 13, y + 25);
                 }
                 if (index === this.lookIndex) {
                     ctx.strokeStyle = blink ? '#FFFFFF' : accent;
-                    ctx.strokeRect(x, y - 1, FIGURE_CELL.w, 61);
-                    ctx.fillStyle = blink ? '#FFFFFF' : accent;
-                    ctx.fillRect(x + 9, y + 63, 9, 2);
+                    ctx.strokeRect(x, y - 1, w, h + 1);
                 }
             });
         });
+
+        this.renderFigureStory(ctx, look, accent);
         ctx.textAlign = 'left';
+    }
+
+    /** Below the grid: who that is, and what their trick is. */
+    renderFigureStory(ctx, look, accent) {
+        const x = FIGURE_CELL.x + 4;
+        const perk = PERKS[look.perk];
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#444444';
+        ctx.fillRect(x, 116, 208, 1);
+
+        ctx.fillStyle = accent;
+        ctx.font = 'bold 8px monospace';
+        drawText(ctx, perk.name, x, 126);
+
+        ctx.font = '7px monospace';
+        ctx.fillStyle = '#DDDDDD';
+        STORIES[look.id].forEach((line, i) => drawText(ctx, line, x, 136 + i * 8, 208));
+
+        ctx.fillStyle = this.renderer.atari9BitToRgb([2, 7, 2]);
+        drawText(ctx, `+ ${perk.pro}`, x, 164, 208);
+        ctx.fillStyle = perk.con ? this.renderer.atari9BitToRgb([7, 3, 2]) : '#888888';
+        drawText(ctx, perk.con ? `- ${perk.con}` : 'NO CATCH', x, 173, 208);
     }
 
     renderSponsorCard(ctx, sponsor, accent) {

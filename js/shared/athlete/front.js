@@ -477,6 +477,14 @@ function drawFace(ctx, look, pose, hx, hy, puff) {
         rect(ctx, BLACK, hx + 4, hy + 6, 8, 6);
         rect(ctx, rgb([6, 0, 1]), hx + 5, hy + 8, 6, 3);
         rect(ctx, rgb([5, 7, 3]), hx + 9, hy + 7, 4, 3);
+    } else if (mood === 'asleep') { // eyes shut, still on the hose
+        rect(ctx, BLACK, hx + 3, hy + 5, 3, 1);
+        rect(ctx, BLACK, hx + 9, hy + 5, 3, 1);
+        rect(ctx, rgb(look.skin.cheek), hx + 1, hy + 7, 2, 2);
+        rect(ctx, rgb(look.skin.cheek), hx + 12, hy + 7, 2, 2);
+        rect(ctx, BLACK, hx + 8, hy + 8, 6, 4);
+        rect(ctx, rgb(look.skin.shade), hx + 8, hy + 9, 4, 2);
+        rect(ctx, rgb([7, 6, 1]), hx + 12, hy + 9, 2, 3);
     } else if (mood === 'done') {
         rect(ctx, BLACK, hx + 4, hy + 4, 2, 2);
         rect(ctx, BLACK, hx + 9, hy + 4, 2, 2);
@@ -527,7 +535,7 @@ const STANDING = {
  * @param {number} x middle of the figure
  * @param {number} y the ground under the feet
  * @param {object} [state] what the figure is doing:
- *   mood 'normal' | 'choking' | 'burpSwell' | 'burpBlast' | 'done'
+ *   mood 'normal' | 'asleep' | 'choking' | 'burpSwell' | 'burpBlast' | 'done'
  *   arms 'rest' | 'hold' (right hand raised to x+18, y-61, mouth at x+4, y-56: a hose, a mug)
  *   bob (px), belly (px on each side), puff (cheeks), swallowing,
  *   gulp {at: 0..1, hold: true}, lift and tilt (the hat leaving the head),
@@ -573,7 +581,7 @@ export function drawFrontFigure(ctx, look, x, y, state = {}) {
     if (look.hat) HATS[look.hat](ctx, look, hx + pose.tilt, hy + pose.lift);
     drawFace(ctx, look, pose, hx, hy, puff);
 
-    if (mood === 'normal' && pose.arms === 'hold') { // the hand round the hose
+    if ((mood === 'normal' || mood === 'asleep') && pose.arms === 'hold') { // the hand round the hose
         rect(ctx, BLACK, CX + 15, 108 + bob, 6, 6);
         rect(ctx, rgb(look.skin.base), CX + 16, 109 + bob, 4, 4);
     }

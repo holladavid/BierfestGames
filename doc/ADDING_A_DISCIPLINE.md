@@ -47,6 +47,7 @@ export default {
     metric: { label: 'HOLD', unit: 's', decimals: 1, better: 'higher' },
     mistakes: 'SPILLS',          // what the judges call them
     promille: 0.1,               // added to the player's BAC after each run
+    tricks: {},                  // optional: what the figures' tricks do here (section 7)
     createRun: (context) => new MasskrugRun(context)
 };
 ```
@@ -80,7 +81,8 @@ The constructor receives `{ player, synth, renderer, say, isMobile }`.
     score: 8.5,           // 1.0 to 10.0, the base score the judges start from
     mistakes: 1,          // lowers the judges' scores
     rating: 'IRON ARM!',  // result card
-    details: 'SPILLS:1'   // result card, after the rating
+    details: 'SPILLS:1',  // result card, after the rating
+    tricks: { fart: 2 }   // optional: what a trick did, the judges may react (section 7)
 }
 ```
 
@@ -139,7 +141,7 @@ import { getLook } from '../../shared/athlete/looks.js';
 import { drawFrontFigure } from '../../shared/athlete/front.js';
 
 drawFrontFigure(ctx, getLook(this.player.look), x, groundY, {
-    mood: 'normal',   // normal, choking, burpSwell, burpBlast, done
+    mood: 'normal',   // normal, choking, asleep, burpSwell, burpBlast, done
     arms: 'hold'      // rest, or hold: the right hand is raised to the mouth
 });
 ```
@@ -157,7 +159,35 @@ A new hairstyle, hat or colour belongs in `looks.js` and in the three files that
 (`front.js`, `sideSheet.js`, `portrait.js`). `tests/athlete.test.mjs` checks that the
 figures of one row stay easy to tell apart.
 
-## 7. Sound
+## 7. Tricks
+
+Every figure has one of eight tricks (`perk` in `looks.js`; a man and a woman share it).
+`js/shared/athlete/perks.js` holds what the player reads and what works in every event:
+
+*   `judges(cards, turn)` changes the cards the judges hold up.
+*   `promille` multiplies the discipline's promille.
+
+A trick that changes how you play (`turbo`, and those marked `onPlay`) only exists where
+the event implements it. The description lists those under `tricks`, keyed by the perk's
+id, and the run reads its own with `perkIdOf(this.player)`:
+
+```js
+// masskrug/index.js
+tricks: {
+    turbo: { grip: 1.2 },   // whatever this event means by it
+    fart: { push: 3 }
+},
+```
+
+`outcome().tricks` says what actually happened (`{ fart: 2 }`), so that Clara only holds
+her nose if there was something to smell. The rules card announces a trick only where it
+does something, so check its `pro` and `con` texts still fit the event: they are written
+about drinking. Chug Siphon's side is `chug-siphon/tricks.js` (numbers) and
+`ChugSiphonRun.js`; `tests/tricks.test.mjs` checks each trick, and `tests/balance.test.mjs`
+lets bots of four skill levels play with and without it, so that none becomes the obvious
+choice.
+
+## 8. Sound
 
 Put the sounds of an event next to it (`sounds.js`) and synthesise them with
 `synth.playTone(freq, startTime, duration, volume, detune, instrument)`.
@@ -167,7 +197,7 @@ A phone speaker plays little below about 400 Hz: a signal the player has to reac
 a high tone. Add new feedback sounds to the list in `tests/e2e/audio.mjs`, which measures
 how loud they are.
 
-## 8. Tests
+## 9. Tests
 
 *   Keep the game logic free of DOM access, so a bot can play it in Node with a simulated
     clock. See `tests/chug.test.mjs`: it checks the score curve, a perfect run, a poor run

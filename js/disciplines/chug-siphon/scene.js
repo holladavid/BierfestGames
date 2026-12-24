@@ -195,7 +195,9 @@ export function drawChugger(ctx, run) {
     const burpSwell = done && run.finishedFor < 0.35;
     const burpBlast = done && run.finishedFor >= 0.35 && run.finishedFor < 1.55;
     const swallowing = run.isSwallowLocked();
-    const mood = choking ? 'choking' : burpSwell ? 'burpSwell' : burpBlast ? 'burpBlast' : done ? 'done' : 'normal';
+    const asleep = run.napTimer > 0;
+    const mood = choking ? 'choking' : burpSwell ? 'burpSwell' : burpBlast ? 'burpBlast' : done ? 'done'
+        : asleep ? 'asleep' : 'normal';
 
     // Progressive beer belly grows smoothly as you drink 0% -> 100%!
     let belly = Math.floor(run.getDrunkProgress() * 4.2); // 0 -> +4px each side!
@@ -223,6 +225,7 @@ export function drawChugger(ctx, run) {
     }
 
     const swallow = run.swallowTimer > 0 ? run.getSwallowProgress() : -1;
+    const hop = run.effect === 'fart' && run.effectTimer > 0.55 ? -3 : 0; // the recoil
     drawFrontFigure(ctx, getLook(run.player?.look), 158, 172, {
         mood,
         arms: 'hold',
@@ -231,7 +234,7 @@ export function drawChugger(ctx, run) {
         tilt,
         swallowing,
         time: run.time,
-        bob: Math.round(run.throatBob * 1.5),
+        bob: asleep ? 1 + (Math.floor(run.time * 2) % 2) : Math.round(run.throatBob * 1.5) + hop,
         puff: choking ? 0 : (burpSwell ? 3 : (swallowing ? 2 : (run.throatBob > 0.3 ? 1 : 0))),
         gulp: swallow >= 0 ? { at: swallow, hold: swallow >= run.holdRatio } : null,
         sweat: mood === 'normal' && run.getDrunkProgress() >= 0.35 && Math.floor(run.time * 8) % 2 === 0
