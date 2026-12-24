@@ -38,7 +38,7 @@ export default class ScoringScreen {
             base + 0.6 - mistakes * 0.25 + (bac >= 0.8 ? 0.4 : 0.0)
         );
         const svetlanaScore = ScoringScreen.round1(
-            base >= 9.9 && mistakes === 0 && bac >= 0.4
+            base >= 9.9 && mistakes === 0
                 ? 10.0
                 : base >= 9.7 && mistakes === 0
                     ? 9.6

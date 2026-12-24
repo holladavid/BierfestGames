@@ -54,16 +54,25 @@ Update the version in **all 3 places**:
 
 ## 5. Smoke-Test Checklist (Before Committing)
 
-Run via VS Code Live Server (`http://127.0.0.1:5501`) or `npm run dev`:
+First the automatic checks (CI runs the same ones):
+
+```bash
+npm run lint
+npm test
+npm run test:e2e   # once before: npx playwright install chromium
+```
+
+Then by hand what a script cannot judge (sound, real phones), via VS Code Live Server (`http://127.0.0.1:5501`) or `npm run dev`:
 
 - [ ] **Boot Screen:** Loads to 100%, shows correct `SYSTEM REVISION vX.Y.Z`, advances cleanly on key/click/tap.
 - [ ] **Intro:** Audio plays cleanly (no overlap), keg tap works, skipping stops audio immediately.
 - [ ] **Title Screen:** Logo sharp over stepped copperbars, scroller text accurate.
 - [ ] **Lobby:** Typing names with `A`/`D`/`B` works, all 8 sponsors cycle with flags & anthems, return opens `NEXT` (`START!` pre-selected), delete removes the chosen player.
 - [ ] **Gameplay (`ChugSiphon` + any new event):** Runs cleanly without ghost pixels, passes results into **Judges**, adds promille (`BAC`).
-- [ ] **Standings & Podium:** Columns aligned, `B` returns to Lobby from Standings, `B` triggers `+0.8‰` Lall-Test on Podium.
+- [ ] **Standings & Podium:** Columns aligned, `B` returns to Lobby from Standings, `REMATCH` asks first, a tap elsewhere continues.
+- [ ] **Pause:** `Esc` / `P` / `PAUSE` stops the clock; resume counts in; skip and abort ask first.
 - [ ] **Desktop Mouse:** Left-clicks work on menus, lobby & gameplay **without** showing `#mobile-controls`.
-- [ ] **Mobile Touch (Portrait + Landscape):** Check button labels, canvas framing, native name keyboard (no iOS auto-zoom), and WebAudio unlock on first tap.
+- [ ] **Mobile Touch (Portrait + Landscape):** Check button labels, buttons beside (not on) the picture, the rotate notice, native name keyboard (no iOS auto-zoom), and WebAudio unlock on first tap.
 - [ ] **Browser Console:** Zero red errors / missing asset warnings.
 
 ---

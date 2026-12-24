@@ -141,8 +141,18 @@ body.mobile-active canvas#atari-canvas {
     opacity: 0.35;
 }
 
-/* Compact translucent bottom bar on landscape smartphones */
+/* A button with nothing to do disappears, but keeps its place */
+.touch-btn.is-off {
+    visibility: hidden;
+}
+
+/* Landscape smartphones: the buttons live in the side margins, never on the picture.
+   A on the left, B on the right, START above B. */
 @media (orientation: landscape) and (max-height: 520px) {
+    :root {
+        --side: clamp(80px, 13vw, 128px);
+    }
+
     #game-container {
         gap: 0;
         padding:
@@ -152,33 +162,65 @@ body.mobile-active canvas#atari-canvas {
             env(safe-area-inset-left);
     }
 
-    canvas#atari-canvas,
-    body.mobile-active canvas#atari-canvas {
+    canvas#atari-canvas {
         max-height: 100dvh;
         max-width: calc(100dvh * (16 / 10));
     }
 
     #mobile-controls {
         position: fixed;
-        left: 0;
-        right: 0;
-        bottom: max(6px, env(safe-area-inset-bottom));
+        inset: 0;
         width: 100%;
-        padding: 0 max(10px, env(safe-area-inset-left));
+        padding: 0;
         pointer-events: none;
         z-index: 20;
     }
 
     .touch-btn {
         pointer-events: auto;
-        min-height: 46px;
-        max-width: 140px;
         font-size: 11px;
-        opacity: 0.86;
     }
 
-    .touch-btn-start {
-        margin: 0 auto;
+    #mobile-controls .touch-btn {
+        position: absolute;
+        width: calc(var(--side) - 12px);
+        min-height: 0;
+    }
+
+    #btn-touch-a,
+    #btn-touch-b {
+        bottom: max(8px, env(safe-area-inset-bottom));
+        height: 40vh;
+    }
+
+    #btn-touch-a { left: max(6px, env(safe-area-inset-left)); }
+    #btn-touch-b,
+    #btn-touch-start { right: max(6px, env(safe-area-inset-right)); }
+
+    #btn-touch-start {
+        bottom: calc(40vh + 18px);
+        height: 28vh;
+    }
+
+    /* Once touch is in use, the picture leaves the side columns to the buttons */
+    body.mobile-active canvas#atari-canvas {
+        height: auto;
+        max-height: 100dvh;
+        max-width: min(
+            calc(100dvh * (16 / 10)),
+            calc(100vw - 2 * var(--side) - env(safe-area-inset-left) - env(safe-area-inset-right))
+        );
+    }
+}
+
+/* Touch screens show the buttons from the start */
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+    canvas#atari-canvas {
+        height: auto;
+        max-width: min(
+            calc(100dvh * (16 / 10)),
+            calc(100vw - 2 * var(--side) - env(safe-area-inset-left) - env(safe-area-inset-right))
+        );
     }
 }
 
@@ -238,13 +280,16 @@ body.mobile-active.name-entry-active #mobile-controls {
     min-height: 48px;
 }
 
+/* Landscape: at the top. The on-screen keyboard takes the bottom half, and the lobby's
+   back button lives there too. The top of the lobby is only a headline. */
 @media (orientation: landscape) and (max-height: 520px) {
     #mobile-name-bar {
         position: fixed;
         left: 0;
         right: 0;
-        bottom: max(6px, env(safe-area-inset-bottom));
+        top: max(6px, env(safe-area-inset-top));
         margin: 0 auto;
+        width: min(480px, 100vw - 200px);
     }
 }
 
@@ -268,4 +313,109 @@ body.mobile-active.name-entry-active #mobile-controls {
 #btn-mute.is-muted {
     color: #ff4949;
     border-color: #ff4949;
+}
+
+#btn-pause {
+    position: fixed;
+    top: max(8px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    z-index: 40;
+    padding: 5px 9px;
+    background: rgba(0, 0, 0, 0.85);
+    color: #ffdb24;
+    border: 2px solid #ffdb24;
+    border-radius: 4px;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 11px;
+    font-weight: bold;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+#btn-pause[hidden] {
+    display: none;
+}
+
+/* Very small phones: the side columns are narrow, so are the corner buttons */
+@media (orientation: landscape) and (max-width: 600px) {
+    #btn-mute,
+    #btn-pause {
+        font-size: 9px;
+        padding: 4px;
+    }
+
+    #btn-mute { right: max(4px, env(safe-area-inset-right)); }
+    #btn-pause { left: max(4px, env(safe-area-inset-left)); }
+}
+
+/* "Turn your phone" (portrait phones only, can be dismissed) */
+#rotate-hint {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    padding: 24px;
+    text-align: center;
+    background: #000000;
+    color: #ffdb24;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+#rotate-hint .rotate-sub {
+    color: #cccccc;
+    font-size: 14px;
+    font-weight: normal;
+}
+
+#rotate-hint .touch-btn {
+    flex: 0 0 auto;
+    min-height: 52px;
+    padding: 0 20px;
+}
+
+@media (orientation: portrait) and (max-width: 520px) and (pointer: coarse) {
+    body:not(.rotate-dismissed) #rotate-hint {
+        display: flex;
+    }
+}
+
+/* Runtime error notice (see js/core/ErrorBanner.js) */
+#error-banner {
+    position: fixed;
+    left: 50%;
+    top: 8px;
+    transform: translateX(-50%);
+    z-index: 60;
+    width: min(92vw, 440px);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px;
+    background: #2a0000;
+    color: #ffffff;
+    border: 2px solid #ff4949;
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+#error-banner p,
+#error-banner code {
+    flex: 1 0 100%;
+    overflow-wrap: anywhere;
+}
+
+#error-banner button {
+    flex: 1;
+    min-height: 36px;
+    background: #141414;
+    color: #ffffff;
+    border: 2px solid #ff9292;
+    border-radius: 4px;
+    font: inherit;
+    cursor: pointer;
 }

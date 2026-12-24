@@ -11,6 +11,10 @@ import ChugSiphon from '../disciplines/ChugSiphon.js';
 import ScoringScreen from '../ui/ScoringScreen.js';
 import VictoryPodium from '../ui/VictoryPodium.js';
 import JukeboxScreen from '../ui/JukeboxScreen.js';
+import OverlayMenu from '../ui/OverlayMenu.js';
+import { SUMMARY_BUTTONS, PODIUM_BUTTONS, hitFooterButton, drawFooterButtons } from '../ui/FooterButtons.js';
+import Tournament from './Tournament.js';
+import { reportError } from './ErrorBanner.js';
 
 const TITLE_FONT_5X7 = {
     A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
@@ -40,6 +44,9 @@ class App {
         this.sponsors = [];
         this.musicAssets = {};
         this.stateMachine = new StateMachine();
+        this.tournament = new Tournament();
+        this.menu = new OverlayMenu(this.renderer, this.synth, this.input);
+        this.resumeTimer = 0; // short "get ready" after closing the pause menu
 
         // Boot & Loading State Variables
         this.isLoaded = false;
@@ -59,8 +66,13 @@ class App {
 
         this.btnMute = document.getElementById('btn-mute');
         this.initMuteControl();
+        this.btnPause = document.getElementById('btn-pause');
+        this.initPauseControls();
 
         this.input.onCanvasTap = (vx, vy) => {
+            if (this.menu.isOpen) return this.menu.handleCanvasTap(vx, vy);
+            if (this.stateMachine.currentState === STATES.SUMMARY) return this.handleSummaryTap(vx, vy);
+            if (this.stateMachine.currentState === STATES.PODIUM) return this.handlePodiumTap(vx, vy);
             if (this.stateMachine.currentState === STATES.LOBBY && this.lobby) {
                 return this.lobby.handleCanvasTap(vx, vy);
             }
@@ -182,11 +194,17 @@ render: () => {
         // Start Game Loop IMMEDIATELY in BOOT state
         this.loop = new GameLoop(
             (dt) => this.update(dt),
-            () => this.render()
+            () => this.render(),
+            (error) => {
+                this.renderer.resetState();
+                reportError(error);
+            }
         );
         this.loop.start();
 
-        this.init();
+        window.addEventListener('error', (e) => reportError(e.error ?? e.message));
+        window.addEventListener('unhandledrejection', (e) => reportError(e.reason));
+        this.init().catch(reportError);
     }
 
     async init() {
@@ -194,7 +212,6 @@ render: () => {
         await Promise.all([
             this.assetLoader.loadManifest({
                 'stadium_bg': 'assets/gfx/background/stadium_intro.png',
-                'podium_bg': 'assets/gfx/background/podium_scene.png',
                 'judges_sheet': 'assets/gfx/judges/judges_sheet.png',
                 'bavarian_athlete': 'assets/gfx/sprites/bavarian_athlete_spritesheet.png',
                 'dirndl_sheet': 'assets/gfx/sprites/dirndl_cheerleader.png'
@@ -238,10 +255,6 @@ render: () => {
             render: () => this.jukebox.render()
         });
 
-        this.pendingResult = null;
-        this.eventPlayerIndex = 0;
-        this.eventResults = [];
-        this.playingPhase = 'EVENT'; // 'EVENT' | 'SUMMARY'
         this.summaryLockTimer = 0;
 
         // Register States
@@ -282,7 +295,9 @@ render: () => {
             update: (dt, input) => {
                 this.lobby.update(dt, input);
                 if (this.lobby.isReadyToStart) {
-                    this.startChugSiphonEvent();
+                    this.startTournament();
+                } else if (this.lobby.wantsTitle) {
+                    this.stateMachine.transitionTo(STATES.START_SCREEN);
                 }
             },
             render: () => this.lobby.render()
@@ -290,19 +305,15 @@ render: () => {
 
 this.stateMachine.registerState(STATES.PLAYING, {
             onEnter: () => {
-                this.chugSiphon.init(this.lobby.players, this.eventPlayerIndex);
+                this.chugSiphon.init(this.tournament.players, this.tournament.index);
             },
             update: (dt, input) => {
                 this.chugSiphon.update(dt, input);
                 if (this.chugSiphon.isFinished()) {
                     const result = this.chugSiphon.getLastResult();
-                    const p = this.lobby.players[this.eventPlayerIndex];
-                    if (result && p) {
-                        result.player_bac = p.promille;
-                        p.promille = Math.round((p.promille + result.promille_added) * 100) / 100;
-                        this.pendingResult = result;
-                        const isLast = (this.eventPlayerIndex + 1) >= this.lobby.players.length;
-                        this.scoringScreen.show(result, isLast);
+                    if (result && this.tournament.activePlayer) {
+                        this.tournament.recordRun(result);
+                        this.scoringScreen.show(result, this.tournament.isLastPlayer);
                         this.stateMachine.transitionTo(STATES.JUDGES_SCORING);
                     }
                 }
@@ -314,26 +325,11 @@ this.stateMachine.registerState(STATES.PLAYING, {
             update: (dt, input) => {
                 this.scoringScreen.update(dt, input);
                 if (this.scoringScreen.isFinished()) {
-                    if (this.pendingResult) {
-                        this.eventResults.push({
-                            ...this.pendingResult,
-                            base_score: this.pendingResult.calculated_score,
-                            calculated_score: this.scoringScreen.getFinalScore(),
-                            judges: this.scoringScreen.getJudgeBreakdown()
-                        });
-                        this.pendingResult = null;
-                    }
-
-                    this.eventPlayerIndex++;
-                    if (this.eventPlayerIndex < this.lobby.players.length) {
-                        this.stateMachine.transitionTo(STATES.PLAYING);
-                    } else {
-                        this.eventResults.sort((a, b) =>
-                            b.calculated_score - a.calculated_score || a.raw_value - b.raw_value
-                        );
-                        this.summaryLockTimer = 0.35;
-                        this.stateMachine.transitionTo(STATES.SUMMARY);
-                    }
+                    this.tournament.confirmScore(
+                        this.scoringScreen.getFinalScore(),
+                        this.scoringScreen.getJudgeBreakdown()
+                    );
+                    this.showNextTurn();
                 }
             },
             render: () => this.scoringScreen.render()
@@ -342,6 +338,7 @@ this.stateMachine.registerState(STATES.PLAYING, {
         this.stateMachine.registerState(STATES.SUMMARY, {
             onEnter: () => {
                 this.summaryTimer = 0;
+                this.summaryLockTimer = 0.8; // a double tap must not skip the table
             },
             update: (dt, input) => {
                 this.summaryTimer += dt;
@@ -349,7 +346,7 @@ this.stateMachine.registerState(STATES.PLAYING, {
                 if (this.summaryLockTimer <= 0) {
                     if (input.isJustPressed('BUTTON_A')) {
                         this.synth.playSelectSFX();
-                        this.startChugSiphonEvent();
+                        this.confirmRematch();
                     } else if (input.isJustPressed('BUTTON_B')) {
                         this.synth.playSelectSFX();
                         this.stateMachine.transitionTo(STATES.LOBBY);
@@ -363,11 +360,12 @@ this.stateMachine.registerState(STATES.PLAYING, {
         });
 
         this.stateMachine.registerState(STATES.PODIUM, {
-            onEnter: () => this.podium.start(this.eventResults, this.lobby.players),
+            onEnter: () => this.podium.start(this.tournament.results, this.tournament.players),
             update: (dt, input) => {
                 this.podium.update(dt, input);
                 if (this.podium.exitAction === 'REMATCH') {
-                    this.startChugSiphonEvent();
+                    this.podium.exitAction = null;
+                    this.confirmRematch();
                 } else if (this.podium.exitAction === 'LOBBY') {
                     this.stateMachine.transitionTo(STATES.LOBBY);
                 }
@@ -411,7 +409,7 @@ this.stateMachine.registerState(STATES.PLAYING, {
         const updateLabel = () => {
             if (!this.btnMute) return;
             const muted = this.synth.getMuted();
-            this.btnMute.textContent = muted ? 'MUTE' : 'SFX: ON';
+            this.btnMute.textContent = muted ? 'SOUND: OFF' : 'SOUND: ON';
             this.btnMute.classList.toggle('is-muted', muted);
         };
 
@@ -468,13 +466,177 @@ this.stateMachine.registerState(STATES.PLAYING, {
 
     update(dt) {
         this.input.update();
-        this.stateMachine.update(dt, this.input);
+        if (this.menu.isOpen) {
+            this.menu.update(dt, this.input);
+        } else if (this.input.isJustPressed('PAUSE') && this.canPause()) {
+            this.openPauseMenu();
+        } else if (this.resumeTimer > 0) {
+            this.resumeTimer = Math.max(0, this.resumeTimer - dt);
+        } else {
+            this.stateMachine.update(dt, this.input);
+        }
         this.updateMobileControls();
+        this.updatePauseButton();
     }
 
     render() {
         this.stateMachine.render();
+        if (this.resumeTimer > 0) this.renderResumeCountdown();
+        this.menu.render();
         this.renderer.present();
+    }
+
+    // --- Pause, skip, abort, rematch ---
+    initPauseControls() {
+        this.btnPause?.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            this.synth.resume();
+            this.input.pulse('pause');
+        });
+
+        // Phone locked or app switched: nobody should lose a turn to a notification.
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) this.pauseIfRunning();
+        });
+
+        // "Please rotate" covers the screen in portrait, so pause underneath it.
+        const portraitPhone = window.matchMedia('(orientation: portrait) and (max-width: 520px) and (pointer: coarse)');
+        portraitPhone.addEventListener?.('change', (e) => {
+            if (e.matches && !document.body.classList.contains('rotate-dismissed')) this.pauseIfRunning();
+        });
+        document.getElementById('btn-rotate-skip')?.addEventListener('click', () => {
+            this.synth.resume();
+            document.body.classList.add('rotate-dismissed');
+        });
+    }
+
+    canPause() {
+        const s = this.stateMachine.currentState;
+        return s === STATES.PLAYING || s === STATES.JUDGES_SCORING;
+    }
+
+    pauseIfRunning() {
+        if (this.canPause() && !this.menu.isOpen) this.openPauseMenu();
+    }
+
+    updatePauseButton() {
+        if (!this.btnPause) return;
+        const hidden = !this.canPause() || this.menu.isOpen;
+        if (this.btnPause.hidden !== hidden) this.btnPause.hidden = hidden;
+    }
+
+    openPauseMenu() {
+        const inRun = this.stateMachine.currentState === STATES.PLAYING;
+        const name = this.tournament.activePlayer?.name ?? '';
+        this.resumeTimer = 0;
+        this.chugSiphon.shakeTimer = 0;
+        this.menu.open({
+            title: 'PAUSED',
+            note: inRun ? `${name}'S TURN` : 'THE JUDGES ARE WAITING',
+            options: [
+                { label: 'RESUME', run: () => this.resume() },
+                // A finished run already counts; only an unfinished one can be skipped
+                ...(inRun && this.chugSiphon.phase !== 'FINISHED'
+                    ? [{ label: 'SKIP PLAYER', run: () => this.confirmSkip() }] : []),
+                { label: 'ABORT EVENT', run: () => this.confirmAbort() }
+            ],
+            onCancel: () => this.resume()
+        });
+    }
+
+    resume() {
+        // Mid-run the player needs a moment to get the thumbs back into place.
+        const midRun = this.stateMachine.currentState === STATES.PLAYING && this.chugSiphon.phase === 'PLAYING';
+        this.resumeTimer = midRun ? 1.5 : 0;
+    }
+
+    confirmSkip() {
+        const back = () => this.openPauseMenu();
+        this.menu.open({
+            title: 'SKIP PLAYER?',
+            note: `${this.tournament.activePlayer?.name ?? ''} GETS NO SCORE THIS ROUND`,
+            options: [
+                { label: 'CANCEL', run: back },
+                {
+                    label: 'SKIP',
+                    run: () => {
+                        this.tournament.skipPlayer();
+                        this.showNextTurn();
+                    }
+                }
+            ],
+            onCancel: back
+        });
+    }
+
+    confirmAbort() {
+        const back = () => this.openPauseMenu();
+        this.menu.open({
+            title: 'ABORT EVENT?',
+            note: 'SCORES ARE DROPPED, BACK TO THE LOBBY',
+            options: [
+                { label: 'CANCEL', run: back },
+                {
+                    label: 'ABORT',
+                    run: () => {
+                        this.tournament.abortEvent();
+                        this.stateMachine.transitionTo(STATES.LOBBY);
+                    }
+                }
+            ],
+            onCancel: back
+        });
+    }
+
+    confirmRematch() {
+        this.menu.open({
+            title: 'REMATCH?',
+            note: 'THIS RESULT TABLE WILL BE CLEARED',
+            options: [
+                { label: 'CANCEL', run: () => {} },
+                { label: 'REMATCH', run: () => this.startEvent() }
+            ]
+        });
+    }
+
+    handleSummaryTap(vx, vy) {
+        if (this.summaryLockTimer > 0) return true;
+        const hit = hitFooterButton(SUMMARY_BUTTONS, vx, vy);
+        if (hit === 'rematch') {
+            this.synth.playSelectSFX();
+            this.confirmRematch();
+        } else if (hit === 'lobby') {
+            this.synth.playSelectSFX();
+            this.stateMachine.transitionTo(STATES.LOBBY);
+        }
+        // anywhere else (incl. the ceremony button): falls through as START = continue
+        return hit === 'rematch' || hit === 'lobby';
+    }
+
+    handlePodiumTap(vx, vy) {
+        if (this.podium.actionLock > 0) return true;
+        if (hitFooterButton(PODIUM_BUTTONS, vx, vy) !== 'rematch') return false;
+        this.synth.playSelectSFX();
+        this.confirmRematch();
+        return true;
+    }
+
+    renderResumeCountdown() {
+        const ctx = this.renderer.ctx;
+        ctx.save();
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
+        ctx.fillRect(100, 66, 120, 48);
+        ctx.strokeStyle = this.renderer.atari9BitToRgb([7, 6, 1]);
+        ctx.strokeRect(100, 66, 120, 48);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 8px monospace';
+        ctx.fillText('GET READY...', 160, 80);
+        ctx.fillStyle = this.renderer.atari9BitToRgb([7, 6, 1]);
+        ctx.font = 'bold 22px monospace';
+        ctx.fillText(String(Math.ceil(this.resumeTimer / 0.5)), 160, 106);
+        ctx.restore();
     }
 
 renderStartScreen() {
@@ -535,11 +697,11 @@ renderStartScreen() {
 
         // 8. Blinking centered START button box
         ctx.fillStyle = 'rgba(0, 0, 0, 0.88)';
-        ctx.fillRect(48, 143, 224, 18)
+        ctx.fillRect(48, 143, 224, 18);
         ctx.strokeStyle = Math.floor(t * 3) % 2 === 0
             ? this.renderer.atari9BitToRgb([0, 7, 2])
             : this.renderer.atari9BitToRgb([7, 6, 1]);
-        ctx.strokeRect(48, 146, 224, 19);
+        ctx.strokeRect(48, 143, 224, 18);
 
         if (Math.floor(t * 3) % 2 === 0) {
             ctx.save();
@@ -661,7 +823,8 @@ renderStartScreen() {
     renderEventStandings() {
         const ctx = this.renderer.ctx;
         const t = this.summaryTimer || 0;
-        const count = this.eventResults.length;
+        const results = this.tournament.results;
+        const count = results.length;
         const gold = this.renderer.atari9BitToRgb([7, 6, 1]);
         const amber = this.renderer.atari9BitToRgb([7, 4, 0]);
         const silver = this.renderer.atari9BitToRgb([6, 6, 6]);
@@ -740,9 +903,9 @@ renderStartScreen() {
         ctx.fillRect(12, 50, 296, 1);
 
         // Up to 8 result rows (zebra-striped + highlighted champion row!)
-        this.eventResults.forEach((r, idx) => {
+        results.forEach((r, idx) => {
             const ry = 53 + idx * 12;
-            const player = this.lobby.players.find(p => p.id === r.player_id);
+            const player = this.tournament.players.find(p => p.id === r.player_id);
             const bac = (player?.promille ?? 0).toFixed(2);
             const chokes = r.chokes ?? 0;
 
@@ -795,7 +958,7 @@ renderStartScreen() {
         });
 
         // Festive Leader Spotlight Strip inside lower part of board (fills empty space!)
-        const leader = this.eventResults[0];
+        const leader = results[0];
         if (leader) {
             ctx.fillStyle = this.renderer.atari9BitToRgb([1, 1, 2]);
             ctx.fillRect(14, 150, 292, 18);
@@ -839,25 +1002,32 @@ renderStartScreen() {
         ctx.fillRect(0, 178, 320, 22);
         ctx.fillStyle = amber;
         ctx.fillRect(0, 178, 320, 1);
-        ctx.textAlign = 'center';
-        ctx.font = 'bold 7px monospace';
-        ctx.fillStyle = Math.floor(t * 3) % 2 === 0 ? '#00FF00' : this.renderer.atari9BitToRgb([0, 5, 1]);
-        ctx.fillText(
-            this.input.isMobileMode()
-                ? 'PODIUM: CEREMONY | REMATCH | LOBBY'
-                : 'SPACE: MEDAL CEREMONY  |  A: REMATCH  |  B: LOBBY',
-            160,
-            192
-        );
-        
-        ctx.textAlign = 'left';
+        drawFooterButtons(ctx, SUMMARY_BUTTONS, {
+            mobile: this.input.isMobileMode(),
+            blink: Math.floor(t * 3) % 2 === 0
+        });
     }
 
-    startChugSiphonEvent() {
-        this.eventPlayerIndex = 0;
-        this.eventResults = [];
-        this.pendingResult = null;
+    /** START! in the lobby: a new tournament, everybody sober again. */
+    startTournament() {
+        this.tournament.begin(this.lobby.players);
         this.stateMachine.transitionTo(STATES.PLAYING);
+    }
+
+    /** Rematch: another event of the same tournament. */
+    startEvent() {
+        this.tournament.startEvent();
+        this.stateMachine.transitionTo(STATES.PLAYING);
+    }
+
+    showNextTurn() {
+        if (!this.tournament.isEventOver) {
+            this.stateMachine.transitionTo(STATES.PLAYING);
+        } else if (this.tournament.results.length > 0) {
+            this.stateMachine.transitionTo(STATES.SUMMARY);
+        } else {
+            this.stateMachine.transitionTo(STATES.LOBBY); // everybody was skipped
+        }
     }
 
     updateMobileControls() {
@@ -867,7 +1037,11 @@ renderStartScreen() {
             this.input.setTouchLabels(labels);
         };
 
-        if (s === STATES.BOOT) {
+        if (this.menu.isOpen) {
+            set('start', { a: '<', start: 'OK', b: '>' });
+        } else if (this.resumeTimer > 0) {
+            set('split', { a: 'WAIT', start: '—', b: 'WAIT', aDim: true, startDim: true, bDim: true });
+        } else if (s === STATES.BOOT) {
             if (!this.isLoaded) {
                 set('start', { a: '...', start: 'LOADING', b: '...', aDim: true, startDim: true, bDim: true });
             } else {
@@ -908,9 +1082,9 @@ renderStartScreen() {
             const label = this.scoringScreen?.finalRevealed ? 'NEXT' : 'REVEAL';
             set('start', { a: '—', start: label, b: '—', aDim: true, bDim: true });
         } else if (s === STATES.SUMMARY) {
-            set('split', { a: 'REMATCH', start: 'PODIUM', b: 'LOBBY' });
+            set('start', { a: 'REMATCH', start: 'PODIUM', b: 'LOBBY' }); // canvas tap = continue
         } else if (s === STATES.PODIUM) {
-            set('split', { a: 'REMATCH', start: 'LOBBY', b: '+0.8‰' });
+            set('start', { a: 'REMATCH', start: 'LOBBY', b: '—', bDim: true });
         } else if (s === STATES.JUKEBOX) {
             set('split', { a: 'PREV', start: '+0.8 BAC', b: 'NEXT' }); 
         }   

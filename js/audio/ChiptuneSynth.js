@@ -88,14 +88,12 @@ export default class ChiptuneSynth {
             this.ctx.currentTime
         );
 
-        // Real-time FFT analyser ready for Lobby / Podium spectrum bars        this.analyser = this.ctx.createAnalyser();
+        // Real-time FFT analyser for the Lobby / Podium spectrum bars
         this.analyser = this.ctx.createAnalyser();
         this.analyser.fftSize = 128;
         this.analyser.smoothingTimeConstant = 0.72;
         this.freqBins = new Uint8Array(this.analyser.frequencyBinCount);
-        this.waveSamples = new Uint8Array(this.analyser.fftSize);        
-        this.analyser.smoothingTimeConstant = 0.72;
-        this.freqBins = new Uint8Array(this.analyser.frequencyBinCount);
+        this.waveSamples = new Uint8Array(this.analyser.fftSize);
 
         // Subtle slapback retro echo send bus (widens regional leads cleanly)
         this.echoSendBus = this.ctx.createGain();

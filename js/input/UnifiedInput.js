@@ -10,22 +10,21 @@ export default class UnifiedInput {
         this.state = {
             BUTTON_A: false,
             BUTTON_B: false,
-            START: false
+            START: false,
+            PAUSE: false
         };
 
-        this.prevState = {
-            BUTTON_A: false,
-            BUTTON_B: false,
-            START: false
-        };
+        this.prevState = { ...this.state };
 
         this.onCanvasTap = null; // Optional (vx, vy) => boolean in 320x200 virtual coords
 
         // Raw sources
         this.keysDown = {};
+        this.keyPulse = {}; // keys pressed since the last frame, even if already released
         this.uiTouch = { a: false, b: false, start: false };
         this.canvasTouch = { left: false, right: false, start: false };
-        this.pendingPulse = { a: false, b: false, start: false };
+        this.pendingPulse = { a: false, b: false, start: false, pause: false };
+        this.pointerSets = []; // active pointers per button / canvas, cleared on focus loss
 
         this.textEntryMode = false;
         this.canvasMode = 'split'; // 'split' | 'start'
@@ -43,6 +42,7 @@ export default class UnifiedInput {
         this.initKeyboardListeners();
         this.initTouchButtons();
         this.initCanvasTouchListeners();
+        this.initFocusListeners();
     }
 
     detectTouchDevice() {
@@ -78,6 +78,7 @@ export default class UnifiedInput {
             if (!el) return;
             if (this.lastLabels[key] !== text) {
                 el.textContent = text;
+                el.classList.toggle('is-off', text === '—'); // unused here: hide it
                 this.lastLabels[key] = text;
             }
             const dimKey = `${key}Dim`;
@@ -92,12 +93,36 @@ export default class UnifiedInput {
     }
 
     resetEdges() {
-        this.prevState.BUTTON_A = this.state.BUTTON_A;
-        this.prevState.BUTTON_B = this.state.BUTTON_B;
-        this.prevState.START = this.state.START;
-        this.pendingPulse.a = false;
-        this.pendingPulse.b = false;
-        this.pendingPulse.start = false;
+        this.prevState = { ...this.state };
+        this.keyPulse = {};
+        this.clearPulses();
+    }
+
+    clearPulses() {
+        this.pendingPulse = { a: false, b: false, start: false, pause: false };
+    }
+
+    /** One-frame press from a DOM control, e.g. the pause button. */
+    pulse(key) {
+        this.pendingPulse[key] = true;
+    }
+
+    /** Forget everything that is held: the matching "up" event may never arrive. */
+    releaseAll() {
+        this.keysDown = {};
+        this.keyPulse = {};
+        this.uiTouch = { a: false, b: false, start: false };
+        this.canvasTouch = { left: false, right: false, start: false };
+        this.clearPulses();
+        this.pointerSets.forEach((pointers) => pointers.clear());
+        [this.btnA, this.btnStart, this.btnB].forEach((btn) => btn?.classList.remove('is-pressed'));
+    }
+
+    initFocusListeners() {
+        window.addEventListener('blur', () => this.releaseAll());
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) this.releaseAll();
+        });
     }
 
     triggerGesture() {
@@ -116,6 +141,7 @@ export default class UnifiedInput {
         window.addEventListener('keydown', (e) => {
             if (e.target && e.target.tagName === 'INPUT') return;
             this.keysDown[e.code] = true;
+            if (!e.repeat) this.keyPulse[e.code] = true;
             this.triggerGesture();
 
             if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
@@ -132,6 +158,7 @@ export default class UnifiedInput {
         const bind = (btn, key) => {
             if (!btn) return;
             const activePointers = new Set();
+            this.pointerSets.push(activePointers);
 
             const press = (e) => {
                 e.preventDefault();
@@ -169,6 +196,7 @@ export default class UnifiedInput {
     initCanvasTouchListeners() {
         if (!this.canvas) return;
         const activePointers = new Map();
+        this.pointerSets.push(activePointers);
 
         const syncCanvasState = () => {
             this.canvasTouch.left = false;
@@ -235,54 +263,53 @@ export default class UnifiedInput {
         const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
         const gp = gamepads[0];
 
-        if (!gp) return { a: false, b: false, start: false };
+        if (!gp) return { a: false, b: false, start: false, pause: false };
 
         return {
             a: gp.buttons[14]?.pressed || gp.buttons[0]?.pressed || gp.axes[0] < -0.5,
             b: gp.buttons[15]?.pressed || gp.buttons[1]?.pressed || gp.axes[0] > 0.5,
-            start: gp.buttons[9]?.pressed || gp.buttons[8]?.pressed || gp.buttons[2]?.pressed
+            start: gp.buttons[9]?.pressed || gp.buttons[2]?.pressed,
+            pause: gp.buttons[8]?.pressed // Select / Back
         };
     }
 
     update() {
-        this.prevState.BUTTON_A = this.state.BUTTON_A;
-        this.prevState.BUTTON_B = this.state.BUTTON_B;
-        this.prevState.START = this.state.START;
+        this.prevState = { ...this.state };
 
         const gp = this.pollGamepad();
         const allowKeyActions = !this.textEntryMode;
-
-        const pulseA = this.pendingPulse.a;
-        const pulseB = this.pendingPulse.b;
-        const pulseStart = this.pendingPulse.start;
-        this.pendingPulse.a = false;
-        this.pendingPulse.b = false;
-        this.pendingPulse.start = false;
+        const key = (code) => allowKeyActions && Boolean(this.keysDown[code] || this.keyPulse[code]);
+        const pulse = this.pendingPulse;
 
         this.state.BUTTON_A = Boolean(
-            (allowKeyActions && (this.keysDown['KeyA'] || this.keysDown['ArrowLeft'])) ||
+            key('KeyA') || key('ArrowLeft') ||
             this.uiTouch.a ||
             this.canvasTouch.left ||
-            pulseA ||
+            pulse.a ||
             gp.a
         );
 
         this.state.BUTTON_B = Boolean(
-            (allowKeyActions && (this.keysDown['KeyD'] || this.keysDown['KeyB'] || this.keysDown['ArrowRight'])) ||
+            key('KeyD') || key('KeyB') || key('ArrowRight') ||
             this.uiTouch.b ||
             this.canvasTouch.right ||
-            pulseB ||
+            pulse.b ||
             gp.b
         );
 
         this.state.START = Boolean(
-            (allowKeyActions && (this.keysDown['Enter'] || this.keysDown['Space'])) ||
+            key('Enter') || key('Space') ||
             this.uiTouch.start ||
             this.canvasTouch.start ||
             (this.canvasTouch.left && this.canvasTouch.right) ||
-            pulseStart ||
+            pulse.start ||
             gp.start
         );
+
+        this.state.PAUSE = Boolean(key('Escape') || key('KeyP') || pulse.pause || gp.pause);
+
+        this.keyPulse = {};
+        this.clearPulses();
     }
 
     isPressed(action) {

@@ -118,13 +118,23 @@ All scores are clamped to **`[0.0, 10.0]`** and rounded to **1 decimal place** (
 | :--- | :---: | :--- |
 | **Clara** | `35%` | `round1(base + (mistakes === 0 ? +0.5 : -mistakes * 0.9))` |
 | **Dieter** | `35%` | `round1(base + 0.6 - mistakes * 0.25 + (bac >= 0.8 ? +0.4 : 0.0))` |
-| **Svetlana** | `30%` | If `base >= 9.9 && mistakes === 0 && bac >= 0.4` → **`10.0`** <br> Else if `base >= 9.7 && mistakes === 0` → **`9.6`** <br> Else → `round1(base - 0.9 - mistakes * 0.65)` |
+| **Svetlana** | `30%` | If `base >= 9.9 && mistakes === 0` → **`10.0`** <br> Else if `base >= 9.7 && mistakes === 0` → **`9.6`** <br> Else → `round1(base - 0.9 - mistakes * 0.65)` |
 
 ### Official Weighted Final Score
 
 $$\text{Final Score} = \text{round}_1\!\left(\text{Clara} \cdot 0.35 + \text{Dieter} \cdot 0.35 + \text{Svetlana} \cdot 0.30\right)$$
 
 > **Mood Mapping:** `score >= 8.0` → **`cheer`** · `5.0 – 7.9` → **`idle`** · `< 5.0` → **`disappointed`**
+
+Promille does not decide Svetlana's card: a perfect run must be able to score 10.0 for the first drinker too.
+
+### Base Score for *Chug Siphon* (`ChugSiphon.scoreForTime`)
+
+`10.0` up to `4.0 s`, then `-0.6` per second, never below `1.0`, rounded to 1 decimal. A flawless rhythm takes about `3.4 s`.
+
+| Time | `3.4 s` | `4.0 s` | `5.0 s` | `6.0 s` | `8.0 s` | `10.0 s` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Base** | `10.0` | `10.0` | `9.4` | `8.8` | `7.6` | `6.4` |
 
 ### Example Scenarios
 

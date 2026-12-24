@@ -20,7 +20,9 @@
 
     <div id="game-container">
         <!-- Global Audio Mute Toggle (works on Desktop mouse & Mobile touch) -->
-        <button type="button" id="btn-mute" aria-label="Toggle Sound">SFX: ON</button>
+        <button type="button" id="btn-mute" aria-label="Toggle Sound">SOUND: ON</button>
+        <!-- Pause (shown only while an event is running) -->
+        <button type="button" id="btn-pause" aria-label="Pause game" hidden>PAUSE</button>
         <!-- Virtual Atari ST Viewport (320x200 Internal Resolution) -->
         <canvas id="atari-canvas" width="320" height="200"></canvas>
 
@@ -45,6 +47,13 @@
             <button type="button" id="btn-touch-start" class="touch-btn touch-btn-start">START</button>
             <button type="button" id="btn-touch-b" class="touch-btn touch-btn-b">B</button>
         </div>
+    </div>
+
+    <!-- Portrait phones: the 16:10 picture is tiny upright -->
+    <div id="rotate-hint">
+        <p>TURN YOUR PHONE SIDEWAYS</p>
+        <p class="rotate-sub">The picture gets much bigger.</p>
+        <button type="button" id="btn-rotate-skip" class="touch-btn">PLAY UPRIGHT</button>
     </div>
 
     <!-- Main Entry Module -->

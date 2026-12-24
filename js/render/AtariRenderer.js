@@ -33,6 +33,12 @@ export default class AtariRenderer {
         this.ctx.imageSmoothingEnabled = false;
     }
 
+    /** Drops any canvas state left behind by a frame that threw half-way. */
+    resetState() {
+        this.offscreen.width = this.width; // resets transform, clip and save stack
+        this.ctx.imageSmoothingEnabled = false;
+    }
+
     /**
      * Converts an Atari ST 9-Bit RGB triplet [R,G,B] (0-7 per channel)
      * into a standard CSS rgb() string.
@@ -61,10 +67,17 @@ export default class AtariRenderer {
      * (no smooth true-color gradients).
      */
     updateAndRenderCopperbars() {
+        // Speeds are tuned in pixels per 60 Hz frame; scale by real elapsed time
+        // so 120 Hz displays do not run the bars twice as fast.
+        const now = performance.now();
+        const frames = Math.min(3, ((now - (this.copperTime ?? now)) / 1000) * 60);
+        this.copperTime = now;
+
         this.copperBars.forEach((bar) => {
-            bar.y += bar.speed * bar.direction;
+            bar.y += bar.speed * bar.direction * frames;
             if (bar.y < 30 || bar.y > 162) {
                 bar.direction *= -1;
+                bar.y = Math.max(30, Math.min(162, bar.y));
             }
 
             const [r, g, b] = bar.color;

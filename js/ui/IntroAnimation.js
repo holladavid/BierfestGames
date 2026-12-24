@@ -360,7 +360,7 @@ case INTRO_STATES.RUN_IN: {
                 }
                 break;
 
-            case INTRO_STATES.FINALE:
+            case INTRO_STATES.FINALE: {
                 if (this.finaleLockTimer > 0) this.finaleLockTimer = Math.max(0, this.finaleLockTimer - dt);
                 this.updateFoamSpawner(dt, 0.065);
 
@@ -401,6 +401,7 @@ case INTRO_STATES.RUN_IN: {
                     this.enterState(INTRO_STATES.TRANSITION);
                 }
                 break;
+            }
 
             case INTRO_STATES.TRANSITION:
                 if (this.stateTimer >= 0.45) {
@@ -708,6 +709,9 @@ case INTRO_STATES.RUN_IN: {
             this.renderAthleteEmote(ctx);
         }
 
+        // Masskrug under the faucet, in front of whoever stands at the keg
+        this.renderBeerMugAndStream(ctx);
+
         // 5. Particles (dust, wood splinters, beer foam, confetti)
         this.particles.forEach(p => {
             ctx.fillStyle = this.renderer.atari9BitToRgb(p.color);
@@ -992,7 +996,6 @@ renderSpotlights(ctx, beat) {
         if (this.subState === INTRO_STATES.FOUNTAIN || this.subState === INTRO_STATES.FINALE) {
             this.drawCenteredText(ctx, "O'ZAPFT IS! - DRINKING GAMES", 14, this.renderer.atari9BitToRgb([7, 6, 1]), 'bold 9px monospace');
         } else if (this.subState === INTRO_STATES.TAP_CHALLENGE) {
-            this.renderBottomBanner(ctx, mobile ? 'TAP HIT! TO SWING MALLET!' : 'SPACE / TOUCH: SWING MALLET!', '#00ff00');
             this.drawCenteredText(ctx, 'OPENING CEREMONY - TAP THE KEG!', 14, '#ffffff', 'bold 8px monospace');
         } else {
             this.drawCenteredText(ctx, 'DRINKING GAMES 1988', 14, '#ffffff', 'bold 9px monospace');
@@ -1001,7 +1004,7 @@ renderSpotlights(ctx, beat) {
         // Interactive Timing Bar during TAP_CHALLENGE
         if (this.subState === INTRO_STATES.TAP_CHALLENGE) {
             this.renderTimingBar(ctx);
-            this.renderBottomBanner(ctx, 'SPACE / TOUCH: SWING MALLET!', '#00ff00');
+            this.renderBottomBanner(ctx, mobile ? 'TAP HIT! TO SWING MALLET!' : 'SPACE: SWING MALLET!', '#00ff00');
             return;
         }
 
@@ -1012,11 +1015,11 @@ renderSpotlights(ctx, beat) {
             ctx.strokeStyle = this.renderer.atari9BitToRgb([7, 5, 0]);
             ctx.strokeRect(62, 27, 196, 15);
             this.drawCenteredText(ctx, this.ratingText, 37, '#ffffff', 'bold 8px monospace');
-            this.renderBottomBanner(ctx, mobile ? 'TAP ENTER TO CONTINUE' : 'PRESS SPACE / START TO ENTER', '#00ff00');
-
-            if (Math.floor(this.totalTimer * 3) % 2 === 0) {
-                this.renderBottomBanner(ctx, 'PRESS SPACE / START TO ENTER', '#00ff00');
-            }
+            this.renderBottomBanner(
+                ctx,
+                mobile ? 'TAP ENTER TO CONTINUE' : 'PRESS SPACE / START TO ENTER',
+                Math.floor(this.totalTimer * 3) % 2 === 0 ? '#00ff00' : '#009224'
+            );
             return;
         }
 

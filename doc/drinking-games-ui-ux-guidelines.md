@@ -6,7 +6,7 @@ This document defines the binding UI/UX and input design standards for *Atari ST
 
 ## 1. Core UX Principles
 
-1. **Two Actions + Start (`BUTTON_A`, `BUTTON_B`, `START`):** Gameplay is always playable with just two action inputs plus a confirm/start action. No complex combos or hidden magic keys.
+1. **Two Actions + Start (`BUTTON_A`, `BUTTON_B`, `START`):** Gameplay is always playable with just two action inputs plus a confirm/start action. No complex combos or hidden magic keys. A fourth action, `PAUSE`, is never needed to play.
 2. **Zero Dead Ends:** Every screen must clearly communicate how to proceed, go back, or cancel — regardless of whether the player uses a keyboard, mouse, phone, or controller.
 3. **Never Show Irrelevant Control Hints:** Desktop users see `SPACE` / `ENTER` / `[A]` / `[D]` / `ESC`. Mobile touch users (`input.isMobileMode()`) see `TAP`, `START`, `HIT!`, `PICK`, `OK`, or `< / >` — never keyboard keys that do not exist on a phone.
 4. **Pixel-Crisp Clarity First:** All scenes live inside the `320x200` (`16:10`) Atari ST canvas using integer coordinates (`Math.floor()`). UI elements must never overlap active characters, sprites, or key props.
@@ -16,20 +16,22 @@ This document defines the binding UI/UX and input design standards for *Atari ST
 
 ## 2. Unified Input Architecture (`js/input/UnifiedInput.js`)
 
-All physical input devices map onto three virtual actions with edge detection (`isJustPressed` vs. `isPressed`):
+All physical input devices map onto four virtual actions with edge detection (`isJustPressed` vs. `isPressed`):
 
 | Virtual Action | Keyboard | Desktop Mouse | Mobile Touch | Gamepad API |
 | :--- | :--- | :--- | :--- | :--- |
 | **`BUTTON_A`** | `A`, `ArrowLeft` | Left-click left half of canvas (or direct hitbox) | `#btn-touch-a` or tap left half of canvas | D-Pad Left / Button A (`0`) / Left Stick `< -0.5` |
 | **`BUTTON_B`** | `D`, `B`, `ArrowRight` | Left-click right half of canvas (or direct hitbox) | `#btn-touch-b` or tap right half of canvas | D-Pad Right / Button B (`1`) / Left Stick `> +0.5` |
-| **`START`** | `Space`, `Enter` | Left-click canvas in `canvasMode: 'start'` (or direct hitbox) | `#btn-touch-start` or tap canvas in `canvasMode: 'start'` | Start (`9`) / Select (`8`) / Button X (`2`) |
+| **`START`** | `Space`, `Enter` | Left-click canvas in `canvasMode: 'start'` (or direct hitbox) | `#btn-touch-start` or tap canvas in `canvasMode: 'start'` | Start (`9`) / Button X (`2`) |
+| **`PAUSE`** | `Escape`, `P` | `#btn-pause` | `#btn-pause` | Select / Back (`8`) |
 
 ### Mandatory Input Rules
 * **Direct Audio Unlock (`onUserGesture`):** `synth.resume()` MUST be triggered synchronously inside real `pointerdown` / `keydown` handlers so WebAudio unlocks reliably on iOS Safari and Android Chrome.
 * **Mouse vs. Touch Separation:**
   * Left mouse clicks (`e.pointerType === 'mouse'`, `e.button === 0`) trigger canvas actions and `onCanvasTap(vx, vy)` just like touch.
   * Mouse clicks MUST **never** call `markTouchActive()`, keeping `#mobile-controls` and `#mobile-name-bar` hidden on desktop.
-* **1-Frame Tap Latch (`pendingPulse`):** Fast taps that start and end between two `requestAnimationFrame` ticks are latched for one `update()` cycle so rapid alternating taps (e.g., *Chug Siphon*) are never dropped.
+* **1-Frame Tap Latch (`pendingPulse`, `keyPulse`):** Fast taps and key presses that start and end between two `requestAnimationFrame` ticks are latched for one `update()` cycle so rapid alternating taps (e.g., *Chug Siphon*) are never dropped.
+* **No Stuck Buttons (`releaseAll`):** When the window loses focus or the tab is hidden, every held key and pointer is released, because the matching "up" event may never arrive.
 * **Multi-Touch Pointer Tracking:** Touch buttons track active `pointerId`s in a `Set` with `setPointerCapture()`, enabling true simultaneous two-thumb input without stuck buttons or 300ms click delays.
 * **Text Entry Protection (`textEntryMode`):** While typing a player name in the Lobby, physical keyboard action bindings (`A`, `D`, `B`, `Space`, `Enter`, arrows) are suppressed so names like `ANNA`, `BOB`, or `DAVE` never trigger navigation. Listeners also ignore events whose target is an `<input>` element to avoid double entry.
 * **Direct Canvas Hitboxes (`onCanvasTap(vx, vy)`):** Coordinates are normalized into virtual `320x200` space. If a screen handles the hit directly and returns `true`, `UnifiedInput` suppresses the fallback `BUTTON_A` / `BUTTON_B` / `START` pulse.
@@ -50,11 +52,14 @@ All physical input devices map onto three virtual actions with edge detection (`
 * **`#mobile-controls`:** 3 chunky retro Atari-styled buttons (`min-height: 68px`) placed directly in the black space below the canvas — never covering the pixel art.
 * **`#mobile-name-bar`:** Replaces `#mobile-controls` during Lobby `NAME` entry (`body.name-entry-active`). Uses **`font-size: 16px`** on `<input>` to prevent iOS Safari auto-zoom on focus.
 * `touch-action: manipulation` / `none`, `user-select: none`, and `overscroll-behavior: none` prevent accidental pinch-zoom, double-tap zoom, text selection, and pull-to-refresh.
+* **`#rotate-hint`:** Portrait phones (`max-width: 520px`, coarse pointer) see "Turn your phone sideways" once. `PLAY UPRIGHT` dismisses it. Turning upright during a run pauses the game.
 
 ### C. Mobile Landscape (`orientation: landscape` and `max-height: 520px`)
-* Canvas expands to full height (`100dvh`, `16:10` aspect ratio), preserving clean pillarbox borders.
-* `#mobile-controls` docks as a compact translucent bar (`min-height: 46px`, `opacity: 0.86`, `pointer-events: none` container so the canvas remains tappable behind gaps).
-* `#mobile-name-bar` docks centered at the bottom edge so the native keyboard sits cleanly beneath it.
+* Buttons live in the side margins and **never cover the picture**: `A` bottom left, `B` bottom right, `START` above `B`.
+* The canvas keeps `16:10` and gives up width so that both side columns (`--side`) stay free. The container has `pointer-events: none`.
+* A button with nothing to do (label `—`) is invisible (`.is-off`) but keeps its place.
+* `#mobile-name-bar` docks at the **top**: the native keyboard takes the bottom half, and the lobby's back button and hints live there.
+* `SOUND` sits top right, `PAUSE` top left.
 
 ---
 
@@ -65,21 +70,29 @@ All physical input devices map onto three virtual actions with edge detection (`
 | State / Sub-State | `canvasMode` | Button `A` | Button `START` | Button `B` | Direct Canvas Click / Tap |
 | :--- | :---: | :---: | :---: | :---: | :--- |
 | **`BOOT` (loading)** | `'start'` | `...` *(dim)* | `LOADING` *(dim)* | `...` *(dim)* | None |
-| **`BOOT` (ready)** | `'start'` | `—` *(dim)* | **`START`** | `—` *(dim)* | Anywhere advances to Intro |
+| **`BOOT` (ready)** | `'start'` | *(hidden)* | **`START`** | *(hidden)* | Anywhere advances to Intro |
 | **`INTRO` (entrance)** | `'split'` | `SKIP` | **`TAP KEG`** | `SKIP` | Anywhere jumps to keg tap |
-| **`INTRO` (`TAP_CHALLENGE`)** | `'split'` | **`SWING`** | **`SWING!`** | **`SWING`** | Anywhere swings mallet |
-| **`INTRO` (`FOUNTAIN`/`FINALE`)** | `'start'` | `—` *(dim)* | **`ENTER`** | `—` *(dim)* | Anywhere enters Start Screen |
-| **`START_SCREEN`** | `'start'` | **`PLAY`** | **`START`** | **`PLAY`** | Anywhere enters Lobby |
+| **`INTRO` (`TAP_CHALLENGE`)** | `'split'` | **`SWING`** | **`HIT!`** | **`SWING`** | Anywhere swings mallet |
+| **`INTRO` (`FOUNTAIN`/`FINALE`)** | `'start'` | *(hidden)* | **`ENTER`** | *(hidden)* | Anywhere enters Start Screen |
+| **`START_SCREEN`** | `'start'` | **`PLAY`** | **`START`** | **`PLAY`** | Jukebox pill opens the Jukebox, anywhere else enters Lobby |
+| **`JUKEBOX`** | `'split'` | **`PREV`** | **`+0.8 BAC`** | **`NEXT`** | Track card, SFX pads, `BAC`, `EXIT` |
 | **`LOBBY` (`NAME`)** | `'split'` | **`<`** | **`OK`** | **`>`** | Tap name box → keyboard (mobile); tap grid keys directly |
 | **`LOBBY` (`SPONSOR`)** | `'split'` | **`<`** | **`PICK`** | **`>`** | Left/right sides cycle; center locks in sponsor |
 | **`LOBBY` (`NEXT`)** | `'split'` | **`<`** | **`OK`** | **`>`** | Tap `+ ADD P<n>`, `DEL PLAYER`, or `START!` directly |
 | **`LOBBY` (`DELETE`)** | `'split'` | **`<`** | **`OK`** | **`>`** | 1st tap highlights player, 2nd tap deletes; lower card cancels |
-| **`PLAYING` (`INTRO`/`FINISHED`)** | `'start'` | `—` *(dim)* | **`START` / `NEXT`** | `—` *(dim)* | Anywhere starts/continues |
-| **`PLAYING` (`COUNTDOWN`)** | `'split'` | `WAIT` *(dim)* | `—` *(dim)* | `WAIT` *(dim)* | Ignored |
-| **`PLAYING` (active *Chug Siphon*)** | `'split'` | **`A`** | `—` *(dim)* | **`B`** | Left half = `A`, right half = `B` |
-| **`JUDGES_SCORING`** | `'start'` | `—` *(dim)* | **`REVEAL` / `NEXT`** | `—` *(dim)* | Fast-forwards reveal / continues |
-| **`SUMMARY`** | `'split'` | **`REMATCH`** | **`PODIUM`** | **`LOBBY`** | Left = Rematch, Right = Lobby |
-| **`PODIUM`** | `'split'` | **`REMATCH`** | **`LOBBY`** | **`+0.8‰`** | Left = Rematch, Right = `+0.8‰` Lall-Test |
+| **`PLAYING` (`INTRO`/`FINISHED`)** | `'start'` | *(hidden)* | **`START` / `NEXT`** | *(hidden)* | Anywhere starts/continues |
+| **`PLAYING` (`COUNTDOWN`, count-in after pause)** | `'split'` | `WAIT` *(dim)* | *(hidden)* | `WAIT` *(dim)* | Ignored |
+| **`PLAYING` (active *Chug Siphon*)** | `'split'` | **`A`** | *(hidden)* | **`B`** | Left half = `A`, right half = `B` |
+| **`JUDGES_SCORING`** | `'start'` | *(hidden)* | **`REVEAL` / `NEXT`** | *(hidden)* | Fast-forwards reveal / continues |
+| **`SUMMARY`** | `'start'` | **`REMATCH`** | **`PODIUM`** | **`LOBBY`** | `REMATCH` / `LOBBY` buttons in the picture; anywhere else continues to the podium |
+| **`PODIUM`** | `'start'` | **`REMATCH`** | **`LOBBY`** | *(hidden)* | `REMATCH` button in the picture; anywhere else returns to the lobby |
+| **Menu / Question open** | `'start'` | **`<`** | **`OK`** | **`>`** | Tap a choice; taps elsewhere are ignored |
+
+### Pause, Skip, Abort, Rematch
+* `PAUSE` works while playing and while the judges score. Hiding the tab or turning the phone upright pauses too.
+* The pause menu offers **Resume** (preselected), **Skip Player** (only while a run is unfinished) and **Abort Event**. Resuming mid-run counts in for 1.5 s.
+* **Skip**, **Abort** and **Rematch** ask first, with the harmless answer preselected. A tap on a result screen only ever means "continue".
+* A new menu ignores input for `0.25s`, so the press that opened it cannot pick an option.
 
 ---
 
@@ -100,6 +113,7 @@ All physical input devices map onto three virtual actions with edge detection (`
 
 ## 6. Lobby & Multi-Player UX Standards
 
+* **Way Back:** Every lobby mode has a `< TITLE` / `< BACK` button bottom left (`Esc` on desktop). It steps back one mode and keeps what was typed.
 * **No Forced Registration on Return:** Returning to the Lobby with `>= 1` player opens the **`NEXT`** hub with **`START!`** pre-selected so groups can immediately rematch, add players, or delete anyone.
 * **Safe Deletion:** Deleting a player uses an explicit blinking red target highlight in the `2x4` roster plus a `CANCEL` option (`ESC` on desktop). Deleting the final player seamlessly returns to `NAME` entry.
 * **Full 8-Player Parity:** Always keep **8 unique parody sponsors** available so a full lobby can assign distinct colors, flags, and anthems to every player.
@@ -116,4 +130,6 @@ Before merging a new discipline (e.g., `BalanceHold.js`, `BottleFlip.js`, `Stumb
 - [ ] Canvas copy switches cleanly via `isMobileMode()` (no `SPACE`/`ENTER`/`[D]` hints on touch devices).
 - [ ] Full canvas buffer cleared every frame (no ghost pixels at boundaries or animated crowds).
 - [ ] Short `actionLock` (`0.3s–0.45s`) after `INTRO` and `FINISHED` phases so frantic taps never skip results.
+- [ ] The clock stops while paused (state listed in `App.canPause()`), and nothing runs on `setTimeout` that pausing would miss.
+- [ ] `npm run lint`, `npm test` and `npm run test:e2e` pass.
 - [ ] Smoke-tested on Desktop (keyboard + mouse) and Mobile (portrait + landscape, iOS Safari / Android Chrome).

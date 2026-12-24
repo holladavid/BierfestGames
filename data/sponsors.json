@@ -8,7 +8,7 @@
       "anthem_file": "./data/music/anthems/grinness.json",
       "theme_color": "#000000",
       "ui_accent": "#FFDB00",
-      "atari_palette_9bit": ["000", "111", "222", "333", "443", "554", "760", "650", "540", "321", "777", "fff", "123", "012", "000", "000"],
+      "atari_palette_9bit": ["000", "111", "222", "333", "443", "554", "760", "650", "540", "321", "777", "777", "123", "012", "000", "000"],
       "flag": { "primary_color": "#111", "secondary_color": "#760", "border_color": "#777", "logo_symbol": "lute" },
       "chiptune_anthem": {
         "tempo_bpm": 105,
@@ -34,7 +34,7 @@
       "anthem_file": "./data/music/anthems/heineklon.json",
       "theme_color": "#002400",
       "ui_accent": "#00FF49",
-      "atari_palette_9bit": ["000", "051", "072", "700", "fff", "777", "555", "333", "222", "111", "031", "042", "722", "411", "020", "000"],
+      "atari_palette_9bit": ["000", "051", "072", "700", "777", "777", "555", "333", "222", "111", "031", "042", "722", "411", "020", "000"],
       "flag": { "primary_color": "#051", "secondary_color": "#777", "border_color": "#700", "logo_symbol": "asterisk" },
       "chiptune_anthem": {
         "tempo_bpm": 120,
@@ -60,7 +60,7 @@
       "anthem_file": "./data/music/anthems/jaegerkleister.json",
       "theme_color": "#244900",
       "ui_accent": "#FF6D00",
-      "atari_palette_9bit": ["000", "130", "240", "730", "750", "fff", "777", "555", "221", "110", "351", "020", "620", "410", "120", "000"],
+      "atari_palette_9bit": ["000", "130", "240", "730", "750", "777", "777", "555", "221", "110", "351", "020", "620", "410", "120", "000"],
       "flag": { "primary_color": "#130", "secondary_color": "#730", "border_color": "#777", "logo_symbol": "cross_eyed_elk" },
       "chiptune_anthem": {
         "tempo_bpm": 110,
@@ -86,7 +86,7 @@
       "anthem_file": "./data/music/anthems/mack_damions_no8.json",
       "theme_color": "#000000",
       "ui_accent": "#DBDBDB",
-      "atari_palette_9bit": ["000", "111", "222", "333", "fff", "777", "555", "444", "654", "432", "321", "211", "765", "100", "000", "000"],
+      "atari_palette_9bit": ["000", "111", "222", "333", "777", "777", "555", "444", "654", "432", "321", "211", "765", "100", "000", "000"],
       "flag": { "primary_color": "#000", "secondary_color": "#777", "border_color": "#444", "logo_symbol": "oak_barrel" },
       "chiptune_anthem": {
         "tempo_bpm": 90,
@@ -112,7 +112,7 @@
       "anthem_file": "./data/music/anthems/caronas_extra.json",
       "theme_color": "#002449",
       "ui_accent": "#FFDB00",
-      "atari_palette_9bit": ["000", "025", "047", "760", "750", "fff", "777", "070", "257", "135", "773", "551", "660", "012", "000", "000"],
+      "atari_palette_9bit": ["000", "025", "047", "760", "750", "777", "777", "070", "257", "135", "773", "551", "660", "012", "000", "000"],
       "flag": { "primary_color": "#047", "secondary_color": "#760", "border_color": "#777", "logo_symbol": "paper_crown" },
       "chiptune_anthem": {
         "tempo_bpm": 130,
@@ -138,7 +138,7 @@
       "anthem_file": "./data/music/anthems/budweicher.json",
       "theme_color": "#490000",
       "ui_accent": "#FFFFFF",
-      "atari_palette_9bit": ["000", "700", "500", "fff", "007", "004", "777", "555", "755", "533", "311", "100", "722", "211", "000", "000"],
+      "atari_palette_9bit": ["000", "700", "500", "777", "007", "004", "777", "555", "755", "533", "311", "100", "722", "211", "000", "000"],
       "flag": { "primary_color": "#700", "secondary_color": "#777", "border_color": "#007", "logo_symbol": "drooping_bowtie" },
       "chiptune_anthem": {
         "tempo_bpm": 125,
@@ -164,7 +164,7 @@
       "anthem_file": "./data/music/anthems/schmirnoffski.json",
       "theme_color": "#240000",
       "ui_accent": "#FF9292",
-      "atari_palette_9bit": ["000", "700", "500", "777", "fff", "444", "333", "222", "111", "733", "522", "666", "100", "000", "000", "000"],
+      "atari_palette_9bit": ["000", "700", "500", "777", "777", "444", "333", "222", "111", "733", "522", "666", "100", "000", "000", "000"],
       "flag": { "primary_color": "#700", "secondary_color": "#666", "border_color": "#777", "logo_symbol": "triple_glass" },
       "chiptune_anthem": {
         "tempo_bpm": 100,
@@ -190,7 +190,7 @@
       "anthem_file": "./data/music/anthems/tyger_brew.json",
       "theme_color": "#00246D",
       "ui_accent": "#FF9200",
-      "atari_palette_9bit": ["000", "014", "026", "740", "760", "fff", "777", "555", "720", "047", "753", "420", "112", "002", "000", "000"],
+      "atari_palette_9bit": ["000", "014", "026", "740", "760", "777", "777", "555", "720", "047", "753", "420", "112", "002", "000", "000"],
       "flag": { "primary_color": "#014", "secondary_color": "#740", "border_color": "#760", "logo_symbol": "derpy_tabby" },
       "chiptune_anthem": {
         "tempo_bpm": 118,

@@ -1,4 +1,5 @@
 import AthleteAnimator from '../render/AthleteAnimator.js';
+import { PODIUM_BUTTONS, drawFooterButtons } from './FooterButtons.js';
 
 /**
  * Epyx Summer Games-style Victory Podium Ceremony
@@ -17,7 +18,7 @@ export default class VictoryPodium {
         this.standings = [];
         this.players = [];
         this.winner = null;
-        this.demoBac = 0.0;
+        this.winnerBac = 0.0;
 
         this.phase = 'OPENING'; // 'OPENING' | 'HOIST' | 'CELEBRATE'
         this.timer = 0;
@@ -32,6 +33,8 @@ export default class VictoryPodium {
         this.musicNotes = [];
         this.fireworkTimer = 0;
         this.noteTimer = 0;
+        this.flash = null; // camera flash in the crowd
+        this.nextFlashIn = 0.5;
 
         this.stars = Array.from({ length: 34 }, (_, i) => ({
             x: (i * 61 + 13) % 320,
@@ -55,7 +58,7 @@ export default class VictoryPodium {
         });
 
         this.winner = this.topThree[0] || null;
-        this.demoBac = this.winner ? this.winner.promille : 0.0;
+        this.winnerBac = this.winner ? this.winner.promille : 0.0;
 
         this.phase = 'OPENING';
         this.timer = 0;
@@ -63,11 +66,13 @@ export default class VictoryPodium {
         this.hoistProgress = 0;
         this.anthemStarted = false;
         this.exitAction = null;
-        this.actionLock = 0.45;
+        this.actionLock = 1.2; // a double tap on the table must not skip the ceremony
         this.particles = [];
         this.musicNotes = [];
         this.fireworkTimer = 0;
         this.noteTimer = 0;
+        this.flash = null;
+        this.nextFlashIn = 0.5;
 
         // Build independent animators for up to 3 podium spots (reuses Bavarian athlete sheet!)
         const spriteImg = this.assetLoader?.get('bavarian_athlete');
@@ -106,16 +111,6 @@ export default class VictoryPodium {
         });
     }
 
-    replayWithMoreBeer() {
-        if (!this.winner) return;
-        this.demoBac = this.demoBac >= 2.8 ? 0.0 : Math.round((this.demoBac + 0.8) * 10) / 10;
-        this.hoistProgress = 0.05;
-        this.phase = 'HOIST';
-        this.phaseTimer = 0;
-        this.anthemStarted = true;
-        this.playExtendedAnthem(this.winner.sponsor, this.demoBac);
-    }
-
     update(dt, input) {
         this.timer += dt;
         this.phaseTimer += dt;
@@ -129,11 +124,11 @@ export default class VictoryPodium {
             this.phaseTimer = 0;
             if (!this.anthemStarted && this.winner?.sponsor) {
                 this.anthemStarted = true;
-                this.playExtendedAnthem(this.winner.sponsor, this.demoBac);
+                this.playExtendedAnthem(this.winner.sponsor, this.winnerBac);
             }
         } else if (this.phase === 'HOIST') {
             // Drunken tempo slows hoist down slightly too!
-            const drunkFactor = Math.min(this.demoBac / 3.0, 1.0);
+            const drunkFactor = Math.min(this.winnerBac / 3.0, 1.0);
             const hoistDuration = 4.6 + drunkFactor * 2.2;
             this.hoistProgress = Math.min(1, this.phaseTimer / hoistDuration);
 
@@ -178,27 +173,41 @@ export default class VictoryPodium {
 
         this.musicNotes.forEach(n => {
             n.x += n.vx * dt;
-            n.y += n.vy * dt + Math.sin(this.timer * 7 + n.x * 0.1) * (this.demoBac >= 0.8 ? 14 : 4) * dt;
+            n.y += n.vy * dt + Math.sin(this.timer * 7 + n.x * 0.1) * (this.winnerBac >= 0.8 ? 14 : 4) * dt;
             n.life -= dt;
         });
         this.musicNotes = this.musicNotes.filter(n => n.life > 0);
 
+        this.updateCameraFlashes(dt);
+
         // User controls
         if (this.actionLock <= 0) {
-            if (input.isJustPressed('BUTTON_B')) {
+            if (input.isJustPressed('BUTTON_A')) {
                 this.synth.playSelectSFX();
-                this.replayWithMoreBeer();
-                this.actionLock = 0.3;
-            } else if (input.isJustPressed('BUTTON_A')) {
-                this.musicPlayer?.stop();
-                this.synth.playSelectSFX();
-                this.exitAction = 'REMATCH';
+                this.exitAction = 'REMATCH'; // App asks first, so the music keeps playing
             } else if (input.isJustPressed('START')) {
                 this.musicPlayer?.stop();
                 this.synth.playConfirmSFX();
                 this.exitAction = 'LOBBY';
             }
         }
+    }
+
+    updateCameraFlashes(dt) {
+        if (this.flash) {
+            this.flash.life -= dt;
+            if (this.flash.life <= 0) this.flash = null;
+        }
+        this.nextFlashIn -= dt;
+        if (this.nextFlashIn > 0) return;
+
+        this.nextFlashIn = 0.5 + Math.random() * 1.1;
+        this.flash = {
+            x: 20 + Math.floor(Math.random() * 280),
+            y: 162 + Math.floor(Math.random() * 8),
+            life: 0.08
+        };
+        this.synth?.playCameraFlashSFX?.(); // one click per flash
     }
 
     spawnFirework(cx, cy) {
@@ -347,7 +356,7 @@ export default class VictoryPodium {
 
         // Waving 48x24 Sponsor Parody Flag (hoists from bottom y=126 -> peak y=41!)
         if (this.winner?.sponsor && this.lobby) {
-            const drunkenHiccup = (this.phase === 'HOIST' && this.demoBac >= 1.0)
+            const drunkenHiccup = (this.phase === 'HOIST' && this.winnerBac >= 1.0)
                 ? Math.round(Math.sin(this.timer * 14) * 2)
                 : 0;
             const flagY = Math.floor(126 - this.hoistProgress * 85 + drunkenHiccup);
@@ -356,13 +365,17 @@ export default class VictoryPodium {
     }
 
     renderPodiumBlocks(ctx) {
+        // The crowd hides everything below y = 156, so all text stays above that
         const blocks = [
-            { x: 46,  y: 128, w: 54, h: 33, rank: '2', main: [5, 5, 5], top: [7, 7, 7], entry: this.topThree[1] },
-            { x: 101, y: 112, w: 58, h: 49, rank: '1', main: [7, 5, 0], top: [7, 7, 3], entry: this.topThree[0] },
-            { x: 160, y: 138, w: 54, h: 23, rank: '3', main: [5, 3, 1], top: [7, 4, 1], entry: this.topThree[2] }
+            { x: 46,  y: 122, w: 54, h: 39, rank: '2', main: [5, 5, 5], top: [7, 7, 7], entry: this.topThree[1], font: 12, rows: [15, 24, 32] },
+            { x: 101, y: 106, w: 58, h: 55, rank: '1', main: [7, 5, 0], top: [7, 7, 3], entry: this.topThree[0], font: 12, rows: [18, 29, 38] },
+            { x: 160, y: 132, w: 54, h: 29, rank: '3', main: [5, 3, 1], top: [7, 4, 1], entry: this.topThree[2], font: 9, rows: [11, 17, 23] }
         ];
 
         blocks.forEach(b => {
+            const [rankY, nameY, scoreY] = b.rows;
+            const cx = b.x + Math.floor(b.w / 2);
+
             ctx.fillStyle = '#000000';
             ctx.fillRect(b.x - 1, b.y - 1, b.w + 2, b.h + 2);
             ctx.fillStyle = this.rgb(b.main);
@@ -372,19 +385,18 @@ export default class VictoryPodium {
 
             // Rank numeral
             ctx.textAlign = 'center';
-            ctx.font = 'bold 12px monospace';
+            ctx.font = `bold ${b.font}px monospace`;
             ctx.fillStyle = '#000000';
-            ctx.fillText(b.rank, b.x + Math.floor(b.w / 2) + 1, b.y + 18);
+            ctx.fillText(b.rank, cx + 1, b.y + rankY + 1);
             ctx.fillStyle = '#FFFFFF';
-            ctx.fillText(b.rank, b.x + Math.floor(b.w / 2), b.y + 17);
+            ctx.fillText(b.rank, cx, b.y + rankY);
 
-            // Name & score on block if occupied
-            if (b.entry && b.h >= 30) {
+            // Name & score on the block if occupied
+            if (b.entry) {
                 ctx.font = 'bold 6px monospace';
                 ctx.fillStyle = '#000000';
-                ctx.fillText(b.entry.player_name.slice(0, 8), b.x + Math.floor(b.w / 2), b.y + 27);
-                ctx.fillStyle = '#FFFFFF';
-                ctx.fillText(`${b.entry.calculated_score.toFixed(1)}`, b.x + Math.floor(b.w / 2), b.y + Math.min(b.h - 4, 38));
+                ctx.fillText(b.entry.player_name.slice(0, 10), cx, b.y + nameY);
+                ctx.fillText(b.entry.calculated_score.toFixed(1), cx, b.y + scoreY); // white was unreadable on silver
             }
             ctx.textAlign = 'left';
         });
@@ -392,16 +404,16 @@ export default class VictoryPodium {
 
     renderPodiumAthletes(ctx) {
         const spots = [
-            { x: 130, y: 112, flip: false, medal: [7, 6, 1] }, // 1st Gold
-            { x: 73,  y: 128, flip: false, medal: [6, 6, 6] }, // 2nd Silver
-            { x: 187, y: 138, flip: true,  medal: [6, 3, 1] }  // 3rd Bronze
+            { x: 130, y: 106, flip: false, medal: [7, 6, 1] }, // 1st Gold
+            { x: 73,  y: 122, flip: false, medal: [6, 6, 6] }, // 2nd Silver
+            { x: 187, y: 132, flip: true,  medal: [6, 3, 1] }  // 3rd Bronze
         ];
 
         this.topThree.forEach((entry, rank) => {
             const spot = spots[rank];
             const anim = this.animators[rank];
-            const swayX = (rank === 0 && this.demoBac >= 1.0)
-                ? Math.round(Math.sin(this.timer * 3.8) * (this.demoBac >= 2.0 ? 3 : 1.5))
+            const swayX = (rank === 0 && this.winnerBac >= 1.0)
+                ? Math.round(Math.sin(this.timer * 3.8) * (this.winnerBac >= 2.0 ? 3 : 1.5))
                 : 0;
             const hop = (rank === 0 && this.phase === 'CELEBRATE')
                 ? -Math.floor(Math.abs(Math.sin(this.timer * 6)) * 2)
@@ -422,7 +434,7 @@ export default class VictoryPodium {
             ctx.fillRect(mx, my + 1, 4, 3);
 
             // Drunken "HIC!" bubble over champion at high BAC
-            if (rank === 0 && this.demoBac >= 1.2 && Math.floor(this.timer * 1.4) % 3 === 0) {
+            if (rank === 0 && this.winnerBac >= 1.2 && Math.floor(this.timer * 1.4) % 3 === 0) {
                 ctx.fillStyle = '#FFFFFF';
                 ctx.fillRect(spot.x + swayX + 12, spot.y - 44, 28, 11);
                 ctx.strokeStyle = '#000000';
@@ -457,13 +469,11 @@ export default class VictoryPodium {
         }
 
         // Camera flash pixels during ceremony
-        if (Math.sin(this.timer * 19) > 0.92) {
-            const fx = Math.floor((Math.sin(this.timer * 43) * 0.5 + 0.5) * 280) + 20;
-            const fy = 162 + (Math.floor(this.timer * 10) % 8);
+        if (this.flash) {
+            const { x, y } = this.flash;
             ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(fx, fy, 3, 1);
-            ctx.fillRect(fx + 1, fy - 1, 1, 3);
-            this.synth?.playCameraFlashSFX?.();
+            ctx.fillRect(x, y, 3, 1);
+            ctx.fillRect(x + 1, y - 1, 1, 3);
         }
     }
 
@@ -490,16 +500,16 @@ export default class VictoryPodium {
         ctx.fillStyle = '#FFFFFF';
         ctx.font = '7px monospace';
         ctx.fillText(
-            `${this.winner.calculated_score.toFixed(1)} PTS  |  BAC: ${this.demoBac.toFixed(1)}‰`,
+            `${this.winner.calculated_score.toFixed(1)} PTS  |  BAC: ${this.winnerBac.toFixed(1)}‰`,
             22,
             52
         );
 
-        ctx.fillStyle = this.demoBac >= 1.2 ? this.rgb([7, 4, 0]) : this.rgb([0, 7, 2]);
+        ctx.fillStyle = this.winnerBac >= 1.2 ? this.rgb([7, 4, 0]) : this.rgb([0, 7, 2]);
         ctx.textAlign = 'right';
         const sec = this.musicPlayer?.getCurrentSection?.();
         ctx.fillText(
-            sec ? `${this.getBacLabel(this.demoBac)}` : this.getBacLabel(this.demoBac),
+            sec ? `${this.getBacLabel(this.winnerBac)}` : this.getBacLabel(this.winnerBac),
             224,
             52
         );
@@ -516,19 +526,9 @@ export default class VictoryPodium {
         ctx.fillRect(0, 179, 320, 21);
         ctx.fillStyle = this.rgb([7, 5, 0]);
         ctx.fillRect(0, 178, 320, 1);
-
-        ctx.font = 'bold 6px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#00FF00';
-        const mobile = Boolean(window.app?.input?.isMobileMode());
-        ctx.fillText(
-            mobile
-                ? 'USE BUTTONS BELOW: REMATCH | LOBBY | +0.8‰'
-                : 'B: +0.8‰ LALL TEST  |  A: REMATCH  |  SPACE: LOBBY',
-            160,
-            192
-        );
-
-        ctx.textAlign = 'left';
+        drawFooterButtons(ctx, PODIUM_BUTTONS, {
+            mobile: Boolean(window.app?.input?.isMobileMode()),
+            blink: Math.floor(this.timer * 3) % 2 === 0
+        });
     }
 }

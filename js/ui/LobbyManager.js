@@ -26,6 +26,7 @@ export default class LobbyManager {
 
         this.isActive = false;
         this.isReadyToStart = false;
+        this.wantsTitle = false;
         this.mode = 'NAME'; // 'NAME' | 'SPONSOR' | 'NEXT' | 'DELETE'
         this.timer = 0;
         this.actionLock = 0;
@@ -51,6 +52,7 @@ export default class LobbyManager {
     enter() {
         this.isActive = true;
         this.isReadyToStart = false;
+        this.wantsTitle = false;
         this.actionLock = 0.2;
 
         if (this.players.length > 0) {
@@ -93,6 +95,38 @@ export default class LobbyManager {
         this.input?.setTextEntryMode(false);
         this.playSponsorAudioPreview();
         this.syncNameBarVisibility();
+    }
+
+    /** One step back; from the first step of the lobby back to the title screen. */
+    goBack() {
+        this.synth.playSelectSFX();
+        this.actionLock = 0.2;
+        if (this.mode === 'SPONSOR') {
+            // back to the name, keeping what was typed
+            this.mode = 'NAME';
+            this.isDefaultName = this.inputName === `PLAYER ${this.players.length + 1}`;
+            this.cursorRow = 2;
+            this.cursorCol = 12;
+            this.musicPlayer?.stop();
+            this.input?.setTextEntryMode(true);
+        } else if (this.mode === 'DELETE') {
+            this.mode = 'NEXT';
+            this.nextChoice = 1;
+        } else if (this.mode === 'NAME' && this.players.length > 0) {
+            this.mode = 'NEXT';
+            this.nextChoice = 2;
+            this.input?.setTextEntryMode(false);
+        } else {
+            this.exit();
+            this.wantsTitle = true;
+            return;
+        }
+        this.syncNameBarVisibility();
+    }
+
+    getBackLabel() {
+        const leavesLobby = this.mode === 'NEXT' || (this.mode === 'NAME' && this.players.length === 0);
+        return leavesLobby ? '< TITLE' : '< BACK';
     }
 
     startDeleteMode() {
@@ -140,7 +174,7 @@ export default class LobbyManager {
             if (!this.isActive || this.mode !== 'NAME') return;
             const cleaned = this.nameBarInput.value
                 .toUpperCase()
-                .replace(/[^A-Z0-9\- ]/g, '')
+                .replace(/[^A-Z0-9 -]/g, '')
                 .slice(0, this.maxNameLen);
             if (this.nameBarInput.value !== cleaned) {
                 this.nameBarInput.value = cleaned;
@@ -155,13 +189,10 @@ export default class LobbyManager {
                 this.nameBarInput.blur();
                 this.synth.playConfirmSFX();
                 this.startSponsorSelect();
-            } else if (e.key === 'Escape' && this.players.length > 0) {
+            } else if (e.key === 'Escape') {
                 e.preventDefault();
                 this.nameBarInput.blur();
-                this.synth.playSelectSFX();
-                this.mode = 'NEXT';
-                this.nextChoice = 2;
-                this.syncNameBarVisibility();
+                this.goBack();
             }
         });
 
@@ -189,6 +220,12 @@ export default class LobbyManager {
 
     handleCanvasTap(vx, vy) {
         if (!this.isActive || this.actionLock > 0) return true;
+
+        // "< BACK" pill, bottom left
+        if (vx <= 58 && vy >= 178) {
+            this.goBack();
+            return true;
+        }
 
         if (this.mode === 'NAME') {
             // Tap on the Name Box -> open native smartphone keyboard immediately!
@@ -296,19 +333,16 @@ export default class LobbyManager {
     }
 
     handleKeyDown(e) {
-        if (!this.isActive) return;
+        // The native name field has its own handlers; a space typed there is part of the name
+        if (!this.isActive || e.target?.tagName === 'INPUT') return;
+
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            this.goBack();
+            return;
+        }
 
         if (this.mode === 'NAME') {
-            if (e.key === 'Escape' && this.players.length > 0) {
-                e.preventDefault();
-                this.synth.playSelectSFX();
-                this.mode = 'NEXT';
-                this.nextChoice = 2;
-                this.actionLock = 0.18;
-                this.input?.setTextEntryMode(false);
-                this.syncNameBarVisibility();
-                return;
-            }
             if (e.key === 'Backspace') {
                 e.preventDefault();
                 this.isDefaultName = false;
@@ -349,7 +383,7 @@ export default class LobbyManager {
                 this.activateGridKey();
                 return;
             }
-            if (e.key.length === 1 && /^[a-zA-Z0-9\-]$/.test(e.key)) {
+            if (e.key.length === 1 && /^[a-zA-Z0-9-]$/.test(e.key)) {
                 this.appendChar(e.key.toUpperCase());
             }
             return;
@@ -359,15 +393,6 @@ export default class LobbyManager {
             e.preventDefault();
             this.synth.playSelectSFX();
             this.startDeleteMode();
-            return;
-        }
-
-        if (this.mode === 'DELETE' && e.key === 'Escape') {
-            e.preventDefault();
-            this.synth.playSelectSFX();
-            this.mode = 'NEXT';
-            this.nextChoice = 1;
-            this.actionLock = 0.16;
         }
     }
 
@@ -617,7 +642,7 @@ export default class LobbyManager {
         ctx.fillStyle = '#AAAAAA';
         ctx.font = '7px monospace';
         const mobile = Boolean(this.input?.isMobileMode());
-        ctx.fillText(mobile ? 'USE ◀ / OK / ▶ BELOW' : (this.players.length > 0 ? 'TYPE+ENTER OR ESC' : 'TYPE OR GRID + ENTER'), 164, 114);
+        ctx.fillText(mobile ? 'TAP THE BOX TO TYPE' : 'TYPE OR GRID + ENTER', 164, 114);
         
         const startX = 19;
         const startY = 123;
@@ -765,7 +790,12 @@ export default class LobbyManager {
 
         ctx.fillStyle = '#888888';
         ctx.font = '7px monospace';
-        ctx.fillText('SPACE TO LAUNCH, ADD OR DELETE A CHALLENGER', 160, 163);
+        const mobile = Boolean(this.input?.isMobileMode());
+        ctx.fillText(
+            mobile ? 'TAP A BUTTON TO ADD, DELETE OR START' : 'SPACE TO LAUNCH, ADD OR DELETE A CHALLENGER',
+            160,
+            163
+        );
         ctx.textAlign = 'left';
     }
 
@@ -784,7 +814,7 @@ export default class LobbyManager {
             ctx.fillText('<  CANCEL (KEEP ALL)  >', 160, 128);
             ctx.fillStyle = '#AAAAAA';
             ctx.font = '7px monospace';
-            ctx.fillText('PRESS SPACE TO RETURN', 160, 149);
+            ctx.fillText(this.input?.isMobileMode() ? 'TAP OK TO RETURN' : 'PRESS SPACE TO RETURN', 160, 149);
         } else if (target) {
             ctx.fillStyle = '#FFFFFF';
             ctx.font = 'bold 9px monospace';
@@ -804,25 +834,26 @@ export default class LobbyManager {
 
         ctx.fillStyle = 'rgba(0, 0, 0, 0.90)';
         ctx.fillRect(0, 178, 320, 22);
-        ctx.fillStyle = '#00FF00';
-        ctx.font = '7px monospace';
         ctx.textAlign = 'center';
 
-        if (this.mode === 'NAME') {
-            ctx.fillText(
-                this.players.length > 0
-                    ? 'TYPE + ENTER  |  ESC: BACK  |  ARROWS + SPACE'
-                    : 'TYPE NAME + ENTER  |  ARROWS + SPACE ON GRID',
-                160,
-                191
-            );
-        } else if (this.mode === 'SPONSOR') {
-            ctx.fillText('LEFT/RIGHT: SWITCH SPONSOR  |  SPACE: CONFIRM', 160, 191);
-        } else if (this.mode === 'DELETE') {
-            ctx.fillText('LEFT/RIGHT: PICK PLAYER OR CANCEL  |  SPACE: OK', 160, 191);
-        } else {
-            ctx.fillText('LEFT/RIGHT: SELECT OPTION  |  SPACE: CONFIRM', 160, 191);
-        }
+        // Back pill (hitbox in handleCanvasTap)
+        ctx.fillStyle = '#1A1A1A';
+        ctx.fillRect(4, 181, 52, 16);
+        ctx.strokeStyle = '#666666';
+        ctx.strokeRect(4, 181, 52, 16);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText(this.getBackLabel(), 30, 192);
+
+        const hints = {
+            NAME: mobile ? 'TAP LETTERS OR TYPE, THEN OK' : 'TYPE + ENTER  |  ARROWS + SPACE  |  ESC: BACK',
+            SPONSOR: mobile ? 'TAP < > TO BROWSE, PICK TO LOCK IN' : 'LEFT/RIGHT: SPONSOR  |  SPACE: OK  |  ESC: BACK',
+            DELETE: mobile ? 'TAP A NAME TWICE TO DELETE IT' : 'LEFT/RIGHT: PICK  |  SPACE: OK  |  ESC: BACK',
+            NEXT: mobile ? 'TAP A BUTTON OR USE < OK >' : 'LEFT/RIGHT: SELECT  |  SPACE: OK  |  ESC: BACK'
+        };
+        ctx.fillStyle = '#00FF00';
+        ctx.font = '7px monospace';
+        ctx.fillText(hints[this.mode] || '', 188, 192);
         ctx.textAlign = 'left';
     }
 

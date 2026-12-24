@@ -245,7 +245,7 @@ export default class JukeboxScreen {
         this.renderSfxPads(ctx);
 
         // 4. Compact Action Pills ([< PREV] [BAC] [NEXT >] [EXIT])
-        this.renderActionPills(ctx, accent);
+        this.renderActionPills(ctx);
 
         // 5. Footer hint
         ctx.fillStyle = '#000000';
@@ -392,15 +392,18 @@ export default class JukeboxScreen {
             ctx.textAlign = 'center';
             ctx.fillStyle = hot ? '#000000' : '#FFFFFF';
             ctx.font = 'bold 7px monospace';
-            ctx.fillText(pad.label, x + Math.floor(w / 2), y + 10);
-            ctx.fillStyle = hot ? '#000000' : '#888888';
-            ctx.font = '6px monospace';
-            ctx.fillText(`[${pad.key}]`, x + Math.floor(w / 2), y + 18);
+            const mobile = Boolean(window.app?.input?.isMobileMode?.());
+            ctx.fillText(pad.label, x + Math.floor(w / 2), y + (mobile ? 13 : 10));
+            if (!mobile) {
+                ctx.fillStyle = hot ? '#000000' : '#888888';
+                ctx.font = '6px monospace';
+                ctx.fillText(`[${pad.key}]`, x + Math.floor(w / 2), y + 18);
+            }
             ctx.textAlign = 'left';
         });
     }
 
-    renderActionPills(ctx, accent) {
+    renderActionPills(ctx) {
         const pills = [
             { x: 11,  w: 68, label: '< PREV', bg: '#1A1A1A', fg: '#FFFFFF', border: '#666666' },
             {

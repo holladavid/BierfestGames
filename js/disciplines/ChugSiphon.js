@@ -395,6 +395,15 @@ export default class ChugSiphon extends BaseDiscipline {
         this.readyTickPlayed = false;
     }
 
+    /**
+     * Base score for a run time: 10.0 up to 4.0 s, then -0.6 per second, never below 1.0.
+     * A flawless bot needs about 3.4 s, so the 10.0 takes real reflexes.
+     */
+    static scoreForTime(time) {
+        const raw = time <= 4.0 ? 10.0 : 10.0 - (time - 4.0) * 0.6;
+        return Math.round(Math.max(1.0, raw) * 10) / 10;
+    }
+
     triggerChoke(reason) {
         this.chokeCount++;
         this.combo = 0;
@@ -424,17 +433,8 @@ export default class ChugSiphon extends BaseDiscipline {
         this.burpRumblePlayed = false;
         this.burpSfxPlayed = false;
 
-        // Rebalanced score curve matching the smoother, calmer bar pace
         const time = Math.round(this.elapsed * 100) / 100;
-        let score;
-        if (time <= 5.8) {
-            score = 10.0;
-        } else if (time <= 6.8) {
-            score = 9.5 + ((6.8 - time) / 1.0) * 0.5;
-        } else {
-            score = 9.5 - ((time - 6.8) * 0.58);
-        }
-        this.finalScore = this.roundScore(Math.max(1.0, score));
+        this.finalScore = ChugSiphon.scoreForTime(time);
 
         if (this.finalScore >= 9.5) this.ratingText = 'LEGENDARY CHUGGER!';
         else if (this.finalScore >= 8.0) this.ratingText = 'CLEAN SIPHON!';
@@ -729,16 +729,22 @@ export default class ChugSiphon extends BaseDiscipline {
         this.renderKeyPrompts(ctx);
         this.renderSwallowBarOrName(ctx, player);
 
+        // Burp bubble goes on top of particles and HUD so it can be read
+        if (this.phase === PHASE.FINISHED && this.phaseTimer >= 0.35 && this.phaseTimer < 1.55) {
+            this.renderBurpBubble(ctx);
+        }
+
+        // Status line directly under the header: free of the figure and the readouts
         if (this.statusCallout && this.phase !== PHASE.FINISHED) {
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
-            ctx.fillRect(86, 91, 148, 15);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.90)';
+            ctx.fillRect(98, 26, 120, 14);
             const isWarn = this.chokeTimer > 0 || this.bubbleWarnTimer > 0;
             ctx.strokeStyle = isWarn ? this.rgb([7, 0, 0]) : this.rgb([0, 7, 2]);
-            ctx.strokeRect(86, 91, 148, 15);
+            ctx.strokeRect(98, 26, 120, 14);
             ctx.fillStyle = isWarn ? this.rgb([7, 4, 0]) : this.rgb([7, 6, 1]);
             ctx.font = 'bold 8px monospace';
             ctx.textAlign = 'center';
-            ctx.fillText(this.statusCallout, 160, 101);
+            ctx.fillText(this.statusCallout, 158, 36);
             ctx.textAlign = 'left';
         }
 
@@ -1381,22 +1387,24 @@ export default class ChugSiphon extends BaseDiscipline {
                 ctx.fillRect(hx - 4, hy + 1, 2, 2);
             }
         }
+    }
 
-        if (burpBlast) {
-            const jx = Math.floor((Math.random() - 0.5) * 2);
-            const jy = Math.floor((Math.random() - 0.5) * 2);
-            ctx.fillStyle = this.rgb([5, 7, 3]);
-            ctx.fillRect(cx + 15 + jx, 89 + jy, 58, 17);
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(cx + 17 + jx, 91 + jy, 54, 13);
-            ctx.strokeStyle = '#000000';
-            ctx.strokeRect(cx + 17 + jx, 91 + jy, 54, 13);
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(cx + 13 + jx, 101 + jy, 4, 3);
-            ctx.fillStyle = '#000000';
-            ctx.font = 'bold 8px monospace';
-            ctx.fillText('BUUURRP!', cx + 21 + jx, 100 + jy);
-        }
+    renderBurpBubble(ctx) {
+        const x = 170 + Math.floor((Math.random() - 0.5) * 2);
+        const y = 86 + Math.floor((Math.random() - 0.5) * 2);
+        ctx.fillStyle = this.rgb([5, 7, 3]);
+        ctx.fillRect(x, y, 48, 17);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(x + 2, y + 2, 44, 13);
+        ctx.strokeStyle = '#000000';
+        ctx.strokeRect(x + 2, y + 2, 44, 13);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(x - 1, y + 14, 4, 4); // tail towards the mouth
+        ctx.fillStyle = '#000000';
+        ctx.font = 'bold 8px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('BUUURRP!', x + 24, y + 11);
+        ctx.textAlign = 'left';
     }
 
     renderSwallowBarOrName(ctx, player) {
