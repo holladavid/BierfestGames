@@ -61,6 +61,8 @@ Nach dem Start gelangt die Party-Gruppe in die Lobby. Das Spiel ist als **sequen
 +-----------------------------------------------------------+
 ```
 
+> **Stand v0.4.0:** Zwischen Name und Sponsor liegt die Figurenwahl. 16 Figuren (8 Männer, 8 Frauen), jede nur einmal; unter der Auswahl stehen ihre Geschichte und ihr Trick.
+
 ### Interaktions- & Animationsablauf
 
 1.  **Namenseingabe:**

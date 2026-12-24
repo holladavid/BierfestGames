@@ -1,4 +1,7 @@
 import AthleteAnimator from '../render/AthleteAnimator.js';
+import { DEFAULT_LOOK } from '../shared/athlete/looks.js';
+import { athleteSheet } from '../shared/athlete/sheet.js';
+import { drawText } from '../render/PixelFont.js';
 
 const INTRO_STATES = {
     OPENING: 'OPENING',
@@ -133,7 +136,7 @@ export default class IntroAnimation {
         this.dirndlAnimator = null;
     }
 
-    reset(introMusicAsset, athleteJson = null, dirndlJson = null) {
+    reset(introMusicAsset, dirndlJson = null) {
         this.stopAudio();
 
         this.isFinished = false;
@@ -170,8 +173,8 @@ export default class IntroAnimation {
 
         this.activeMusicAsset = introMusicAsset;
 
-        const spriteImg = this.assetLoader.get('bavarian_athlete');
-        this.animator = new AthleteAnimator(this.renderer.ctx, spriteImg, athleteJson);
+        const athlete = athleteSheet(DEFAULT_LOOK);
+        this.animator = new AthleteAnimator(this.renderer.ctx, athlete.image, athlete.data);
         this.animator.setAnimation('run');
 
         const dirndlImg = this.assetLoader.get('dirndl_sheet');
@@ -229,7 +232,7 @@ export default class IntroAnimation {
                 this.musicPlayer.playTrack(this.activeMusicAsset, 0.0);
             }
         } else if (newState === INTRO_STATES.TRANSITION) {
-            this.stopAudio();
+            this.stopAudio({ keepMusic: true }); // the polka plays on into the title screen
         }
     }
 
@@ -256,8 +259,8 @@ export default class IntroAnimation {
         };
     }
 
-    stopAudio() {
-        if (this.musicPlayer) {
+    stopAudio({ keepMusic = false } = {}) {
+        if (this.musicPlayer && !keepMusic) {
             this.musicPlayer.stop();
         }
         this.sfxNodes.forEach(node => {
@@ -360,7 +363,7 @@ case INTRO_STATES.RUN_IN: {
                 }
                 break;
 
-            case INTRO_STATES.FINALE:
+            case INTRO_STATES.FINALE: {
                 if (this.finaleLockTimer > 0) this.finaleLockTimer = Math.max(0, this.finaleLockTimer - dt);
                 this.updateFoamSpawner(dt, 0.065);
 
@@ -401,6 +404,7 @@ case INTRO_STATES.RUN_IN: {
                     this.enterState(INTRO_STATES.TRANSITION);
                 }
                 break;
+            }
 
             case INTRO_STATES.TRANSITION:
                 if (this.stateTimer >= 0.45) {
@@ -523,7 +527,7 @@ case INTRO_STATES.RUN_IN: {
         this.synth.resume();
         if (!this.synth.ctx) return;
         const now = this.synth.ctx.currentTime;
-        this.trackNodes(this.synth.playDrum(260, now, 0.04, 0.06, null, 'snare'));
+        this.trackNodes(this.synth.playDrum(260, now, 0.04, 0.14, null, 'snare'));
     }
 
     playTapSFX(quality) {
@@ -538,8 +542,9 @@ case INTRO_STATES.RUN_IN: {
             this.trackNodes(this.synth.playNoise(now + 0.05, 0.45, 0.18, null, 2400, 'highpass'));
             this.synth.playCorkPopFizzSFX();
         } else if (quality === 'good') {
-            this.trackNodes(this.synth.playTone(210, now, 0.06, 0.28, 0, 'bass'));
-            this.trackNodes(this.synth.playDrum(260, now, 0.06, 0.16, null, 'snare'));
+            this.trackNodes(this.synth.playTone(210, now, 0.06, 0.30, 0, 'bass'));
+            this.trackNodes(this.synth.playTone(840, now, 0.06, 0.30, 0, 'pluck', null, 0, { pan: 0 }));
+            this.trackNodes(this.synth.playDrum(260, now, 0.06, 0.40, null, 'snare'));
         } else {
             this.trackNodes(this.synth.playTone(150, now, 0.09, 0.25, 0, 'lead'));
             this.trackNodes(this.synth.playTone(95, now + 0.07, 0.16, 0.25, 0, 'lead'));
@@ -707,6 +712,9 @@ case INTRO_STATES.RUN_IN: {
             this.animator.draw(this.runnerX, this.runnerY, this.athleteFlipX);
             this.renderAthleteEmote(ctx);
         }
+
+        // Masskrug under the faucet, in front of whoever stands at the keg
+        this.renderBeerMugAndStream(ctx);
 
         // 5. Particles (dust, wood splinters, beer foam, confetti)
         this.particles.forEach(p => {
@@ -992,7 +1000,6 @@ renderSpotlights(ctx, beat) {
         if (this.subState === INTRO_STATES.FOUNTAIN || this.subState === INTRO_STATES.FINALE) {
             this.drawCenteredText(ctx, "O'ZAPFT IS! - DRINKING GAMES", 14, this.renderer.atari9BitToRgb([7, 6, 1]), 'bold 9px monospace');
         } else if (this.subState === INTRO_STATES.TAP_CHALLENGE) {
-            this.renderBottomBanner(ctx, mobile ? 'TAP HIT! TO SWING MALLET!' : 'SPACE / TOUCH: SWING MALLET!', '#00ff00');
             this.drawCenteredText(ctx, 'OPENING CEREMONY - TAP THE KEG!', 14, '#ffffff', 'bold 8px monospace');
         } else {
             this.drawCenteredText(ctx, 'DRINKING GAMES 1988', 14, '#ffffff', 'bold 9px monospace');
@@ -1001,7 +1008,7 @@ renderSpotlights(ctx, beat) {
         // Interactive Timing Bar during TAP_CHALLENGE
         if (this.subState === INTRO_STATES.TAP_CHALLENGE) {
             this.renderTimingBar(ctx);
-            this.renderBottomBanner(ctx, 'SPACE / TOUCH: SWING MALLET!', '#00ff00');
+            this.renderBottomBanner(ctx, mobile ? 'TAP HIT! TO SWING MALLET!' : 'SPACE: SWING MALLET!', '#00ff00');
             return;
         }
 
@@ -1012,11 +1019,11 @@ renderSpotlights(ctx, beat) {
             ctx.strokeStyle = this.renderer.atari9BitToRgb([7, 5, 0]);
             ctx.strokeRect(62, 27, 196, 15);
             this.drawCenteredText(ctx, this.ratingText, 37, '#ffffff', 'bold 8px monospace');
-            this.renderBottomBanner(ctx, mobile ? 'TAP ENTER TO CONTINUE' : 'PRESS SPACE / START TO ENTER', '#00ff00');
-
-            if (Math.floor(this.totalTimer * 3) % 2 === 0) {
-                this.renderBottomBanner(ctx, 'PRESS SPACE / START TO ENTER', '#00ff00');
-            }
+            this.renderBottomBanner(
+                ctx,
+                mobile ? 'TAP ENTER TO CONTINUE' : 'PRESS SPACE / START TO ENTER',
+                Math.floor(this.totalTimer * 3) % 2 === 0 ? '#00ff00' : '#009224'
+            );
             return;
         }
 
@@ -1032,7 +1039,7 @@ renderSpotlights(ctx, beat) {
                 ctx.fillRect(166, 180, 148, 15);
                 ctx.fillStyle = '#00ff00';
                 ctx.font = '7px monospace';
-                ctx.fillText(mobile ? 'TAP: JUMP TO KEG TAP' : 'SPACE: JUMP TO KEG TAP', 173, 190);
+                drawText(ctx, mobile ? 'TAP: JUMP TO KEG TAP' : 'SPACE: JUMP TO KEG TAP', 173, 190);
             }
         }
     }
@@ -1111,7 +1118,7 @@ renderSpotlights(ctx, beat) {
         ctx.font = font;
         ctx.fillStyle = color;
         ctx.textAlign = 'center';
-        ctx.fillText(text, 160, Math.floor(y));
+        drawText(ctx, text, 160, Math.floor(y));
         ctx.restore();
     }
 }

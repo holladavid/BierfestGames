@@ -1,0 +1,162 @@
+/**
+ * Renders every track and the feedback sounds through the game's own audio chain and
+ * checks how loud they come out.
+ *
+ *   npm run test:e2e        (or: node tests/e2e/audio.mjs)
+ *
+ * A new track is too quiet or too loud? Put the suggested "gain" into its JSON file.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+import { serve } from './serve.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const TARGET_LUFS = -19.5;   // integrated loudness of every track (ITU-R BS.1770)
+const TOLERANCE = 1.0;
+const MAX_PEAK_DB = -0.5;
+const MIN_PHONE_PEAK_DB = -20; // feedback sounds above 500 Hz, about what a phone can play
+
+const { sponsors } = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/sponsors.json'), 'utf8'));
+const tracks = [
+    'data/music/bierzelt_polka.json',
+    'data/music/intro_theme.json',
+    ...sponsors.map((sponsor) => sponsor.anthem_file.replace(/^\.\//, ''))
+];
+
+/** Runs in the page. */
+async function measure(files) {
+    const RATE = 48000;
+    const { default: Synth } = await import('/js/audio/ChiptuneSynth.js');
+    const { default: Player } = await import('/js/audio/MusicPlayer.js');
+    const chug = await import('/js/disciplines/chug-siphon/sounds.js');
+    const shared = await import('/js/shared/sounds.js');
+    const trick = await import('/js/shared/trickSounds.js');
+    const { default: Intro } = await import('/js/ui/IntroAnimation.js');
+
+    async function render(seconds, play) {
+        const offline = new OfflineAudioContext(2, Math.ceil(seconds * RATE), RATE);
+        offline.resume = () => Promise.resolve();
+        const RealAudioContext = window.AudioContext;
+        window.AudioContext = function () { return offline; };
+        const synth = new Synth();
+        synth.init();
+        window.AudioContext = RealAudioContext;
+        play(synth);
+        const buffer = await offline.startRendering();
+        return [buffer.getChannelData(0), buffer.getChannelData(1)];
+    }
+
+    function biquad(input, [b0, b1, b2], [a1, a2]) {
+        const output = new Float32Array(input.length);
+        let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+        for (let i = 0; i < input.length; i++) {
+            const y = b0 * input[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+            x2 = x1; x1 = input[i]; y2 = y1; y1 = y;
+            output[i] = y;
+        }
+        return output;
+    }
+
+    const peakDb = (channels) => {
+        let peak = 1e-9;
+        for (const channel of channels) for (const v of channel) peak = Math.max(peak, Math.abs(v));
+        return 20 * Math.log10(peak);
+    };
+
+    /** Gated loudness: K-weighting, 400 ms blocks, gates at -70 LUFS and -10 LU. */
+    function lufs(channels) {
+        const weighted = channels.map((c) => biquad(
+            biquad(c, [1.53512485958697, -2.69169618940638, 1.19839281085285], [-1.69065929318241, 0.73248077421585]),
+            [1, -2, 1], [-1.99004745483398, 0.99007225036621]
+        ));
+        const block = 0.4 * RATE;
+        const energies = [];
+        for (let start = 0; start + block <= weighted[0].length; start += 0.1 * RATE) {
+            let sum = 0;
+            for (const channel of weighted) {
+                let square = 0;
+                for (let i = start; i < start + block; i++) square += channel[i] * channel[i];
+                sum += square / block;
+            }
+            energies.push(sum);
+        }
+        const level = (energy) => -0.691 + 10 * Math.log10(energy || 1e-12);
+        const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
+        const audible = energies.filter((e) => level(e) > -70);
+        return level(mean(audible.filter((e) => level(e) > level(mean(audible)) - 10)));
+    }
+
+    const music = [];
+    for (const file of files) {
+        const track = await (await fetch(`/${file}`)).json();
+        const seconds = (track.total_beats * 60) / track.tempo_bpm;
+        const channels = await render(seconds, (synth) => new Player(synth).playTrack(track, 0, { loop: false }));
+        music.push({ id: track.id, gain: track.gain ?? 1, lufs: lufs(channels), peak: peakDb(channels) });
+    }
+
+    // The sounds a player acts on. Called like the screens call them.
+    const feedback = {
+        'ready tick': (s) => chug.playReadyTick(s),
+        'gulp': (s) => chug.playGulp(s, 0, false),
+        'perfect gulp': (s) => chug.playGulp(s, 6, true),
+        'countdown beep': (s) => shared.playCountdownBeep(s, false),
+        'heartbeat': (s) => chug.playHeartbeat(s, 0.13),
+        'mugs clinking': (s) => trick.playClink(s),
+        'slurp': (s) => trick.playSlurp(s),
+        'drain gurgle': (s) => trick.playDrain(s),
+        'siren': (s) => trick.playSiren(s),
+        'kiss': (s) => trick.playSmooch(s),
+        'fart': (s) => trick.playFart(s),
+        'snore': (s) => trick.playSnore(s),
+        'yodel': (s) => trick.playYodel(s),
+        'guardian angel': (s) => trick.playAngel(s),
+        'anvil': (s) => trick.playClang(s),
+        'intro keg hit': (s) => Intro.prototype.playTapSFX.call({ synth: s, trackNodes() {} }, 'good')
+    };
+    const sounds = [];
+    for (const [name, play] of Object.entries(feedback)) {
+        const channels = await render(1, play);
+        // second-order high-pass at 500 Hz stands in for a phone speaker
+        const w = (2 * Math.PI * 500) / RATE, alpha = Math.sin(w) / Math.SQRT2, cos = Math.cos(w), a0 = 1 + alpha;
+        const phone = channels.map((c) => biquad(c,
+            [(1 + cos) / 2 / a0, -(1 + cos) / a0, (1 + cos) / 2 / a0],
+            [(-2 * cos) / a0, (1 - alpha) / a0]));
+        sounds.push({ name, peak: peakDb(channels), phonePeak: peakDb(phone) });
+    }
+    return { music, sounds };
+}
+
+const server = await serve();
+const browser = await chromium.launch();
+const problems = [];
+try {
+    const page = await browser.newPage();
+    page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
+    await page.goto(`${server.base}/index.html`);
+    const { music, sounds } = await page.evaluate(measure, tracks);
+
+    console.log(`Music (target ${TARGET_LUFS} LUFS)`);
+    for (const track of music) {
+        const off = track.lufs - TARGET_LUFS;
+        const hint = Math.abs(off) > TOLERANCE ? `  -> try "gain": ${(track.gain * 10 ** (-off / 20)).toFixed(2)}` : '';
+        console.log(`  ${track.id.padEnd(18)} ${track.lufs.toFixed(1)} LUFS, peak ${track.peak.toFixed(1)} dB${hint}`);
+        if (hint) problems.push(`${track.id}: ${track.lufs.toFixed(1)} LUFS`);
+        if (track.peak > MAX_PEAK_DB) problems.push(`${track.id}: peak ${track.peak.toFixed(1)} dB`);
+    }
+    console.log(`Feedback sounds (at least ${MIN_PHONE_PEAK_DB} dB on a phone speaker)`);
+    for (const sound of sounds) {
+        console.log(`  ${sound.name.padEnd(18)} phone ${sound.phonePeak.toFixed(1)} dB, peak ${sound.peak.toFixed(1)} dB`);
+        if (sound.phonePeak < MIN_PHONE_PEAK_DB) problems.push(`${sound.name}: too quiet for a phone`);
+    }
+} finally {
+    await browser.close();
+    server.close();
+}
+
+if (problems.length) {
+    console.error(`\nFAILED\n${problems.join('\n')}`);
+    process.exit(1);
+}
+console.log('\nOK');

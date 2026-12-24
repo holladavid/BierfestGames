@@ -1,0 +1,221 @@
+# Adding a discipline
+
+A tournament plays every entry of `js/disciplines/registry.js`, in that order. A discipline
+only has to implement the game itself. Everything around it already exists:
+
+| You get for free | From |
+| :--- | :--- |
+| Rules card, countdown, result card, status header, toast line, name plate | `DisciplineRunner` |
+| Pause menu, skip and abort, "get ready" after a pause | `App` |
+| The player's chosen figure: on the rules card, in the tables, above the judges, on the podium | `shared/athlete/` |
+| Promille bookkeeping, turn order, ranking | `Tournament` |
+| Judges panel, event table, overall table, podium | `ScoringScreen`, `Standings`, `VictoryPodium` |
+
+The smallest complete example is `tests/fixtures/tap-sprint.js`. The full one is
+`js/disciplines/chug-siphon/`.
+
+## 1. Files
+
+```
+js/disciplines/<name>/
+  index.js        the description (below)
+  <Name>Run.js    one player's turn, extends DisciplineRun
+  scene.js, hud.js, sounds.js   optional, once the run class gets long
+```
+
+Then register it, and nothing else needs to change:
+
+```js
+// js/disciplines/registry.js
+import chugSiphon from './chug-siphon/index.js';
+import masskrug from './masskrug/index.js';
+
+export const DISCIPLINES = [chugSiphon, masskrug];
+```
+
+## 2. The description (`index.js`)
+
+```js
+export default {
+    id: 'masskrug_stemmen',      // unique, stored with every result
+    name: 'MASS LIFT',           // header and table titles
+    short: 'LIFT',               // column in the overall table, up to 5 characters
+    title: 'MASSKRUG LIFT',      // rules card
+    rules: [                     // 1 to 4 lines
+        { text: '1. [A] RAISES, [B] LOWERS', color: '#CCCCCC' }  // fits up to 186px (about 46 characters)
+    ],
+    metric: { label: 'HOLD', unit: 's', decimals: 1, better: 'higher' },
+    mistakes: 'SPILLS',          // what the judges call them
+    promille: 0.1,               // added to the player's BAC after each run
+    tricks: {},                  // optional: what the figures' tricks do here (section 7)
+    createRun: (context) => new MasskrugRun(context)
+};
+```
+
+`metric.better` decides who wins when two judges' scores are equal.
+
+## 3. One turn (`DisciplineRun`)
+
+The constructor receives `{ player, synth, renderer, say, isMobile }`.
+`player.promille` is the value **before** this run, so use it to make things harder.
+`say(text, seconds)` puts a short message under the header.
+
+| Method | When | Must |
+| :--- | :--- | :--- |
+| `animate(dt)` | every frame, rules card to result | call `super.animate(dt)` if you override it |
+| `begin()` | countdown is over | |
+| `play(dt, input)` | every frame of play | **required**, return `true` once the run is over |
+| `outcome()` | once, right after that | **required**, see below |
+| `celebrate(dt, time)` | every frame after the run | |
+| `render(ctx)` | every frame | **required**, draw scene and readouts |
+| `controls()` | while playing | labels of the touch buttons |
+| `alarmed` (getter) | while playing | `true` turns the status line red |
+| `onPause()` | pause menu opens | |
+| `destroy()` | the turn ends: finished, skipped or aborted | stop loops and timers you started |
+
+`outcome()` returns:
+
+```js
+{
+    value: 12.4,          // raw result, in the unit of metric
+    score: 8.5,           // 1.0 to 10.0, the base score the judges start from
+    mistakes: 1,          // lowers the judges' scores
+    rating: 'IRON ARM!',  // result card
+    details: 'SPILLS:1',  // result card, after the rating
+    tricks: { fart: 2 }   // optional: what a trick did, the judges may react (section 7)
+}
+```
+
+Keep the score curve a `static` function of the run class so that it can be tested.
+
+## 4. Input
+
+`input.isJustPressed(action)` for taps, `input.isPressed(action)` for holding.
+
+| Action | Keyboard | Touch | Gamepad |
+| :--- | :--- | :--- | :--- |
+| `BUTTON_A` | A, ← | left button, left half of the picture | A, d-pad left |
+| `BUTTON_B` | D, B, → | right button, right half of the picture | B, d-pad right |
+| `START` | Enter, Space | middle button, both halves at once | Start |
+
+`PAUSE` belongs to the app. `controls()` returns for example:
+
+```js
+{ mode: 'split', labels: { a: 'UP', start: '—', b: 'DOWN', startDim: true } }
+```
+
+`mode: 'split'` maps the two halves of the picture to A and B, `mode: 'start'` makes any tap
+on the picture START. A label of `—` hides that button.
+
+## 5. Drawing
+
+The picture is 320 × 200. Use whole pixels.
+
+*   **Areas:** y 0–23 is the header, y 26–40 the status line. While playing, the bottom
+    strip below y 172 is free for your own controls; otherwise the name plate sits there.
+*   **Text:** `drawText(ctx, text, x, y, maxWidth)` from `render/PixelFont.js`, never
+    `ctx.fillText`. Set colour, alignment and size on the context as usual; only the number
+    in `ctx.font` matters:
+
+    | Size | Face | Width per character |
+    | :--- | :--- | :--- |
+    | up to 7px | 3 × 5, capitals | 4 px (M, N, W: 6 px) |
+    | 8–11px | 5 × 7 | 6 px |
+    | 12–17px | 5 × 7, doubled | 12 px |
+    | from 18px | 5 × 7, tripled | 18 px |
+
+    Text wider than `maxWidth` is set in the next smaller face, and shortened as a last resort.
+*   **Colours:** `rgb([r, g, b])` from `render/palette.js`, each channel 0 to 7.
+*   **Shared parts** in `js/shared/`: `drawPub` (the room), `drawCrowd` (regulars in five
+    moods), `drawActionButtons`, `drawMiniFlag`, `drawWavingFlag`, `this.particles`.
+*   **Shake:** set `this.shakeTimer` and draw the scene inside `this.withShake(ctx, draw)`.
+
+## 6. The player's figure
+
+Every player picks one of 16 figures in the lobby. `player.look` holds its id, and
+`getLook()` turns that into the description (`js/shared/athlete/looks.js`). Draw the figure
+the player chose, never a fixed one.
+
+```js
+import { getLook } from '../../shared/athlete/looks.js';
+import { drawFrontFigure } from '../../shared/athlete/front.js';
+
+drawFrontFigure(ctx, getLook(this.player.look), x, groundY, {
+    mood: 'normal',   // normal, choking, asleep, burpSwell, burpBlast, done
+    arms: 'hold'      // rest, or hold: the right hand is raised to the mouth
+});
+```
+
+The figure is about 80px tall, `x` is its middle and `groundY` the line it stands on. With
+`arms: 'hold'` the right hand is raised to `x + 18`, `groundY - 61` and the mouth waits at
+`x + 4`, `groundY - 56`: draw the hose or the mug between the two. Further settings: `bob`, `belly`, `puff`, `swallowing`, `gulp`, `lift`, `tilt`,
+`time` and `sweat` (see the file).
+
+For a figure seen from the side (running, striking, cheering), `athleteSheet(look)` from
+`sheet.js` returns a 12-pose sprite sheet for `render/AthleteAnimator.js`. For a list,
+`drawPortrait(ctx, look, x, y)` draws a 9 × 9 head.
+
+A new hairstyle, hat or colour belongs in `looks.js` and in the three files that draw it
+(`front.js`, `sideSheet.js`, `portrait.js`). `tests/athlete.test.mjs` checks that the
+figures of one row stay easy to tell apart.
+
+## 7. Tricks
+
+Every figure has one of eight tricks (`perk` in `looks.js`; a man and a woman share it).
+`js/shared/athlete/perks.js` holds what the player reads and what works in every event:
+
+*   `judges(cards, turn)` changes the cards the judges hold up.
+*   `judge` names the judge who reacts: the judges' screen draws and plays it at that desk.
+*   `promille` multiplies the discipline's promille.
+
+A trick that changes how you play (`turbo`, and those marked `onPlay`) only exists where
+the event implements it. The description lists those under `tricks`, keyed by the perk's
+id, and the run reads its own with `perkIdOf(this.player)`:
+
+```js
+// masskrug/index.js
+tricks: {
+    turbo: { grip: 1.2 },   // whatever this event means by it
+    fart: { push: 3 }
+},
+```
+
+`outcome().tricks` says what actually happened (`{ fart: 2 }`), so that Clara only holds
+her nose if there was something to smell. The rules card announces a trick only where it
+does something, so check its `pro` and `con` texts still fit the event: they are written
+about drinking. Chug Siphon's side is `chug-siphon/tricks.js` (numbers) and
+`ChugSiphonRun.js`; `tests/tricks.test.mjs` checks each trick, and `tests/balance.test.mjs`
+lets bots of four skill levels play with and without it, so that none becomes the obvious
+choice.
+
+Every trick should be seen and heard when it acts, and a trick that only counts at the
+judges' desk gets a moment of its own during the turn (`flourish()` in `ChugSiphonRun.js`:
+it changes nothing and stays out of `outcome().tricks`). The pictures that several screens
+share are in `js/shared/trickArt.js`, the sounds in `js/shared/trickSounds.js`; an event
+draws its own moments on top (`chug-siphon/effects.js`).
+
+## 8. Sound
+
+Put the sounds of an event next to it (`sounds.js`) and synthesise them with
+`synth.playTone(freq, startTime, duration, volume, detune, instrument)`.
+The synth has ready-made `playSelectSFX()`, `playConfirmSFX()` and `playErrorSFX()`.
+
+A phone speaker plays little below about 400 Hz: a signal the player has to react to needs
+a high tone. Add new feedback sounds to the list in `tests/e2e/audio.mjs`, which measures
+how loud they are.
+
+## 9. Tests
+
+*   Keep the game logic free of DOM access, so a bot can play it in Node with a simulated
+    clock. See `tests/chug.test.mjs`: it checks the score curve, a perfect run, a poor run
+    and that the frame rate makes no difference.
+*   `tests/runner.test.mjs` checks every registered description for completeness.
+*   `npm run test:e2e` clicks through the whole game in a browser. It plays each turn with
+    the steps written for Chug Siphon, so a new event needs its own steps in
+    `tests/e2e/smoke.mjs`.
+
+## Not there yet
+
+*   The judges' comments are the same for every event.
+*   The front view has no animation of its own for lifting; an event poses it with `lift`,
+    `tilt` and `bob`.

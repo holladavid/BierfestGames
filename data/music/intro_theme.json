@@ -4,6 +4,7 @@
   "tempo_bpm": 140,
   "loop": true,
   "total_beats": 32,
+  "gain": 1.12,
   "lyrics": [
     { "startBeat": 0, "endBeat": 8, "line1": "WHAT SHALL WE DO WITH A", "line2": "DRUNKEN SAILOR?" },
     { "startBeat": 8, "endBeat": 16, "line1": "WHAT SHALL WE DO WITH A", "line2": "DRUNKEN SAILOR?" },

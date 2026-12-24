@@ -4,6 +4,7 @@
   "tempo_bpm": 128,
   "loop": true,
   "total_beats": 32,
+  "gain": 1.31,
   "ym2149_channels": {
     "channel_A": {
       "instrument": "lead",

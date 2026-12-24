@@ -4,6 +4,7 @@
   "tempo_bpm": 126,
   "loop": true,
   "total_beats": 32,
+  "gain": 1.55,
   "chorus_start_beat": 16,
   "sections": [
     { "name": "VERSE", "startBeat": 0 },

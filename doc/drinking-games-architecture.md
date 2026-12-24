@@ -33,11 +33,12 @@ The system uses a highly modular **Three-Tier Architecture** implemented entirel
 ```
 
 ### Querverweise auf Detail-Spezifikationen
-*   **Marken & Sound:** Siehe [drinking-games-sponsors-audio-v3.md](drinking-games-sponsors-audio-v3.md) für Detailangaben zu Sponsorendaten und der Audio-Engine.
+*   **Marken & Sound:** Siehe [drinking-games-sponsors-audio.md](drinking-games-sponsors-audio.md) für Detailangaben zu Sponsorendaten und der Audio-Engine.
 *   **Disziplinen:** Siehe [drinking-games-disciplines.md](drinking-games-disciplines.md) für exakte Gameplay-Mechaniken der Mini-Spiele.
+*   **Neue Disziplinen:** Siehe [ADDING_A_DISCIPLINE.md](ADDING_A_DISCIPLINE.md) (seit v0.4.0: `DisciplineRunner` mit Registry, Turnierwertung in `js/core/Tournament.js`).
 *   **Schiedsrichter:** Siehe [drinking-games-judges.md](drinking-games-judges.md) für Details zur Punkteberechnung und den Richter-Animationen.
 *   **Bedienung & UI:** Siehe [drinking-games-ui-lobby.md](drinking-games-ui-lobby.md) für den Unified Input Controller (Gamepad, Touch, Tasten) und die Lobby.
-*   **Code-Richtlinien:** Siehe [drinking-games-programming-conventions-v2.md](drinking-games-programming-conventions-v2.md) für Coding-Conventions und Git Conventional Commit-Regeln.
+*   **Code-Richtlinien:** Siehe [drinking-games-programming-conventions.md](drinking-games-programming-conventions.md) für Coding-Conventions und Git Conventional Commit-Regeln.
 
 ---
 

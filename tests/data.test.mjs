@@ -1,0 +1,56 @@
+/**
+ * The JSON files a new track or sponsor touches. A typo here is otherwise only
+ * noticed when that one anthem plays at a ceremony.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = (file) => JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8'));
+const { sponsors } = read('data/sponsors.json');
+const tracks = [
+    'data/music/intro_theme.json',
+    'data/music/bierzelt_polka.json',
+    ...sponsors.map((s) => s.anthem_file)
+];
+
+test('eight sponsors, one per player, with unique ids', () => {
+    assert.equal(sponsors.length, 8);
+    assert.equal(new Set(sponsors.map((s) => s.id)).size, 8);
+});
+
+test('sponsor colours stay inside the 9-bit palette', () => {
+    for (const sponsor of sponsors) {
+        const colours = [
+            ...sponsor.atari_palette_9bit,
+            ...Object.values(sponsor.flag).filter((v) => v.startsWith('#')).map((v) => v.slice(1))
+        ];
+        assert.equal(sponsor.atari_palette_9bit.length, 16, sponsor.id);
+        for (const colour of colours) assert.match(colour, /^[0-7]{3}$/, `${sponsor.id}: ${colour}`);
+    }
+});
+
+test('every channel of every track is as long as the loop', () => {
+    for (const file of tracks) {
+        const track = read(file);
+        assert.ok(track.tempo_bpm >= 60 && track.tempo_bpm <= 220, `${file}: tempo ${track.tempo_bpm}`);
+        for (const [name, channel] of Object.entries(track.ym2149_channels)) {
+            const beats = channel.track.reduce((sum, step) => sum + step.duration, 0);
+            assert.ok(Math.abs(beats - track.total_beats) < 1e-6,
+                `${file}: ${name} has ${beats} of ${track.total_beats} beats`);
+        }
+    }
+});
+
+test('note names are ones the synth can play', () => {
+    for (const file of tracks) {
+        for (const channel of Object.values(read(file).ym2149_channels)) {
+            for (const step of channel.track) {
+                if ('note' in step) assert.match(String(step.note), /^(R|REST|[A-G](#|b)?\d)$/, file);
+            }
+        }
+    }
+});

@@ -40,6 +40,25 @@ const INST_DEFAULTS = {
     gong:      { pan:  0.00, echo: 0.30 }
 };
 
+// Loudness of the whole game. It sits behind the analyser, so the visualisers keep their
+// scale. Balance single sounds and tracks at their source, not here.
+const OUTPUT_GAIN = 3.0;
+const LIMIT_KNEE = 0.7;
+const LIMIT_CEILING = 0.98;
+
+/** Untouched below the knee, rounded off above it, never past the ceiling. */
+function createSoftClipCurve(points = 2049) {
+    const curve = new Float32Array(points);
+    const room = LIMIT_CEILING - LIMIT_KNEE;
+    for (let i = 0; i < points; i++) {
+        const x = (i / (points - 1)) * 2 - 1;
+        const level = Math.abs(x);
+        const out = level <= LIMIT_KNEE ? level : LIMIT_KNEE + room * Math.tanh((level - LIMIT_KNEE) / room);
+        curve[i] = Math.sign(x) * out;
+    }
+    return curve;
+}
+
 export default class ChiptuneSynth {
     constructor() {
         this.ctx = null;
@@ -49,6 +68,8 @@ export default class ChiptuneSynth {
         this.warmer = null;
         this.masterGain = null;
         this.analyser = null;
+        this.outputGain = null;
+        this.limiter = null;
         this.freqBins = null;
 
         this.waves = {};
@@ -88,14 +109,12 @@ export default class ChiptuneSynth {
             this.ctx.currentTime
         );
 
-        // Real-time FFT analyser ready for Lobby / Podium spectrum bars        this.analyser = this.ctx.createAnalyser();
+        // Real-time FFT analyser for the Lobby / Podium spectrum bars
         this.analyser = this.ctx.createAnalyser();
         this.analyser.fftSize = 128;
         this.analyser.smoothingTimeConstant = 0.72;
         this.freqBins = new Uint8Array(this.analyser.frequencyBinCount);
-        this.waveSamples = new Uint8Array(this.analyser.fftSize);        
-        this.analyser.smoothingTimeConstant = 0.72;
-        this.freqBins = new Uint8Array(this.analyser.frequencyBinCount);
+        this.waveSamples = new Uint8Array(this.analyser.fftSize);
 
         // Subtle slapback retro echo send bus (widens regional leads cleanly)
         this.echoSendBus = this.ctx.createGain();
@@ -117,11 +136,21 @@ export default class ChiptuneSynth {
         echoFilter.connect(echoWet);
         echoWet.connect(this.warmer);
 
-        // Master chain: voices -> warmer -> compressor -> masterGain -> analyser -> speakers
+        // Make-up gain into a soft clipper: a firework on top of an anthem rounds off
+        // instead of cracking.
+        this.outputGain = this.ctx.createGain();
+        this.outputGain.gain.setValueAtTime(OUTPUT_GAIN, this.ctx.currentTime);
+        this.limiter = this.ctx.createWaveShaper();
+        this.limiter.curve = createSoftClipCurve();
+
+        // Master chain: voices -> warmer -> compressor -> masterGain (mute) -> analyser
+        //               -> outputGain -> limiter -> speakers
         this.warmer.connect(this.compressor);
         this.compressor.connect(this.masterGain);
         this.masterGain.connect(this.analyser);
-        this.analyser.connect(this.ctx.destination);
+        this.analyser.connect(this.outputGain);
+        this.outputGain.connect(this.limiter);
+        this.limiter.connect(this.ctx.destination);
         this.masterInput = this.warmer;
 
         this.noiseBuffer = this.createNoiseBuffer();
@@ -580,6 +609,9 @@ export default class ChiptuneSynth {
         noiseSource.loop = true;
 
         const gain = this.ctx.createGain();
+        // Without this the gain is 1 until startTime, and a start between two samples lets
+        // one sample of noise through at full volume: an audible click.
+        gain.gain.value = safeVol;
         gain.gain.setValueAtTime(safeVol, startTime);
         gain.gain.exponentialRampToValueAtTime(0.001, startTime + safeDur);
 

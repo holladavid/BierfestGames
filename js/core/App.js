@@ -7,10 +7,19 @@ import AssetLoader from './AssetLoader.js';
 import StateMachine, { STATES } from './StateMachine.js';
 import IntroAnimation from '../ui/IntroAnimation.js';
 import LobbyManager from '../ui/LobbyManager.js';
-import ChugSiphon from '../disciplines/ChugSiphon.js';
+import DisciplineRunner from '../disciplines/DisciplineRunner.js';
+import { DISCIPLINES } from '../disciplines/registry.js';
+import { drawGetReady } from '../shared/Overlays.js';
+import { drawEventTable, drawOverallTable } from '../ui/Standings.js';
 import ScoringScreen from '../ui/ScoringScreen.js';
 import VictoryPodium from '../ui/VictoryPodium.js';
 import JukeboxScreen from '../ui/JukeboxScreen.js';
+import OverlayMenu from '../ui/OverlayMenu.js';
+import { summaryButtons, PODIUM_BUTTONS, hitFooterButton } from '../ui/FooterButtons.js';
+import Tournament from './Tournament.js';
+import { reportError } from './ErrorBanner.js';
+import { drawText, textWidth } from '../render/PixelFont.js';
+import Transition from '../render/Transition.js';
 
 const TITLE_FONT_5X7 = {
     A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
@@ -30,7 +39,7 @@ const TITLE_FONT_5X7 = {
  */
 class App {
     constructor() {
-        this.version = "v0.3.0";
+        this.version = "v0.4.0";
         this.renderer = new AtariRenderer('atari-canvas');
         this.input = new UnifiedInput();
         this.synth = new ChiptuneSynth();
@@ -40,6 +49,14 @@ class App {
         this.sponsors = [];
         this.musicAssets = {};
         this.stateMachine = new StateMachine();
+        this.transition = new Transition(this.renderer);
+        this.stateMachine.onChange = (next, previous) => {
+            if (previous === STATES.PLAYING) this.runner.leave();
+            if (next !== STATES.INTRO) this.transition.start(); // the intro has blinds of its own
+        };
+        this.tournament = new Tournament();
+        this.menu = new OverlayMenu(this.renderer, this.synth, this.input);
+        this.resumeTimer = 0; // short "get ready" after closing the pause menu
 
         // Boot & Loading State Variables
         this.isLoaded = false;
@@ -59,8 +76,13 @@ class App {
 
         this.btnMute = document.getElementById('btn-mute');
         this.initMuteControl();
+        this.btnPause = document.getElementById('btn-pause');
+        this.initPauseControls();
 
         this.input.onCanvasTap = (vx, vy) => {
+            if (this.menu.isOpen) return this.menu.handleCanvasTap(vx, vy);
+            if (this.stateMachine.currentState === STATES.SUMMARY) return this.handleSummaryTap(vx, vy);
+            if (this.stateMachine.currentState === STATES.PODIUM) return this.handlePodiumTap(vx, vy);
             if (this.stateMachine.currentState === STATES.LOBBY && this.lobby) {
                 return this.lobby.handleCanvasTap(vx, vy);
             }
@@ -113,11 +135,11 @@ render: () => {
 
                 ctx.fillStyle = '#FFFFFF';
                 ctx.font = 'bold 10px monospace';
-                ctx.fillText('ATARI ST DRINKING GAMES', 160, 40);
+                drawText(ctx, 'ATARI ST DRINKING GAMES', 160, 40);
 
                 ctx.fillStyle = amber;
                 ctx.font = 'bold 8px monospace';
-                ctx.fillText(`SYSTEM REVISION ${this.version}`, 160, 54);
+                drawText(ctx, `SYSTEM REVISION ${this.version}`, 160, 54);
 
                 // Retro system check lines (gives authentic 1988 TOS boot vibe)
                 ctx.font = '7px monospace';
@@ -131,10 +153,10 @@ render: () => {
                 checks.forEach((chk, i) => {
                     const y = 70 + i * 9;
                     ctx.fillStyle = '#AAAAAA';
-                    ctx.fillText(chk.label, 52, y);
+                    drawText(ctx, chk.label, 52, y);
                     ctx.fillStyle = chk.done ? green : amber;
                     ctx.textAlign = 'right';
-                    ctx.fillText(chk.done ? 'OK' : '...', 268, y);
+                    drawText(ctx, chk.done ? 'OK' : '...', 268, y);
                     ctx.textAlign = 'left';
                 });
 
@@ -158,12 +180,12 @@ render: () => {
                 if (!this.isLoaded) {
                     ctx.fillStyle = '#CCCCCC';
                     ctx.font = 'bold 8px monospace';
-                    ctx.fillText(`LOADING... ${Math.floor(progress * 100)}%`, 160, 146);
+                    drawText(ctx, `LOADING... ${Math.floor(progress * 100)}%`, 160, 146);
                 } else {
                     const pulse = Math.floor(this.blinkTimer * 3) % 2 === 0;
                     ctx.fillStyle = pulse ? '#00FF00' : dimGreen;
                     ctx.font = 'bold 8px monospace';
-                    ctx.fillText(
+                    drawText(ctx,
                         this.input.isMobileMode()
                             ? 'TAP SCREEN OR START TO BEGIN'
                             : 'PRESS SPACE / START TO BEGIN',
@@ -174,7 +196,7 @@ render: () => {
 
                 ctx.fillStyle = '#777777';
                 ctx.font = '7px monospace';
-                ctx.fillText('(C) 1988 GEMINI SOFT - ATARI ST', 160, 185);
+                drawText(ctx, '(C) 1988 GEMINI SOFT - ATARI ST', 160, 185);
                 ctx.restore();
             }
         });
@@ -182,11 +204,17 @@ render: () => {
         // Start Game Loop IMMEDIATELY in BOOT state
         this.loop = new GameLoop(
             (dt) => this.update(dt),
-            () => this.render()
+            () => this.render(),
+            (error) => {
+                this.renderer.resetState();
+                reportError(error);
+            }
         );
         this.loop.start();
 
-        this.init();
+        window.addEventListener('error', (e) => reportError(e.error ?? e.message));
+        window.addEventListener('unhandledrejection', (e) => reportError(e.reason));
+        this.init().catch(reportError);
     }
 
     async init() {
@@ -194,13 +222,11 @@ render: () => {
         await Promise.all([
             this.assetLoader.loadManifest({
                 'stadium_bg': 'assets/gfx/background/stadium_intro.png',
-                'podium_bg': 'assets/gfx/background/podium_scene.png',
+                'podium_scene': 'assets/gfx/background/podium_scene.png',
                 'judges_sheet': 'assets/gfx/judges/judges_sheet.png',
-                'bavarian_athlete': 'assets/gfx/sprites/bavarian_athlete_spritesheet.png',
                 'dirndl_sheet': 'assets/gfx/sprites/dirndl_cheerleader.png'
             }),
             this.assetLoader.loadJsonManifest({
-                'bavarian_athlete_json': 'assets/gfx/sprites/bavarian_athlete_spritesheet.json',
                 'dirndl_json': 'assets/gfx/sprites/dirndl_cheerleader.json',
                 'judges_json': 'assets/gfx/judges/judges_sheet.json'
             })
@@ -215,16 +241,21 @@ render: () => {
         // Instantiate Components
         this.intro = new IntroAnimation(this.renderer, this.synth, this.musicPlayer, this.assetLoader);
         this.lobby = new LobbyManager(this.renderer, this.synth, this.musicPlayer, this.sponsors, this.input);
-        this.chugSiphon = new ChugSiphon(this.renderer, this.synth, this.musicPlayer, this.lobby);
-        this.scoringScreen = new ScoringScreen(this.renderer, this.synth, this.lobby, this.assetLoader);        
-        this.podium = new VictoryPodium(this.renderer, this.synth, this.musicPlayer, this.lobby, this.assetLoader);
+        this.runner = new DisciplineRunner({
+            renderer: this.renderer,
+            synth: this.synth,
+            musicPlayer: this.musicPlayer,
+            isMobile: () => this.input.isMobileMode()
+        });
+        this.scoringScreen = new ScoringScreen(this.renderer, this.synth, this.assetLoader, this.input);
+        this.podium = new VictoryPodium(this.renderer, this.synth, this.musicPlayer, this.assetLoader, this.input);
         this.jukebox = new JukeboxScreen(
             this.renderer,
             this.synth,
             this.musicPlayer,
-            this.lobby,
             this.sponsors,
-            this.musicAssets
+            this.musicAssets,
+            this.input
         );
 
         this.stateMachine.registerState(STATES.JUKEBOX, {
@@ -238,18 +269,13 @@ render: () => {
             render: () => this.jukebox.render()
         });
 
-        this.pendingResult = null;
-        this.eventPlayerIndex = 0;
-        this.eventResults = [];
-        this.playingPhase = 'EVENT'; // 'EVENT' | 'SUMMARY'
         this.summaryLockTimer = 0;
 
         // Register States
         this.stateMachine.registerState(STATES.INTRO, {
             onEnter: () => {
                 this.intro.reset(
-                    this.musicAssets['bierzelt_polka'] || this.musicAssets['intro_theme'],
-                    this.assetLoader.getJson('bavarian_athlete_json'),
+                    this.titleTrack(),
                     this.assetLoader.getJson('dirndl_json')
                 );
             },
@@ -263,7 +289,7 @@ render: () => {
         });
 
         this.stateMachine.registerState(STATES.START_SCREEN, {
-
+            onEnter: () => this.playTitleMusic(),
             update: (dt, input) => {
                 this.startScreenTimer += dt;
                 const trigger = input.isJustPressed('START') ||
@@ -278,62 +304,47 @@ render: () => {
 
         // STATES.LOBBY ersetzen:
         this.stateMachine.registerState(STATES.LOBBY, {
-            onEnter: () => this.lobby.enter(),
+            onEnter: () => {
+                this.musicPlayer.stop(); // silent until a sponsor is picked
+                this.lobby.enter();
+            },
             update: (dt, input) => {
                 this.lobby.update(dt, input);
                 if (this.lobby.isReadyToStart) {
-                    this.startChugSiphonEvent();
+                    this.startTournament();
+                } else if (this.lobby.wantsTitle) {
+                    this.stateMachine.transitionTo(STATES.START_SCREEN);
                 }
             },
             render: () => this.lobby.render()
         });
 
-this.stateMachine.registerState(STATES.PLAYING, {
+        this.stateMachine.registerState(STATES.PLAYING, {
             onEnter: () => {
-                this.chugSiphon.init(this.lobby.players, this.eventPlayerIndex);
+                const { event, activePlayer, eventNumber } = this.tournament;
+                this.runner.start(event, activePlayer, eventNumber);
             },
             update: (dt, input) => {
-                this.chugSiphon.update(dt, input);
-                if (this.chugSiphon.isFinished()) {
-                    const result = this.chugSiphon.getLastResult();
-                    const p = this.lobby.players[this.eventPlayerIndex];
-                    if (result && p) {
-                        result.player_bac = p.promille;
-                        p.promille = Math.round((p.promille + result.promille_added) * 100) / 100;
-                        this.pendingResult = result;
-                        const isLast = (this.eventPlayerIndex + 1) >= this.lobby.players.length;
-                        this.scoringScreen.show(result, isLast);
-                        this.stateMachine.transitionTo(STATES.JUDGES_SCORING);
-                    }
+                this.runner.update(dt, input);
+                if (this.runner.done && this.tournament.activePlayer) {
+                    const { result } = this.runner;
+                    this.tournament.recordRun(result);
+                    this.scoringScreen.show(result, this.tournament.isLastPlayer, this.tournament.event);
+                    this.stateMachine.transitionTo(STATES.JUDGES_SCORING);
                 }
             },
-            render: () => this.chugSiphon.render(this.renderer.ctx)
+            render: () => this.runner.render(this.renderer.ctx)
         });
 
         this.stateMachine.registerState(STATES.JUDGES_SCORING, {
             update: (dt, input) => {
                 this.scoringScreen.update(dt, input);
                 if (this.scoringScreen.isFinished()) {
-                    if (this.pendingResult) {
-                        this.eventResults.push({
-                            ...this.pendingResult,
-                            base_score: this.pendingResult.calculated_score,
-                            calculated_score: this.scoringScreen.getFinalScore(),
-                            judges: this.scoringScreen.getJudgeBreakdown()
-                        });
-                        this.pendingResult = null;
-                    }
-
-                    this.eventPlayerIndex++;
-                    if (this.eventPlayerIndex < this.lobby.players.length) {
-                        this.stateMachine.transitionTo(STATES.PLAYING);
-                    } else {
-                        this.eventResults.sort((a, b) =>
-                            b.calculated_score - a.calculated_score || a.raw_value - b.raw_value
-                        );
-                        this.summaryLockTimer = 0.35;
-                        this.stateMachine.transitionTo(STATES.SUMMARY);
-                    }
+                    this.tournament.confirmScore(
+                        this.scoringScreen.getFinalScore(),
+                        this.scoringScreen.getJudgeBreakdown()
+                    );
+                    this.showNextTurn();
                 }
             },
             render: () => this.scoringScreen.render()
@@ -341,7 +352,8 @@ this.stateMachine.registerState(STATES.PLAYING, {
 
         this.stateMachine.registerState(STATES.SUMMARY, {
             onEnter: () => {
-                this.summaryTimer = 0;
+                // Everybody skipped the event just played: only the overall table has something to show
+                this.showStandings(this.tournament.results.length > 0 ? 'event' : 'overall');
             },
             update: (dt, input) => {
                 this.summaryTimer += dt;
@@ -349,25 +361,26 @@ this.stateMachine.registerState(STATES.PLAYING, {
                 if (this.summaryLockTimer <= 0) {
                     if (input.isJustPressed('BUTTON_A')) {
                         this.synth.playSelectSFX();
-                        this.startChugSiphonEvent();
+                        this.confirmRematch();
                     } else if (input.isJustPressed('BUTTON_B')) {
                         this.synth.playSelectSFX();
-                        this.stateMachine.transitionTo(STATES.LOBBY);
+                        this.leaveStandings();
                     } else if (input.isJustPressed('START')) {
                         this.synth.playConfirmSFX();
-                        this.stateMachine.transitionTo(STATES.PODIUM);
+                        this.continueFromStandings();
                     }
                 }
             },
-            render: () => this.renderEventStandings()
+            render: () => this.renderStandings()
         });
 
         this.stateMachine.registerState(STATES.PODIUM, {
-            onEnter: () => this.podium.start(this.eventResults, this.lobby.players),
+            onEnter: () => this.podium.start(this.ceremonyResults(), this.tournament.players),
             update: (dt, input) => {
                 this.podium.update(dt, input);
                 if (this.podium.exitAction === 'REMATCH') {
-                    this.startChugSiphonEvent();
+                    this.podium.exitAction = null;
+                    this.confirmRematch();
                 } else if (this.podium.exitAction === 'LOBBY') {
                     this.stateMachine.transitionTo(STATES.LOBBY);
                 }
@@ -411,7 +424,7 @@ this.stateMachine.registerState(STATES.PLAYING, {
         const updateLabel = () => {
             if (!this.btnMute) return;
             const muted = this.synth.getMuted();
-            this.btnMute.textContent = muted ? 'MUTE' : 'SFX: ON';
+            this.btnMute.textContent = muted ? 'SOUND: OFF' : 'SOUND: ON';
             this.btnMute.classList.toggle('is-muted', muted);
         };
 
@@ -446,6 +459,18 @@ this.stateMachine.registerState(STATES.PLAYING, {
         updateLabel();
     }
 
+    titleTrack() {
+        return this.musicAssets.bierzelt_polka || this.musicAssets.intro_theme;
+    }
+
+    /** The polka carries on from the intro; coming back from a menu starts it again. */
+    playTitleMusic() {
+        const track = this.titleTrack();
+        if (!track) return;
+        if (this.musicPlayer.isPlaying && this.musicPlayer.currentTrackId === track.id) return;
+        this.musicPlayer.playTrack(track, 0.0, { loop: true });
+    }
+
     async loadMusicAssets() {
         const tracks = {
             intro_theme: './data/music/intro_theme.json',
@@ -468,13 +493,236 @@ this.stateMachine.registerState(STATES.PLAYING, {
 
     update(dt) {
         this.input.update();
-        this.stateMachine.update(dt, this.input);
+        this.transition.update(dt);
+        if (this.menu.isOpen) {
+            this.menu.update(dt, this.input);
+        } else if (this.input.isJustPressed('PAUSE') && this.canPause()) {
+            this.openPauseMenu();
+        } else if (this.resumeTimer > 0) {
+            this.resumeTimer = Math.max(0, this.resumeTimer - dt);
+        } else {
+            this.stateMachine.update(dt, this.input);
+        }
         this.updateMobileControls();
+        this.updatePauseButton();
     }
 
     render() {
         this.stateMachine.render();
+        this.transition.render();
+        if (this.resumeTimer > 0) this.renderResumeCountdown();
+        this.menu.render();
         this.renderer.present();
+    }
+
+    // --- Pause, skip, abort, rematch ---
+    initPauseControls() {
+        this.btnPause?.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            this.synth.resume();
+            this.input.pulse('pause');
+        });
+
+        // Phone locked or app switched: nobody should lose a turn to a notification,
+        // and the title polka should not keep playing from a pocket.
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) this.pauseIfRunning();
+            if (this.stateMachine.currentState !== STATES.START_SCREEN) return;
+            if (document.hidden) this.musicPlayer.stop();
+            else this.playTitleMusic();
+        });
+
+        // "Please rotate" covers the screen in portrait, so pause underneath it.
+        const portraitPhone = window.matchMedia('(orientation: portrait) and (max-width: 520px) and (pointer: coarse)');
+        portraitPhone.addEventListener?.('change', (e) => {
+            if (e.matches && !document.body.classList.contains('rotate-dismissed')) this.pauseIfRunning();
+        });
+        document.getElementById('btn-rotate-skip')?.addEventListener('click', () => {
+            this.synth.resume();
+            document.body.classList.add('rotate-dismissed');
+        });
+    }
+
+    canPause() {
+        const s = this.stateMachine.currentState;
+        return s === STATES.PLAYING || s === STATES.JUDGES_SCORING;
+    }
+
+    pauseIfRunning() {
+        if (this.canPause() && !this.menu.isOpen) this.openPauseMenu();
+    }
+
+    updatePauseButton() {
+        if (!this.btnPause) return;
+        const hidden = !this.canPause() || this.menu.isOpen;
+        if (this.btnPause.hidden !== hidden) this.btnPause.hidden = hidden;
+    }
+
+    openPauseMenu() {
+        const inRun = this.stateMachine.currentState === STATES.PLAYING;
+        const name = this.tournament.activePlayer?.name ?? '';
+        this.resumeTimer = 0;
+        if (inRun) this.runner.run.onPause();
+        this.menu.open({
+            title: 'PAUSED',
+            note: inRun ? `${name}'S TURN` : 'THE JUDGES ARE WAITING',
+            options: [
+                { label: 'RESUME', run: () => this.resume() },
+                // A finished run already counts; only an unfinished one can be skipped
+                ...(inRun && this.runner.phase !== 'FINISHED'
+                    ? [{ label: 'SKIP PLAYER', run: () => this.confirmSkip() }] : []),
+                { label: this.tournament.events.length > 1 ? 'END GAME' : 'ABORT EVENT', run: () => this.confirmAbort() }
+            ],
+            onCancel: () => this.resume()
+        });
+    }
+
+    resume() {
+        // Mid-run the player needs a moment to get the thumbs back into place.
+        const midRun = this.stateMachine.currentState === STATES.PLAYING && this.runner.phase === 'PLAYING';
+        this.resumeTimer = midRun ? 1.5 : 0;
+    }
+
+    confirmSkip() {
+        const back = () => this.openPauseMenu();
+        this.menu.open({
+            title: 'SKIP PLAYER?',
+            note: `${this.tournament.activePlayer?.name ?? ''} GETS NO SCORE THIS ROUND`,
+            options: [
+                { label: 'CANCEL', run: back },
+                {
+                    label: 'SKIP',
+                    run: () => {
+                        this.tournament.skipPlayer();
+                        this.showNextTurn();
+                    }
+                }
+            ],
+            onCancel: back
+        });
+    }
+
+    confirmAbort() {
+        const back = () => this.openPauseMenu();
+        const several = this.tournament.events.length > 1;
+        this.menu.open({
+            title: several ? 'END TOURNAMENT?' : 'ABORT EVENT?',
+            note: several ? 'ALL SCORES ARE DROPPED, BACK TO THE LOBBY' : 'SCORES ARE DROPPED, BACK TO THE LOBBY',
+            options: [
+                { label: 'CANCEL', run: back },
+                {
+                    label: 'ABORT',
+                    run: () => {
+                        this.tournament.abortEvent();
+                        this.stateMachine.transitionTo(STATES.LOBBY);
+                    }
+                }
+            ],
+            onCancel: back
+        });
+    }
+
+    /**
+     * After the ceremony a rematch plays the whole tournament again,
+     * from the standings only the event just finished.
+     */
+    confirmRematch() {
+        const several = this.tournament.events.length > 1;
+        const whole = several && this.stateMachine.currentState === STATES.PODIUM;
+        let note = 'THIS RESULT TABLE WILL BE CLEARED';
+        if (several) note = whole ? 'ALL EVENTS START OVER' : `${this.tournament.event.name} IS PLAYED AGAIN`;
+        this.menu.open({
+            title: 'REMATCH?',
+            note,
+            options: [
+                { label: 'CANCEL', run: () => {} },
+                { label: 'REMATCH', run: () => this.rematch(whole) }
+            ]
+        });
+    }
+
+    /** START on the tables leads to: the overall table, the next event or the ceremony. */
+    get afterStandings() {
+        if (this.standingsPage === 'event' && this.tournament.finishedEvents > 1) return 'TOTALS';
+        return this.tournament.hasNextEvent ? 'NEXT EVENT' : 'PODIUM';
+    }
+
+    showStandings(page) {
+        this.standingsPage = page;
+        this.summaryTimer = 0;
+        this.summaryLockTimer = 0.8; // a double tap must not skip the table
+    }
+
+    continueFromStandings() {
+        const next = this.afterStandings;
+        if (next === 'TOTALS') {
+            this.transition.start();
+            this.showStandings('overall');
+        } else if (next === 'NEXT EVENT') {
+            this.tournament.nextEvent();
+            this.stateMachine.transitionTo(STATES.PLAYING);
+        } else {
+            this.stateMachine.transitionTo(STATES.PODIUM);
+        }
+    }
+
+    /** B on the tables. With events still to come this ends the tournament, so ask. */
+    leaveStandings() {
+        if (!this.tournament.hasNextEvent) {
+            this.stateMachine.transitionTo(STATES.LOBBY);
+            return;
+        }
+        const left = this.tournament.events.length - this.tournament.eventNumber;
+        this.menu.open({
+            title: 'END TOURNAMENT?',
+            note: `${left} ${left === 1 ? 'EVENT' : 'EVENTS'} STILL TO PLAY`,
+            options: [
+                { label: 'CANCEL', run: () => {} },
+                { label: 'END', run: () => this.stateMachine.transitionTo(STATES.LOBBY) }
+            ]
+        });
+    }
+
+    /** One event ranks by its own table, several by the added-up scores. */
+    ceremonyResults() {
+        const { tournament } = this;
+        if (tournament.finishedEvents <= 1) {
+            return tournament.history.find((results) => results.length > 0) ?? [];
+        }
+        return tournament.standings().map(({ player, total }) => ({
+            player_id: player.id,
+            player_name: player.name,
+            sponsor: player.sponsor,
+            look: player.look,
+            calculated_score: total
+        }));
+    }
+
+    handleSummaryTap(vx, vy) {
+        if (this.summaryLockTimer > 0) return true;
+        const hit = hitFooterButton(summaryButtons(''), vx, vy);
+        if (hit === 'rematch') {
+            this.synth.playSelectSFX();
+            this.confirmRematch();
+        } else if (hit === 'lobby') {
+            this.synth.playSelectSFX();
+            this.leaveStandings();
+        }
+        // anywhere else (incl. the middle button): falls through as START = continue
+        return hit === 'rematch' || hit === 'lobby';
+    }
+
+    handlePodiumTap(vx, vy) {
+        if (this.podium.actionLock > 0) return true;
+        if (hitFooterButton(PODIUM_BUTTONS, vx, vy) !== 'rematch') return false;
+        this.synth.playSelectSFX();
+        this.confirmRematch();
+        return true;
+    }
+
+    renderResumeCountdown() {
+        drawGetReady(this.renderer.ctx, Math.ceil(this.resumeTimer / 0.5));
     }
 
 renderStartScreen() {
@@ -520,7 +768,7 @@ renderStartScreen() {
         ctx.textAlign = 'center';
         ctx.font = 'bold 8px monospace';
         ctx.fillStyle = this.renderer.atari9BitToRgb([7, 6, 1]);
-        ctx.fillText('ATARI ST PARTY TOURNAMENT', 160, 122);
+        drawText(ctx, 'ATARI ST PARTY TOURNAMENT', 160, 122);
         ctx.restore();
 
         // 7. Bavarian blue-white diamond divider
@@ -535,18 +783,18 @@ renderStartScreen() {
 
         // 8. Blinking centered START button box
         ctx.fillStyle = 'rgba(0, 0, 0, 0.88)';
-        ctx.fillRect(48, 143, 224, 18)
+        ctx.fillRect(48, 143, 224, 18);
         ctx.strokeStyle = Math.floor(t * 3) % 2 === 0
             ? this.renderer.atari9BitToRgb([0, 7, 2])
             : this.renderer.atari9BitToRgb([7, 6, 1]);
-        ctx.strokeRect(48, 146, 224, 19);
+        ctx.strokeRect(48, 143, 224, 18);
 
         if (Math.floor(t * 3) % 2 === 0) {
             ctx.save();
             ctx.textAlign = 'center';
             ctx.font = 'bold 8px monospace';
             ctx.fillStyle = '#00FF00';
-            ctx.fillText(
+            drawText(ctx,
                 this.input.isMobileMode()
                     ? 'TAP SCREEN / START TO REGISTER'
                     : 'PRESS SPACE / START TO REGISTER',
@@ -565,7 +813,7 @@ renderStartScreen() {
         ctx.textAlign = 'center';
         ctx.font = 'bold 6px monospace';
         ctx.fillStyle = this.renderer.atari9BitToRgb([7, 6, 1]);
-        ctx.fillText(
+        drawText(ctx,
             this.input.isMobileMode() ? 'JUKEBOX / SFX' : 'JUKEBOX [J]',
             160,
             173
@@ -584,9 +832,9 @@ renderStartScreen() {
         ctx.clip();
         ctx.font = 'bold 8px monospace';
         ctx.fillStyle = this.renderer.atari9BitToRgb([7, 7, 7]);
-        const scrollW = this.scrollerText.length * 4.8;
+        const scrollW = textWidth(this.scrollerText, ctx.font);
         const scrollX = 320 - Math.floor((t * 44) % (scrollW + 320));
-        ctx.fillText(this.scrollerText, scrollX, 193);
+        drawText(ctx, this.scrollerText, scrollX, 193);
         ctx.restore();
     }
 
@@ -658,206 +906,51 @@ renderStartScreen() {
         ctx.fillRect(x, y + 2, 16, 1);
     }
 
-    renderEventStandings() {
-        const ctx = this.renderer.ctx;
-        const t = this.summaryTimer || 0;
-        const count = this.eventResults.length;
-        const gold = this.renderer.atari9BitToRgb([7, 6, 1]);
-        const amber = this.renderer.atari9BitToRgb([7, 4, 0]);
-        const silver = this.renderer.atari9BitToRgb([6, 6, 6]);
-        const bronze = this.renderer.atari9BitToRgb([6, 3, 1]);
-
-        this.renderer.clear('#05050A');
-        this.renderer.updateAndRenderCopperbars();
-
-        // Subtle falling celebratory confetti behind scoreboard
-        const confColors = [gold, '#FFFFFF', this.renderer.atari9BitToRgb([2, 5, 7])];
-        for (let i = 0; i < 18; i++) {
-            const cx = Math.floor((i * 23 + Math.sin(t * 2 + i) * 6 + 320) % 320);
-            const cy = Math.floor((i * 19 + t * (16 + (i % 3) * 8)) % 176) + 22;
-            ctx.fillStyle = confColors[i % confColors.length];
-            ctx.fillRect(cx, cy, 2, 2);
-        }
-
-        // Top Med-Res header (singular / plural safe!)
-        this.renderer.renderStatusHeader(
-            'CHUG SIPHON RESULTS',
-            `${count} ${count === 1 ? 'PLAYER' : 'PLAYERS'}`
-        );
-
-        // Festive Bavarian blue-white mini pennants across top
-        for (let x = 0; x < 320; x += 16) {
-            ctx.fillStyle = (x / 16) % 2 === 0
-                ? this.renderer.atari9BitToRgb([1, 4, 7])
-                : '#FFFFFF';
-            ctx.fillRect(x, 24, 16, 2);
-            ctx.fillRect(x + 3, 26, 10, 2);
-            ctx.fillRect(x + 6, 28, 4, 2);
-        }
-
-        // Framed scoreboard bezel with brass corner rivets
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.92)';
-        ctx.fillRect(8, 33, 304, 141);
-        ctx.strokeStyle = gold;
-        ctx.strokeRect(8, 33, 304, 141);
-        ctx.strokeStyle = amber;
-        ctx.strokeRect(10, 35, 300, 137);
-        // Brass corner rivets
-        ctx.fillStyle = gold;
-        ctx.fillRect(11, 36, 2, 2);
-        ctx.fillRect(307, 36, 2, 2);
-        ctx.fillRect(11, 169, 2, 2);
-        ctx.fillRect(307, 169, 2, 2);
-
-        // Single source of truth for column alignment!
-        const col = {
-            rk: 23,
-            flag: 38,
-            name: 53,
-            timeRight: 180,
-            scoreRight: 226,
-            bacRight: 266,
-            errRight: 298
+    renderStandings() {
+        const view = {
+            time: this.summaryTimer || 0,
+            mobile: this.input.isMobileMode(),
+            next: this.afterStandings
         };
-
-        // Table header bar
-        ctx.fillStyle = this.renderer.atari9BitToRgb([1, 1, 3]);
-        ctx.fillRect(12, 37, 296, 13);
-        ctx.fillStyle = gold;
-        ctx.font = 'bold 7px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('RK', col.rk, 46);
-        ctx.textAlign = 'left';
-        ctx.fillText('PLAYER', col.flag, 46);
-        ctx.textAlign = 'right';
-        ctx.fillText('TIME', col.timeRight, 46);
-        ctx.fillText('SCORE', col.scoreRight, 46);
-        ctx.fillText('BAC', col.bacRight, 46);
-        ctx.fillText('ERR', col.errRight, 46);
-        ctx.textAlign = 'left';
-
-        ctx.fillStyle = amber;
-        ctx.fillRect(12, 50, 296, 1);
-
-        // Up to 8 result rows (zebra-striped + highlighted champion row!)
-        this.eventResults.forEach((r, idx) => {
-            const ry = 53 + idx * 12;
-            const player = this.lobby.players.find(p => p.id === r.player_id);
-            const bac = (player?.promille ?? 0).toFixed(2);
-            const chokes = r.chokes ?? 0;
-
-            if (idx === 0) {
-                ctx.fillStyle = this.renderer.atari9BitToRgb([3, 2, 0]);
-                ctx.fillRect(12, ry, 296, 11);
-            } else if (idx % 2 === 1) {
-                ctx.fillStyle = '#0E0E1A';
-                ctx.fillRect(12, ry, 296, 11);
-            }
-
-            // Crisp pixel medal coin for top 3, numeral otherwise
-            if (idx < 3) {
-                const medalCol = idx === 0 ? gold : (idx === 1 ? silver : bronze);
-                ctx.fillStyle = '#000000';
-                ctx.fillRect(col.rk - 4, ry + 1, 8, 8);
-                ctx.fillStyle = medalCol;
-                ctx.fillRect(col.rk - 3, ry + 2, 6, 6);
-                ctx.fillStyle = '#000000';
-                ctx.font = 'bold 6px monospace';
-                ctx.textAlign = 'center';
-                ctx.fillText(String(idx + 1), col.rk, ry + 7);
-            } else {
-                ctx.fillStyle = '#AAAAAA';
-                ctx.font = 'bold 7px monospace';
-                ctx.textAlign = 'center';
-                ctx.fillText(`${idx + 1}.`, col.rk, ry + 8);
-            }
-
-            ctx.textAlign = 'left';
-            if (r.sponsor) this.lobby.renderMiniFlag(ctx, r.sponsor, col.flag, ry + 2);
-
-            ctx.font = 'bold 7px monospace';
-            ctx.fillStyle = idx === 0 ? gold : (r.sponsor?.ui_accent || '#FFFFFF');
-            ctx.fillText(r.player_name.slice(0, 10), col.name, ry + 8);
-
-            ctx.textAlign = 'right';
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillText(`${r.raw_value.toFixed(2)}s`, col.timeRight, ry + 8);
-
-            ctx.fillStyle = r.calculated_score >= 8.0 ? '#00FF00' : (r.calculated_score >= 5.0 ? gold : this.renderer.atari9BitToRgb([7, 2, 2]));
-            ctx.fillText(r.calculated_score.toFixed(1), col.scoreRight, ry + 8);
-
-            ctx.fillStyle = amber;
-            ctx.fillText(bac, col.bacRight, ry + 8);
-
-            ctx.fillStyle = chokes > 0 ? this.renderer.atari9BitToRgb([7, 2, 2]) : '#888888';
-            ctx.fillText(String(chokes), col.errRight, ry + 8);
-            ctx.textAlign = 'left';
-        });
-
-        // Festive Leader Spotlight Strip inside lower part of board (fills empty space!)
-        const leader = this.eventResults[0];
-        if (leader) {
-            ctx.fillStyle = this.renderer.atari9BitToRgb([1, 1, 2]);
-            ctx.fillRect(14, 150, 292, 18);
-            ctx.strokeStyle = amber;
-            ctx.strokeRect(14, 150, 292, 18);
-
-            // Tiny pixel gold trophy cup
-            const tx = 20;
-            const ty = 154;
-            ctx.fillStyle = gold;
-            ctx.fillRect(tx, ty, 6, 4);
-            ctx.fillRect(tx + 1, ty + 4, 4, 2);
-            ctx.fillRect(tx + 2, ty + 6, 2, 2);
-            ctx.fillRect(tx + 1, ty + 8, 4, 1);
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(tx + 1, ty + 1, 1, 2);
-
-            ctx.fillStyle = gold;
-            ctx.font = 'bold 7px monospace';
-            ctx.fillText(`LEADER: ${leader.player_name}`, 32, 158);
-
-            if (Array.isArray(leader.judges) && leader.judges.length === 3) {
-                ctx.fillStyle = '#CCCCCC';
-                ctx.font = '6px monospace';
-                const jLine = leader.judges.map(j => `${j.name[0]}:${j.score.toFixed(1)}`).join('  ');
-                ctx.fillText(`JUDGES ${jLine}`, 32, 165);
-            }
-
-            ctx.fillStyle = '#AAAAAA';
-            ctx.font = '6px monospace';
-            ctx.textAlign = 'right';
-            ctx.fillText('BAC IN PERMILLE', 300, 165);
-            ctx.fillStyle = '#00FF00';
-            ctx.font = 'bold 7px monospace';
-            ctx.fillText(`${leader.calculated_score.toFixed(1)} PTS`, 300, 158);
-            ctx.textAlign = 'left';
+        const { tournament } = this;
+        if (this.standingsPage === 'event') {
+            drawEventTable(this.renderer, {
+                ...view,
+                discipline: tournament.event,
+                results: tournament.results,
+                players: tournament.players
+            });
+        } else {
+            drawOverallTable(this.renderer, {
+                ...view,
+                events: tournament.events,
+                rows: tournament.standings(),
+                played: tournament.finishedEvents
+            });
         }
-
-        // Solid bottom footer bar
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(0, 178, 320, 22);
-        ctx.fillStyle = amber;
-        ctx.fillRect(0, 178, 320, 1);
-        ctx.textAlign = 'center';
-        ctx.font = 'bold 7px monospace';
-        ctx.fillStyle = Math.floor(t * 3) % 2 === 0 ? '#00FF00' : this.renderer.atari9BitToRgb([0, 5, 1]);
-        ctx.fillText(
-            this.input.isMobileMode()
-                ? 'PODIUM: CEREMONY | REMATCH | LOBBY'
-                : 'SPACE: MEDAL CEREMONY  |  A: REMATCH  |  B: LOBBY',
-            160,
-            192
-        );
-        
-        ctx.textAlign = 'left';
     }
 
-    startChugSiphonEvent() {
-        this.eventPlayerIndex = 0;
-        this.eventResults = [];
-        this.pendingResult = null;
+    /** START! in the lobby: a new tournament, everybody sober again. */
+    startTournament() {
+        this.tournament.begin(this.lobby.players, DISCIPLINES);
         this.stateMachine.transitionTo(STATES.PLAYING);
+    }
+
+    /** Another go for the same players, promille and all. */
+    rematch(whole = false) {
+        if (whole) this.tournament.restart();
+        else this.tournament.startEvent();
+        this.stateMachine.transitionTo(STATES.PLAYING);
+    }
+
+    showNextTurn() {
+        if (!this.tournament.isEventOver) {
+            this.stateMachine.transitionTo(STATES.PLAYING);
+        } else if (this.tournament.finishedEvents > 0) {
+            this.stateMachine.transitionTo(STATES.SUMMARY);
+        } else {
+            this.stateMachine.transitionTo(STATES.LOBBY); // everybody was skipped
+        }
     }
 
     updateMobileControls() {
@@ -867,7 +960,11 @@ renderStartScreen() {
             this.input.setTouchLabels(labels);
         };
 
-        if (s === STATES.BOOT) {
+        if (this.menu.isOpen) {
+            set('start', { a: '<', start: 'OK', b: '>' });
+        } else if (this.resumeTimer > 0) {
+            set('split', { a: 'WAIT', start: '—', b: 'WAIT', aDim: true, startDim: true, bDim: true });
+        } else if (s === STATES.BOOT) {
             if (!this.isLoaded) {
                 set('start', { a: '...', start: 'LOADING', b: '...', aDim: true, startDim: true, bDim: true });
             } else {
@@ -886,31 +983,22 @@ renderStartScreen() {
             set('start', { a: 'PLAY', start: 'START', b: 'PLAY' });
         } else if (s === STATES.LOBBY) {
             const mode = this.lobby?.mode;
-            if (mode === 'SPONSOR') {
+            if (mode === 'FIGURE' || mode === 'SPONSOR') {
                 set('split', { a: '◀', start: 'PICK', b: '▶' });
             } else {
                 set('split', { a: '◀', start: 'OK', b: '▶' });
             }
         } else if (s === STATES.PLAYING) {
-            const phase = this.chugSiphon?.phase;
-            if (phase === 'INTRO') {
-                set('start', { a: '—', start: 'START', b: '—', aDim: true, bDim: true });
-            } else if (phase === 'COUNTDOWN') {
-                set('split', { a: 'WAIT', start: '—', b: 'WAIT', aDim: true, startDim: true, bDim: true });
-            } else if (phase === 'FINISHED') {
-                set('start', { a: '—', start: 'NEXT', b: '—', aDim: true, bDim: true });
-            } else if (this.chugSiphon?.isSwallowLocked?.()) {
-                set('split', { a: 'HOLD', start: '—', b: 'HOLD', aDim: true, startDim: true, bDim: true });
-            } else {
-                set('split', { a: 'A', start: '—', b: 'B', startDim: true });
-            }
+            const { mode, labels } = this.runner.controls();
+            set(mode, labels);
         } else if (s === STATES.JUDGES_SCORING) {
             const label = this.scoringScreen?.finalRevealed ? 'NEXT' : 'REVEAL';
             set('start', { a: '—', start: label, b: '—', aDim: true, bDim: true });
         } else if (s === STATES.SUMMARY) {
-            set('split', { a: 'REMATCH', start: 'PODIUM', b: 'LOBBY' });
+            const next = this.afterStandings === 'NEXT EVENT' ? 'NEXT' : this.afterStandings;
+            set('start', { a: 'REMATCH', start: next, b: 'LOBBY' }); // canvas tap = continue
         } else if (s === STATES.PODIUM) {
-            set('split', { a: 'REMATCH', start: 'LOBBY', b: '+0.8‰' });
+            set('start', { a: 'REMATCH', start: 'LOBBY', b: '—', bDim: true });
         } else if (s === STATES.JUKEBOX) {
             set('split', { a: 'PREV', start: '+0.8 BAC', b: 'NEXT' }); 
         }   

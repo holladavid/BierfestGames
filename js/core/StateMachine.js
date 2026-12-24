@@ -18,6 +18,8 @@ export default class StateMachine {
     constructor() {
         this.currentState = STATES.BOOT;
         this.handlers = {};
+        /** Called with (next, previous) before the new state is entered. */
+        this.onChange = null;
     }
 
     registerState(stateName, handlerObject) {
@@ -26,6 +28,7 @@ export default class StateMachine {
 
     transitionTo(newState) {
         console.log(` State Machine Transition: ${this.currentState} -> ${newState}`);
+        this.onChange?.(newState, this.currentState);
         this.currentState = newState;
         
         if (this.handlers[newState] && this.handlers[newState].onEnter) {
