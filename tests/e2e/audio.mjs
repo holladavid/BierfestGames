@@ -33,6 +33,7 @@ async function measure(files) {
     const chug = await import('/js/disciplines/chug-siphon/sounds.js');
     const shared = await import('/js/shared/sounds.js');
     const trick = await import('/js/shared/trickSounds.js');
+    const jury = await import('/js/shared/judges/sounds.js');
     const { default: Intro } = await import('/js/ui/IntroAnimation.js');
 
     async function render(seconds, play) {
@@ -113,7 +114,9 @@ async function measure(files) {
         'yodel': (s) => trick.playYodel(s),
         'guardian angel': (s) => trick.playAngel(s),
         'anvil': (s) => trick.playClang(s),
-        'intro keg hit': (s) => Intro.prototype.playTapSFX.call({ synth: s, trackNodes() {} }, 'good')
+        'intro keg hit': (s) => Intro.prototype.playTapSFX.call({ synth: s, trackNodes() {} }, 'good'),
+        // the jury: whatever sounds.js has to offer
+        ...Object.fromEntries(Object.entries(jury).map(([name, play]) => [`jury ${name}`, (s) => play(s)]))
     };
     const sounds = [];
     for (const [name, play] of Object.entries(feedback)) {

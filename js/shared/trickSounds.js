@@ -2,7 +2,7 @@
 // below 400 Hz, so even the low ones (fart, snore) need their rasp higher up.
 
 /** The audio time `delay` seconds from now, or null without sound. */
-function at(synth, delay) {
+export function at(synth, delay) {
     if (!synth) return null;
     synth.resume();
     return synth.ctx ? synth.ctx.currentTime + delay : null;

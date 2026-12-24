@@ -2,24 +2,31 @@ import { drawMiniFlag } from '../shared/Flags.js';
 import { getLook } from '../shared/athlete/looks.js';
 import { PERKS } from '../shared/athlete/perks.js';
 import { drawPortrait } from '../shared/athlete/portrait.js';
+import { direct, FINAL_AT, HOLD, REVEAL_AT, thinkingCues, VARIANTS } from '../shared/judges/director.js';
+import * as jury from '../shared/judges/sounds.js';
+import { CARD } from '../shared/judges/limbs.js';
+import { judgeSprite } from '../shared/judges/sprites.js';
 import { formatValue } from '../shared/metrics.js';
 import { drawText } from '../render/PixelFont.js';
-import { clink, heart, note, stink } from '../shared/trickArt.js';
+import { cheers, heart, note, stink } from '../shared/trickArt.js';
 import { playClink, playFart, playSmooch, playYodel } from '../shared/trickSounds.js';
 
 // What the judges' desk shows and plays when a trick reaches one of them (perks.js, `judge`)
 const TRICK_SOUNDS = { regular: playClink, charmer: playSmooch, fart: playFart, yodel: playYodel };
 
+// The judges' pictures are 72 x 72 and sit behind the desk, whose top edge is at y 107
+const PICTURE_TOP = 43;
+const PICTURE_HALF = 36;
+
 /**
- * Animated 3-Judge Scoring Screen (Clara, Dieter, Svetlana)
- * Renders real 48x64 I8 pixel-art portraits from judges_sheet.png with
- * weighted scoring, mood animations and unobstructed desk scorecards.
+ * The jury of three (Clara, Dieter, Svetlana): they think it over, hold up their cards
+ * one after the other and react to what they gave. Scores are worked out here; what the
+ * judges do when is in shared/judges/director.js.
  */
 export default class ScoringScreen {
-    constructor(renderer, synth, assetLoader = null, input = null) {
+    constructor(renderer, synth, input = null) {
         this.renderer = renderer;
         this.synth = synth;
-        this.assetLoader = assetLoader;
         this.input = input;
 
         this.result = null;
@@ -69,31 +76,30 @@ export default class ScoringScreen {
             claraScore * 0.35 + dieterScore * 0.35 + svetlanaScore * 0.30
         );
 
-        const moodFor = (s) => (s >= 8.0 ? 'cheer' : s >= 5.0 ? 'idle' : 'disappointed');
         const trickAt = (judge) => (acts && perk.judge === judge ? result.perk : null);
 
         return {
             finalScore,
             judges: [
                 {
-                    id: 'clara', name: 'CLARA', weight: '35%', x: 68, col: 0,
-                    score: claraScore, mood: moodFor(claraScore), bonus: bonus(claraScore, cards.clara),
+                    id: 'clara', name: 'CLARA', weight: '35%', x: 68,
+                    score: claraScore, bonus: bonus(claraScore, cards.clara),
                     trick: trickAt('clara'),
                     comment: said?.clara ?? (claraScore >= 8.5 ? 'CLARA: PURE RHYTHM!'
                         : claraScore >= 5.0 ? 'CLARA: FAIR TECHNIQUE.'
                             : 'CLARA: SO SLOPPY!')
                 },
                 {
-                    id: 'dieter', name: 'DIETER', weight: '35%', x: 160, col: 1,
-                    score: dieterScore, mood: moodFor(dieterScore), bonus: bonus(dieterScore, cards.dieter),
+                    id: 'dieter', name: 'DIETER', weight: '35%', x: 160,
+                    score: dieterScore, bonus: bonus(dieterScore, cards.dieter),
                     trick: trickAt('dieter'),
                     comment: said?.dieter ?? (dieterScore >= 8.5 ? 'DIETER: PROST MEISTER!'
                         : dieterScore >= 5.0 ? 'DIETER: PASST SCHO!'
                             : 'DIETER: MEHR SCHWUNG!')
                 },
                 {
-                    id: 'svetlana', name: 'SVETLANA', weight: '30%', x: 252, col: 2,
-                    score: svetlanaScore, mood: moodFor(svetlanaScore),
+                    id: 'svetlana', name: 'SVETLANA', weight: '30%', x: 252,
+                    score: svetlanaScore,
                     bonus: bonus(svetlanaScore, cards.svetlana), trick: trickAt('svetlana'),
                     comment: said?.svetlana ?? (svetlanaScore >= 8.5 ? 'SVETLANA: ACCEPTABLE.'
                         : svetlanaScore >= 5.0 ? 'SVETLANA: MEDIOCRE.'
@@ -110,6 +116,13 @@ export default class ScoringScreen {
         const evaluation = ScoringScreen.evaluate(result);
         this.judges = evaluation.judges;
         this.finalScore = evaluation.finalScore;
+        // each judge picks one of their ways of thinking; sounds wait for their moment
+        this.cues = [];
+        this.judges.forEach((judge) => {
+            judge.variant = Math.floor(Math.random() * VARIANTS);
+            thinkingCues(judge.id, judge.variant).forEach((cue) => this.cues.push({ ...cue, thinking: true }));
+        });
+        this.cues.push({ at: REVEAL_AT[2] - 0.6, sound: 'drumroll', thinking: true });
 
         this.timer = 0;
         this.revealedCount = 0;
@@ -122,6 +135,7 @@ export default class ScoringScreen {
     reveal(judge) {
         judge.since = this.timer;
         TRICK_SOUNDS[judge.trick]?.(this.synth, 0.25);
+        this.cues.push({ at: this.timer + HOLD, sound: 'thud' });
     }
 
     isFinished() { return this.finished; }
@@ -132,21 +146,26 @@ export default class ScoringScreen {
         this.timer += dt;
         if (this.actionLock > 0) this.actionLock = Math.max(0, this.actionLock - dt);
 
-        const revealTimes = [0.85, 1.65, 2.45];
-        while (this.revealedCount < 3 && this.timer >= revealTimes[this.revealedCount]) {
+        while (this.revealedCount < 3 && this.timer >= REVEAL_AT[this.revealedCount]) {
             const j = this.judges[this.revealedCount];
             this.revealedCount++;
             this.playJudgeSFX(j.score);
             this.reveal(j);
         }
 
-        if (!this.finalRevealed && this.timer >= 3.15) {
+        if (!this.finalRevealed && this.timer >= FINAL_AT) {
             this.finalRevealed = true;
             this.playFinalSFX(this.finalScore);
         }
 
+        // what is due now; three cards that land together make one thud
+        const due = new Set(this.cues.filter((cue) => cue.at <= this.timer).map((cue) => cue.sound));
+        this.cues = this.cues.filter((cue) => cue.at > this.timer);
+        due.forEach((sound) => jury[sound](this.synth));
+
         if (this.actionLock <= 0 && (input.isJustPressed('START') || input.isJustPressed('BUTTON_A'))) {
             if (!this.finalRevealed) {
+                this.cues = this.cues.filter((cue) => !cue.thinking);
                 this.judges.slice(this.revealedCount).forEach((judge) => this.reveal(judge));
                 this.revealedCount = 3;
                 this.finalRevealed = true;
@@ -213,14 +232,15 @@ export default class ScoringScreen {
         this.renderer.renderStatusHeader('JUDGES PANEL', this.discipline?.name ?? '');
         this.renderPlayerStrip(ctx);
 
-        // Draw all 3 judges FULLY VISIBLE above the desk (y = 44..108)
-        const sheet = this.assetLoader?.get('judges_sheet');
-        const json = this.assetLoader?.getJson('judges_json');
+        // what every judge is doing right now
+        const stage = this.judges.map((judge) => {
+            const act = direct(judge, this.timer, judge.since ?? null, judge.variant);
+            return { judge, ...act, sprite: judgeSprite(judge.id, act.pose) };
+        });
 
-        this.judges.forEach((judge, idx) => {
-            const revealed = idx < this.revealedCount;
-            const mood = revealed ? judge.mood : 'idle';
-            this.drawJudgePortrait(ctx, judge, mood, sheet, json);
+        stage.forEach(({ judge, sprite }) => {
+            this.drawBooth(ctx, judge.x);
+            ctx.drawImage(sprite.back, judge.x - PICTURE_HALF, PICTURE_TOP);
         });
 
         // Wooden judges tribune desk (y = 108..141) — scorecards sit cleanly ON THE DESK!
@@ -235,11 +255,10 @@ export default class ScoringScreen {
         ctx.fillRect(206, 111, 1, 29);
 
         // Scorecards + high-contrast dark walnut nameplates on desk front
-        this.judges.forEach((judge, idx) => {
+        stage.forEach(({ judge, onDesk }) => {
             const cx = judge.x;
-            const revealed = idx < this.revealedCount;
 
-            if (revealed) {
+            if (onDesk) {
                 this.drawDeskScoreCard(ctx, cx, 111, judge.score);
                 if (judge.bonus) this.drawBonusTag(ctx, cx + 22, 111, judge.bonus);
             } else {
@@ -264,6 +283,14 @@ export default class ScoringScreen {
             ctx.textAlign = 'center';
             drawText(ctx, `${judge.name} (${judge.weight})`, cx, 136);
             ctx.textAlign = 'left';
+        });
+
+        // hands, mugs and cards are in front of the desk
+        stage.forEach(({ judge, sprite, fx }) => {
+            const left = judge.x - PICTURE_HALF;
+            ctx.drawImage(sprite.front, left, PICTURE_TOP);
+            if (sprite.card) this.drawHeldNumber(ctx, left + sprite.card.x, PICTURE_TOP + sprite.card.y, judge.score);
+            this.drawEffects(ctx, left, PICTURE_TOP, fx);
         });
 
         this.judges.forEach((judge, idx) => {
@@ -292,92 +319,57 @@ export default class ScoringScreen {
         ctx.textAlign = 'left';
     }
 
-    drawJudgePortrait(ctx, judge, mood, sheet, json) {
-        const cx = judge.x;
-        const t = this.timer;
-
-        // Subtle arched wood frame / booth behind each judge
+    drawBooth(ctx, cx) {
         ctx.fillStyle = '#000000';
-        ctx.fillRect(cx - 26, 46, 52, 62);
-        ctx.fillStyle = this.rgb([2, 1, 0]);
-        ctx.fillRect(cx - 25, 47, 50, 60);
+        ctx.fillRect(cx - 40, PICTURE_TOP, 80, 65);
+        ctx.fillStyle = this.rgb([3, 2, 0]);
+        ctx.fillRect(cx - 39, PICTURE_TOP + 1, 78, 64);
         ctx.fillStyle = this.rgb([1, 2, 3]);
-        ctx.fillRect(cx - 23, 49, 46, 58);
+        ctx.fillRect(cx - 37, PICTURE_TOP + 3, 74, 62);
+    }
 
-        const hop = mood === 'cheer' ? -Math.floor(Math.abs(Math.sin(t * 9)) * 2) : 0;
-        const shakeX = mood === 'disappointed' && judge.id === 'dieter'
-            ? Math.round(Math.sin(t * 8) * 1.5)
-            : 0;
+    /** The number on the card a judge is holding up; (x, y) is the card's corner. */
+    drawHeldNumber(ctx, x, y, score) {
+        ctx.fillStyle = score >= 8.0 ? this.rgb([0, 4, 1]) : score >= 5.0 ? this.rgb([5, 3, 0]) : this.rgb([6, 0, 1]);
+        ctx.font = 'bold 8px monospace';
+        ctx.textAlign = 'center';
+        drawText(ctx, score.toFixed(1), x + Math.ceil(CARD.w / 2), y + 11);
+        ctx.textAlign = 'left';
+    }
 
-        if (sheet) {
-            const key = `${judge.id}_${mood}.png`;
-            const frameInfo = json?.frames?.[key]?.frame;
-            const row = mood === 'idle' ? 0 : (mood === 'cheer' ? 1 : 2);
-            const sx = frameInfo ? frameInfo.x : judge.col * 48;
-            const sy = frameInfo ? frameInfo.y : row * 64;
-            const sw = frameInfo ? frameInfo.w : 48;
-            const sh = frameInfo ? frameInfo.h : 64;
-
-            ctx.drawImage(
-                sheet,
-                sx, sy, sw, sh,
-                Math.floor(cx - sw / 2 + shakeX),
-                Math.floor(44 + hop),
-                sw, sh
-            );
-        }
-
-        // Animated pixel-art emotional particles around the portrait!
-        if (mood === 'cheer') {
-            if (judge.id === 'clara') {
-                // Floating red heart
-                const hy = 48 - Math.floor((t * 10) % 7);
-                ctx.fillStyle = this.rgb([7, 0, 1]);
-                ctx.fillRect(cx + 14, hy, 2, 2);
-                ctx.fillRect(cx + 17, hy, 2, 2);
-                ctx.fillRect(cx + 14, hy + 1, 5, 2);
-                ctx.fillRect(cx + 15, hy + 3, 3, 1);
-            } else if (judge.id === 'dieter') {
-                // Foam droplets flying off his Stein!
-                const fy = 52 - Math.floor((t * 14) % 8);
+    /** Thinking dots, flying foam and the like; positions are inside the judge's picture. */
+    drawEffects(ctx, left, top, effects) {
+        effects.forEach(({ kind, x, y }) => {
+            const sx = left + x;
+            const sy = top + y;
+            if (kind === 'heart') {
+                heart(ctx, sx, sy, { big: false });
+            } else if (kind === 'sweat') {
+                ctx.fillStyle = this.rgb([4, 6, 7]);
+                ctx.fillRect(sx, sy, 1, 2);
+                ctx.fillRect(sx - 1, sy + 2, 3, 2);
+            } else { // 'dot' and 'foam'
+                ctx.fillStyle = '#000000';
+                if (kind === 'dot') ctx.fillRect(sx - 1, sy - 1, 4, 4);
                 ctx.fillStyle = '#FFFFFF';
-                ctx.fillRect(cx + 16, fy, 2, 2);
-                ctx.fillRect(cx + 20, fy + 2, 1, 1);
-            } else {
-                // Rare floating crimson kiss!
-                const kx = cx - 14 - Math.floor((t * 10) % 8);
-                ctx.fillStyle = this.rgb([7, 0, 1]);
-                ctx.fillRect(kx, 60, 2, 2);
-                ctx.fillRect(kx + 2, 61, 1, 1);
+                ctx.fillRect(sx, sy, 2, 2);
             }
-        } else if (mood === 'disappointed') {
-            if (judge.id === 'clara') {
-                // Animated falling sweat drop
-                const dropY = 58 + Math.floor((t * 14) % 12);
-                ctx.fillStyle = this.rgb([3, 6, 7]);
-                ctx.fillRect(cx + 12, dropY, 2, 3);
-            } else if (judge.id === 'svetlana') {
-                // Icy frost-sigh cloud drifting outward
-                const sx = cx + 10 + Math.floor((t * 12) % 9);
-                ctx.fillStyle = this.rgb([6, 7, 7]);
-                ctx.fillRect(sx, 66, 3, 2);
-                ctx.fillRect(sx + 2, 64, 2, 2);
-            }
-        }
+        });
     }
 
     /** The player's trick at this judge's booth; `age` in seconds since the card turned. */
     drawTrick(ctx, judge, age) {
         const cx = judge.x;
         if (judge.trick === 'regular') {
-            clink(ctx, cx, 84, age % 1.4, 2); // Prost, again and again
+            // Prost: once with the card up, then again and again, in step with his arm
+            cheers(ctx, cx + 25, 72, age < HOLD ? age : (age - HOLD) % 0.7, 2);
         } else if (judge.trick === 'charmer') {
             for (let i = 0; i < 6; i++) {
                 if (age * 0.6 < i / 6) continue; // one after the other
                 const t = (age * 0.6 - i / 6) % 1;
                 const side = i % 2 === 0 ? -1 : 1;
-                const x = Math.round(cx - 6 + side * 24 + Math.sin(t * 9 + i) * 4);
-                heart(ctx, x, Math.round(96 - t * 48), { size: i % 3 === 0 ? 1 : 2 });
+                const x = Math.round(cx - 3 + side * 31 + Math.sin(t * 9 + i) * 3);
+                heart(ctx, x, Math.round(98 - t * 52), { big: i % 3 !== 0 });
             }
         } else if (judge.trick === 'fart') {
             stink(ctx, cx - 14, 100, age);
@@ -390,9 +382,9 @@ export default class ScoringScreen {
             }
             if (Math.floor(age * 6) % 2 === 0) { // ...and it hurts
                 ctx.fillStyle = '#FFFFFF';
-                [cx + 14, cx + 19].forEach((x) => {
-                    ctx.fillRect(x, 52, 2, 6);
-                    ctx.fillRect(x, 60, 2, 2);
+                [cx + 28, cx + 33].forEach((x) => {
+                    ctx.fillRect(x, 50, 2, 6);
+                    ctx.fillRect(x, 58, 2, 2);
                 });
             }
         }

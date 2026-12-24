@@ -40,7 +40,7 @@ A turn-based retro party game inspired by the golden era of Epyx classics like *
 * **16 Figures to Choose From:** 8 Bavarians in Lederhosen and 8 in Dirndl, each with its own clothing colour and its own head (hats, braids, beards, glasses). Picked in the lobby between name and sponsor, never twice, and seen again at the Stammtisch, in the tables, above the judges and on the podium.
 * **Eight Tricks, Sixteen Tall Tales:** every figure has a short story about why it is odd and can hold its drink, and a trick that a man and a woman share: the Rocket Fart pushes the beer down (and Clara holds her nose), the Sleep Drinker nods off and keeps drinking (do not wake them), the Yodeller, the Turbo Gullet, the Lucky Devil, the Iron Liver, the Charmer and the Regular. The lobby and the rules card say what each one does; the numbers sit in `js/disciplines/chug-siphon/tricks.js`. Every trick has its own picture and sound at the funnel (two mugs clink, the fire brigade turns up, an anvil rings on the iron liver), and some follow the figure to the judges' desk or the result card.
 * **Disciplines as Modules:** an event is a folder under `js/disciplines/` plus one line in the registry; rules card, countdown, result card, judges and tables come for free. See [`doc/ADDING_A_DISCIPLINE.md`](./doc/ADDING_A_DISCIPLINE.md).
-* **Animated 3-Judge Scoring Panel:** Refined 16-color `I8` portraits (`Clara` 35%, `Dieter` 35% with shaggy *Rauschebart*, `Svetlana` 30% in crimson velvet Dirndl), sequential desk scorecards, mood particles, card-flip/cheer/sad-trombone SFX. See [`doc/drinking-games-judges.md`](./doc/drinking-games-judges.md).
+* **Animated 3-Judge Scoring Panel:** drawn in code, pixel by pixel: `Clara` (35%), the sporty one; `Dieter` (35%), beard, red nose and a *Maß*; `Svetlana` (30%), the diva with a fan. They breathe and blink, think it over in their own ways, hold up their cards and react to what they gave, from a kiss blown across the desk to sinking behind it. Card-flip, drum roll, cheer and sad-trombone SFX. See [`doc/drinking-games-judges.md`](./doc/drinking-games-judges.md).
 * **Festive Standings & Epyx-Style Victory Podium:** Pixel-aligned scoreboard with medals, confetti, and leader breakdown; painted beer-tent podium under a twilight sky (`assets/gfx/background/podium_scene.png`, black areas cut out at run time; blocks drawn in code if the file is missing) with top 3 athletes, waving flag hoist to full looping `VERSE -> CHORUS` anthems, bass-reactive horizon glow, fireworks and camera clicks. `REMATCH` is its own button and asks before it clears the table.
 
 ---
@@ -84,7 +84,7 @@ There is nothing to build: copy the repository folder to any static web host. It
 
 ```bash
 npm run lint       # ESLint
-npm test           # judges, time curve, simulated runs, discipline runner, tournament rules, music data, figures, trick balance
+npm test           # judges and their poses, time curve, simulated runs, discipline runner, tournament rules, music data, figures, trick balance
 npm run test:e2e   # plays a whole tournament in Chromium and checks audio levels (once before: npx playwright install chromium)
 ```
 
@@ -100,11 +100,10 @@ CI (`.github/workflows/ci.yml`) runs all three on every push.
 
 ```bash
 node tools/generate_dirndl_sheet.mjs    # 6-frame Dirndl cheerleader (192x48)
-node tools/generate_judges_sheet.mjs    # 9-frame judges panel (144x192, 16 colors)
 node tools/generate_app_icons.mjs       # home-screen icons
 ```
 
-The players' figures have no image file: they are drawn in code (`js/shared/athlete/`).
+The players' figures and the three judges have no image file: they are drawn in code (`js/shared/athlete/`, `js/shared/judges/`).
 
 ---
 
@@ -128,7 +127,7 @@ drinking-games/
 │   ├── disciplines/                  # registry, DisciplineRunner, DisciplineRun, one folder per event
 │   ├── input/                        # UnifiedInput.js
 │   ├── render/                       # AtariRenderer, PixelFont + glyphs, Transition, palette, AthleteAnimator
-│   ├── shared/                       # what every event draws and plays: athletes, pub, crowd, HUD, cards, flags, particles
+│   ├── shared/                       # what every event draws and plays: athletes, judges, pub, crowd, HUD, cards, flags, particles
 │   └── ui/                           # Intro, Lobby, Jukebox, Scoring, Standings, VictoryPodium, menus & buttons
 ├── tests/                            # node --test unit tests, e2e/ browser run
 └── doc/

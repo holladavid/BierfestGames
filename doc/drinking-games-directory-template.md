@@ -24,8 +24,6 @@ drinking-games/
 │       ├── background/
 │       │   ├── intro.png        # Startbildschirm (320x200 Pixel)
 │       │   └── podium.png       # Siegerehrungs-Podest (320x200 Pixel)
-│       ├── judges/
-│       │   └── judges_sheet.png # Spritesheet der Schiedsrichter (Clara, Dieter, Svetlana)
 │       └── sprites/
 │           ├── athletes_sheet.png # Spritesheet der Athleten (Animationsphasen)
 │           └── ui_sheet.png     # UI-Elemente, Flaggen-Muster, Ladebalken
@@ -54,6 +52,7 @@ drinking-games/
 │   │   ├── PixelFont.js         # Eigene Bitmap-Schrift (Zeichen in glyphs.js)
 │   │   └── Transition.js        # Jalousie-Übergang zwischen den Bildschirmen
 │   ├── shared/                  # Von allen Disziplinen genutzt: Kneipe, Publikum, HUD, Karten, Flaggen
+│   │   └── judges/              # Die drei Schiedsrichter: im Code gezeichnet, Regie und Töne
 │   └── ui/
 │       ├── LobbyManager.js      # Spieler-Registrierung, Sponsoren-Auswahl & sample-Trigger
 │       ├── ScoringScreen.js     # Visualisierung der Schiedsrichter-Noten & Animationen

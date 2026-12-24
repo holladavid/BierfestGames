@@ -20,7 +20,7 @@ If you edited any script in `tools/`, regenerate its `I8` PNG + JSON before tagg
 
 ```bash
 node tools/generate_dirndl_sheet.mjs
-node tools/generate_judges_sheet.mjs
+node tools/generate_app_icons.mjs
 ```
 
 Open the updated PNGs briefly in Aseprite or the browser (`Ctrl+F5` / `Cmd+Shift+R`) to confirm nothing clipped.

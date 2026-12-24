@@ -165,7 +165,8 @@ Every figure has one of eight tricks (`perk` in `looks.js`; a man and a woman sh
 `js/shared/athlete/perks.js` holds what the player reads and what works in every event:
 
 *   `judges(cards, turn)` changes the cards the judges hold up.
-*   `judge` names the judge who reacts: the judges' screen draws and plays it at that desk.
+*   `judge` names the judge who reacts: the judges' screen draws and plays it at that desk,
+    and the judge acts it out (`TRICK_HOLD` and `TRICK_REACT` in `shared/judges/director.js`).
 *   `promille` multiplies the discipline's promille.
 
 A trick that changes how you play (`turbo`, and those marked `onPlay`) only exists where

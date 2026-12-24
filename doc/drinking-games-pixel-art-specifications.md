@@ -76,16 +76,16 @@ Alle Sponsoren-Brands sind als humorvolle Verballhornungen realer Marken angeleg
 Das Schiedsrichter-Panel sitzt erhöht auf einer hölzernen Tribüne im Hintergrund des Spielfelds. Sie bewerten die Performance der Spieler nach jeder Disziplin.
 
 ### 3.1 Sprite-Abmessungen & Layout
-*   **Sitzplatz-Box pro Richter:** **48 x 64 Pixel**.
+*   **Bild pro Richter:** **72 x 72 Pixel** (sichtbar sind die oberen 64 Zeilen, der Rest liegt hinter dem Tisch).
 *   **Anzahl der Richter:** 3 (2 Frauen, 1 Mann).
-*   **Gesamte Richter-Tribüne:** **144 x 64 Pixel** (wird als statischer Hintergrund gezeichnet, über den die animierten Richter-Körper geblittet werden).
+*   **Keine Bilddatei:** Die Richter werden im Code gezeichnet (`js/shared/judges/`), jede Pose ist aus Teilen zusammengesetzt (Kopf, Augen, Brauen, Mund, Arme, Requisiten). Details: [drinking-games-judges.md](drinking-games-judges.md).
 
 ```
-   [ Clara (48x64) ]     [ Dieter (48x64) ]     [ Svetlana (48x64) ]
+   [ Clara ]             [ Dieter ]            [ Svetlana ]
    +---------------+     +---------------+     +---------------+
-   |   (Kopf)      |     |    (Kopf)     |     |    (Kopf)     |
-   | [Wertungskarte]|     |  [Bierkrug]   |     |  [Notizblock] |
-   |   (Oberkörper)|     |  (Oberkörper) |     |  (Oberkörper) |
+   |  (Kopf)       |     | (Hut, Kopf)   |     | (Haare, Kopf) |
+   | [Wertungskarte]|    |  (Rauschebart)|     |    (Fächer)   |
+   |  [Klemmbrett] |     |  [Maßkrug]    |     |  (Oberkörper) |
    +---------------+     +---------------+     +---------------+
    =============================================================
                      Gemeinsamer Richtertisch (Holztextur)
@@ -93,29 +93,20 @@ Das Schiedsrichter-Panel sitzt erhöht auf einer hölzernen Tribüne im Hintergr
 
 ### 3.2 Die Richter-Charaktere
 
-#### Richterin 1: Clara (Sportlich-ehrgeizig)
-*   **Aussehen:** Rote, hochgesteckte Haare, sportliches Stirnband, Brille auf der Nasenspitze.
-*   **Verhalten:** Achtet extrem streng auf den Rhythmus.
-*   **Animationen (3 Frames pro Zustand, 50ms Intervall):**
-    *   *Idle:* Schaut gelangweilt von links nach rechts, tippt mit dem Bleistift auf den Tisch.
-    *   *Jubel:* Springt auf, wirft ihr Klemmbrett in die Luft, klatscht wild (Herzchen-Pixel-Effekt über dem Kopf).
-    *   *Enttäuschung:* Schlägt beide Hände vor das Gesicht; eine dicke, animierte Schweißperle tropft an ihrer Schläfe herab.
+#### Richterin 1: Clara (Sportliche Lady)
+*   **Aussehen:** Roter Pferdeschwanz, Stirnband, grüne Vereinsjacke, Trillerpfeife, Klemmbrett.
+*   **Nachdenken:** Tippt mit dem Stift aufs Klemmbrett und schaut nach oben, oder legt den Finger ans Kinn.
+*   **Reaktionen:** Springt auf und reißt die Fäuste hoch · Daumen hoch · notiert die Zeit · schüttelt den Kopf · schlägt die Hand vors Gesicht.
 
-#### Richter 2: Dieter (Bayerisches Urgestein)
-*   **Aussehen:** Grauer Vollbart, Trachtenhemd, massige Statur.
-*   **Verhalten:** Liebt pure Ausdauer und Kraft.
-*   **Animationen (3 Frames pro Zustand, 75ms Intervall):**
-    *   *Idle:* Nimmt gemütlich einen Schluck aus seinem massiven Steinkrug; Schaumreste bleiben im Bart kleben.
-    *   *Jubel:* Stemmt beide Arme hoch, schwingt den Bierkrug im Kreis (spritzende Bier-Pixel) und schlägt lachend auf den Tisch.
-    *   *Enttäuschung:* Schüttelt langsam den Kopf, schaut traurig in seinen leeren Krug und stellt ihn mit vernehmbarem "Klack" ab.
+#### Richter 2: Dieter (Trinkfestes Urgestein)
+*   **Aussehen:** Filzhut mit Gamsbart, brauner Rauschebart, rote Nase, kariertes Hemd, Hosenträger, Maßkrug.
+*   **Nachdenken:** Streicht sich den Bart, oder nimmt einen kräftigen Schluck und wischt sich den Schaum ab.
+*   **Reaktionen:** Stemmt die Maß hoch, dass der Schaum fliegt · Prost und Schluck · nickt bärtig · schüttelt den Kopf · sinkt hinter den Tisch.
 
-#### Richterin 3: Svetlana (Eiskalte Kritikerin)
-*   **Aussehen:** Streng nach hinten gekämmtes, blondes Haar, kühler Blick, Pelzkragen.
-*   **Verhalten:** Vergibt fast nie eine 10.0; sehr schwer zu beeindrucken.
-*   **Animationen (3 Frames pro Zustand, 60ms Intervall):**
-    *   *Idle:* Schaut überheblich über ihren Brillenrand, blättert langsam in ihren Notizen.
-    *   *Jubel:* Ein seltenes, breites Lächeln bricht durch; sie applaudiert elegant und wirft dem Spieler ein pixeliges Küsschen zu.
-    *   *Enttäuschung:* Zieht eine Augenbraue hoch, seufzt sichtbar (animierte Atemwolke) und hält emotionslos eine Wertungskarte mit einer eiskalten "1.0" hoch.
+#### Richterin 3: Svetlana (Üppige Diva)
+*   **Aussehen:** Platinblonde Wellen mit Rose, violetter Lidschatten, rote Lippen, Schönheitsfleck, Samt-Dirndl, roter Nagellack, Fächer.
+*   **Nachdenken:** Betrachtet ihre Fingernägel, oder fächelt sich Luft zu.
+*   **Reaktionen:** Wirft Kusshände · Hand an die Wange und Zwinkern · Schulterzucken · versteckt sich hinter dem Fächer · fällt divenhaft in Ohnmacht.
 
 ---
 

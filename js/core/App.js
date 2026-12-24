@@ -223,12 +223,10 @@ render: () => {
             this.assetLoader.loadManifest({
                 'stadium_bg': 'assets/gfx/background/stadium_intro.png',
                 'podium_scene': 'assets/gfx/background/podium_scene.png',
-                'judges_sheet': 'assets/gfx/judges/judges_sheet.png',
                 'dirndl_sheet': 'assets/gfx/sprites/dirndl_cheerleader.png'
             }),
             this.assetLoader.loadJsonManifest({
-                'dirndl_json': 'assets/gfx/sprites/dirndl_cheerleader.json',
-                'judges_json': 'assets/gfx/judges/judges_sheet.json'
+                'dirndl_json': 'assets/gfx/sprites/dirndl_cheerleader.json'
             })
         ]);
 
@@ -247,7 +245,7 @@ render: () => {
             musicPlayer: this.musicPlayer,
             isMobile: () => this.input.isMobileMode()
         });
-        this.scoringScreen = new ScoringScreen(this.renderer, this.synth, this.assetLoader, this.input);
+        this.scoringScreen = new ScoringScreen(this.renderer, this.synth, this.input);
         this.podium = new VictoryPodium(this.renderer, this.synth, this.musicPlayer, this.assetLoader, this.input);
         this.jukebox = new JukeboxScreen(
             this.renderer,

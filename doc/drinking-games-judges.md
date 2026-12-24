@@ -1,40 +1,26 @@
 # Drinking Games — The 3 Judges Specification (`Clara`, `Dieter`, `Svetlana`)
 
-This document defines the visual design, personality, animation states, spritesheet format, scoring formulas, and reveal choreography for our three animated pixel-art judges in *Atari ST Drinking Games*.
+This document defines the visual design, personality, animations, scoring formulas, and reveal choreography for our three animated pixel-art judges in *Atari ST Drinking Games*.
 
 ---
 
-## 1. Spritesheet & Technical Format
+## 1. Drawn in Code
 
-* **Files:** `assets/gfx/judges/judges_sheet.png` + `assets/gfx/judges/judges_sheet.json`
-* **Generator:** `node tools/generate_judges_sheet.mjs` (zero-dependency Node.js script)
-* **Format:** Authentic Atari ST **8-bit indexed (`I8`)** PNG with `tRNS` transparency (Index `0` = transparent)
-* **Dimensions:** `144 x 192 px` (`3` columns × `3` rows of **`48 x 64 px`** frames)
-* **Grid Layout:**
-  * **Columns:** `0 = Clara`, `1 = Dieter`, `2 = Svetlana`
-  * **Rows:** `0 = idle`, `1 = cheer`, `2 = disappointed`
-* **Desk Placement:** Rendered above the shared wooden judges' tribune (`y = 44..108`), while scorecards sit cleanly on the desk front (`y = 111..126`) above dark walnut nameplates (`y = 129..138`) so outfits, beards, and expressions stay **100% unobstructed**.
+The judges have no image file: they are drawn pixel by pixel in `js/shared/judges/`, like the players' figures.
 
-### Strict 16-Color Atari ST 9-Bit Palette
+| File | What it holds |
+| :--- | :--- |
+| `pixels.js` | The 72 × 72 picture, the 9-bit colours, shapes, hand drawn stamps, the dark rim around a part |
+| `limbs.js` | Arms (shoulder, elbow, hand), the hands, the paddle with the score |
+| `face.js` | The eyes of the two ladies |
+| `clara.js`, `dieter.js`, `svetlana.js` | One judge each: `drawX(pose)` returns `{back, front, card}` |
+| `director.js` | What each judge does at which moment (pure functions, tested in `tests/jury.test.mjs`) |
+| `sounds.js` | Hmm, pen ticks, gulps, fan, drum roll, the card on the desk |
+| `sprites.js` | Turns a pose into two canvases, once, and keeps them |
 
-| Index | 9-Bit RGB | Hex | Usage |
-| :---: | :---: | :---: | :--- |
-| `0` | — | Transparent | Background Chroma Key (`tRNS`) |
-| `1` | `[0,0,0]` | `#000000` | Crisp 1px outer ink outline, pupils, lash lines |
-| `2` | `[7,7,7]` | `#FFFFFF` | Blouses, fur trim, eye whites, beer foam, cards, pearls |
-| `3` | `[7,5,3]` | `#FFB66D` | Skin light |
-| `4` | `[6,4,2]` | `#DB9249` | Skin shadow, natural under-chin shade |
-| `5` | `[6,0,1]` | `#DB0024` | Crimson velvet Dirndl (Svetlana), lips, Clara's trim/apron, Dieter's nose |
-| `6` | `[4,0,0]` | `#920000` | Deep crimson folds, Clara's back hair shadow |
-| `7` | `[7,2,0]` | `#FF4900` | Copper-red hair (Clara) |
-| `8` | `[0,4,1]` | `#009224` | Emerald Dirndl (Clara), Dieter's vest & Seppelhut |
-| `9` | `[0,2,0]` | `#004900` | Deep emerald shadows, hat band |
-| `10` | `[3,5,7]` | `#6DB6FF` | Svetlana's icy-blue irises, checkered shirt, sweat drop |
-| `11` | `[1,2,4]` | `#244992` | Navy velvet apron, deep beard whisker shadows, mug shade |
-| `12` | `[7,6,1]` | `#FFDB24` | Platinum-blonde hair (Svetlana), golden Mieder lacing, brass |
-| `13` | `[5,4,0]` | `#B69200` | Dark blonde hair shadow, lacing eyelets |
-| `14` | `[4,2,0]` | `#924900` | Leather suspenders, clipboard |
-| `15` | `[5,5,5]` | `#B6B6B6` | Dieter's beard & brows, stoneware mug, wire rims |
+* **Placement:** the picture sits at `x = judge.x - 36`, `y = 43`. The desk (top edge `y = 107`) covers everything below it in `back`; `front` (hands, mugs, fans, cards) is drawn after the desk and may rest on it.
+* **A pose** is a plain object such as `{eyes: 'happy', mouth: 'laugh', left: 'cheer', right: 'cheer', lift: 3}`. Each judge file lists its arm positions (`L` and `R`), faces and extras. `leftFrom` and `leftT` put an arm part of the way between two positions.
+* **Speed:** parts that never change (shirt, beard, hat, hair) are drawn once. A new pose takes a few milliseconds even on a slow phone; a pose seen before costs next to nothing.
 
 ---
 
@@ -42,54 +28,31 @@ This document defines the visual design, personality, animation states, spritesh
 
 ### Judge 1: Clara — *"The Sporty Perfectionist"* (Weight: **35%**)
 * **Personality:** Energetic, ambitious, fair, and obsessed with clean rhythm and form. Loves players who stay calm under pressure and hates messy choking or sloppy double-taps.
-* **Appearance:**
-  * Copper-red hair tied into a high bun with a crimson ribbon.
-  * Slim sporty white headband with red stripe and a tiny **Edelweiss pin**.
-  * Bright emerald eyes with delicate thin wire-rim glasses.
-  * Athletic **emerald-green Dirndl** with white puffed sleeves, classic sweetheart *Ausschnitt*, crimson trim, gold criss-cross *Mieder* lacing, gold choker, red apron with white lace hem.
-* **Animation States:**
-  * **`idle`:** Holds wooden clipboard against waist and taps a yellow pencil.
-  * **`cheer` (`>= 8.0`):** Slight hop (`-2px`), natural dropped elbows raising clipboard & cheering hand, **floating red pixel heart**.
-  * **`disappointed` (`< 5.0`):** Palms raised to cheeks in dismay, **animated rolling blue sweat drop**.
-* **Comments:**
-  * `>= 8.5`: `"CLARA: PURE RHYTHM!"`
-  * `5.0 – 8.4`: `"CLARA: FAIR TECHNIQUE."`
-  * `< 5.0`: `"CLARA: SO SLOPPY!"`
+* **Appearance:** Ginger ponytail with a blue scrunchie, sweatband, green club jacket with white racing stripes and a white collar, a whistle on a red cord, freckles, green eyes, a clipboard with split times.
+* **Thinking:** taps her pen on the clipboard and looks up · a finger on her chin, eyes wandering.
+* **Reactions:** `wild` jumps with both fists up, ponytail swinging · `happy` thumbs up and a wink · `fair` writes it down · `poor` shakes her head, a sweat drop · `awful` facepalm.
+* **Trick `fart`:** holds her nose while the green cloud drifts past.
+* **Comments:** `>= 8.5` `"CLARA: PURE RHYTHM!"` · `5.0 – 8.4` `"CLARA: FAIR TECHNIQUE."` · `< 5.0` `"CLARA: SO SLOPPY!"`
 
 ---
 
 ### Judge 2: Dieter — *"The Bavarian Beer-Tent Legend"* (Weight: **35%**)
 * **Personality:** Warm-hearted, jovial, forgiving, and wildly loyal to beer-tent courage. Barely minds a cough or minor mistake as long as you go fast and commit — and actively **rewards higher promille (BAC)**!
-* **Appearance:**
-  * Broad-shouldered traditional Bavarian *Trachtenjanker* (emerald vest with gold stag buttons) over a crisp `2x2` blue-white checkered *Trachtenhemd* with dark-brown leather *Hosenträger* suspenders and brass H-crest.
-  * Shaggy, tufted salt-and-pepper ***Rauschebart*** (irregular cascading strands down to `y = 38`, sideburns seamlessly connected to cheeks, deep shadow roots — zero "mask" look!).
-  * Curled white handlebar mustache (*Kaiser-Schnauzer*), rosy drinker's nose, twinkling eyes, bushy grey eyebrows.
-  * Green Bavarian *Seppelhut* with curved white *Gamsbart* feather.
-* **Animation States:**
-  * **`idle`:** Left hand resting comfortably on the desk; right hand holding a full stoneware *Maßkrug* with white foam.
-  * **`cheer` (`>= 8.0`):** Happy squinting laugh eyes, left fist pumping, right arm hoisting the foaming stein with **flying white foam droplets**.
-  * **`disappointed` (`< 5.0`):** Slow sad head-shake (`±1.5px`), furrowed brows, holding a **closed empty stein** low.
-* **Comments:**
-  * `>= 8.5`: `"DIETER: PROST MEISTER!"`
-  * `5.0 – 8.4`: `"DIETER: PASST SCHO!"`
-  * `< 5.0`: `"DIETER: MEHR SCHWUNG!"`
+* **Appearance:** Green felt hat with a *Gamsbart* and an edelweiss, a bushy brown beard with a walrus moustache (brown, so nobody takes him for Saint Nicholas), a big red nose, red and white checked shirt with rolled sleeves, leather braces with an embroidered chest panel, and a full *Maß*.
+* **Thinking:** strokes his beard · takes a good swig, is left with foam in the beard and wipes it off.
+* **Reactions:** `wild` pumps the Maß high, foam flying · `happy` Prost, then down the hatch · `fair` strokes his beard and nods · `poor` shakes his head · `awful` sinks down behind the desk.
+* **Trick `regular`:** toasts while a second mug clinks against his.
+* **Comments:** `>= 8.5` `"DIETER: PROST MEISTER!"` · `5.0 – 8.4` `"DIETER: PASST SCHO!"` · `< 5.0` `"DIETER: MEHR SCHWUNG!"`
 
 ---
 
-### Judge 3: Svetlana — *"The Ice-Cold Critic"* (Weight: **30%**)
-* **Personality:** Poised, aristocratic, brutally strict, and nearly impossible to impress. Deducts harshly for even tiny flaws and guards the legendary `10.0` like a crown jewel.
-* **Appearance:**
-  * Sculpted platinum-blonde hair with glossy crown highlight and soft flowing side waves ending cleanly above the shoulders.
-  * Bright **icy sky-blue eyes** (no heavy dark sunglasses!) with crisp winged lashes, red lipstick, and arched blonde-brown brows.
-  * Glamorous **crimson velvet hourglass Dirndl** (`bustScale = 1`) featuring a tasteful deeper sweetheart *Ausschnitt* with sculpted 3D shading, delicate white pearl necklace around the neck, outer-shoulder white fur trim, gold *Mieder* lacing, and navy velvet apron with delicate white lace hem.
-* **Animation States:**
-  * **`idle`:** Left hand poised on desk (crimson manicure pixel!), right hand holding a navy/ivory notepad.
-  * **`cheer` (`>= 8.0`):** Rare warm smile, graceful low waist-height applause, **floating crimson pixel kiss**.
-  * **`disappointed` (`< 5.0`):** Stern arms crossed holding notepad, sharply raised eyebrow, **animated icy frost-sigh cloud** drifting outward.
-* **Comments:**
-  * `>= 8.5`: `"SVETLANA: ACCEPTABLE."`
-  * `5.0 – 8.4`: `"SVETLANA: MEDIOCRE."`
-  * `< 5.0`: `"SVETLANA: DISGRACE."`
+### Judge 3: Svetlana — *"The Diva"* (Weight: **30%**)
+* **Personality:** Poised, glamorous, brutally strict, and nearly impossible to impress. Deducts harshly for even tiny flaws and guards the legendary `10.0` like a crown jewel.
+* **Appearance:** Big platinum waves with a red rose, violet eyeshadow and long lashes, red lips, a beauty spot, ruby drop earrings, a velvet choker, a curvy crimson velvet dirndl with an off-shoulder blouse, red nails and a black and gold fan.
+* **Thinking:** inspects her nails, one brow raised · fans herself.
+* **Reactions:** `wild` blows kisses · `happy` a hand to her cheek and a wink · `fair` shrugs, then back to the nails · `poor` hides behind her fan · `awful` faints, the way a diva does.
+* **Tricks:** `charmer` she melts, hearts rise · `yodel` she covers her ears.
+* **Comments:** `>= 8.5` `"SVETLANA: ACCEPTABLE."` · `5.0 – 8.4` `"SVETLANA: MEDIOCRE."` · `< 5.0` `"SVETLANA: DISGRACE."`
 
 ---
 
@@ -124,7 +87,7 @@ All scores are clamped to **`[0.0, 10.0]`** and rounded to **1 decimal place** (
 
 $$\text{Final Score} = \text{round}_1\!\left(\text{Clara} \cdot 0.35 + \text{Dieter} \cdot 0.35 + \text{Svetlana} \cdot 0.30\right)$$
 
-> **Mood Mapping:** `score >= 8.0` → **`cheer`** · `5.0 – 7.9` → **`idle`** · `< 5.0` → **`disappointed`**
+> **Reaction levels** (`levelOf()` in `director.js`): `>= 9.5` **`wild`** · `>= 8.0` **`happy`** · `>= 5.0` **`fair`** · `>= 3.5` **`poor`** · below that **`awful`**.
 
 Promille does not decide Svetlana's card: a perfect run must be able to score 10.0 for the first drinker too.
 
@@ -163,15 +126,21 @@ Every upcoming discipline automatically integrates by returning `score` and `mis
 
 ## 5. Reveal Choreography & Sound Design
 
-1. **`0.00 s`:** All 3 judges appear in `idle` (`"JUDGES ARE DELIBERATING..."`).
-2. **`0.85 s`:** **Clara** flips her card onto the desk (`playCardFlipSFX()` + high chime / low buzz).
-3. **`1.65 s`:** **Dieter** flips his card onto the desk + switches to reaction mood.
-4. **`2.45 s`:** **Svetlana** flips her card onto the desk (dramatic final beat!).
-5. **`3.15 s`:** **`FINAL SCORE`** slams into the lower box:
-   * `>= 8.0`: Brass triumph triad + `playCrowdCheerSFX()`!
-   * `5.0 – 7.9`: Polite two-note brass chord.
-   * `< 5.0`: Classic descending **`playSadTromboneSFX()`**!
-6. **Input:** Pressing `SPACE` / `START` (or tapping canvas) during the reveal fast-forwards straight to all 3 cards + final score; pressing again after `actionLock` proceeds to the next challenger or Standings.
+All the time the judges breathe and blink, and their lips move while their comment comes up.
+
+1. **`0.0 s`:** all three think it over (`"JUDGES ARE DELIBERATING..."`, `. . .` in each booth). Each judge picks one of their two ways of thinking at random, with its own sound.
+2. **`1.2 s`:** **Clara** holds up her card (`playCardFlipSFX()` + high chime / low buzz).
+3. **`2.4 s`:** **Dieter** holds up his.
+4. **`3.0 s`:** drum roll.
+5. **`3.6 s`:** **Svetlana** holds up hers (dramatic final beat!).
+6. **`4.4 s`:** **`FINAL SCORE`** slams into the lower box:
+   * `>= 8.0`: brass triumph triad + `playCrowdCheerSFX()`!
+   * `5.0 – 7.9`: polite two-note brass chord.
+   * `< 5.0`: the classic descending **`playSadTromboneSFX()`**!
+7. **`1.1 s` after each card** (`HOLD`): it goes onto the desk (a thud), with the bonus tag of a trick, and the judge starts their reaction. A trick that reaches a judge takes the place of that reaction.
+8. **Input:** `SPACE` / `START` (or tapping) during the reveal holds up all missing cards at once and shows the final score; pressing again after `actionLock` goes on to the next challenger or the Standings.
+
+The timing lives in `director.js` (`REVEAL_AT`, `FINAL_AT`, `HOLD`). New sounds go into `sounds.js`; `node tests/e2e/audio.mjs` checks that each of them is loud enough for a phone speaker.
 
 ### Card Color Coding
 * **Green (`rgb(0, 182, 36)`):** `>= 8.0`
@@ -180,12 +149,9 @@ Every upcoming discipline automatically integrates by returning `score` and `mis
 
 ---
 
-## 6. Editing & Regeneration Rules
+## 6. Changing or Adding Things
 
-* Never modify `judges_sheet.png` to break the `3 x 3` (`48 x 64 px`) grid without updating `judges_sheet.json`.
-* Keep every face and neckline cleanly connected (neck starts behind jaw at `y = 25`) so `autoOutline()` never paints a dark line under a chin.
-* After editing `tools/generate_judges_sheet.mjs`, regenerate and hard-reload (`Ctrl+F5` / `Cmd+Shift+R`):
-
-```bash
-node tools/generate_judges_sheet.mjs
-```
+* **A new gesture:** add an arm position to `L` or `R` in the judge's file, then use its name in `director.js`.
+* **A new way of thinking or a reaction:** add it to `think` or `react` in `director.js`; raise `VARIANTS` if every judge gets a third way.
+* **Looks:** keep the face clear of the card (the paddle sits at the outer edge of the booth) and remember that the desk hides everything below row `64` of `back`.
+* **Check:** `npm test` draws every pose the director asks for.
