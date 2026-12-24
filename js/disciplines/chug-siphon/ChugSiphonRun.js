@@ -8,6 +8,7 @@ import { drawTrickEffects } from './effects.js';
 import { drawScaffold, drawFunnelAndHose, drawChugger, drawBurpBubble } from './scene.js';
 import { drawTelemetry, drawSwallowBar } from './hud.js';
 import * as sounds from './sounds.js';
+import * as trickSounds from '../../shared/trickSounds.js';
 
 /**
  * Chug Siphon v2.1
@@ -32,6 +33,9 @@ export default class ChugSiphonRun extends DisciplineRun {
         this.sipTimer = 0;
         this.effect = null;
         this.effectTimer = 0;
+        this.effectDuration = 0;
+        this.flourished = false; // the toast, the sigh or the clang: once a turn, only for show
+        this.hearts = [];
 
         // Liquid & wave physics. 100 is the 1.5 l everybody gets; a trick may cost more.
         this.maxLiquid = 100 * (1 + (this.trick.liters ?? 0) / 1.5);
@@ -130,6 +134,7 @@ export default class ChugSiphonRun extends DisciplineRun {
             this.effectTimer = Math.max(0, this.effectTimer - dt);
             if (this.effectTimer === 0) this.effect = null;
         }
+        this.hearts = this.hearts.filter((h) => this.time - h.born < 1.4);
 
         // Smooth beer surface catch-up & lively damped wave physics
         this.displayLiquid += (this.liquid - this.displayLiquid) * Math.min(1, dt * 8.5);
@@ -252,6 +257,8 @@ export default class ChugSiphonRun extends DisciplineRun {
         this.liquid = Math.max(0, this.liquid - drainBurst);
         this.hosePulses.push({ t: 0.0, isAir: false });
         sounds.playGulp(this.synth, this.combo, hitPerfect);
+        if (this.perk === 'turbo') trickSounds.playSlurp(this.synth);
+        if (this.perk === 'charmer' && hitPerfect) this.blowHearts(2);
 
         if (!this.crowdCheerPlayed && this.getDrunkProgress() >= 0.8 && this.combo >= 4) {
             this.crowdCheerPlayed = true;
@@ -269,7 +276,16 @@ export default class ChugSiphonRun extends DisciplineRun {
         const { perk, trick, played } = this;
         const gone = this.getDrunkProgress() * 100;
 
-        if (perk === 'fart') {
+        if (perk === 'regular' && !this.flourished && gone >= trick.toast) {
+            this.flourish('toast', 1.5, trickSounds.playClink);
+        } else if (perk === 'charmer' && !this.flourished && gone >= trick.sigh) {
+            this.flourish('sigh', 1.6, trickSounds.playSmooch);
+            this.blowHearts(8);
+        } else if (perk === 'liver' && !this.flourished && gone >= trick.clang) {
+            this.flourish('clang', 1.3, trickSounds.playClang);
+        } else if (perk === 'turbo' && !this.flourished && gone >= trick.slurp) {
+            this.flourish('slurp', 1.1, trickSounds.playDrain);
+        } else if (perk === 'fart') {
             if (gone >= trick.at[played.fart ?? 0]) this.fart();
         } else if (perk === 'yodel' && !played.yodel && gone >= trick.at) {
             this.yodel();
@@ -282,6 +298,23 @@ export default class ChugSiphonRun extends DisciplineRun {
     showEffect(name, seconds) {
         this.effect = name;
         this.effectTimer = seconds;
+        this.effectDuration = seconds;
+    }
+
+    /** A moment of showing off, once a turn: it changes nothing in the funnel. */
+    flourish(effect, seconds, sound) {
+        this.flourished = true;
+        this.showEffect(effect, seconds);
+        sound(this.synth);
+    }
+
+    /** Hearts rising left and right of the chugger. */
+    blowHearts(count) {
+        for (let i = 0; i < count; i++) {
+            const n = this.hearts.length + this.gulpCount + i;
+            const side = n % 2 === 0 ? -1 : 1;
+            this.hearts.push({ x: 156 + side * (18 + (n * 11) % 29), born: this.time + i * 0.12 });
+        }
     }
 
     fart() {
@@ -291,7 +324,7 @@ export default class ChugSiphonRun extends DisciplineRun {
         this.shakeTimer = 0.2;
         this.waveEnergy = 1.6;
         this.say('PFFFRRT! TURBO!', 1.0);
-        sounds.playFart(this.synth);
+        trickSounds.playFart(this.synth);
 
         for (let i = 0; i < 18; i++) {
             this.particles.push({
@@ -311,7 +344,7 @@ export default class ChugSiphonRun extends DisciplineRun {
         this.played.yodel = 1;
         this.showEffect('yodel', 1.4);
         this.say('HOLLADIOOO!', 1.2);
-        sounds.playYodel(this.synth);
+        trickSounds.playYodel(this.synth);
         this.synth?.playCrowdCheerSFX?.(0.8);
     }
 
@@ -323,7 +356,7 @@ export default class ChugSiphonRun extends DisciplineRun {
         this.swallowTimer = 0;
         this.isBubbleSwallow = false;
         this.say('SHHH! DO NOT TAP!', this.trick.nap);
-        sounds.playSnore(this.synth);
+        trickSounds.playSnore(this.synth);
     }
 
     /** One frame asleep; returns true when the funnel runs dry. */
@@ -406,7 +439,7 @@ export default class ChugSiphonRun extends DisciplineRun {
             this.played.lucky = 1;
             this.showEffect('angel', 1.2);
             this.say('GUARDIAN ANGEL!', 1.0);
-            sounds.playAngel(this.synth);
+            trickSounds.playAngel(this.synth);
             return;
         }
         this.chokeCount++;
@@ -419,6 +452,13 @@ export default class ChugSiphonRun extends DisciplineRun {
         this.waveEnergy = 1.1;
         this.say(reason, 1.15);
         sounds.playChoke(this.synth);
+        if (this.perk === 'turbo') {
+            this.showEffect('siren', this.chokeTimer); // as long as the cough
+            trickSounds.playSiren(this.synth);
+        } else if (this.perk === 'liver') {
+            this.showEffect('clang', this.chokeTimer);
+            trickSounds.playClang(this.synth, 0.25); // after the cough
+        }
 
         for (let i = 0; i < 12; i++) {
             this.spawnSprayParticle(158, 118, i % 2 === 0 ? 1 : -1);

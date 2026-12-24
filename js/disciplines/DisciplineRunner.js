@@ -3,6 +3,7 @@ import { drawToast, drawNamePlate } from '../shared/Hud.js';
 import { playCountdownBeep } from '../shared/sounds.js';
 import { formatValue } from '../shared/metrics.js';
 import { PERKS, perkIdOf } from '../shared/athlete/perks.js';
+import { playClang } from '../shared/trickSounds.js';
 
 export const PHASE = {
     INTRO: 'INTRO',
@@ -54,6 +55,7 @@ export default class DisciplineRunner {
         this.rating = '';
         this.details = '';
         this.done = false;
+        this.cardOpen = false;
 
         this.run = discipline.createRun({
             player,
@@ -104,6 +106,10 @@ export default class DisciplineRunner {
             if (this.run.play(dt, input)) this.finish();
         } else {
             this.run.celebrate(dt, this.phaseTimer);
+            if (!this.cardOpen && this.phaseTimer >= CARD_AFTER) {
+                this.cardOpen = true;
+                if (this.halved()) playClang(this.synth, 0.2); // the iron liver lands on it
+            }
             if (this.confirmed(input)) {
                 this.synth.playConfirmSFX();
                 this.done = true;
@@ -135,6 +141,11 @@ export default class DisciplineRunner {
         if (!perk) return null;
         const everywhere = !perk.onPlay && (perk.judges || perk.promille);
         return everywhere || this.discipline.tricks?.[id] ? perk : null;
+    }
+
+    /** True if the player's liver takes less than the event pours in. */
+    halved() {
+        return (PERKS[perkIdOf(this.player)]?.promille ?? 1) < 1;
     }
 
     finish() {
@@ -205,6 +216,8 @@ export default class DisciplineRunner {
                 score: this.result.calculated_score,
                 detail: `${this.rating}  |  ${this.details}`,
                 promille: this.result.promille_added,
+                halved: this.halved(),
+                age: this.phaseTimer - CARD_AFTER,
                 mobile: this.isMobile(),
                 blink
             });

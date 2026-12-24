@@ -10,6 +10,7 @@ import { getLook } from './looks.js';
  * pro, con  what the lobby and the rules card say; con null: no drawback
  * judges    the cards the judges would hold up, changed. `turn` is the result of the
  *           turn: a trick that has to happen first looks in turn.tricks
+ * judge     whose card that is: the judges' screen shows the trick at that desk
  * promille  factor on what an event adds to the player's blood
  * says      a judge's own words, instead of the usual comment
  * onPlay    the judges only mention it if it happened in the turn
@@ -20,6 +21,7 @@ export const PERKS = {
         pro: 'DIETER SCORES YOU HIGHER',
         con: null,
         judges: (cards) => ({ ...cards, dieter: cards.dieter + 1 }),
+        judge: 'dieter',
         says: { dieter: 'DIETER: MY BEST DRINKING BUDDY!' }
     },
     turbo: {
@@ -33,6 +35,7 @@ export const PERKS = {
         pro: 'EVEN SVETLANA MELTS',
         con: null,
         judges: (cards) => ({ ...cards, svetlana: Math.max(cards.svetlana, cards.clara) }),
+        judge: 'svetlana',
         says: { svetlana: 'SVETLANA: ...CALL ME.' }
     },
     fart: {
@@ -41,6 +44,7 @@ export const PERKS = {
         con: 'CLARA HOLDS HER NOSE',
         onPlay: true,
         judges: (cards, turn) => (turn.tricks?.fart ? { ...cards, clara: cards.clara - 0.6 } : cards),
+        judge: 'clara',
         says: { clara: 'CLARA: WHAT IS THAT SMELL?!', dieter: 'DIETER: NOW THAT IS TALENT!' }
     },
     sleeper: {
@@ -56,6 +60,7 @@ export const PERKS = {
         con: 'SVETLANA HATES YODELLING',
         onPlay: true,
         judges: (cards, turn) => (turn.tricks?.yodel ? { ...cards, svetlana: cards.svetlana - 0.5 } : cards),
+        judge: 'svetlana',
         says: { dieter: 'DIETER: HOLLADIO!', svetlana: 'SVETLANA: MY EARS!' }
     },
     lucky: {

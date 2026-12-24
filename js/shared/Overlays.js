@@ -3,6 +3,7 @@ import { drawMiniFlag } from './Flags.js';
 import { drawFrontFigure } from './athlete/front.js';
 import { getLook } from './athlete/looks.js';
 import { drawText } from '../render/PixelFont.js';
+import { ironLiver, sparks } from './trickArt.js';
 
 // The boxes that open and close a turn: rules, countdown, result.
 
@@ -90,8 +91,11 @@ export function drawGetReady(ctx, number) {
     ctx.restore();
 }
 
-/** What the turn brought, before the judges have their say. */
-export function drawResultCard(ctx, { name, value, score, detail, promille, mobile, blink }) {
+/**
+ * What the turn brought, before the judges have their say.
+ * `halved`: an iron liver at work, which drops onto the card `age` seconds after it opened.
+ */
+export function drawResultCard(ctx, { name, value, score, detail, promille, halved = false, age = 0, mobile, blink }) {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.90)';
     ctx.fillRect(42, 46, 236, 114);
     ctx.strokeStyle = '#00FF00';
@@ -114,7 +118,7 @@ export function drawResultCard(ctx, { name, value, score, detail, promille, mobi
     ctx.font = '7px monospace';
     drawText(ctx, detail, 160, 116, 230);
     ctx.fillStyle = rgb([7, 4, 0]);
-    drawText(ctx, `BAC: +${promille.toFixed(2)} PERMILLE`, 160, 129);
+    drawText(ctx, `BAC: +${promille.toFixed(2)} PERMILLE${halved ? ' (HALF!)' : ''}`, 160, 129);
 
     if (blink) {
         ctx.fillStyle = '#00FF00';
@@ -122,4 +126,10 @@ export function drawResultCard(ctx, { name, value, score, detail, promille, mobi
         drawText(ctx, mobile ? 'TAP NEXT FOR JUDGES!' : 'SPACE: JUDGES SCORING', 160, 148);
     }
     ctx.textAlign = 'left';
+
+    if (halved) {
+        const drop = Math.round(Math.max(0, 1 - age / 0.2) * 40);
+        ironLiver(ctx, 219, 118 - drop, { shine: ((age - 0.5) % 1.6) / 0.6, size: 2 });
+        sparks(ctx, 246, 134, age - 0.2);
+    }
 }

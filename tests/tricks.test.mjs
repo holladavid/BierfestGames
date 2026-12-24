@@ -121,6 +121,33 @@ test('yodeller: bigger gulps after the yodel', () => {
     assert.ok(run.elapsed < plain.elapsed);
 });
 
+test('every trick gets its moment in the funnel', () => {
+    const moments = {
+        sepp: ['toast'], xaver: ['slurp', 'siren'], flori: ['sigh'], hias: ['fart'],
+        korbi: ['yodel'], girgl: ['angel'], alois: ['clang']
+    };
+    for (const [look, expected] of Object.entries(moments)) {
+        const run = begin(look);
+        const seen = new Set();
+        const watch = () => { if (run.effect) seen.add(run.effect); return false; };
+        drink(run, (r) => watch() || r.getDrunkProgress() >= 0.75);
+        slip(run);
+        watch();
+        assert.deepEqual([...seen], expected, look);
+    }
+    const sleeper = begin('wastl'); // the eighth: a nap is its own picture
+    drink(sleeper, (r) => r.napTimer > 0);
+    assert.ok(sleeper.napTimer > 0);
+});
+
+test('showing off changes nothing: toast, sigh and clang stay out of the outcome', () => {
+    for (const look of ['sepp', 'flori', 'alois']) {
+        const run = begin(look);
+        drink(run);
+        assert.deepEqual(run.outcome().tricks, {}, look);
+    }
+});
+
 test('the judges are swayed as the figures promise', () => {
     const judge = (perk, extra = {}) => {
         const result = { calculated_score: 8.0, mistakes: 1, player_bac: 0, perk, ...extra };
@@ -136,4 +163,15 @@ test('the judges are swayed as the figures promise', () => {
     assert.equal(judge('fart', { tricks: { fart: 1 } }).clara.comment, 'CLARA: WHAT IS THAT SMELL?!');
     assert.equal(judge('yodel', { tricks: { yodel: 1 } }).svetlana.bonus, -0.5);
     assert.equal(judge('lucky').clara.comment, plain.clara.comment, 'the angel was not needed');
+});
+
+test('the judges\' desk shows a trick only where it acts', () => {
+    const shown = (perk, tricks = {}) => ScoringScreen.evaluate({ calculated_score: 8.0, perk, tricks })
+        .judges.filter((judge) => judge.trick).map((judge) => judge.id);
+    assert.deepEqual(shown('regular'), ['dieter']);
+    assert.deepEqual(shown('charmer'), ['svetlana']);
+    assert.deepEqual(shown('fart'), []);
+    assert.deepEqual(shown('fart', { fart: 1 }), ['clara']);
+    assert.deepEqual(shown('yodel', { yodel: 1 }), ['svetlana']);
+    assert.deepEqual(shown('liver'), []);
 });

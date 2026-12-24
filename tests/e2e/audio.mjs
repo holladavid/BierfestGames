@@ -32,6 +32,7 @@ async function measure(files) {
     const { default: Player } = await import('/js/audio/MusicPlayer.js');
     const chug = await import('/js/disciplines/chug-siphon/sounds.js');
     const shared = await import('/js/shared/sounds.js');
+    const trick = await import('/js/shared/trickSounds.js');
     const { default: Intro } = await import('/js/ui/IntroAnimation.js');
 
     async function render(seconds, play) {
@@ -102,10 +103,16 @@ async function measure(files) {
         'perfect gulp': (s) => chug.playGulp(s, 6, true),
         'countdown beep': (s) => shared.playCountdownBeep(s, false),
         'heartbeat': (s) => chug.playHeartbeat(s, 0.13),
-        'fart': (s) => chug.playFart(s),
-        'yodel': (s) => chug.playYodel(s),
-        'snore': (s) => chug.playSnore(s),
-        'guardian angel': (s) => chug.playAngel(s),
+        'mugs clinking': (s) => trick.playClink(s),
+        'slurp': (s) => trick.playSlurp(s),
+        'drain gurgle': (s) => trick.playDrain(s),
+        'siren': (s) => trick.playSiren(s),
+        'kiss': (s) => trick.playSmooch(s),
+        'fart': (s) => trick.playFart(s),
+        'snore': (s) => trick.playSnore(s),
+        'yodel': (s) => trick.playYodel(s),
+        'guardian angel': (s) => trick.playAngel(s),
+        'anvil': (s) => trick.playClang(s),
         'intro keg hit': (s) => Intro.prototype.playTapSFX.call({ synth: s, trackNodes() {} }, 'good')
     };
     const sounds = [];

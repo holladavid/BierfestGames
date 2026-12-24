@@ -609,6 +609,9 @@ export default class ChiptuneSynth {
         noiseSource.loop = true;
 
         const gain = this.ctx.createGain();
+        // Without this the gain is 1 until startTime, and a start between two samples lets
+        // one sample of noise through at full volume: an audible click.
+        gain.gain.value = safeVol;
         gain.gain.setValueAtTime(safeVol, startTime);
         gain.gain.exponentialRampToValueAtTime(0.001, startTime + safeDur);
 

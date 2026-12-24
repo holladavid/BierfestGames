@@ -5,10 +5,12 @@
 // `push` and `flow` are percent of the 1.5 l everybody gets.
 
 export const TRICKS = {
-    turbo: { hold: 0.65, cough: 1.7 },            // the red part of the bar is shorter
+    regular: { toast: 50 },                       // no effect on the beer, only on Dieter
+    turbo: { hold: 0.65, cough: 1.7, slurp: 50 }, // the red part of the bar is shorter
+    charmer: { sigh: 40 },                        // no effect on the beer, only on Svetlana
     fart: { at: [35, 65], push: 8 },
     sleeper: { at: 45, nap: 1.2, flow: 25, grace: 0.35 },
     yodel: { at: 50, drain: 1.4 },                // every gulp after it
     lucky: { forgive: true, liters: 0.15 },
-    liver: { cough: 0.9 }
+    liver: { cough: 0.9, clang: 50 }
 };

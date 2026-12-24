@@ -165,6 +165,7 @@ Every figure has one of eight tricks (`perk` in `looks.js`; a man and a woman sh
 `js/shared/athlete/perks.js` holds what the player reads and what works in every event:
 
 *   `judges(cards, turn)` changes the cards the judges hold up.
+*   `judge` names the judge who reacts: the judges' screen draws and plays it at that desk.
 *   `promille` multiplies the discipline's promille.
 
 A trick that changes how you play (`turbo`, and those marked `onPlay`) only exists where
@@ -186,6 +187,12 @@ about drinking. Chug Siphon's side is `chug-siphon/tricks.js` (numbers) and
 `ChugSiphonRun.js`; `tests/tricks.test.mjs` checks each trick, and `tests/balance.test.mjs`
 lets bots of four skill levels play with and without it, so that none becomes the obvious
 choice.
+
+Every trick should be seen and heard when it acts, and a trick that only counts at the
+judges' desk gets a moment of its own during the turn (`flourish()` in `ChugSiphonRun.js`:
+it changes nothing and stays out of `outcome().tricks`). The pictures that several screens
+share are in `js/shared/trickArt.js`, the sounds in `js/shared/trickSounds.js`; an event
+draws its own moments on top (`chug-siphon/effects.js`).
 
 ## 8. Sound
 
