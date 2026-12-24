@@ -212,6 +212,7 @@ render: () => {
         await Promise.all([
             this.assetLoader.loadManifest({
                 'stadium_bg': 'assets/gfx/background/stadium_intro.png',
+                'podium_scene': 'assets/gfx/background/podium_scene.png',
                 'judges_sheet': 'assets/gfx/judges/judges_sheet.png',
                 'bavarian_athlete': 'assets/gfx/sprites/bavarian_athlete_spritesheet.png',
                 'dirndl_sheet': 'assets/gfx/sprites/dirndl_cheerleader.png'
@@ -261,7 +262,7 @@ render: () => {
         this.stateMachine.registerState(STATES.INTRO, {
             onEnter: () => {
                 this.intro.reset(
-                    this.musicAssets['bierzelt_polka'] || this.musicAssets['intro_theme'],
+                    this.titleTrack(),
                     this.assetLoader.getJson('bavarian_athlete_json'),
                     this.assetLoader.getJson('dirndl_json')
                 );
@@ -276,7 +277,7 @@ render: () => {
         });
 
         this.stateMachine.registerState(STATES.START_SCREEN, {
-
+            onEnter: () => this.playTitleMusic(),
             update: (dt, input) => {
                 this.startScreenTimer += dt;
                 const trigger = input.isJustPressed('START') ||
@@ -291,7 +292,10 @@ render: () => {
 
         // STATES.LOBBY ersetzen:
         this.stateMachine.registerState(STATES.LOBBY, {
-            onEnter: () => this.lobby.enter(),
+            onEnter: () => {
+                this.musicPlayer.stop(); // silent until a sponsor is picked
+                this.lobby.enter();
+            },
             update: (dt, input) => {
                 this.lobby.update(dt, input);
                 if (this.lobby.isReadyToStart) {
@@ -444,6 +448,18 @@ this.stateMachine.registerState(STATES.PLAYING, {
         updateLabel();
     }
 
+    titleTrack() {
+        return this.musicAssets.bierzelt_polka || this.musicAssets.intro_theme;
+    }
+
+    /** The polka carries on from the intro; coming back from a menu starts it again. */
+    playTitleMusic() {
+        const track = this.titleTrack();
+        if (!track) return;
+        if (this.musicPlayer.isPlaying && this.musicPlayer.currentTrackId === track.id) return;
+        this.musicPlayer.playTrack(track, 0.0, { loop: true });
+    }
+
     async loadMusicAssets() {
         const tracks = {
             intro_theme: './data/music/intro_theme.json',
@@ -495,9 +511,13 @@ this.stateMachine.registerState(STATES.PLAYING, {
             this.input.pulse('pause');
         });
 
-        // Phone locked or app switched: nobody should lose a turn to a notification.
+        // Phone locked or app switched: nobody should lose a turn to a notification,
+        // and the title polka should not keep playing from a pocket.
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) this.pauseIfRunning();
+            if (this.stateMachine.currentState !== STATES.START_SCREEN) return;
+            if (document.hidden) this.musicPlayer.stop();
+            else this.playTitleMusic();
         });
 
         // "Please rotate" covers the screen in portrait, so pause underneath it.

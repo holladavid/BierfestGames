@@ -27,6 +27,7 @@ export default class AssetLoader {
             img.onerror = () => {
                 console.warn(`[AssetLoader] ${src} not found. Generating 8-Bit Fallback Texture for '${key}'...`);
                 const fallbackImg = this.createFallbackTexture(key);
+                fallbackImg.isFallback = true; // lets a screen draw its own version instead
                 this.loadedAssets++;
                 this.images[key] = fallbackImg;
                 resolve(fallbackImg);

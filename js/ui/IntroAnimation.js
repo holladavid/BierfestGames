@@ -229,7 +229,7 @@ export default class IntroAnimation {
                 this.musicPlayer.playTrack(this.activeMusicAsset, 0.0);
             }
         } else if (newState === INTRO_STATES.TRANSITION) {
-            this.stopAudio();
+            this.stopAudio({ keepMusic: true }); // the polka plays on into the title screen
         }
     }
 
@@ -256,8 +256,8 @@ export default class IntroAnimation {
         };
     }
 
-    stopAudio() {
-        if (this.musicPlayer) {
+    stopAudio({ keepMusic = false } = {}) {
+        if (this.musicPlayer && !keepMusic) {
             this.musicPlayer.stop();
         }
         this.sfxNodes.forEach(node => {
@@ -524,7 +524,7 @@ case INTRO_STATES.RUN_IN: {
         this.synth.resume();
         if (!this.synth.ctx) return;
         const now = this.synth.ctx.currentTime;
-        this.trackNodes(this.synth.playDrum(260, now, 0.04, 0.06, null, 'snare'));
+        this.trackNodes(this.synth.playDrum(260, now, 0.04, 0.14, null, 'snare'));
     }
 
     playTapSFX(quality) {
@@ -539,8 +539,9 @@ case INTRO_STATES.RUN_IN: {
             this.trackNodes(this.synth.playNoise(now + 0.05, 0.45, 0.18, null, 2400, 'highpass'));
             this.synth.playCorkPopFizzSFX();
         } else if (quality === 'good') {
-            this.trackNodes(this.synth.playTone(210, now, 0.06, 0.28, 0, 'bass'));
-            this.trackNodes(this.synth.playDrum(260, now, 0.06, 0.16, null, 'snare'));
+            this.trackNodes(this.synth.playTone(210, now, 0.06, 0.30, 0, 'bass'));
+            this.trackNodes(this.synth.playTone(840, now, 0.06, 0.30, 0, 'pluck', null, 0, { pan: 0 }));
+            this.trackNodes(this.synth.playDrum(260, now, 0.06, 0.40, null, 'snare'));
         } else {
             this.trackNodes(this.synth.playTone(150, now, 0.09, 0.25, 0, 'lead'));
             this.trackNodes(this.synth.playTone(95, now + 0.07, 0.16, 0.25, 0, 'lead'));

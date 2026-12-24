@@ -199,8 +199,9 @@ export default class MusicPlayer {
             Math.min(this.totalLoopBeats - 0.5, Number(options.startAtBeat || 0))
         );
 
+        // "gain" in the track file evens out the differences between the arrangements.
         const cycleGain = this.synth.ctx.createGain();
-        cycleGain.gain.setValueAtTime(1.0, this.synth.ctx.currentTime);
+        cycleGain.gain.setValueAtTime(trackData.gain ?? 1.0, this.synth.ctx.currentTime);
         cycleGain.connect(this.synth.masterInput || this.synth.masterGain);
 
         const cycleNodes = [];

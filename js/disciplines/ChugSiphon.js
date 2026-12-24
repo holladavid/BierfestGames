@@ -498,7 +498,7 @@ export default class ChugSiphon extends BaseDiscipline {
             this.synth.playTone(880, now, 0.25, 0.26, 0, 'trumpet');
             this.synth.playTone(1174, now + 0.03, 0.22, 0.16, 0, 'lead');
         } else {
-            this.synth.playTone(440, now, 0.10, 0.20, 0, 'lead');
+            this.synth.playTone(440, now, 0.10, 0.70, 0, 'lead');
         }
     }
 
@@ -508,10 +508,12 @@ export default class ChugSiphon extends BaseDiscipline {
         if (!this.synth.ctx) return;
         const now = this.synth.ctx.currentTime;
         const note = GULP_SCALE[Math.min(GULP_SCALE.length - 1, Math.floor(combo / 2))];
-        this.synth.playTone(note * 0.7, now, 0.06, 0.18, 0, 'bass');
+        // The bass is the "glug"; the pluck an octave up is what a phone speaker can play.
+        this.synth.playTone(note * 0.7, now, 0.06, isPerfect ? 0.20 : 0.24, 0, 'bass');
+        this.synth.playTone(note * 2, now + 0.015, 0.07, isPerfect ? 0.30 : 0.24, 0, 'pluck', null, 0, { echo: 0, pan: 0 });
         if (isPerfect) {
-            this.synth.playTone(note, now + 0.02, 0.09, 0.20, 0, 'marimba');
-            this.synth.playTone(note * 1.5, now + 0.04, 0.07, 0.12, 0, 'whistle');
+            this.synth.playTone(note, now + 0.02, 0.09, 0.30, 0, 'marimba');
+            this.synth.playTone(note * 1.5, now + 0.04, 0.07, 0.20, 0, 'whistle');
         }
     }
 
@@ -520,7 +522,8 @@ export default class ChugSiphon extends BaseDiscipline {
         this.synth.resume();
         if (!this.synth.ctx) return;
         const now = this.synth.ctx.currentTime;
-        this.synth.playTone(1046, now, 0.026, 0.07, 0, 'marimba', null, 0, { echo: 0 });
+        // "You may tap again": the most important sound of the run, so short, high and loud.
+        this.synth.playTone(1568, now, 0.045, 0.70, 0, 'lead', null, 0, { echo: 0 });
     }
 
     playBubbleSFX() {
@@ -538,8 +541,11 @@ export default class ChugSiphon extends BaseDiscipline {
         this.synth.resume();
         if (!this.synth.ctx) return;
         const now = this.synth.ctx.currentTime;
-        this.synth.playDrum(95, now, 0.09, vol, null, 'kick');
-        this.synth.playDrum(85, now + 0.14, 0.07, vol * 0.65, null, 'kick');
+        // Phone speakers drop the kick, so each beat also gets a mid-range knock.
+        [[0, 95, 0.09, vol], [0.14, 85, 0.07, vol * 0.65]].forEach(([delay, freq, length, level]) => {
+            this.synth.playDrum(freq, now + delay, length, level * 1.8, null, 'kick');
+            this.synth.playNoise(now + delay, 0.04, level * 2.2, null, 750, 'bandpass', 2);
+        });
     }
 
     playChokeSFX() {
