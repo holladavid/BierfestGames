@@ -1,4 +1,4 @@
-# Drinking Games — UI/UX & Multi-Device Control Guidelines (`v0.2.0`)
+# Drinking Games — UI/UX & Multi-Device Control Guidelines (`v0.4.0`)
 
 This document defines the binding UI/UX and input design standards for *Atari ST Drinking Games* across **Desktop (Keyboard + Mouse)**, **Mobile (Portrait & Landscape Touch)**, and **Gamepad**. Every existing screen and every future discipline (Masskrug-Stemmen, Kronkorken-Flippen, Schlangenlinien-Lauf, etc.) must follow these rules so the game stays effortless to pick up — true to the *Epyx Summer Games* spirit of **"Easy to Learn, Hard to Master"**.
 
@@ -77,6 +77,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 | **`START_SCREEN`** | `'start'` | **`PLAY`** | **`START`** | **`PLAY`** | Jukebox pill opens the Jukebox, anywhere else enters Lobby |
 | **`JUKEBOX`** | `'split'` | **`PREV`** | **`+0.8 BAC`** | **`NEXT`** | Track card, SFX pads, `BAC`, `EXIT` |
 | **`LOBBY` (`NAME`)** | `'split'` | **`<`** | **`OK`** | **`>`** | Tap name box → keyboard (mobile); tap grid keys directly |
+| **`LOBBY` (`FIGURE`)** | `'split'` | **`<`** | **`PICK`** | **`>`** | Tap a figure, tap it again (or the big one) to take it |
 | **`LOBBY` (`SPONSOR`)** | `'split'` | **`<`** | **`PICK`** | **`>`** | Left/right sides cycle; center locks in sponsor |
 | **`LOBBY` (`NEXT`)** | `'split'` | **`<`** | **`OK`** | **`>`** | Tap `+ ADD P<n>`, `DEL PLAYER`, or `START!` directly |
 | **`LOBBY` (`DELETE`)** | `'split'` | **`<`** | **`OK`** | **`>`** | 1st tap highlights player, 2nd tap deletes; lower card cancels |
@@ -114,6 +115,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 
 ## 6. Lobby & Multi-Player UX Standards
 
+* **Figure Picker:** Name, then figure, then sponsor. 16 figures (`js/shared/athlete/looks.js`), each only once. `A` / `D` step through the free ones, arrow up/down switch the row, `Esc` / `< BACK` returns to the name and keeps it. The story and trick of the highlighted figure show below the grid.
 * **Way Back:** Every lobby mode has a `< TITLE` / `< BACK` button bottom left (`Esc` on desktop). It steps back one mode and keeps what was typed.
 * **No Forced Registration on Return:** Returning to the Lobby with `>= 1` player opens the **`NEXT`** hub with **`START!`** pre-selected so groups can immediately rematch, add players, or delete anyone.
 * **Safe Deletion:** Deleting a player uses an explicit blinking red target highlight in the `2x4` roster plus a `CANCEL` option (`ESC` on desktop). Deleting the final player seamlessly returns to `NAME` entry.

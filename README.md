@@ -1,12 +1,12 @@
-# Atari ST Drinking Games (`v0.3.0`)
+# Atari ST Drinking Games (`v0.4.0`)
 
 A turn-based retro party game inspired by the golden era of Epyx classics like *Summer Games*, *Winter Games*, and *World Games* — rebuilt in crisp **320x200 Atari ST pixel style** right in your browser. No build step, zero external audio files, playable on **desktop (keyboard, mouse, gamepad)** and **phones/tablets (touch)**, with up to **8 players** on one screen!
 
-> **Heads-up:** `v0.3.0` is our big **Audio, Anthems & Chug Siphon v2** release! Every parody sponsor now has its own full 32-beat looping 4-channel YM2149 anthem, there's a live CRT-oscilloscope **Jukebox**, *Chug Siphon* got a real swallow-rhythm overhaul with sloshing beer waves, a growing beer belly, and an elk-roar burp — and Dieter finally ditched his "FFP-mask" beard for a proper Bavarian *Rauschebart*.
+> **Heads-up:** `v0.4.0` is our big **Characters & Party release**! Pick one of 16 figures, each with a tall tale and one of eight tricks (yes, one of them is a Rocket Fart). Pause, skip or abort at any time, play names with spaces, and enjoy louder, click-free sound, own pixel fonts and a painted victory podium. Under the hood the game is ready for more disciplines. All notes: [`doc/releases/v0.4.0-release-notes.md`](./doc/releases/v0.4.0-release-notes.md).
 
 ---
 
-## What's Working Right Now (`v0.3.0`)
+## What's Working Right Now (`v0.4.0`)
 
 * **Atari ST Style Engine (`320x200`):** Double-buffered HTML5 Canvas, 9-bit RGB palette helpers, stepped horizontal raster copperbars, checkerboard dither spotlights, own `3x5` and `5x7` bitmap fonts, CRT scanlines drawn after upscaling at the screen's own resolution, and venetian-blind transitions between screens.
 * **Upgraded Procedural YM2149 / SID-Inspired Audio:**
@@ -27,7 +27,7 @@ A turn-based retro party game inspired by the golden era of Epyx classics like *
 * **YM2149 Jukebox (`J` key or button on Title Screen):** Browse all 10 tracks (8 anthems + *Bierzelt Polka* + *Drunken Sailor*) with a live green CRT oscilloscope, 16-band FFT spectrum, waving flags, live `VERSE`/`CHORUS` tags, **`BAC 0.0–3.0`** Lall-Mode toggle, and 6 clickable/tappable SFX pads (`1–6`).
 * **Mobile-First Touch & Desktop Mouse Support:** Dedicated retro `A / START / B` buttons on touch devices (dynamic labels incl. `HOLD` during Chug Siphon swallowing), landscape layout with the buttons in the side margins (never on the picture), a "turn your phone" notice in portrait, native mobile keyboard bar (`font-size: 16px`, no iOS zoom), multi-touch 1-frame tap latch, direct WebAudio unlock, and full desktop left-click mouse support.
 * **Interactive Bierzelt Opening Ceremony:** Bavarian march polka, the 12-pose Lederhosen athlete, Dirndl cheerleader tracking him left-to-right, timing-bar keg tap, pouring Masskrug, Tusch fanfare, chasing rafter lights, dithered spotlights, crowd mugs, and beer-vs-Dirndl finale gag.
-* **Boot & Demoscene Title Screen:** Centered TOS-style boot loader (`v0.3.0`) with checks & 20-block bar; title screen (the Bierzelt polka plays on from the intro) with parallax starfield, stepped copperbars, metallic 5x7 bitmap logo, beer mugs, clickable **`JUKEBOX [J]`** pill, and scrolltext.
+* **Boot & Demoscene Title Screen:** Centered TOS-style boot loader (`v0.4.0`) with checks & 20-block bar; title screen (the Bierzelt polka plays on from the intro) with parallax starfield, stepped copperbars, metallic 5x7 bitmap logo, beer mugs, clickable **`JUKEBOX [J]`** pill, and scrolltext.
 * **8-Player Pass-and-Play Lobby:** 2x4 roster with mini flags, text-safe typing (names up to 10 characters, spaces allowed), retro grid, direct canvas hitboxes, optional `START!` return menu, interactive `DELETE` mode, a way back to the title (`< TITLE` or `Esc`), live 9-bit palette swap, waving `48x24` flags + `16x16` parody logos, Chorus-start looping anthem preview, and a real **8-band FFT equalizer**.
 * **Event 1 — Chug Siphon v2.1 (*Trichter-Exen*):**
   * Alternate `A`/`B` around a smooth **Swallow Phase** (red `HOLD` lockout -> green `OK!` boost -> safe open). Pressing ANY button during `HOLD` triggers coughing (`1.25s` penalty).

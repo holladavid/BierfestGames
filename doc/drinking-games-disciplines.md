@@ -4,6 +4,8 @@ Dieses Dokument definiert die spielmechanischen Details, die Eingabesteuerung un
 
 ## 1. Das modulare Disziplinen-Interface (`IDiscipline`)
 
+> **Stand v0.4.0:** Umgesetzt ist die Schnittstelle als `DisciplineRunner` + `DisciplineRun` mit einer Registry in `js/disciplines/`. Verbindlich ist [`ADDING_A_DISCIPLINE.md`](./ADDING_A_DISCIPLINE.md); der folgende Entwurf ist der ursprüngliche Plan.
+
 Um eine saubere Software-Architektur zu gewährleisten, wird jede Disziplin als eigenständiges Software-Modul implementiert, das eine standardisierte Schnittstelle bedient. Dies entspricht dem **Strategy Pattern** [1565] und erlaubt es dem globalen `TournamentManager`, Minispiele dynamisch zu laden, zu initialisieren und zu steuern.
 
 ```typescript
@@ -36,6 +38,8 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 
 ### Disziplin 1: „Trichter-Exen“ (Siphon-Sprinting)
 *Inspiriert vom 100m-Sprint in Summer Games [231, 36]. Ein reiner Schnelligkeits- und Rhythmustest.*
+
+> **Stand v0.4.0:** Abwechselnd A und B rund um eine rote Schluckphase (`HOLD`). Wertung `10.0` bis 4,0 s, danach −0,6 je Sekunde; 0,4 ‰ je Durchgang. Dazu kommen die acht Figuren-Tricks (`js/disciplines/chug-siphon/tricks.js`).
 
 *   **Szenario:** Der Charakter steht vor einem gefüllten Biertrichter. Sobald das Startsignal ertönt, läuft die Zeit.
 *   **Eingabemechanik (Rhythmisches Button-Mashing):**
