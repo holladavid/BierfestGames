@@ -8,7 +8,7 @@ A turn-based retro party game inspired by the golden era of Epyx classics like *
 
 ## What's Working Right Now (`v0.3.0`)
 
-* **Atari ST Style Engine (`320x200`):** Double-buffered HTML5 Canvas, 9-bit RGB palette helpers, stepped horizontal raster copperbars, checkerboard dither spotlights, and CRT scanlines.
+* **Atari ST Style Engine (`320x200`):** Double-buffered HTML5 Canvas, 9-bit RGB palette helpers, stepped horizontal raster copperbars, checkerboard dither spotlights, own `3x5` and `5x7` bitmap fonts, CRT scanlines drawn after upscaling at the screen's own resolution, and venetian-blind transitions between screens.
 * **Upgraded Procedural YM2149 / SID-Inspired Audio:**
   * Pure WebAudio API synthesis with exact Fourier `PeriodicWave` pulse widths (`12.5%`, `25%`, `50%`), gentle 16-step `WaveShaper` retro warmth, `DynamicsCompressor` limiter, stereo panning, and a warm slapback echo send bus.
   * Regional instruments (`whistle` with grace cuts, `accordion`, `horn`/`brass`, `trumpet`, `banjo`/`pluck`, tremolo `balalaika`, `marimba`, bowed `erhu`) + percussion (`kick`, `snare`, `hat`, `shaker`, `rim`, `woodblock`, `clap`, shimmering **`gong`**).
@@ -28,14 +28,16 @@ A turn-based retro party game inspired by the golden era of Epyx classics like *
 * **Mobile-First Touch & Desktop Mouse Support:** Dedicated retro `A / START / B` buttons on touch devices (dynamic labels incl. `HOLD` during Chug Siphon swallowing), landscape layout with the buttons in the side margins (never on the picture), a "turn your phone" notice in portrait, native mobile keyboard bar (`font-size: 16px`, no iOS zoom), multi-touch 1-frame tap latch, direct WebAudio unlock, and full desktop left-click mouse support.
 * **Interactive Bierzelt Opening Ceremony:** Bavarian march polka, 12-frame Lederhosen athlete, Dirndl cheerleader tracking him left-to-right, timing-bar keg tap, pouring Masskrug, Tusch fanfare, chasing rafter lights, dithered spotlights, crowd mugs, and beer-vs-Dirndl finale gag.
 * **Boot & Demoscene Title Screen:** Centered TOS-style boot loader (`v0.3.0`) with checks & 20-block bar; title screen (the Bierzelt polka plays on from the intro) with parallax starfield, stepped copperbars, metallic 5x7 bitmap logo, beer mugs, clickable **`JUKEBOX [J]`** pill, and scrolltext.
-* **8-Player Pass-and-Play Lobby:** 2x4 roster with mini flags, text-safe typing, retro grid, direct canvas hitboxes, optional `START!` return menu, interactive `DELETE` mode, a way back to the title (`< TITLE` or `Esc`), live 9-bit palette swap, waving `48x24` flags + `16x16` parody logos, Chorus-start looping anthem preview, and a real **8-band FFT equalizer**.
+* **8-Player Pass-and-Play Lobby:** 2x4 roster with mini flags, text-safe typing (names up to 10 characters, spaces allowed), retro grid, direct canvas hitboxes, optional `START!` return menu, interactive `DELETE` mode, a way back to the title (`< TITLE` or `Esc`), live 9-bit palette swap, waving `48x24` flags + `16x16` parody logos, Chorus-start looping anthem preview, and a real **8-band FFT equalizer**.
 * **Event 1 — Chug Siphon v2.1 (*Trichter-Exen*):**
   * Alternate `A`/`B` around a smooth **Swallow Phase** (red `HOLD` lockout -> green `OK!` boost -> safe open). Pressing ANY button during `HOLD` triggers coughing (`1.25s` penalty).
   * Progressive curve from `0%` to `100%` (variable swallow times, heartbeat kick, 2 telegraphed **`BUBBLE!`** traps in the final 30%, subtle player `BAC` jitter).
   * Multi-harmonic sloshing **beer waves** + splash droplets, seamless steel/brass funnel-to-hose clamp collar, **progressively swelling beer belly**, and a guttural WebAudio **Elk-Roar MEGA BURP** + relieved C-major victory jingle (`2.55s` pause before the score card!).
   * **Score:** `10.0` up to 4.0 s, then `-0.6` per second (minimum `1.0`). A flawless rhythm takes about 3.4 s.
 * **Pause, Skip, Abort:** `Esc` / `P` / the `PAUSE` button (or switching away from the game) stops the clock. From there: resume (with a short count-in), skip the player, or abort the event. Skip, abort and rematch ask first.
-* **Tournament & Promille:** everyone starts a tournament (`START!` in the lobby) at `0.0‰`. Each run adds `0.4‰`, a rematch carries it on, and going back to the lobby ends the tournament.
+* **Tournament & Promille:** everyone starts a tournament (`START!` in the lobby) at `0.0‰` and plays every registered discipline in turn. Each run adds the discipline's promille (Chug Siphon: `0.4‰`), a rematch carries it on, and going back to the lobby ends the tournament.
+* **Overall Table:** with two or more disciplines, each event's table is followed by the standings (judges' scores added up, a tie goes to whoever won more events), and the podium honours the overall ranking.
+* **Disciplines as Modules:** an event is a folder under `js/disciplines/` plus one line in the registry; rules card, countdown, result card, judges and tables come for free. See [`doc/ADDING_A_DISCIPLINE.md`](./doc/ADDING_A_DISCIPLINE.md).
 * **Animated 3-Judge Scoring Panel:** Refined 16-color `I8` portraits (`Clara` 35%, `Dieter` 35% with shaggy *Rauschebart*, `Svetlana` 30% in crimson velvet Dirndl), sequential desk scorecards, mood particles, card-flip/cheer/sad-trombone SFX. See [`doc/drinking-games-judges.md`](./doc/drinking-games-judges.md).
 * **Festive Standings & Epyx-Style Victory Podium:** Pixel-aligned scoreboard with medals, confetti, and leader breakdown; painted beer-tent podium under a twilight sky (`assets/gfx/background/podium_scene.png`, black areas cut out at run time; blocks drawn in code if the file is missing) with top 3 athletes, waving flag hoist to full looping `VERSE -> CHORUS` anthems, bass-reactive horizon glow, fireworks and camera clicks. `REMATCH` is its own button and asks before it clears the table.
 
@@ -80,7 +82,7 @@ There is nothing to build: copy the repository folder to any static web host. It
 
 ```bash
 npm run lint       # ESLint
-npm test           # judges, time curve, simulated runs, tournament rules, music data
+npm test           # judges, time curve, simulated runs, discipline runner, tournament rules, music data
 npm run test:e2e   # plays a whole tournament in Chromium and checks audio levels (once before: npx playwright install chromium)
 ```
 
@@ -120,10 +122,11 @@ drinking-games/
 ├── js/
 │   ├── audio/                        # ChiptuneSynth.js, MusicPlayer.js
 │   ├── core/                         # App, Tournament, StateMachine, GameLoop, AssetLoader, ErrorBanner
-│   ├── disciplines/                  # BaseDiscipline.js, ChugSiphon.js (+ placeholders)
+│   ├── disciplines/                  # registry, DisciplineRunner, DisciplineRun, one folder per event
 │   ├── input/                        # UnifiedInput.js
-│   ├── render/                       # AtariRenderer.js, AthleteAnimator.js
-│   └── ui/                           # Intro, Lobby, Jukebox, Scoring, VictoryPodium, menus & footer buttons
+│   ├── render/                       # AtariRenderer, PixelFont + glyphs, Transition, palette, AthleteAnimator
+│   ├── shared/                       # what every event draws and plays: pub, crowd, HUD, cards, flags, particles
+│   └── ui/                           # Intro, Lobby, Jukebox, Scoring, Standings, VictoryPodium, menus & buttons
 ├── tests/                            # node --test unit tests, e2e/ browser run
 └── doc/
     ├── drinking-games-*.md           # Specs incl. judges & UI/UX guidelines
@@ -134,6 +137,7 @@ drinking-games/
 
 ## Docs & Specs
 
+* [`doc/ADDING_A_DISCIPLINE.md`](./doc/ADDING_A_DISCIPLINE.md) — how to build the next event
 * [`doc/drinking-games-judges.md`](./doc/drinking-games-judges.md) — Clara, Dieter & Svetlana design, animations & scoring formulas
 * [`doc/drinking-games-ui-ux-guidelines.md`](./doc/drinking-games-ui-ux-guidelines.md) — desktop, mouse, mobile & gamepad UX rules
 * [`doc/drinking-games-architecture.md`](./doc/drinking-games-architecture.md) — overall architecture & Atari ST Shifter notes
@@ -147,11 +151,10 @@ drinking-games/
 
 ## What's Next (Roadmap)
 
-* **Discipline 2:** `BalanceHold.js` (*Masskrug-Stemmen*)
-* **Discipline 3:** `BottleFlip.js` (*Kronkorken-Flippen*)
-* **Discipline 4:** `StumbleRun.js` (*Schlangenlinien-Lauf* with BAC-driven input lag)
-* Event selector (`DISCIPLINE_SELECT`) & multi-event championship standings
-* Custom `8x8` pixel bitmap font across UI menus
+* **Discipline 2:** *Masskrug-Stemmen*
+* **Discipline 3:** *Kronkorken-Flippen*
+* **Discipline 4:** *Schlangenlinien-Lauf* (with BAC-driven input lag)
+* Event selector (`DISCIPLINE_SELECT`)
 * GitHub Pages deploy
 
 ---

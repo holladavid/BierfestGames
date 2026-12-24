@@ -1,0 +1,102 @@
+import { rgb } from '../render/palette.js';
+import { drawMiniFlag } from './Flags.js';
+import { drawText } from '../render/PixelFont.js';
+
+// The boxes that open and close a turn: rules, countdown, result.
+
+/** Rules before a turn, so whoever takes the phone knows what to do. */
+export function drawRulesCard(ctx, { player, eventNumber, title, rules, mobile, blink }) {
+    const accent = player.sponsor?.ui_accent || '#FFDB00';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.92)';
+    ctx.fillRect(30, 44, 260, 118);
+    ctx.strokeStyle = accent;
+    ctx.strokeRect(30, 44, 260, 118);
+
+    if (player.sponsor) drawMiniFlag(ctx, player.sponsor, 42, 55);
+    ctx.fillStyle = accent;
+    ctx.font = 'bold 9px monospace';
+    drawText(ctx, `UP NEXT: ${player.name}`, 60, 62, 226);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 8px monospace';
+    drawText(ctx, `EVENT ${eventNumber}: ${title}`, 42, 79, 244);
+
+    ctx.font = '7px monospace';
+    rules.forEach((rule, i) => {
+        ctx.fillStyle = rule.color;
+        drawText(ctx, rule.text, 42, 95 + i * 12, 244);
+    });
+
+    if (blink) {
+        ctx.fillStyle = '#00FF00';
+        ctx.font = 'bold 8px monospace';
+        ctx.textAlign = 'center';
+        drawText(ctx, mobile ? 'TAP START TO BEGIN!' : 'PRESS SPACE / [A] TO START!', 160, 150);
+        ctx.textAlign = 'left';
+    }
+}
+
+/** 3, 2, 1. */
+export function drawCountdown(ctx, number) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+    ctx.fillRect(126, 72, 68, 42);
+    ctx.strokeStyle = rgb([7, 6, 1]);
+    ctx.strokeRect(126, 72, 68, 42);
+
+    ctx.fillStyle = rgb([7, 6, 1]);
+    ctx.font = 'bold 26px monospace';
+    ctx.textAlign = 'center';
+    drawText(ctx, String(number), 160, 102);
+    ctx.textAlign = 'left';
+}
+
+/** Short count-in after a pause in the middle of a turn. */
+export function drawGetReady(ctx, number) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
+    ctx.fillRect(100, 66, 120, 48);
+    ctx.strokeStyle = rgb([7, 6, 1]);
+    ctx.strokeRect(100, 66, 120, 48);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 8px monospace';
+    drawText(ctx, 'GET READY...', 160, 80);
+    ctx.fillStyle = rgb([7, 6, 1]);
+    ctx.font = 'bold 22px monospace';
+    drawText(ctx, String(number), 160, 106);
+    ctx.restore();
+}
+
+/** What the turn brought, before the judges have their say. */
+export function drawResultCard(ctx, { name, value, score, detail, promille, mobile, blink }) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.90)';
+    ctx.fillRect(42, 46, 236, 114);
+    ctx.strokeStyle = '#00FF00';
+    ctx.strokeRect(42, 46, 236, 114);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#00FF00';
+    ctx.font = 'bold 9px monospace';
+    drawText(ctx, `${name} FINISHED!`, 160, 62);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 12px monospace';
+    drawText(ctx, value, 160, 82, 230);
+
+    ctx.fillStyle = rgb([7, 6, 1]);
+    ctx.font = 'bold 10px monospace';
+    drawText(ctx, `BASE SCORE: ${score.toFixed(1)} / 10.0`, 160, 100);
+
+    ctx.fillStyle = '#CCCCCC';
+    ctx.font = '7px monospace';
+    drawText(ctx, detail, 160, 116, 230);
+    ctx.fillStyle = rgb([7, 4, 0]);
+    drawText(ctx, `BAC: +${promille.toFixed(2)} PERMILLE`, 160, 129);
+
+    if (blink) {
+        ctx.fillStyle = '#00FF00';
+        ctx.font = 'bold 8px monospace';
+        drawText(ctx, mobile ? 'TAP NEXT FOR JUDGES!' : 'SPACE: JUDGES SCORING', 160, 148);
+    }
+    ctx.textAlign = 'left';
+}

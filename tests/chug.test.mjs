@@ -3,41 +3,43 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import ChugSiphon from '../js/disciplines/ChugSiphon.js';
+import DisciplineRunner from '../js/disciplines/DisciplineRunner.js';
+import chugSiphon from '../js/disciplines/chug-siphon/index.js';
+import ChugSiphonRun from '../js/disciplines/chug-siphon/ChugSiphonRun.js';
 
 // Every synth method does nothing; without an audio context no tone is scheduled.
 const synth = new Proxy({}, { get: (_, key) => (key === 'ctx' ? null : () => {}) });
 
 const input = (pressed = null) => ({ isJustPressed: (action) => action === pressed });
 
-function newRun() {
-    const chug = new ChugSiphon(null, synth);
-    chug.init([{ id: 'p1', name: 'BOT', promille: 0 }], 0);
-    return chug;
+function newTurn() {
+    const runner = new DisciplineRunner({ synth });
+    runner.start(chugSiphon, { id: 'p1', name: 'BOT', promille: 0 });
+    return runner;
 }
 
 /**
- * @param {(chug: ChugSiphon, dt: number) => string|null} bot returns the button to press
+ * @param {(run: ChugSiphonRun, dt: number) => string|null} bot returns the button to press
  */
 function play(bot, fps = 60) {
-    const chug = newRun();
+    const turn = newTurn();
     const dt = 1 / fps;
-    for (let frame = 0; frame < fps * 120 && chug.phase !== 'FINISHED'; frame++) {
+    for (let frame = 0; frame < fps * 120 && turn.phase !== 'FINISHED'; frame++) {
         let press = null;
-        if (chug.phase === 'INTRO' && chug.actionLock <= 0) press = 'START';
-        else if (chug.phase === 'PLAYING') press = bot(chug, dt);
-        chug.update(dt, input(press));
+        if (turn.phase === 'INTRO' && turn.actionLock <= 0) press = 'START';
+        else if (turn.phase === 'PLAYING') press = bot(turn.run, dt);
+        turn.update(dt, input(press));
     }
-    assert.equal(chug.phase, 'FINISHED', 'run did not finish');
-    return chug.getLastResult();
+    assert.equal(turn.phase, 'FINISHED', 'run did not finish');
+    return turn.result;
 }
 
 /** Waits for the green window, then needs `reaction` seconds to hit the right button. */
 function rhythmBot(reaction) {
     let waited = 0;
-    return (chug, dt) => {
-        const ready = chug.chokeTimer <= 0 &&
-            (chug.swallowTimer <= 0 || chug.getSwallowProgress() >= chug.holdRatio);
+    return (run, dt) => {
+        const ready = run.chokeTimer <= 0 &&
+            (run.swallowTimer <= 0 || run.getSwallowProgress() >= run.holdRatio);
         if (!ready) {
             waited = 0;
             return null;
@@ -45,18 +47,18 @@ function rhythmBot(reaction) {
         waited += dt;
         if (waited < reaction) return null;
         waited = 0;
-        return chug.expectedButton;
+        return run.expectedButton;
     };
 }
 
 test('the time curve: full marks up to 4 s, then 0.6 per second', () => {
     const points = [[3.4, 10], [4.0, 10], [4.12, 9.9], [4.97, 9.4], [6.38, 8.6], [8.08, 7.6], [60, 1]];
-    for (const [time, score] of points) assert.equal(ChugSiphon.scoreForTime(time), score, `${time} s`);
+    for (const [time, score] of points) assert.equal(ChugSiphonRun.scoreForTime(time), score, `${time} s`);
 });
 
 test('a flawless run takes about 3.5 s and scores 10.0', () => {
     const run = play(rhythmBot(0));
-    assert.equal(run.chokes, 0);
+    assert.equal(run.mistakes, 0);
     assert.ok(run.raw_value > 3 && run.raw_value < 4, `${run.raw_value} s`);
     assert.equal(run.calculated_score, 10);
 });
@@ -70,13 +72,13 @@ test('slower reactions give clearly different scores', () => {
 
 test('mashing is punished', () => {
     let timer = 0;
-    const run = play((chug, dt) => {
+    const run = play((current, dt) => {
         timer += dt;
         if (timer < 0.1) return null;
         timer = 0;
-        return chug.expectedButton;
+        return current.expectedButton;
     });
-    assert.ok(run.chokes > 3, `${run.chokes} chokes`);
+    assert.ok(run.mistakes > 3, `${run.mistakes} chokes`);
     assert.ok(run.calculated_score < 6, `${run.calculated_score}`);
 });
 

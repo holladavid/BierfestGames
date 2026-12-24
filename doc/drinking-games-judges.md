@@ -104,7 +104,7 @@ Every discipline passes a standardized result object:
   "raw_value": 4.22,
   "unit": "seconds",
   "calculated_score": 9.8,
-  "chokes": 0,
+  "mistakes": 0,
   "perfects": 9,
   "player_bac": 0.4,
   "promille_added": 0.4
@@ -128,7 +128,7 @@ $$\text{Final Score} = \text{round}_1\!\left(\text{Clara} \cdot 0.35 + \text{Die
 
 Promille does not decide Svetlana's card: a perfect run must be able to score 10.0 for the first drinker too.
 
-### Base Score for *Chug Siphon* (`ChugSiphon.scoreForTime`)
+### Base Score for *Chug Siphon* (`ChugSiphonRun.scoreForTime`)
 
 `10.0` up to `4.0 s`, then `-0.6` per second, never below `1.0`, rounded to 1 decimal. A flawless rhythm takes about `3.4 s`.
 
@@ -150,14 +150,14 @@ Promille does not decide Svetlana's card: a perfect run must be able to score 10
 
 ## 4. Mapping Future Disciplines to Judges
 
-Every upcoming discipline automatically integrates by setting `mistakes` (or `chokes`) in `lastResult`:
+Every upcoming discipline automatically integrates by returning `score` and `mistakes` from `outcome()` (see [`ADDING_A_DISCIPLINE.md`](./ADDING_A_DISCIPLINE.md)):
 
 | Discipline | `base` Metric | What counts as `mistakes`? |
 | :--- | :--- | :--- |
-| **`ChugSiphon`** (*Trichter-Exen*) | Finish time (`s`) | Early swallow / wrong key / bubble chokes |
-| **`BalanceHold`** (*Masskrug-Stemmen*) | Held duration (`s`) | Brief rim-spill / yellow danger dips |
-| **`BottleFlip`** (*Kronkorken-Flippen*) | Landing sector (`1–10`) | Puddle splashes / bounced obstacles |
-| **`StumbleRun`** (*Schlangenlinien-Lauf*) | Distance before fall (`m`) | Curb bumps / barstool collisions |
+| **Chug Siphon** (*Trichter-Exen*) | Finish time (`s`) | Early swallow / wrong key / bubble chokes |
+| *Masskrug-Stemmen* (planned) | Held duration (`s`) | Brief rim-spill / yellow danger dips |
+| *Kronkorken-Flippen* (planned) | Landing sector (`1–10`) | Puddle splashes / bounced obstacles |
+| *Schlangenlinien-Lauf* (planned) | Distance before fall (`m`) | Curb bumps / barstool collisions |
 
 ---
 

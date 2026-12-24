@@ -1,6 +1,6 @@
 # Drinking Games — UI/UX & Multi-Device Control Guidelines (`v0.2.0`)
 
-This document defines the binding UI/UX and input design standards for *Atari ST Drinking Games* across **Desktop (Keyboard + Mouse)**, **Mobile (Portrait & Landscape Touch)**, and **Gamepad**. Every existing screen and every future discipline (`BalanceHold`, `BottleFlip`, `StumbleRun`, etc.) must follow these rules so the game stays effortless to pick up — true to the *Epyx Summer Games* spirit of **"Easy to Learn, Hard to Master"**.
+This document defines the binding UI/UX and input design standards for *Atari ST Drinking Games* across **Desktop (Keyboard + Mouse)**, **Mobile (Portrait & Landscape Touch)**, and **Gamepad**. Every existing screen and every future discipline (Masskrug-Stemmen, Kronkorken-Flippen, Schlangenlinien-Lauf, etc.) must follow these rules so the game stays effortless to pick up — true to the *Epyx Summer Games* spirit of **"Easy to Learn, Hard to Master"**.
 
 ---
 
@@ -10,7 +10,7 @@ This document defines the binding UI/UX and input design standards for *Atari ST
 2. **Zero Dead Ends:** Every screen must clearly communicate how to proceed, go back, or cancel — regardless of whether the player uses a keyboard, mouse, phone, or controller.
 3. **Never Show Irrelevant Control Hints:** Desktop users see `SPACE` / `ENTER` / `[A]` / `[D]` / `ESC`. Mobile touch users (`input.isMobileMode()`) see `TAP`, `START`, `HIT!`, `PICK`, `OK`, or `< / >` — never keyboard keys that do not exist on a phone.
 4. **Pixel-Crisp Clarity First:** All scenes live inside the `320x200` (`16:10`) Atari ST canvas using integer coordinates (`Math.floor()`). UI elements must never overlap active characters, sprites, or key props.
-5. **Instant Feedback & Transition Safety:** Every interaction gives immediate visual/audio feedback. Screen transitions enforce a short `actionLock` (`0.16s–0.55s`) so held keys or frantic ending taps never skip the next screen accidentally.
+5. **Instant Feedback & Transition Safety:** Every interaction gives immediate visual/audio feedback. Screen changes wipe for `0.25s` (`js/render/Transition.js`) while the new screen already takes input; result screens add a short `actionLock` (`0.16s–0.55s`) so held keys or frantic ending taps never skip them accidentally.
 
 ---
 
@@ -65,7 +65,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 
 ## 4. Screen-by-Screen Control & Label Matrix
 
-`App.updateMobileControls()` acts as the **single source of truth** for `canvasMode` and dynamic mobile button labels:
+`App.updateMobileControls()` acts as the **single source of truth** for `canvasMode` and dynamic mobile button labels. While a turn is running it takes both from the discipline (`runner.controls()`):
 
 | State / Sub-State | `canvasMode` | Button `A` | Button `START` | Button `B` | Direct Canvas Click / Tap |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -84,13 +84,14 @@ All physical input devices map onto four virtual actions with edge detection (`i
 | **`PLAYING` (`COUNTDOWN`, count-in after pause)** | `'split'` | `WAIT` *(dim)* | *(hidden)* | `WAIT` *(dim)* | Ignored |
 | **`PLAYING` (active *Chug Siphon*)** | `'split'` | **`A`** | *(hidden)* | **`B`** | Left half = `A`, right half = `B` |
 | **`JUDGES_SCORING`** | `'start'` | *(hidden)* | **`REVEAL` / `NEXT`** | *(hidden)* | Fast-forwards reveal / continues |
-| **`SUMMARY`** | `'start'` | **`REMATCH`** | **`PODIUM`** | **`LOBBY`** | `REMATCH` / `LOBBY` buttons in the picture; anywhere else continues to the podium |
+| **`SUMMARY`** | `'start'` | **`REMATCH`** | **`PODIUM`** (with several events also `TOTALS` / `NEXT`) | **`LOBBY`** | `REMATCH` / `LOBBY` buttons in the picture; anywhere else continues |
 | **`PODIUM`** | `'start'` | **`REMATCH`** | **`LOBBY`** | *(hidden)* | `REMATCH` button in the picture; anywhere else returns to the lobby |
 | **Menu / Question open** | `'start'` | **`<`** | **`OK`** | **`>`** | Tap a choice; taps elsewhere are ignored |
 
 ### Pause, Skip, Abort, Rematch
 * `PAUSE` works while playing and while the judges score. Hiding the tab or turning the phone upright pauses too.
-* The pause menu offers **Resume** (preselected), **Skip Player** (only while a run is unfinished) and **Abort Event**. Resuming mid-run counts in for 1.5 s.
+* The pause menu offers **Resume** (preselected), **Skip Player** (only while a run is unfinished) and **Abort Event** (`END GAME` when there are several events). Resuming mid-run counts in for 1.5 s.
+* With several events, leaving early (**Abort**, or **Lobby** on a table) asks `END TOURNAMENT?`.
 * **Skip**, **Abort** and **Rematch** ask first, with the harmless answer preselected. A tap on a result screen only ever means "continue".
 * A new menu ignores input for `0.25s`, so the press that opened it cannot pick an option.
 
@@ -99,7 +100,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 ## 5. Visual Design, Readability & Typography Rules
 
 1. **High Contrast Over Animated Backgrounds:** Always wrap text sitting over copperbars or textured pixel scenes in dark plates (`rgba(0, 0, 0, 0.84–0.94)`) or thick solid `#000000` outlines + drop shadows.
-2. **Safe Small-Font Characters:** At `6px–8px` canvas monospace, avoid fragile Unicode symbols (`‰`, `◀`, `▶`, emojis). Prefer clean ASCII (`< / >`, `PERMILLE`, `BAC`, `[*]`, `>>>`). Standard Unicode (`‰`) is fine on crisp HTML touch buttons.
+2. **Own Pixel Fonts Only:** All canvas text goes through `drawText()` (`js/render/PixelFont.js`), never `ctx.fillText()`: `3x5` capitals up to `7px`, `5x7` from `8px`, doubled and tripled for large sizes. A character without a glyph shows as `?` (no emojis). Give text in a fixed box a `maxWidth`.
 3. **Aligned Tabular Data:** Never align scoreboard columns with manual spaces inside a single string. Define one shared column-coordinate object (`col = { ... }`) and use `textAlign: 'right'` for numeric columns (`TIME`, `SCORE`, `BAC`, `ERR`).
 4. **Always-Readable Blinking Prompts:** Alternate between bright primary and dimmer shade (e.g., `#00FF00` ↔ `rgb(0, 146, 36)`) rather than toggling completely invisible.
 5. **Consistent Semantic Color Coding:**
@@ -122,14 +123,14 @@ All physical input devices map onto four virtual actions with edge detection (`i
 
 ## 7. Checklist for Every New Screen or Discipline
 
-Before merging a new discipline (e.g., `BalanceHold.js`, `BottleFlip.js`, `StumbleRun.js`):
+Before merging a new discipline (e.g., Masskrug-Stemmen):
 
-- [ ] Extends `BaseDiscipline` (`IDiscipline`) and outputs `{ player_id, raw_value, unit, calculated_score, mistakes/chokes, promille_added }`.
+- [ ] Built as described in [`ADDING_A_DISCIPLINE.md`](./ADDING_A_DISCIPLINE.md): a run class extending `DisciplineRun`, listed in `registry.js`.
 - [ ] Playable using **only `BUTTON_A`, `BUTTON_B`, and `START`** across Keyboard, Mouse, Touch, and Gamepad.
-- [ ] Registered in `App.updateMobileControls()` with accurate `canvasMode` and dynamic button captions for every sub-phase (`INTRO`, `COUNTDOWN`, `PLAYING`, `FINISHED`).
+- [ ] `controls()` returns the right `mode` and button captions while playing (rules card, countdown and result card are handled by `DisciplineRunner`).
 - [ ] Canvas copy switches cleanly via `isMobileMode()` (no `SPACE`/`ENTER`/`[D]` hints on touch devices).
 - [ ] Full canvas buffer cleared every frame (no ghost pixels at boundaries or animated crowds).
 - [ ] Short `actionLock` (`0.3s–0.45s`) after `INTRO` and `FINISHED` phases so frantic taps never skip results.
-- [ ] The clock stops while paused (state listed in `App.canPause()`), and nothing runs on `setTimeout` that pausing would miss.
+- [ ] The clock stops while paused, nothing runs on `setTimeout` that pausing would miss, and `destroy()` stops any loop or timer the run started.
 - [ ] `npm run lint`, `npm test` and `npm run test:e2e` pass.
 - [ ] Smoke-tested on Desktop (keyboard + mouse) and Mobile (portrait + landscape, iOS Safari / Android Chrome).

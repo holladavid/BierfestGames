@@ -228,8 +228,9 @@ export default class UnifiedInput {
             this.triggerGesture();
 
             const rect = this.canvas.getBoundingClientRect();
-            const vx = ((e.clientX - rect.left) / rect.width) * this.canvas.width;
-            const vy = ((e.clientY - rect.top) / rect.height) * this.canvas.height;
+            // in game coordinates, whatever size the canvas is drawn at
+            const vx = ((e.clientX - rect.left) / rect.width) * 320;
+            const vy = ((e.clientY - rect.top) / rect.height) * 200;
             if (typeof this.onCanvasTap === 'function' && this.onCanvasTap(vx, vy)) {
                 return;
             }

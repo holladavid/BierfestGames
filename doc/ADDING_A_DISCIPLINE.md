@@ -1,0 +1,153 @@
+# Adding a discipline
+
+A tournament plays every entry of `js/disciplines/registry.js`, in that order. A discipline
+only has to implement the game itself. Everything around it already exists:
+
+| You get for free | From |
+| :--- | :--- |
+| Rules card, countdown, result card, status header, toast line, name plate | `DisciplineRunner` |
+| Pause menu, skip and abort, "get ready" after a pause | `App` |
+| Promille bookkeeping, turn order, ranking | `Tournament` |
+| Judges panel, event table, overall table, podium | `ScoringScreen`, `Standings`, `VictoryPodium` |
+
+The smallest complete example is `tests/fixtures/tap-sprint.js`. The full one is
+`js/disciplines/chug-siphon/`.
+
+## 1. Files
+
+```
+js/disciplines/<name>/
+  index.js        the description (below)
+  <Name>Run.js    one player's turn, extends DisciplineRun
+  scene.js, hud.js, sounds.js   optional, once the run class gets long
+```
+
+Then register it, and nothing else needs to change:
+
+```js
+// js/disciplines/registry.js
+import chugSiphon from './chug-siphon/index.js';
+import masskrug from './masskrug/index.js';
+
+export const DISCIPLINES = [chugSiphon, masskrug];
+```
+
+## 2. The description (`index.js`)
+
+```js
+export default {
+    id: 'masskrug_stemmen',      // unique, stored with every result
+    name: 'MASS LIFT',           // header and table titles
+    short: 'LIFT',               // column in the overall table, up to 5 characters
+    title: 'MASSKRUG LIFT',      // rules card
+    rules: [                     // 1 to 4 lines
+        { text: '1. [A] RAISES, [B] LOWERS', color: '#CCCCCC' }
+    ],
+    metric: { label: 'HOLD', unit: 's', decimals: 1, better: 'higher' },
+    mistakes: 'SPILLS',          // what the judges call them
+    promille: 0.1,               // added to the player's BAC after each run
+    createRun: (context) => new MasskrugRun(context)
+};
+```
+
+`metric.better` decides who wins when two judges' scores are equal.
+
+## 3. One turn (`DisciplineRun`)
+
+The constructor receives `{ player, synth, renderer, say, isMobile }`.
+`player.promille` is the value **before** this run, so use it to make things harder.
+`say(text, seconds)` puts a short message under the header.
+
+| Method | When | Must |
+| :--- | :--- | :--- |
+| `animate(dt)` | every frame, rules card to result | call `super.animate(dt)` if you override it |
+| `begin()` | countdown is over | |
+| `play(dt, input)` | every frame of play | **required**, return `true` once the run is over |
+| `outcome()` | once, right after that | **required**, see below |
+| `celebrate(dt, time)` | every frame after the run | |
+| `render(ctx)` | every frame | **required**, draw scene and readouts |
+| `controls()` | while playing | labels of the touch buttons |
+| `alarmed` (getter) | while playing | `true` turns the status line red |
+| `onPause()` | pause menu opens | |
+| `destroy()` | the turn ends: finished, skipped or aborted | stop loops and timers you started |
+
+`outcome()` returns:
+
+```js
+{
+    value: 12.4,          // raw result, in the unit of metric
+    score: 8.5,           // 1.0 to 10.0, the base score the judges start from
+    mistakes: 1,          // lowers the judges' scores
+    rating: 'IRON ARM!',  // result card
+    details: 'SPILLS:1'   // result card, after the rating
+}
+```
+
+Keep the score curve a `static` function of the run class so that it can be tested.
+
+## 4. Input
+
+`input.isJustPressed(action)` for taps, `input.isPressed(action)` for holding.
+
+| Action | Keyboard | Touch | Gamepad |
+| :--- | :--- | :--- | :--- |
+| `BUTTON_A` | A, ← | left button, left half of the picture | A, d-pad left |
+| `BUTTON_B` | D, B, → | right button, right half of the picture | B, d-pad right |
+| `START` | Enter, Space | middle button, both halves at once | Start |
+
+`PAUSE` belongs to the app. `controls()` returns for example:
+
+```js
+{ mode: 'split', labels: { a: 'UP', start: '—', b: 'DOWN', startDim: true } }
+```
+
+`mode: 'split'` maps the two halves of the picture to A and B, `mode: 'start'` makes any tap
+on the picture START. A label of `—` hides that button.
+
+## 5. Drawing
+
+The picture is 320 × 200. Use whole pixels.
+
+*   **Areas:** y 0–23 is the header, y 26–40 the status line. While playing, the bottom
+    strip below y 172 is free for your own controls; otherwise the name plate sits there.
+*   **Text:** `drawText(ctx, text, x, y, maxWidth)` from `render/PixelFont.js`, never
+    `ctx.fillText`. Set colour, alignment and size on the context as usual; only the number
+    in `ctx.font` matters:
+
+    | Size | Face | Width per character |
+    | :--- | :--- | :--- |
+    | up to 7px | 3 × 5, capitals | 4 px (M, N, W: 6 px) |
+    | 8–11px | 5 × 7 | 6 px |
+    | 12–17px | 5 × 7, doubled | 12 px |
+    | from 18px | 5 × 7, tripled | 18 px |
+
+    Text wider than `maxWidth` is set in the next smaller face, and shortened as a last resort.
+*   **Colours:** `rgb([r, g, b])` from `render/palette.js`, each channel 0 to 7.
+*   **Shared parts** in `js/shared/`: `drawPub` (the room), `drawCrowd` (regulars in five
+    moods), `drawActionButtons`, `drawMiniFlag`, `drawWavingFlag`, `this.particles`.
+*   **Shake:** set `this.shakeTimer` and draw the scene inside `this.withShake(ctx, draw)`.
+
+## 6. Sound
+
+Put the sounds of an event next to it (`sounds.js`) and synthesise them with
+`synth.playTone(freq, startTime, duration, volume, detune, instrument)`.
+The synth has ready-made `playSelectSFX()`, `playConfirmSFX()` and `playErrorSFX()`.
+
+A phone speaker plays little below about 400 Hz: a signal the player has to react to needs
+a high tone. Add new feedback sounds to the list in `tests/e2e/audio.mjs`, which measures
+how loud they are.
+
+## 7. Tests
+
+*   Keep the game logic free of DOM access, so a bot can play it in Node with a simulated
+    clock. See `tests/chug.test.mjs`: it checks the score curve, a perfect run, a poor run
+    and that the frame rate makes no difference.
+*   `tests/runner.test.mjs` checks every registered description for completeness.
+*   `npm run test:e2e` clicks through the whole game in a browser. It plays each turn with
+    the steps written for Chug Siphon, so a new event needs its own steps in
+    `tests/e2e/smoke.mjs`.
+
+## Not there yet
+
+*   The judges' comments are the same for every event.
+*   There is no shared athlete figure; Chug Siphon draws its own in `scene.js`.

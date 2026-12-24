@@ -1,5 +1,7 @@
 import AthleteAnimator from '../render/AthleteAnimator.js';
+import { drawMiniFlag, drawWavingFlag } from '../shared/Flags.js';
 import { PODIUM_BUTTONS, drawFooterButtons } from './FooterButtons.js';
+import { drawText } from '../render/PixelFont.js';
 
 // Where things go: on the painted stage (assets/gfx/background/podium_scene.png) or, if
 // that image is missing, around the blocks drawn in code. spots are first, second, third.
@@ -73,11 +75,11 @@ function cutOutBackdrop(image, width, height) {
  * drunken anthem ("Lall-Effekt") scaled by the winner's promille (BAC).
  */
 export default class VictoryPodium {
-    constructor(renderer, synth, musicPlayer, lobby, assetLoader) {
+    constructor(renderer, synth, musicPlayer, assetLoader, input = null) {
         this.renderer = renderer;
         this.synth = synth;
         this.musicPlayer = musicPlayer;
-        this.lobby = lobby;
+        this.input = input;
         this.assetLoader = assetLoader;
         this.stage = null; // the painted podium, cut out once
         this.layout = DRAWN;
@@ -431,12 +433,12 @@ export default class VictoryPodium {
         ctx.fillRect(px + 3, 39, 1, baseY - 38);
 
         // Waving 48x24 Sponsor Parody Flag (hoists from bottom y=126 -> peak y=41!)
-        if (this.winner?.sponsor && this.lobby) {
+        if (this.winner?.sponsor) {
             const drunkenHiccup = (this.phase === 'HOIST' && this.winnerBac >= 1.0)
                 ? Math.round(Math.sin(this.timer * 14) * 2)
                 : 0;
             const flagY = Math.floor(126 - this.hoistProgress * 85 + drunkenHiccup);
-            this.lobby.renderWavingFlag(ctx, this.winner.sponsor, px + 3, flagY);
+            drawWavingFlag(ctx, this.winner.sponsor, px + 3, flagY, this.timer);
         }
     }
 
@@ -463,16 +465,16 @@ export default class VictoryPodium {
             ctx.textAlign = 'center';
             ctx.font = `bold ${b.font}px monospace`;
             ctx.fillStyle = '#000000';
-            ctx.fillText(b.rank, cx + 1, b.y + rankY + 1);
+            drawText(ctx, b.rank, cx + 1, b.y + rankY + 1);
             ctx.fillStyle = '#FFFFFF';
-            ctx.fillText(b.rank, cx, b.y + rankY);
+            drawText(ctx, b.rank, cx, b.y + rankY);
 
             // Name & score on the block if occupied
             if (b.entry) {
                 ctx.font = 'bold 6px monospace';
                 ctx.fillStyle = '#000000';
-                ctx.fillText(b.entry.player_name.slice(0, 10), cx, b.y + nameY);
-                ctx.fillText(b.entry.calculated_score.toFixed(1), cx, b.y + scoreY); // white was unreadable on silver
+                drawText(ctx, b.entry.player_name, cx, b.y + nameY, b.w - 2);
+                drawText(ctx, b.entry.calculated_score.toFixed(1), cx, b.y + scoreY); // white was unreadable on silver
             }
             ctx.textAlign = 'left';
         });
@@ -483,14 +485,15 @@ export default class VictoryPodium {
         ctx.textAlign = 'center';
         ctx.font = 'bold 6px monospace';
         this.topThree.forEach((entry, rank) => {
-            const { x } = this.layout.spots[rank];
+            // second and third move outwards a little, so ten letters fit on each board
+            const x = this.layout.spots[rank].x + [0, -4, 4][rank];
             ctx.fillStyle = 'rgba(0, 0, 0, 0.82)';
-            ctx.fillRect(x - 19, 150, 38, 17);
+            ctx.fillRect(x - 21, 150, 43, 17);
             ctx.fillStyle = this.rgb(MEDALS[rank]);
-            ctx.fillRect(x - 19, 150, 38, 1);
-            ctx.fillText(entry.player_name.slice(0, 10), x, 157);
+            ctx.fillRect(x - 21, 150, 43, 1);
+            drawText(ctx, entry.player_name, x, 157, 41);
             ctx.fillStyle = '#FFFFFF';
-            ctx.fillText(entry.calculated_score.toFixed(1), x, 164);
+            drawText(ctx, entry.calculated_score.toFixed(1), x, 164);
         });
         ctx.textAlign = 'left';
     }
@@ -528,7 +531,7 @@ export default class VictoryPodium {
                 ctx.strokeRect(spot.x + swayX + 12, spot.y - 44, 28, 11);
                 ctx.fillStyle = '#000000';
                 ctx.font = 'bold 6px monospace';
-                ctx.fillText('HIC!', spot.x + swayX + 18, spot.y - 36);
+                drawText(ctx, 'HIC!', spot.x + swayX + 18, spot.y - 36);
             }
         });
     }
@@ -590,29 +593,27 @@ export default class VictoryPodium {
 
         ctx.font = 'bold 6px monospace';
         ctx.fillStyle = '#AAAAAA';
-        ctx.fillText('CHAMPION', x + 6, y + 9);
+        drawText(ctx, 'CHAMPION', x + 6, y + 9);
         const section = this.musicPlayer?.getCurrentSection?.();
         if (section) {
             ctx.textAlign = 'right';
             ctx.fillStyle = section === 'CHORUS' ? '#FFDB24' : '#AAAAAA';
-            ctx.fillText(section, x + w - 6, y + 9);
+            drawText(ctx, section, x + w - 6, y + 9);
             ctx.textAlign = 'left';
         }
 
-        if (this.winner.sponsor && this.lobby) {
-            this.lobby.renderMiniFlag(ctx, this.winner.sponsor, x + 6, y + 14);
-        }
+        if (this.winner.sponsor) drawMiniFlag(ctx, this.winner.sponsor, x + 6, y + 14);
         ctx.fillStyle = accent;
         ctx.font = 'bold 8px monospace';
-        ctx.fillText(this.winner.player_name, x + 21, y + 21);
+        drawText(ctx, this.winner.player_name, x + 21, y + 21);
 
         ctx.fillStyle = '#FFFFFF';
         ctx.font = '7px monospace';
-        ctx.fillText(`${this.winner.calculated_score.toFixed(1)} PTS  BAC ${this.winnerBac.toFixed(1)}‰`, x + 6, y + 31);
+        drawText(ctx, `${this.winner.calculated_score.toFixed(1)} PTS  BAC ${this.winnerBac.toFixed(1)}‰`, x + 6, y + 31);
 
         ctx.fillStyle = this.winnerBac >= 1.2 ? this.rgb([7, 4, 0]) : this.rgb([0, 7, 2]);
         ctx.font = '6px monospace';
-        ctx.fillText(this.getBacLabel(this.winnerBac), x + 6, y + 40);
+        drawText(ctx, this.getBacLabel(this.winnerBac), x + 6, y + 40);
     }
 
     renderChampionBanner(ctx) {
@@ -628,12 +629,10 @@ export default class VictoryPodium {
         ctx.strokeStyle = accent;
         ctx.strokeRect(16, 28, 214, 30);
 
-        if (this.winner.sponsor && this.lobby) {
-            this.lobby.renderMiniFlag(ctx, this.winner.sponsor, 22, 34);
-        }
+        if (this.winner.sponsor) drawMiniFlag(ctx, this.winner.sponsor, 22, 34);
         ctx.fillStyle = accent;
         ctx.font = 'bold 8px monospace';
-        ctx.fillText(
+        drawText(ctx,
             `CHAMPION: ${this.winner.player_name}`,
             38,
             40
@@ -641,7 +640,7 @@ export default class VictoryPodium {
 
         ctx.fillStyle = '#FFFFFF';
         ctx.font = '7px monospace';
-        ctx.fillText(
+        drawText(ctx,
             `${this.winner.calculated_score.toFixed(1)} PTS  |  BAC: ${this.winnerBac.toFixed(1)}‰`,
             22,
             52
@@ -650,7 +649,7 @@ export default class VictoryPodium {
         ctx.fillStyle = this.winnerBac >= 1.2 ? this.rgb([7, 4, 0]) : this.rgb([0, 7, 2]);
         ctx.textAlign = 'right';
         const sec = this.musicPlayer?.getCurrentSection?.();
-        ctx.fillText(
+        drawText(ctx,
             sec ? `${this.getBacLabel(this.winnerBac)}` : this.getBacLabel(this.winnerBac),
             224,
             52
@@ -658,7 +657,7 @@ export default class VictoryPodium {
         if (sec) {
             ctx.fillStyle = sec === 'CHORUS' ? '#FFDB24' : '#AAAAAA';
             ctx.font = 'bold 6px monospace';
-            ctx.fillText(sec, 224, 40);
+            drawText(ctx, sec, 224, 40);
         }
         ctx.textAlign = 'left';
     }
@@ -669,7 +668,7 @@ export default class VictoryPodium {
         ctx.fillStyle = this.rgb([7, 5, 0]);
         ctx.fillRect(0, 178, 320, 1);
         drawFooterButtons(ctx, PODIUM_BUTTONS, {
-            mobile: Boolean(window.app?.input?.isMobileMode()),
+            mobile: Boolean(this.input?.isMobileMode()),
             blink: Math.floor(this.timer * 3) % 2 === 0
         });
     }

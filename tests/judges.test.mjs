@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import ScoringScreen from '../js/ui/ScoringScreen.js';
 
-const judge = (base, chokes, bac) =>
-    ScoringScreen.evaluate({ calculated_score: base, chokes, player_bac: bac });
+const judge = (base, mistakes, bac) =>
+    ScoringScreen.evaluate({ calculated_score: base, mistakes, player_bac: bac });
 const cards = (evaluation) => evaluation.judges.map((j) => j.score);
 
 // The example table in doc/drinking-games-judges.md

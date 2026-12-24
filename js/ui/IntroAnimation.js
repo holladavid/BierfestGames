@@ -1,4 +1,5 @@
 import AthleteAnimator from '../render/AthleteAnimator.js';
+import { drawText } from '../render/PixelFont.js';
 
 const INTRO_STATES = {
     OPENING: 'OPENING',
@@ -1036,7 +1037,7 @@ renderSpotlights(ctx, beat) {
                 ctx.fillRect(166, 180, 148, 15);
                 ctx.fillStyle = '#00ff00';
                 ctx.font = '7px monospace';
-                ctx.fillText(mobile ? 'TAP: JUMP TO KEG TAP' : 'SPACE: JUMP TO KEG TAP', 173, 190);
+                drawText(ctx, mobile ? 'TAP: JUMP TO KEG TAP' : 'SPACE: JUMP TO KEG TAP', 173, 190);
             }
         }
     }
@@ -1115,7 +1116,7 @@ renderSpotlights(ctx, beat) {
         ctx.font = font;
         ctx.fillStyle = color;
         ctx.textAlign = 'center';
-        ctx.fillText(text, 160, Math.floor(y));
+        drawText(ctx, text, 160, Math.floor(y));
         ctx.restore();
     }
 }

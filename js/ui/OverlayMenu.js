@@ -1,3 +1,5 @@
+import { drawText } from '../render/PixelFont.js';
+
 /**
  * Modal dialog on top of the current screen: pause menu and confirmations.
  * A / B move, START picks, Esc cancels, or tap an option directly.
@@ -106,10 +108,10 @@ export default class OverlayMenu {
         ctx.textAlign = 'center';
         ctx.fillStyle = gold;
         ctx.font = 'bold 10px monospace';
-        ctx.fillText(this.menu.title, 160, BOX.y + 15);
+        drawText(ctx, this.menu.title, 160, BOX.y + 15);
         ctx.fillStyle = '#CCCCCC';
         ctx.font = '7px monospace';
-        ctx.fillText(this.menu.note, 160, BOX.y + 29);
+        drawText(ctx, this.menu.note, 160, BOX.y + 29);
 
         this.menu.options.forEach((option, i) => {
             const r = this.buttonRect(i);
@@ -120,12 +122,12 @@ export default class OverlayMenu {
             ctx.strokeRect(r.x, r.y, r.w, r.h);
             ctx.fillStyle = selected ? '#000000' : '#CCCCCC';
             ctx.font = 'bold 8px monospace';
-            ctx.fillText(option.label, r.x + Math.floor(r.w / 2), r.y + 14);
+            drawText(ctx, option.label, r.x + Math.floor(r.w / 2), r.y + 14);
         });
 
         ctx.fillStyle = '#888888';
         ctx.font = '7px monospace';
-        ctx.fillText(
+        drawText(ctx,
             this.input?.isMobileMode()
                 ? 'TAP A CHOICE OR USE < OK >'
                 : 'LEFT/RIGHT + SPACE  |  ESC: BACK',

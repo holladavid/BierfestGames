@@ -1,3 +1,6 @@
+import { drawMiniFlag, drawWavingFlag } from '../shared/Flags.js';
+import { drawText } from '../render/PixelFont.js';
+
 /**
  * Pass-and-Play Lobby Registration Manager (1 to 8 Players)
  * Modes:
@@ -9,8 +12,16 @@
 const CHAR_GRID = [
     ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M'],
     ['N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'],
-    ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '-', '<', 'OK']
+    ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '-', ' ', '<', 'OK']
 ];
+const OK_COL = CHAR_GRID[2].indexOf('OK');
+
+/** Screen rectangle of one grid key; the longer bottom row has narrower keys. */
+function gridCell(row, col) {
+    const w = CHAR_GRID[row].length > 13 ? 20 : 22;
+    const x = Math.floor((320 - w * CHAR_GRID[row].length) / 2) + 1;
+    return { x: x + col * w, y: 123 + row * 14, w, h: 14 };
+}
 
 export default class LobbyManager {
     constructor(renderer, synth, musicPlayer, sponsorsData, input) {
@@ -34,7 +45,8 @@ export default class LobbyManager {
         this.inputName = 'PLAYER 1';
         this.isDefaultName = true;
         this.cursorRow = 2; // Starts on 'OK'
-        this.cursorCol = 12;
+        this.cursorCol = OK_COL;
+        this.typing = false; // last input came from a real keyboard: Space is then a space
 
         this.selectedSponsorIndex = 0;
         this.nextChoice = 2; // 0 = ADD, 1 = DEL PLAYER, 2 = START!
@@ -79,7 +91,8 @@ export default class LobbyManager {
         this.inputName = `PLAYER ${this.players.length + 1}`;
         this.isDefaultName = true;
         this.cursorRow = 2;
-        this.cursorCol = 12; // OK
+        this.cursorCol = OK_COL;
+        this.typing = false;
         this.actionLock = 0.16;
         this.musicPlayer?.stop();
         this.input?.setTextEntryMode(true);
@@ -106,7 +119,8 @@ export default class LobbyManager {
             this.mode = 'NAME';
             this.isDefaultName = this.inputName === `PLAYER ${this.players.length + 1}`;
             this.cursorRow = 2;
-            this.cursorCol = 12;
+            this.cursorCol = OK_COL;
+            this.typing = false;
             this.musicPlayer?.stop();
             this.input?.setTextEntryMode(true);
         } else if (this.mode === 'DELETE') {
@@ -175,6 +189,7 @@ export default class LobbyManager {
             const cleaned = this.nameBarInput.value
                 .toUpperCase()
                 .replace(/[^A-Z0-9 -]/g, '')
+                .replace(/ {2,}/g, ' ')
                 .slice(0, this.maxNameLen);
             if (this.nameBarInput.value !== cleaned) {
                 this.nameBarInput.value = cleaned;
@@ -233,19 +248,17 @@ export default class LobbyManager {
                 this.nameBarInput?.focus();
                 return true;
             }
-            // Tap directly on any letter of the 13x3 retro keyboard grid!
-            const startX = 19;
-            const startY = 123;
-            const cellW = 22;
-            const cellH = 14;
-            if (vx >= startX && vy >= startY && vy < startY + 3 * cellH) {
-                const col = Math.floor((vx - startX) / cellW);
-                const row = Math.floor((vy - startY) / cellH);
-                if (row >= 0 && row < 3 && col >= 0 && col < 13) {
-                    this.cursorRow = row;
-                    this.cursorCol = col;
-                    this.activateGridKey();
-                    return true;
+            // Tap directly on any key of the retro keyboard grid!
+            for (let row = 0; row < CHAR_GRID.length; row++) {
+                for (let col = 0; col < CHAR_GRID[row].length; col++) {
+                    const cell = gridCell(row, col);
+                    if (vx >= cell.x && vx < cell.x + cell.w && vy >= cell.y && vy < cell.y + cell.h) {
+                        this.cursorRow = row;
+                        this.cursorCol = col;
+                        this.typing = false;
+                        this.activateGridKey();
+                        return true;
+                    }
                 }
             }
             return true;
@@ -345,6 +358,7 @@ export default class LobbyManager {
         if (this.mode === 'NAME') {
             if (e.key === 'Backspace') {
                 e.preventDefault();
+                this.typing = true;
                 this.isDefaultName = false;
                 this.inputName = this.inputName.slice(0, -1);
                 this.synth.playSelectSFX();
@@ -368,22 +382,23 @@ export default class LobbyManager {
             }
             if (e.key === 'ArrowUp') {
                 e.preventDefault();
-                this.cursorRow = (this.cursorRow + 2) % 3;
-                this.synth.playSelectSFX();
+                this.moveGridRow(-1);
                 return;
             }
             if (e.key === 'ArrowDown') {
                 e.preventDefault();
-                this.cursorRow = (this.cursorRow + 1) % 3;
-                this.synth.playSelectSFX();
+                this.moveGridRow(1);
                 return;
             }
             if (e.key === ' ') {
+                // While typing it is a space; after steering the grid it presses the key.
                 e.preventDefault();
-                this.activateGridKey();
+                if (this.typing) this.appendChar(' ');
+                else this.activateGridKey();
                 return;
             }
             if (e.key.length === 1 && /^[a-zA-Z0-9-]$/.test(e.key)) {
+                this.typing = true;
                 this.appendChar(e.key.toUpperCase());
             }
             return;
@@ -397,6 +412,8 @@ export default class LobbyManager {
     }
 
     appendChar(ch) {
+        // no space in front, and never two in a row
+        if (ch === ' ' && (this.isDefaultName || !this.inputName || this.inputName.endsWith(' '))) return;
         if (this.isDefaultName) {
             this.inputName = '';
             this.isDefaultName = false;
@@ -408,10 +425,17 @@ export default class LobbyManager {
     }
 
     moveGridCursor(delta) {
-        let flat = this.cursorRow * 13 + this.cursorCol;
-        flat = (flat + delta + 39) % 39;
-        this.cursorRow = Math.floor(flat / 13);
-        this.cursorCol = flat % 13;
+        const keys = CHAR_GRID.flatMap((row, r) => row.map((_, c) => [r, c]));
+        const at = keys.findIndex(([r, c]) => r === this.cursorRow && c === this.cursorCol);
+        [this.cursorRow, this.cursorCol] = keys[(at + delta + keys.length) % keys.length];
+        this.typing = false;
+        this.synth.playSelectSFX();
+    }
+
+    moveGridRow(delta) {
+        this.cursorRow = (this.cursorRow + delta + CHAR_GRID.length) % CHAR_GRID.length;
+        this.cursorCol = Math.min(this.cursorCol, CHAR_GRID[this.cursorRow].length - 1);
+        this.typing = false;
         this.synth.playSelectSFX();
     }
 
@@ -535,17 +559,6 @@ export default class LobbyManager {
         }
     }
 
-    atariHexToRgb(hex, fallback = '#FFFFFF') {
-        if (!hex || typeof hex !== 'string') return fallback;
-        const clean = hex.replace('#', '').trim();
-        if (clean.length === 3) {
-            const r = Math.min(7, parseInt(clean[0], 16) || 0);
-            const g = Math.min(7, parseInt(clean[1], 16) || 0);
-            const b = Math.min(7, parseInt(clean[2], 16) || 0);
-            return this.renderer.atari9BitToRgb([r, g, b]);
-        }
-        return hex;
-    }
 
     render() {
         const ctx = this.renderer.ctx;
@@ -590,7 +603,7 @@ export default class LobbyManager {
 
         ctx.fillStyle = accent;
         ctx.font = 'bold 7px monospace';
-        ctx.fillText(`REGISTERED CHALLENGERS (${this.players.length}/${this.maxPlayers}):`, 14, 37);
+        drawText(ctx, `REGISTERED CHALLENGERS (${this.players.length}/${this.maxPlayers}):`, 14, 37);
 
         for (let slot = 0; slot < this.maxPlayers; slot++) {
             const col = slot < 4 ? 0 : 1;
@@ -608,18 +621,18 @@ export default class LobbyManager {
             }
 
             if (p) {
-                this.renderMiniFlag(ctx, p.sponsor, px, py - 6);
+                drawMiniFlag(ctx, p.sponsor, px, py - 6);
                 ctx.fillStyle = isDelTarget ? '#FFFFFF' : (p.sponsor.ui_accent || '#FFFFFF');
                 ctx.font = 'bold 7px monospace';
-                ctx.fillText(`${slot + 1}.${p.name}`, px + 14, py);
+                drawText(ctx, `${slot + 1}.${p.name}`, px + 14, py);
                 if (isDelTarget) {
                     ctx.fillStyle = '#FF4949';
-                    ctx.fillText('DEL', px + 120, py);
+                    drawText(ctx, 'DEL', px + 120, py);
                 }
             } else {
                 ctx.fillStyle = '#555555';
                 ctx.font = '7px monospace';
-                ctx.fillText(`${slot + 1}. ----------`, px + 14, py);
+                drawText(ctx, `${slot + 1}. ----------`, px + 14, py);
             }
         }
     }
@@ -627,7 +640,7 @@ export default class LobbyManager {
     renderNameCard(ctx, accent) {
         ctx.fillStyle = accent;
         ctx.font = 'bold 8px monospace';
-        ctx.fillText(`PLAYER ${this.players.length + 1} - ENTER NAME:`, 16, 100);
+        drawText(ctx, `PLAYER ${this.players.length + 1} - ENTER NAME:`, 16, 100);
 
         ctx.fillStyle = '#111111';
         ctx.fillRect(16, 104, 140, 14);
@@ -637,38 +650,38 @@ export default class LobbyManager {
         const blink = Math.floor(this.timer * 3) % 2 === 0 ? '_' : ' ';
         ctx.fillStyle = '#FFFFFF';
         ctx.font = 'bold 8px monospace';
-        ctx.fillText(`${this.inputName}${this.inputName.length < this.maxNameLen ? blink : ''}`, 22, 114);
+        drawText(ctx, `${this.inputName}${this.inputName.length < this.maxNameLen ? blink : ''}`, 22, 114);
 
         ctx.fillStyle = '#AAAAAA';
         ctx.font = '7px monospace';
         const mobile = Boolean(this.input?.isMobileMode());
-        ctx.fillText(mobile ? 'TAP THE BOX TO TYPE' : 'TYPE OR GRID + ENTER', 164, 114);
+        drawText(ctx, mobile ? 'TAP THE BOX TO TYPE' : 'TYPE OR GRID + ENTER', 164, 114);
         
-        const startX = 19;
-        const startY = 123;
-        const cellW = 22;
-        const cellH = 14;
-
         for (let r = 0; r < CHAR_GRID.length; r++) {
             for (let c = 0; c < CHAR_GRID[r].length; c++) {
                 const label = CHAR_GRID[r][c];
                 const isSel = (r === this.cursorRow && c === this.cursorCol);
-                const x = startX + c * cellW;
-                const y = startY + r * cellH;
+                const { x, y, w, h } = gridCell(r, c);
 
                 if (isSel) {
                     ctx.fillStyle = accent;
-                    ctx.fillRect(x, y, cellW - 2, cellH - 2);
+                    ctx.fillRect(x, y, w - 2, h - 2);
                     ctx.fillStyle = '#000000';
                 } else {
                     ctx.fillStyle = label === 'OK' ? '#004900' : '#222222';
-                    ctx.fillRect(x, y, cellW - 2, cellH - 2);
+                    ctx.fillRect(x, y, w - 2, h - 2);
                     ctx.fillStyle = label === 'OK' ? '#00FF00' : '#CCCCCC';
                 }
 
+                if (label === ' ') { // the space bar, drawn so that every device shows it
+                    ctx.fillRect(x + 4, y + 8, 10, 1);
+                    ctx.fillRect(x + 4, y + 5, 1, 3);
+                    ctx.fillRect(x + 13, y + 5, 1, 3);
+                    continue;
+                }
                 ctx.font = 'bold 7px monospace';
-                const tx = label.length === 2 ? x + 5 : x + 7;
-                ctx.fillText(label, tx, y + 9);
+                const tx = label.length === 2 ? x + w / 2 - 6 : x + w / 2 - 4;
+                drawText(ctx, label, tx, y + 9);
             }
         }
     }
@@ -678,29 +691,29 @@ export default class LobbyManager {
 
         ctx.fillStyle = '#CCCCCC';
         ctx.font = '7px monospace';
-        ctx.fillText(`CHALLENGER: ${this.inputName}`, 16, 100);
+        drawText(ctx, `CHALLENGER: ${this.inputName}`, 16, 100);
         ctx.fillStyle = accent;
-        ctx.fillText(`SPONSOR ${this.selectedSponsorIndex + 1}/${this.sponsors.length}`, 226, 100);
+        drawText(ctx, `SPONSOR ${this.selectedSponsorIndex + 1}/${this.sponsors.length}`, 226, 100);
 
         const arrowShift = Math.floor(Math.sin(this.timer * 6) * 1.5);
         ctx.fillStyle = accent;
         ctx.font = 'bold 10px monospace';
-        ctx.fillText('<', 12 - arrowShift, 136);
-        ctx.fillText('>', 298 + arrowShift, 136);
+        drawText(ctx, '<', 12 - arrowShift, 136);
+        drawText(ctx, '>', 298 + arrowShift, 136);
 
         ctx.fillStyle = '#888888';
         ctx.fillRect(23, 110, 2, 46);
         ctx.fillStyle = '#FFDB00';
         ctx.fillRect(22, 108, 4, 2);
-        this.renderWavingFlag(ctx, sponsor, 26, 112);
+        drawWavingFlag(ctx, sponsor, 26, 112, this.timer);
 
         ctx.fillStyle = accent;
         ctx.font = 'bold 10px monospace';
-        ctx.fillText(sponsor.name.toUpperCase(), 88, 122);
+        drawText(ctx, sponsor.name.toUpperCase(), 88, 122);
 
         ctx.fillStyle = '#FFFFFF';
         ctx.font = '8px monospace';
-        ctx.fillText(`STYLE: ${sponsor.drink_type.toUpperCase()}`, 88, 135);
+        drawText(ctx, `STYLE: ${sponsor.drink_type.toUpperCase()}`, 88, 135);
 
         const bpm = sponsor.anthemData?.tempo_bpm || sponsor.chiptune_anthem?.tempo_bpm || 120;
         const section = this.musicPlayer?.getCurrentSection();
@@ -708,7 +721,7 @@ export default class LobbyManager {
 
         ctx.fillStyle = isChorus ? '#FFDB24' : '#AAAAAA';
         ctx.font = '7px monospace';
-        ctx.fillText(
+        drawText(ctx,
             section ? `${section} ${bpm}BPM` : `ANTHEM: ${bpm} BPM`,
             88,
             148
@@ -737,7 +750,7 @@ export default class LobbyManager {
         ctx.fillStyle = '#00FF00';
         ctx.font = '7px monospace';
         const mobile = Boolean(this.input?.isMobileMode());
-        ctx.fillText(mobile ? 'TAP PICK TO LOCK IN!' : 'PRESS SPACE / START TO LOCK IN!', 88, 163);    
+        drawText(ctx, mobile ? 'TAP PICK TO LOCK IN!' : 'PRESS SPACE / START TO LOCK IN!', 88, 163);
     }
 
     renderNextCard(ctx, accent) {
@@ -746,7 +759,7 @@ export default class LobbyManager {
         ctx.textAlign = 'center';
         ctx.fillStyle = '#FFFFFF';
         ctx.font = 'bold 8px monospace';
-        ctx.fillText(this.lastAddedSummary || `${this.players.length} PLAYER(S) READY`, 160, 108);
+        drawText(ctx, this.lastAddedSummary || `${this.players.length} PLAYER(S) READY`, 160, 108);
 
         // 3 balanced buttons: [+ ADD P<n>] [DEL PLAYER] [START!]
         const btns = [
@@ -785,13 +798,13 @@ export default class LobbyManager {
 
             ctx.fillStyle = b.disabled ? '#555555' : (sel ? '#000000' : '#CCCCCC');
             ctx.font = 'bold 7px monospace';
-            ctx.fillText(b.label, b.x + Math.floor(b.w / 2), 139);
+            drawText(ctx, b.label, b.x + Math.floor(b.w / 2), 139);
         });
 
         ctx.fillStyle = '#888888';
         ctx.font = '7px monospace';
         const mobile = Boolean(this.input?.isMobileMode());
-        ctx.fillText(
+        drawText(ctx,
             mobile ? 'TAP A BUTTON TO ADD, DELETE OR START' : 'SPACE TO LAUNCH, ADD OR DELETE A CHALLENGER',
             160,
             163
@@ -806,25 +819,25 @@ export default class LobbyManager {
         ctx.textAlign = 'center';
         ctx.fillStyle = '#FF4949';
         ctx.font = 'bold 8px monospace';
-        ctx.fillText('DELETE CHALLENGER', 160, 106);
+        drawText(ctx, 'DELETE CHALLENGER', 160, 106);
 
         if (isCancel) {
             ctx.fillStyle = '#00FF00';
             ctx.font = 'bold 9px monospace';
-            ctx.fillText('<  CANCEL (KEEP ALL)  >', 160, 128);
+            drawText(ctx, '<  CANCEL (KEEP ALL)  >', 160, 128);
             ctx.fillStyle = '#AAAAAA';
             ctx.font = '7px monospace';
-            ctx.fillText(this.input?.isMobileMode() ? 'TAP OK TO RETURN' : 'PRESS SPACE TO RETURN', 160, 149);
+            drawText(ctx, this.input?.isMobileMode() ? 'TAP OK TO RETURN' : 'PRESS SPACE TO RETURN', 160, 149);
         } else if (target) {
             ctx.fillStyle = '#FFFFFF';
             ctx.font = 'bold 9px monospace';
-            ctx.fillText(`<  ${this.deleteIndex + 1}. ${target.name}  >`, 160, 128);
+            drawText(ctx, `<  ${this.deleteIndex + 1}. ${target.name}  >`, 160, 128);
             ctx.fillStyle = target.sponsor?.ui_accent || '#FFDB00';
             ctx.font = '7px monospace';
-            ctx.fillText(`(${target.sponsor?.name?.toUpperCase() || ''})`, 160, 141);
+            drawText(ctx, `(${target.sponsor?.name?.toUpperCase() || ''})`, 160, 141);
             ctx.fillStyle = '#FF4949';
             const mobile = Boolean(this.input?.isMobileMode());
-            ctx.fillText(mobile ? 'TAP OK TO DELETE | PICK CANCEL' : 'SPACE: DELETE | ESC: CANCEL', 160, 158);
+            drawText(ctx, mobile ? 'TAP OK TO DELETE | PICK CANCEL' : 'SPACE: DELETE | ESC: CANCEL', 160, 158);
         }
         ctx.textAlign = 'left';
     }
@@ -843,7 +856,7 @@ export default class LobbyManager {
         ctx.strokeRect(4, 181, 52, 16);
         ctx.fillStyle = '#FFFFFF';
         ctx.font = 'bold 7px monospace';
-        ctx.fillText(this.getBackLabel(), 30, 192);
+        drawText(ctx, this.getBackLabel(), 30, 192);
 
         const hints = {
             NAME: mobile ? 'TAP LETTERS OR TYPE, THEN OK' : 'TYPE + ENTER  |  ARROWS + SPACE  |  ESC: BACK',
@@ -853,198 +866,7 @@ export default class LobbyManager {
         };
         ctx.fillStyle = '#00FF00';
         ctx.font = '7px monospace';
-        ctx.fillText(hints[this.mode] || '', 188, 192);
+        drawText(ctx, hints[this.mode] || '', 188, 192);
         ctx.textAlign = 'left';
-    }
-
-    // --- Pixel-Art Parody Flags ---
-    renderMiniFlag(ctx, sponsor, x, y) {
-        const primary = this.atariHexToRgb(sponsor?.flag?.primary_color, '#333333');
-        const secondary = this.atariHexToRgb(sponsor?.flag?.secondary_color, '#FFDB00');
-        const border = this.atariHexToRgb(sponsor?.flag?.border_color, '#FFFFFF');
-
-        ctx.fillStyle = border;
-        ctx.fillRect(x, y, 11, 7);
-        ctx.fillStyle = primary;
-        ctx.fillRect(x + 1, y + 1, 9, 5);
-        ctx.fillStyle = secondary;
-        ctx.fillRect(x + 4, y + 2, 3, 3);
-    }
-
-    renderWavingFlag(ctx, sponsor, fx, fy) {
-        const fw = 48;
-        const fh = 24;
-        const primary = this.atariHexToRgb(sponsor.flag.primary_color, '#111111');
-        const secondary = this.atariHexToRgb(sponsor.flag.secondary_color, '#FFDB00');
-        const border = this.atariHexToRgb(sponsor.flag.border_color, '#FFFFFF');
-        const id = sponsor.id;
-
-        for (let sx = 0; sx < fw; sx++) {
-            const waveY = Math.round(Math.sin(this.timer * 4.5 + sx * 0.16) * (sx / fw) * 2);
-            const dx = fx + sx;
-            const dy = fy + waveY;
-
-            ctx.fillStyle = primary;
-            ctx.fillRect(dx, dy, 1, fh);
-
-            if (id === 'heineklon') {
-                ctx.fillStyle = '#FFFFFF';
-                ctx.fillRect(dx, dy + 8, 1, 8);
-            } else if (id === 'jaegerkleister') {
-                const splitY = Math.floor((sx / fw) * fh);
-                ctx.fillStyle = secondary;
-                ctx.fillRect(dx, dy + splitY, 1, fh - splitY);
-            } else if (id === 'mack_damions_no8') {
-                if (sx >= 24) {
-                    ctx.fillStyle = '#494949';
-                    ctx.fillRect(dx, dy, 1, fh);
-                }
-            } else if (id === 'caronas_extra') {
-                ctx.fillStyle = '#FFFFFF';
-                ctx.fillRect(dx, dy, 1, fh);
-                const waveH = 8 + Math.round(Math.sin(sx * 0.35 + this.timer * 3) * 1.5);
-                ctx.fillStyle = primary;
-                ctx.fillRect(dx, dy + fh - waveH, 1, waveH);
-            } else if (id === 'budweicher') {
-                for (let sy = 0; sy < fh; sy += 4) {
-                    ctx.fillStyle = (sy / 4) % 2 === 0 ? primary : '#FFFFFF';
-                    ctx.fillRect(dx, dy + sy, 1, Math.min(4, fh - sy));
-                }
-                if (sx < 18) {
-                    ctx.fillStyle = border;
-                    ctx.fillRect(dx, dy, 1, 12);
-                }
-            } else if (id === 'schmirnoffski') {
-                const dist = Math.hypot(sx - 24, 0);
-                if (dist < 10) {
-                    const span = Math.floor(Math.sqrt(100 - dist * dist));
-                    ctx.fillStyle = '#FFFFFF';
-                    ctx.fillRect(dx, dy + 12 - span, 1, span * 2);
-                }
-            } else if (id === 'tyger_brew') {
-                ctx.fillStyle = secondary;
-                ctx.fillRect(dx, dy + 6, 1, 12);
-                if ((sx >= 4 && sx <= 10) || (sx >= 37 && sx <= 43)) {
-                    if ((sx % 3) === 0) {
-                        ctx.fillStyle = '#000000';
-                        ctx.fillRect(dx, dy + 6, 1, 5);
-                        ctx.fillRect(dx, dy + 13, 1, 5);
-                    }
-                }
-            }
-
-            ctx.fillStyle = border;
-            ctx.fillRect(dx, dy, 1, 1);
-            ctx.fillRect(dx, dy + fh - 1, 1, 1);
-            if (sx === 0 || sx === fw - 1) {
-                ctx.fillRect(dx, dy, 1, fh);
-            }
-        }
-
-        const midWave = Math.round(Math.sin(this.timer * 4.5 + 24 * 0.16) * 1);
-        this.drawParodyLogo(ctx, sponsor.flag.logo_symbol, fx + 16, fy + 4 + midWave);
-    }
-
-    drawParodyLogo(ctx, symbol, lx, ly) {
-        if (symbol === 'lute') {
-            ctx.fillStyle = '#FFDB00';
-            ctx.fillRect(lx + 4, ly + 8, 7, 6);
-            ctx.fillRect(lx + 3, ly + 9, 9, 4);
-            ctx.fillRect(lx + 7, ly + 2, 2, 7);
-            ctx.fillRect(lx + 9, ly + 2, 2, 2);
-            ctx.fillStyle = '#492400';
-            ctx.fillRect(lx + 6, ly + 10, 3, 2);
-        } else if (symbol === 'asterisk') {
-            ctx.fillStyle = '#FF0000';
-            ctx.fillRect(lx + 7, ly + 2, 2, 12);
-            ctx.fillRect(lx + 2, ly + 7, 12, 2);
-            ctx.fillRect(lx + 4, ly + 4, 2, 2);
-            ctx.fillRect(lx + 10, ly + 4, 2, 2);
-            ctx.fillRect(lx + 4, ly + 10, 2, 2);
-            ctx.fillRect(lx + 10, ly + 10, 2, 2);
-        } else if (symbol === 'cross_eyed_elk') {
-            ctx.fillStyle = '#492400';
-            ctx.fillRect(lx + 1, ly + 2, 2, 4);
-            ctx.fillRect(lx + 3, ly + 4, 2, 2);
-            ctx.fillRect(lx + 13, ly + 2, 2, 4);
-            ctx.fillRect(lx + 11, ly + 4, 2, 2);
-            ctx.fillStyle = '#924900';
-            ctx.fillRect(lx + 5, ly + 6, 6, 8);
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(lx + 5, ly + 8, 2, 2);
-            ctx.fillRect(lx + 9, ly + 8, 2, 2);
-            ctx.fillStyle = '#000000';
-            ctx.fillRect(lx + 6, ly + 8, 1, 1);
-            ctx.fillRect(lx + 9, ly + 8, 1, 1);
-            ctx.fillStyle = '#FFDB00';
-            ctx.fillRect(lx + 6, ly + 2, 4, 4);
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(lx + 6, ly + 1, 4, 1);
-        } else if (symbol === 'oak_barrel') {
-            ctx.fillStyle = '#924900';
-            ctx.fillRect(lx + 3, ly + 2, 10, 12);
-            ctx.fillRect(lx + 2, ly + 4, 12, 8);
-            ctx.fillStyle = '#B6B6B6';
-            ctx.fillRect(lx + 2, ly + 5, 12, 1);
-            ctx.fillRect(lx + 2, ly + 10, 12, 1);
-            ctx.fillStyle = '#FFFFFF';
-            ctx.font = 'bold 6px monospace';
-            ctx.fillText('8', lx + 6, ly + 10);
-        } else if (symbol === 'paper_crown') {
-            ctx.fillStyle = '#FFDB00';
-            ctx.fillRect(lx + 2, ly + 9, 12, 4);
-            ctx.fillRect(lx + 2, ly + 5, 3, 4);
-            ctx.fillRect(lx + 6, ly + 3, 4, 6);
-            ctx.fillRect(lx + 11, ly + 6, 3, 3);
-            ctx.fillStyle = '#00FF00';
-            ctx.fillRect(lx + 6, ly + 1, 4, 2);
-        } else if (symbol === 'drooping_bowtie') {
-            ctx.fillStyle = '#FF0000';
-            ctx.fillRect(lx + 1, ly + 5, 5, 4);
-            ctx.fillRect(lx + 10, ly + 5, 5, 4);
-            ctx.fillRect(lx + 2, ly + 9, 4, 3);
-            ctx.fillRect(lx + 10, ly + 9, 4, 3);
-            ctx.fillStyle = '#0000FF';
-            ctx.fillRect(lx + 6, ly + 7, 4, 4);
-            ctx.fillStyle = '#FFDB00';
-            ctx.fillRect(lx + 7, ly + 8, 2, 2);
-        } else if (symbol === 'triple_glass') {
-            ctx.fillStyle = '#000000';
-            ctx.fillRect(lx + 4, ly + 2, 8, 12);
-            ctx.fillStyle = '#B6B6B6';
-            ctx.fillRect(lx + 5, ly + 3, 6, 10);
-            ctx.fillStyle = '#6DB6FF';
-            ctx.fillRect(lx + 6, ly + 5, 4, 5);
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(lx + 6, ly + 5, 2, 2);
-        } else if (symbol === 'derpy_tabby') {
-            ctx.fillStyle = '#FFDB00';
-            ctx.fillRect(lx + 2, ly + 2, 12, 5);
-            ctx.fillStyle = '#FF9200';
-            ctx.fillRect(lx + 3, ly + 3, 3, 3);
-            ctx.fillRect(lx + 10, ly + 3, 3, 3);
-            ctx.fillStyle = '#FF9292';
-            ctx.fillRect(lx + 4, ly + 4, 1, 1);
-            ctx.fillRect(lx + 11, ly + 4, 1, 1);
-            ctx.fillStyle = '#FF9200';
-            ctx.fillRect(lx + 3, ly + 5, 10, 8);
-            ctx.fillRect(lx + 2, ly + 6, 12, 6);
-            ctx.fillStyle = '#492400';
-            ctx.fillRect(lx + 7, ly + 5, 2, 2);
-            ctx.fillRect(lx + 2, ly + 8, 2, 1);
-            ctx.fillRect(lx + 12, ly + 8, 2, 1);
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(lx + 4, ly + 7, 3, 3);
-            ctx.fillRect(lx + 9, ly + 8, 3, 2);
-            ctx.fillStyle = '#000000';
-            ctx.fillRect(lx + 6, ly + 8, 1, 1);
-            ctx.fillRect(lx + 9, ly + 8, 1, 1);
-            ctx.fillStyle = '#FF9292';
-            ctx.fillRect(lx + 7, ly + 10, 2, 1);
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(lx + 1, ly + 10, 2, 1);
-            ctx.fillRect(lx + 13, ly + 10, 2, 1);
-            ctx.fillRect(lx + 6, ly + 12, 4, 1);
-        }
     }
 }

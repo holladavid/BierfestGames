@@ -1,0 +1,89 @@
+import Particles from '../shared/Particles.js';
+
+/**
+ * One player's turn at one event.
+ *
+ * DisciplineRunner handles what every event has (rules card, countdown, result card),
+ * a run only handles the game itself. See doc/ADDING_A_DISCIPLINE.md.
+ */
+export default class DisciplineRun {
+    /**
+     * @param {object} context
+     * @param {object} context.player whose turn it is; `promille` is the value before this run
+     * @param {object} context.synth
+     * @param {object} context.renderer
+     * @param {(text: string, seconds: number) => void} context.say status line under the header
+     * @param {() => boolean} context.isMobile touch controls in use
+     */
+    constructor({ player, synth, renderer, say, isMobile }) {
+        this.player = player;
+        this.synth = synth;
+        this.renderer = renderer;
+        this.say = say;
+        this.isMobile = isMobile;
+        this.particles = new Particles();
+        this.shakeTimer = 0;
+    }
+
+    /** Every frame from the rules card to the end: timers and things that move by themselves. */
+    animate(dt) {
+        if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+        this.particles.update(dt);
+    }
+
+    /** The countdown is over. */
+    begin() {}
+
+    /**
+     * One frame of play.
+     * @returns {boolean} true once the run is over
+     */
+    play(_dt, _input) {
+        throw new Error(`${this.constructor.name} must implement play(dt, input)`);
+    }
+
+    /**
+     * Asked once, when play() has returned true.
+     * @returns {{value: number, score: number, mistakes: number, rating: string, details: string}}
+     *          value in the unit of the event's metric, score from 1.0 to 10.0
+     */
+    outcome() {
+        throw new Error(`${this.constructor.name} must implement outcome()`);
+    }
+
+    /** Every frame after the run; `time` is the seconds since it ended. */
+    celebrate(_dt, _time) {}
+
+    /** Scene and readouts. Header, status line and cards are drawn on top by the runner. */
+    render(_ctx) {
+        throw new Error(`${this.constructor.name} must implement render(ctx)`);
+    }
+
+    /** What the touch buttons offer while playing. */
+    controls() {
+        return { mode: 'split', labels: { a: 'A', start: '—', b: 'B', startDim: true } };
+    }
+
+    /** True while something goes wrong: the status line turns red. */
+    get alarmed() {
+        return false;
+    }
+
+    /** The pause menu opens over a frozen picture, which must not keep shaking. */
+    onPause() {
+        this.shakeTimer = 0;
+    }
+
+    /** The turn is left, by finishing or not. */
+    destroy() {}
+
+    /** Draws with the screen shake applied: for the scene, not for the readouts. */
+    withShake(ctx, draw) {
+        const x = this.shakeTimer > 0 ? Math.floor((Math.random() - 0.5) * 5) : 0;
+        const y = this.shakeTimer > 0 ? Math.floor((Math.random() - 0.5) * 4) : 0;
+        ctx.save();
+        ctx.translate(x, y);
+        draw();
+        ctx.restore();
+    }
+}

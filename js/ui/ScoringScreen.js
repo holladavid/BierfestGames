@@ -1,16 +1,21 @@
+import { drawMiniFlag } from '../shared/Flags.js';
+import { formatValue } from '../shared/metrics.js';
+import { drawText } from '../render/PixelFont.js';
+
 /**
  * Animated 3-Judge Scoring Screen (Clara, Dieter, Svetlana)
  * Renders real 48x64 I8 pixel-art portraits from judges_sheet.png with
  * weighted scoring, mood animations and unobstructed desk scorecards.
  */
 export default class ScoringScreen {
-    constructor(renderer, synth, lobby = null, assetLoader = null) {
+    constructor(renderer, synth, assetLoader = null, input = null) {
         this.renderer = renderer;
         this.synth = synth;
-        this.lobby = lobby;
         this.assetLoader = assetLoader;
+        this.input = input;
 
         this.result = null;
+        this.discipline = null;
         this.isLastPlayer = false;
         this.judges = [];
         this.finalScore = 0;
@@ -28,7 +33,7 @@ export default class ScoringScreen {
 
     static evaluate(result) {
         const base = Number(result?.calculated_score ?? 5.0);
-        const mistakes = Number(result?.chokes ?? result?.mistakes ?? 0);
+        const mistakes = Number(result?.mistakes ?? 0);
         const bac = Number(result?.player_bac ?? 0);
 
         const claraScore = ScoringScreen.round1(
@@ -79,8 +84,9 @@ export default class ScoringScreen {
         };
     }
 
-    show(result, isLastPlayer = false) {
+    show(result, isLastPlayer, discipline) {
         this.result = result;
+        this.discipline = discipline;
         this.isLastPlayer = isLastPlayer;
         const evaluation = ScoringScreen.evaluate(result);
         this.judges = evaluation.judges;
@@ -177,7 +183,7 @@ export default class ScoringScreen {
         }
 
         // Top header bar & player strip
-        this.renderer.renderStatusHeader('JUDGES PANEL', 'CHUG SIPHON');
+        this.renderer.renderStatusHeader('JUDGES PANEL', this.discipline?.name ?? '');
         this.renderPlayerStrip(ctx);
 
         // Draw all 3 judges FULLY VISIBLE above the desk (y = 44..108)
@@ -217,7 +223,7 @@ export default class ScoringScreen {
                 ctx.fillStyle = this.rgb([7, 5, 0]);
                 ctx.font = 'bold 8px monospace';
                 ctx.textAlign = 'center';
-                ctx.fillText('?.?', cx, 122);
+                drawText(ctx, '?.?', cx, 122);
             }
 
             // Crisp readable dark nameplate with gold name & weight
@@ -228,7 +234,7 @@ export default class ScoringScreen {
             ctx.fillStyle = this.rgb([7, 6, 1]);
             ctx.font = 'bold 6px monospace';
             ctx.textAlign = 'center';
-            ctx.fillText(`${judge.name} (${judge.weight})`, cx, 136);
+            drawText(ctx, `${judge.name} (${judge.weight})`, cx, 136);
             ctx.textAlign = 'left';
         });
 
@@ -241,8 +247,8 @@ export default class ScoringScreen {
         ctx.textAlign = 'center';
         ctx.font = 'bold 8px monospace';
         ctx.fillStyle = Math.floor(this.timer * 3) % 2 === 0 ? '#00FF00' : this.rgb([0, 4, 1]);
-        const mobile = Boolean(window.app?.input?.isMobileMode());
-        ctx.fillText(
+        const mobile = Boolean(this.input?.isMobileMode());
+        drawText(ctx,
             !this.finalRevealed
                 ? (mobile ? 'TAP REVEAL TO SHOW SCORES' : 'SPACE: REVEAL ALL SCORES')
                 : (this.isLastPlayer
@@ -345,9 +351,9 @@ export default class ScoringScreen {
         ctx.font = 'bold 10px monospace';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#000000';
-        ctx.fillText(score.toFixed(1), cx + 1, y + 12);
+        drawText(ctx, score.toFixed(1), cx + 1, y + 12);
         ctx.fillStyle = '#FFFFFF';
-        ctx.fillText(score.toFixed(1), cx, y + 11);
+        drawText(ctx, score.toFixed(1), cx, y + 11);
     }
 
     renderPlayerStrip(ctx) {
@@ -359,19 +365,18 @@ export default class ScoringScreen {
         ctx.strokeStyle = r.sponsor?.ui_accent || this.rgb([7, 5, 0]);
         ctx.strokeRect(16, 26, 288, 16);
 
-        if (r.sponsor && this.lobby) {
-            this.lobby.renderMiniFlag(ctx, r.sponsor, 22, 31);
-        }
+        if (r.sponsor) drawMiniFlag(ctx, r.sponsor, 22, 31);
 
         ctx.fillStyle = r.sponsor?.ui_accent || '#FFDB00';
         ctx.font = 'bold 8px monospace';
-        ctx.fillText(r.player_name, 38, 37);
+        drawText(ctx, r.player_name, 38, 37);
 
         ctx.fillStyle = '#FFFFFF';
         ctx.font = '7px monospace';
         ctx.textAlign = 'right';
-        ctx.fillText(
-            `${r.raw_value.toFixed(2)}s  BASE:${r.calculated_score.toFixed(1)}  CHOKES:${r.chokes ?? 0}`,
+        const value = formatValue(this.discipline.metric, r.raw_value);
+        drawText(ctx,
+            `${value}  BASE:${r.calculated_score.toFixed(1)}  ${this.discipline.mistakes}:${r.mistakes ?? 0}`,
             298,
             37
         );
@@ -391,7 +396,7 @@ export default class ScoringScreen {
             const breakdown = this.judges
                 .map(j => `${j.name} ${j.score.toFixed(1)}`)
                 .join('  |  ');
-            ctx.fillText(breakdown, 160, 155);
+            drawText(ctx, breakdown, 160, 155);
 
             ctx.fillStyle = this.finalScore >= 8.0
                 ? '#00FF00'
@@ -399,18 +404,18 @@ export default class ScoringScreen {
                     ? this.rgb([7, 6, 1])
                     : this.rgb([7, 2, 2]);
             ctx.font = 'bold 11px monospace';
-            ctx.fillText(`FINAL SCORE: ${this.finalScore.toFixed(1)} / 10.0`, 160, 169);
+            drawText(ctx, `FINAL SCORE: ${this.finalScore.toFixed(1)} / 10.0`, 160, 169);
         } else if (this.revealedCount > 0) {
             const latest = this.judges[this.revealedCount - 1];
             ctx.fillStyle = latest.score >= 8.0
                 ? '#00FF00'
                 : (latest.score >= 5.0 ? this.rgb([7, 6, 1]) : this.rgb([7, 2, 2]));
             ctx.font = 'bold 9px monospace';
-            ctx.fillText(latest.comment, 160, 163);
+            drawText(ctx, latest.comment, 160, 163);
         } else {
             ctx.fillStyle = '#CCCCCC';
             ctx.font = 'bold 8px monospace';
-            ctx.fillText('JUDGES ARE DELIBERATING...', 160, 163);
+            drawText(ctx, 'JUDGES ARE DELIBERATING...', 160, 163);
         }
         ctx.textAlign = 'left';
     }

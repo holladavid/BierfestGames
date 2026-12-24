@@ -30,7 +30,8 @@ async function measure(files) {
     const RATE = 48000;
     const { default: Synth } = await import('/js/audio/ChiptuneSynth.js');
     const { default: Player } = await import('/js/audio/MusicPlayer.js');
-    const { default: Chug } = await import('/js/disciplines/ChugSiphon.js');
+    const chug = await import('/js/disciplines/chug-siphon/sounds.js');
+    const shared = await import('/js/shared/sounds.js');
     const { default: Intro } = await import('/js/ui/IntroAnimation.js');
 
     async function render(seconds, play) {
@@ -96,11 +97,11 @@ async function measure(files) {
 
     // The sounds a player acts on. Called like the screens call them.
     const feedback = {
-        'ready tick': (s) => Chug.prototype.playReadyTickSFX.call({ synth: s }),
-        'gulp': (s) => Chug.prototype.playGulpSFX.call({ synth: s }, 0, false),
-        'perfect gulp': (s) => Chug.prototype.playGulpSFX.call({ synth: s }, 6, true),
-        'countdown beep': (s) => Chug.prototype.playCountdownBeep.call({ synth: s }, false),
-        'heartbeat': (s) => Chug.prototype.playHeartbeatSFX.call({ synth: s }, 0.13),
+        'ready tick': (s) => chug.playReadyTick(s),
+        'gulp': (s) => chug.playGulp(s, 0, false),
+        'perfect gulp': (s) => chug.playGulp(s, 6, true),
+        'countdown beep': (s) => shared.playCountdownBeep(s, false),
+        'heartbeat': (s) => chug.playHeartbeat(s, 0.13),
         'intro keg hit': (s) => Intro.prototype.playTapSFX.call({ synth: s, trackNodes() {} }, 'good')
     };
     const sounds = [];

@@ -42,16 +42,18 @@ drinking-games/
 │   │   ├── AssetLoader.js       # Asynchroner Preloader für Grafiken und Fonts
 │   │   ├── GameLoop.js          # Präzises Delta-Time-Timing (Atari ST 50Hz/60Hz V-Sync)
 │   │   └── StateMachine.js      # Globaler Zustands-Manager (Lobby -> Spieldurchlauf)
-│   ├── disciplines/
-│   │   ├── BaseDiscipline.js    # Abstrakte Klasse / IDiscipline Interface-Definition
-│   │   ├── BottleFlip.js        # Disziplin: Kronkorken-Schnippen (Winkel & Kraft-Timing)
-│   │   ├── ChugSiphon.js        # Disziplin: Trichter-Exen (Rhythmisches Button-Mashing)
-│   │   ├── BalanceHold.js       # Disziplin: Masskrug-Stemmen (Analoges links/rechts Balancieren)
-│   │   └── StumbleRun.js        # Disziplin: Schlangenlinien-Lauf (Input-Lag & Alkohol-Pegel)
+│   ├── disciplines/             # siehe doc/ADDING_A_DISCIPLINE.md
+│   │   ├── registry.js          # Liste aller Disziplinen in Spielreihenfolge
+│   │   ├── DisciplineRunner.js  # Regelkarte, Countdown, Ergebniskarte für jede Disziplin
+│   │   ├── DisciplineRun.js     # Basisklasse für den Durchgang eines Spielers
+│   │   └── chug-siphon/         # Disziplin: Trichter-Exen (ein Ordner je Disziplin)
 │   ├── input/
 │   │   └── UnifiedInput.js      # Tastatur-, Touchscreen-Zweizonen- & HTML5-Gamepad-Mapper
 │   ├── render/
-│   │   └── AtariRenderer.js     # Canvas-Renderer mit Scanline-Rasterung & Palette-Splits
+│   │   ├── AtariRenderer.js     # Canvas-Renderer mit Scanline-Rasterung & Palette-Splits
+│   │   ├── PixelFont.js         # Eigene Bitmap-Schrift (Zeichen in glyphs.js)
+│   │   └── Transition.js        # Jalousie-Übergang zwischen den Bildschirmen
+│   ├── shared/                  # Von allen Disziplinen genutzt: Kneipe, Publikum, HUD, Karten, Flaggen
 │   └── ui/
 │       ├── LobbyManager.js      # Spieler-Registrierung, Sponsoren-Auswahl & sample-Trigger
 │       ├── ScoringScreen.js     # Visualisierung der Schiedsrichter-Noten & Animationen

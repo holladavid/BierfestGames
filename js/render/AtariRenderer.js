@@ -1,3 +1,6 @@
+import { rgb } from './palette.js';
+import { drawText } from './PixelFont.js';
+
 /**
  * Atari ST Shifter Video Chip Emulator
  * Handles 320x200 low-resolution double-buffering, 9-bit hardware palette conversions,
@@ -19,7 +22,7 @@ export default class AtariRenderer {
         this.ctx = this.offscreen.getContext('2d');
 
         // Scanline intensity for CRT filter (0.0 to 1.0)
-        this.scanlineIntensity = 0.22;
+        this.scanlineIntensity = 0.3;
 
         // Dynamic Copperbars (Raster interrupt color sweeps)
         this.copperBars = [
@@ -29,8 +32,37 @@ export default class AtariRenderer {
         ];
 
         // Disable browser image smoothing for razor-sharp pixel art
-        this.targetCtx.imageSmoothingEnabled = false;
         this.ctx.imageSmoothingEnabled = false;
+
+        this.watchDisplaySize();
+    }
+
+    /**
+     * The visible canvas gets as many pixels as it covers on screen, so the browser
+     * does not resample the picture a second time and scanlines can sit between rows.
+     */
+    watchDisplaySize() {
+        if (typeof ResizeObserver !== 'function') return;
+        /** The exact figure where the browser gives a believable one (device emulation does not). */
+        const pixels = (css, exact) => {
+            const estimate = Math.round(css * (window.devicePixelRatio || 1));
+            return Math.abs(exact - estimate) <= 2 ? exact : estimate;
+        };
+        const observer = new ResizeObserver(([entry]) => {
+            const exact = entry.devicePixelContentBoxSize?.[0];
+            const width = pixels(entry.contentRect.width, exact?.inlineSize);
+            const height = pixels(entry.contentRect.height, exact?.blockSize);
+            if (width < this.width || height < this.height) return;
+            if (width === this.targetCanvas.width && height === this.targetCanvas.height) return;
+            this.targetCanvas.width = width;
+            this.targetCanvas.height = height;
+            this.present(); // setting the size wipes the canvas
+        });
+        try {
+            observer.observe(this.targetCanvas, { box: 'device-pixel-content-box' });
+        } catch {
+            observer.observe(this.targetCanvas);
+        }
     }
 
     /** Drops any canvas state left behind by a frame that threw half-way. */
@@ -46,11 +78,7 @@ export default class AtariRenderer {
      * @returns {string} - e.g. "rgb(255, 0, 0)"
      */
     atari9BitToRgb(triplet) {
-        const [r, g, b] = triplet;
-        const r255 = Math.round((r / 7) * 255);
-        const g255 = Math.round((g / 7) * 255);
-        const b255 = Math.round((b / 7) * 255);
-        return `rgb(${r255}, ${g255}, ${b255})`;
+        return rgb(triplet);
     }
 
     /**
@@ -129,19 +157,26 @@ export default class AtariRenderer {
         // Header Text
         this.ctx.fillStyle = "#ffffff";
         this.ctx.font = "8px 'Courier New', monospace";
-        this.ctx.fillText(titleText, 8, 14);
+        drawText(this.ctx, titleText, 8, 14);
 
         this.ctx.fillStyle = this.atari9BitToRgb([0, 7, 2]); // Atari Emerald Green
-        this.ctx.fillText(systemText, 190, 14);
+        drawText(this.ctx, systemText, 190, 14);
     }
 
     /**
-     * Applies physical CRT monitor beam scanline darkening
+     * Darkens the lower edge of every game row, as the beam of a tube monitor does.
      */
     applyScanlineFilter() {
-        this.targetCtx.fillStyle = `rgba(0, 0, 0, ${this.scanlineIntensity})`;
-        for (let y = 0; y < this.height; y += 2) {
-            this.targetCtx.fillRect(0, y, this.width, 1);
+        const { width, height } = this.targetCanvas;
+        const rowHeight = height / this.height;
+        if (rowHeight < 2) return; // too small: lines would only dim and blur the picture
+        const alpha = rowHeight < 3 ? this.scanlineIntensity / 2 : this.scanlineIntensity;
+        this.targetCtx.fillStyle = `rgba(0, 0, 0, ${alpha})`;
+        for (let row = 0; row < this.height; row++) {
+            const top = Math.floor(row * rowHeight);
+            const bottom = Math.floor((row + 1) * rowHeight);
+            const line = Math.max(1, Math.round((bottom - top) / 3));
+            this.targetCtx.fillRect(0, bottom - line, width, line);
         }
     }
 
@@ -149,8 +184,9 @@ export default class AtariRenderer {
      * Blits offscreen buffer to visible Canvas and applies CRT filter
      */
     present() {
-        // 1. Copy offscreen pixel buffer to the main target canvas
-        this.targetCtx.drawImage(this.offscreen, 0, 0, this.width, this.height);
+        // 1. Scale the 320x200 picture up to the canvas, pixel for pixel
+        this.targetCtx.imageSmoothingEnabled = false;
+        this.targetCtx.drawImage(this.offscreen, 0, 0, this.targetCanvas.width, this.targetCanvas.height);
 
         // 2. Post-process CRT scanlines overlay
         this.applyScanlineFilter();

@@ -7,6 +7,8 @@
  *    then rematch, pause, skip and abort.
  * 2. Phone in portrait: the "turn your phone" notice can be dismissed.
  * 3. Desktop keyboard: pause, abort and back to the title screen.
+ * 4. Two events (the second one only exists for the tests): tables, totals,
+ *    ceremony and rematch of the whole tournament.
  *
  * Env: PLAYERS=2 for a quick run, SHOTS=<dir> to keep screenshots,
  *      ALLOW_MISSING_IMAGES=1 if the binary art is not checked out.
@@ -100,14 +102,14 @@ async function startBot(page) {
             setTimeout(() => el.dispatchEvent(new PointerEvent('pointerup', event)), 30);
         };
         const tick = () => {
-            const chug = window.app.chugSiphon;
-            if (window.app.stateMachine.currentState !== 'PLAYING' || chug.phase === 'FINISHED') return;
-            const green = chug.phase === 'PLAYING' && !window.app.menu.isOpen && window.app.resumeTimer <= 0 &&
-                chug.chokeTimer <= 0 && (chug.swallowTimer <= 0 || chug.getSwallowProgress() >= chug.holdRatio);
+            const { run, phase } = window.app.runner;
+            if (window.app.stateMachine.currentState !== 'PLAYING' || phase === 'FINISHED') return;
+            const green = phase === 'PLAYING' && !window.app.menu.isOpen && window.app.resumeTimer <= 0 &&
+                run.chokeTimer <= 0 && (run.swallowTimer <= 0 || run.getSwallowProgress() >= run.holdRatio);
             if (!green) readySince = null;
             else if (readySince === null) readySince = performance.now();
             else if (performance.now() - readySince > 60) {
-                press(chug.expectedButton === 'BUTTON_A' ? 'btn-touch-a' : 'btn-touch-b');
+                press(run.expectedButton === 'BUTTON_A' ? 'btn-touch-a' : 'btn-touch-b');
                 readySince = null;
             }
             requestAnimationFrame(tick);
@@ -116,33 +118,33 @@ async function startBot(page) {
     });
 }
 
-const chugPhase = (page, phase, timeout = 40000) =>
-    page.waitForFunction((p) => window.app.chugSiphon.phase === p, phase, { timeout });
+const turnPhase = (page, phase, timeout = 40000) =>
+    page.waitForFunction((p) => window.app.runner.phase === p, phase, { timeout });
 
 async function playTurn(page, { pauseOnce = false, shots = false } = {}) {
     await inState(page, 'PLAYING');
-    await chugPhase(page, 'INTRO');
+    await turnPhase(page, 'INTRO');
     await sleep(400);
     if (shots) await shot(page, '05_turn_intro');
     await tapStart(page);
     await startBot(page);
-    await chugPhase(page, 'PLAYING');
+    await turnPhase(page, 'PLAYING');
     await sleep(900);
     await assertPictureFree(page, 'while chugging');
     if (shots) await shot(page, '06_chugging');
 
     if (pauseOnce) {
         await tapButton(page, 'btn-pause');
-        const before = await page.evaluate(() => window.app.chugSiphon.elapsed);
+        const before = await page.evaluate(() => window.app.runner.run.elapsed);
         await sleep(700);
         await shot(page, '07_pause_menu');
-        assert.equal(await page.evaluate(() => window.app.chugSiphon.elapsed), before, 'clock runs while paused');
+        assert.equal(await page.evaluate(() => window.app.runner.run.elapsed), before, 'clock runs while paused');
         await tapStart(page); // RESUME is preselected
         await shot(page, '08_get_ready');
         assert.ok(await page.evaluate(() => window.app.resumeTimer > 0), 'no count-in after resume');
     }
 
-    await chugPhase(page, 'FINISHED');
+    await turnPhase(page, 'FINISHED');
     if (shots) {
         await sleep(700);
         await shot(page, '09_burp');
@@ -298,9 +300,11 @@ async function desktopKeyboard(browser, base) {
     for (let i = 0; i < 20 && (await state(page)) === 'INTRO'; i++) await key('Space', 800);
     await inState(page, 'START_SCREEN');
     await key('Space');
+    for (const c of ['A', 'n', 'n', 'a', 'Space', 'B']) await key(c, 80); // a name with a space
     await key('Enter');
     await key('Space');
     await page.waitForFunction(() => window.app.lobby.mode === 'NEXT');
+    assert.equal(await page.evaluate(() => window.app.lobby.players[0].name), 'ANNA B');
     await shot(page, '30_desktop_lobby');
     await key('ArrowRight');
     await key('ArrowRight'); // ADD -> DEL -> START!
@@ -326,6 +330,110 @@ async function desktopKeyboard(browser, base) {
     await page.context().close();
 }
 
+// --- 4. a tournament with more than one event --------------------------------
+async function tapTurn(page, taps) {
+    await inState(page, 'PLAYING');
+    await turnPhase(page, 'INTRO');
+    await sleep(400);
+    await tapStart(page);
+    await turnPhase(page, 'PLAYING');
+    for (let i = 0; i < taps; i++) await tapButton(page, 'btn-touch-a');
+    await turnPhase(page, 'FINISHED');
+    await sleep(2900);
+    await tapStart(page);
+    await inState(page, 'JUDGES_SCORING');
+    await sleep(500);
+    await tapStart(page);
+    await sleep(450);
+    await tapStart(page);
+}
+
+/** Waits out the lock on a table, then taps the given spot. */
+async function tapTable(page, vx, vy) {
+    await inState(page, 'SUMMARY');
+    await sleep(1000);
+    await tapCanvas(page, vx, vy);
+}
+
+async function twoEvents(browser, base) {
+    console.log('Two events');
+    const page = await openPage(browser, base, {
+        viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2
+    });
+    const info = () => page.evaluate(() => {
+        const { tournament, runner, standingsPage } = window.app;
+        return {
+            event: tournament.eventNumber,
+            playing: runner.discipline?.id,
+            finished: tournament.finishedEvents,
+            page: standingsPage,
+            promille: tournament.players.map((p) => p.promille),
+            totals: tournament.standings().map((r) => [r.player.name, r.total])
+        };
+    });
+
+    await page.evaluate(async () => {
+        const { DISCIPLINES } = await import('/js/disciplines/registry.js');
+        DISCIPLINES.push((await import('/tests/fixtures/tap-sprint.js')).default);
+        const app = window.app;
+        app.stateMachine.transitionTo('LOBBY');
+        app.lobby.players = ['ANNA', 'BEN'].map((name, i) => ({ id: `p${i}`, name, sponsor: app.sponsors[i], promille: 0 }));
+        app.lobby.enter(); // shows the list instead of the name field
+        app.startTournament();
+    });
+    await playTurn(page);
+    await playTurn(page);
+
+    await inState(page, 'SUMMARY');
+    await sleep(900);
+    await shot(page, '40_event1_table');
+    await tapCanvas(page, 270, 189); // LOBBY would end the tournament, so it asks
+    await page.waitForFunction(() => window.app.menu.isOpen);
+    await sleep(400);
+    await shot(page, '41_end_question');
+    await tapStart(page); // CANCEL is preselected
+    assert.equal(await state(page), 'SUMMARY');
+
+    await tapTable(page, 160, 189); // NEXT EVENT
+    await inState(page, 'PLAYING');
+    assert.deepEqual([(await info()).event, (await info()).playing], [2, 'tap_sprint']);
+    await sleep(400);
+    await shot(page, '42_event2_rules');
+    await tapTurn(page, 4);
+    await tapTurn(page, 8);
+
+    await inState(page, 'SUMMARY');
+    await sleep(900);
+    await shot(page, '43_event2_table');
+    assert.deepEqual(await page.evaluate(() => window.app.tournament.results.map((r) => r.player_name)), ['BEN', 'ANNA']);
+    await tapTable(page, 160, 189); // TOTALS
+    assert.equal((await info()).page, 'overall');
+    await sleep(900);
+    await assertPictureFree(page, 'overall table');
+    await shot(page, '44_overall');
+    const { totals, finished } = await info();
+    assert.equal(finished, 2);
+    assert.equal(totals.length, 2);
+    assert.ok(totals[0][1] >= totals[1][1], `${totals}`);
+    log(`totals ${totals.map(([name, total]) => `${name} ${total}`).join(', ')}`);
+
+    await tapTable(page, 160, 189); // PODIUM
+    await inState(page, 'PODIUM');
+    await sleep(6000);
+    await shot(page, '45_overall_ceremony');
+    await tapButton(page, 'btn-touch-a'); // rematch
+    await page.waitForFunction(() => window.app.menu.isOpen);
+    await sleep(400);
+    await tapCanvas(page, 225, 108); // REMATCH
+    await inState(page, 'PLAYING');
+    const again = await info();
+    assert.deepEqual([again.event, again.playing, again.finished], [1, 'trichter_exen', 0]);
+    assert.ok(again.promille.every((p) => p > 0), 'a rematch must not sober anyone up');
+    log('next event, overall table, ceremony and a rematch of the whole tournament work');
+    assert.equal(await page.locator('#error-banner').count(), 0, 'error banner is showing');
+    await page.context().close();
+}
+
 const server = await serve();
 const { base } = server;
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
@@ -334,6 +442,7 @@ try {
     await landscapeTournament(browser, base);
     await portraitNotice(browser, base);
     await desktopKeyboard(browser, base);
+    await twoEvents(browser, base);
 } catch (error) {
     problems.push(error.stack || String(error));
 } finally {
