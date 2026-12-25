@@ -19,13 +19,16 @@ const PHRASE = 16; // beats: after a sponsor's song the lobby's tune goes on wit
 // The name field above the on-screen keyboard, and the RENAME area next to the name
 const NAME_BOX = { x: 80, y: 32, w: 160, h: 18 };
 const RENAME_AREA = { right: 170, top: 88, bottom: 108 };
+// The sponsor card: left of ARROW_LEFT a tap goes back one sponsor, the text stands right of the flag
+const ARROW_LEFT = 44;
+const SPONSOR_TEXT = 134;
 
 /**
  * Pass-and-Play Lobby Registration Manager (1 to 8 Players)
  * Modes:
  *  - 'FIGURE': Pick one of the 16 figures; nobody can have the same one twice. The player
  *    gets the figure's name
- *  - 'SPONSOR': Cycle 8 parody sponsors with live 9-bit palette swap, waving 48x24 flag & anthem
+ *  - 'SPONSOR': Cycle 8 parody sponsors with live 9-bit palette swap, waving flag & anthem
  *  - 'NAME': Only via RENAME: physical keyboard, the phone's own, or the QWERTZ keys on screen
  *  - 'NEXT': Action hub -> [+ ADD P<n>], [DEL PLAYER], [START!]
  *  - 'DELETE': Pick any registered player (highlighted red in roster) to remove, or CANCEL
@@ -375,7 +378,7 @@ export default class LobbyManager {
                 return true;
             }
             if (vy >= 88 && vy <= 172) {
-                if (vx < 84) {
+                if (vx < ARROW_LEFT) {
                     this.selectedSponsorIndex = (this.selectedSponsorIndex - 1 + this.sponsors.length) % this.sponsors.length;
                     this.synth.playSelectSFX();
                     this.playSponsorAudioPreview();
@@ -956,18 +959,18 @@ export default class LobbyManager {
         drawText(ctx, '>', 298 + arrowShift, 136);
 
         ctx.fillStyle = '#888888';
-        ctx.fillRect(23, 110, 2, 46);
+        ctx.fillRect(24, 109, 2, 62);
         ctx.fillStyle = '#FFDB00';
-        ctx.fillRect(22, 108, 4, 2);
-        drawWavingFlag(ctx, sponsor, 26, 112, this.timer);
+        ctx.fillRect(23, 107, 4, 3);
+        drawWavingFlag(ctx, sponsor, 27, 112, this.timer, 2);
 
         ctx.fillStyle = accent;
         ctx.font = 'bold 10px monospace';
-        drawText(ctx, sponsor.name.toUpperCase(), 88, 122);
+        drawText(ctx, sponsor.name.toUpperCase(), SPONSOR_TEXT, 122);
 
         ctx.fillStyle = '#FFFFFF';
         ctx.font = '8px monospace';
-        drawText(ctx, `STYLE: ${sponsor.drink_type.toUpperCase()}`, 88, 135);
+        drawText(ctx, `STYLE: ${sponsor.drink_type.toUpperCase()}`, SPONSOR_TEXT, 135, 160);
 
         const bpm = sponsor.anthemData?.tempo_bpm || sponsor.chiptune_anthem?.tempo_bpm || 120;
         const section = this.musicPlayer?.getCurrentSection();
@@ -977,7 +980,7 @@ export default class LobbyManager {
         ctx.font = '7px monospace';
         drawText(ctx,
             section ? `${section} ${bpm}BPM` : `ANTHEM: ${bpm} BPM`,
-            88,
+            SPONSOR_TEXT,
             148
         );
 
@@ -998,13 +1001,13 @@ export default class LobbyManager {
             ctx.fillStyle = isChorus
                 ? (i % 2 === 0 ? '#FFDB24' : accent)
                 : (i % 2 === 0 ? accent : '#FFFFFF');
-            ctx.fillRect(194 + i * 5, 150 - h, 4, h);
+            ctx.fillRect(240 + i * 5, 150 - h, 4, h);
         }
 
         ctx.fillStyle = '#00FF00';
         ctx.font = '7px monospace';
         const mobile = Boolean(this.input?.isMobileMode());
-        drawText(ctx, mobile ? 'TAP PICK TO LOCK IN!' : 'PRESS SPACE / START TO LOCK IN!', 88, 163);
+        drawText(ctx, mobile ? 'TAP PICK TO LOCK IN!' : 'PRESS SPACE / START TO LOCK IN!', SPONSOR_TEXT, 163);
     }
 
     renderNextCard(ctx, accent) {

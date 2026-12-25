@@ -56,18 +56,21 @@ Alle Sponsoren-Brands sind als humorvolle Verballhornungen realer Marken angeleg
 
 | Originalmarke | Parodie-Name | Primärfarben (Atari ST 9-Bit RGB) | Logo-Motiv (Pixel-Art) | Flaggen-Layout (Low-Res 48x24) |
 | :--- | :--- | :--- | :--- | :--- |
-| **Guinness** | *Grinness* | `[0,0,0]` (Schwarz), `[7,5,1]` (Gold) | Eine krakelige, asymmetrische **Laute** (statt der keltischen Harfe). | Tiefschwarz mit goldgelber Umrandung und Laute im Zentrum. |
-| **Heineken** | *Heineklon* | `[0,5,0]` (Grün), `[7,0,0]` (Rot), `[7,7,7]` (Weiß) | Ein rotes **Sternchen (Asterisk `*`)** anstelle des fünfzackigen Sterns. | Smaragdgrün mit einem horizontalen weißen Balken und rotem Asterisk. |
-| **Jägermeister** | *Jägerkleister* | `[7,3,0]` (Orange), `[0,4,0]` (Dunkelgrün) | Ein stark **schielender Elchkopf**, der einen Bierkrug im Geweih balanciert. | Waldgrün mit orangefarbenem Kreis-Inlay und Elch-Silhouette. |
-| **Jack Daniel's** | *Mack Damion’s* | `[0,0,0]` (Schwarz), `[7,7,7]` (Weiß) | Ein verbeultes **Holzfass** mit der krakeligen Aufschrift *"Old No. 8"*. | Schwarz-Weiß gestreift mit einem zentralen Holzfass-Wappen. |
-| **Corona Extra** | *Caronas Extra* | `[0,4,7]` (Blau), `[7,7,0]` (Gelb), `[7,7,7]` (Weiß) | Eine wackelige, gefaltete **Geburtstags-Papierkrone** mit Limettenscheibe. | Weiß mit einer markanten, hellblauen Meereswelle im unteren Drittel. |
-| **Budweiser** | *Budweicher* | `[7,0,0]` (Rot), `[0,0,5]` (Blau), `[7,7,7]` (Weiß) | Eine riesige, schlaff nach unten hängende **Halsfliege** (Bow-Tie). | Diagonal rot-weiß geteilt mit blauer Halsfliege im Zentrum. |
-| **Smirnoff** | *Schmirnoffski* | `[7,0,0]` (Rot), `[7,7,7]` (Weiß), `[5,5,5]` (Silber) | Ein flachgedrückter **Zylinder-Hut** über einem runden Schild. | Reines Signalrot mit einem weißen Kreis, der den Zylinder einrahmt. |
+| **Guinness** | *Grinness* | `[0,0,0]` (Schwarz), `[7,5,1]` (Gold) | Ein **Grinsen** über beide Ohren (*Grinn*-ness), ein Goldzahn, darüber ein Schnurrbart aus Schaum. | Schwarz wie das Stout, cremefarbener Saum. |
+| **Heineken** | *Heineklon* | `[0,5,0]` (Grün), `[7,0,0]` (Rot), `[7,7,7]` (Weiß) | Ein Schaf, **geklont**: zweimal dasselbe Gesicht, zweimal dieselbe Tulpe im Maul. | Wiesengrün, weißer Saum. |
+| **Jägermeister** | *Jägerkleister* | `[7,3,0]` (Orange), `[0,4,0]` (Dunkelgrün) | Ein **schielender Elch**, dem der Kleisterpinsel im Maul festklebt. | Orange, von oben läuft grüner Kleister herunter. |
+| **Jack Daniel's** | *Mack Damion’s* | `[0,0,0]` (Schwarz), `[7,7,7]` (Weiß) | Ein **Fassboden mit der Acht** und weißem Cowboyhut. | Schwarz mit vier Sternen und grauem Saum. |
+| **Corona Extra** | *Caronas Extra* | `[0,4,7]` (Blau), `[7,7,0]` (Gelb), `[7,7,7]` (Weiß) | Eine **Limette im Urlaub**: Sonnenbrille und Sombrero. | Himmel, Brandung und Strand. |
+| **Budweiser** | *Budweicher* | `[7,0,0]` (Rot), `[0,0,5]` (Blau), `[7,7,7]` (Weiß) | Ein **weich gekochtes Ei** (Bud-*weicher*) im blauen Eierbecher, das Eigelb läuft. | Rot mit weißen Streifen, die weich geworden sind. |
+| **Smirnoff** | *Schmirnoffski* | `[7,0,0]` (Rot), `[7,7,7]` (Weiß), `[5,5,5]` (Silber) | **Drei Matrjoschkas**: dreifach destilliert, jede beschwipster als die vorige. | Eisweiß zwischen zwei roten Borten. |
+| **Tiger Beer** | *Tyger Brew* | `[0,1,4]` (Nachtblau), `[7,4,0]` (Orange), `[7,6,0]` (Gold) | Ein **verpeilter Kater** mit zwei Augen und zwei Meinungen. | Nachtblau, rechts hat er seine Krallen ausprobiert. |
 
-### Technische Vorgaben für Sponsoren-Logos:
-*   **Größe in Menüs / Lobby:** Exakt **32 x 32 Pixel**.
-*   **Größe auf der Flagge (Podest):** Maximal **16 x 16 Pixel** im Zentrum der **48 x 24 Pixel** großen Nationalflagge.
-*   **Transparenz-Index:** Farbindex `0` (`[0,0,0]`) wird beim Zeichnen als transparent interpretiert und übersprungen.
+### Technische Vorgaben für Sponsoren-Flaggen (`js/shared/flagArt.js`):
+*   **Ein Wappen, ein Witz:** Jedes Motiv spielt mit dem Namen und zeigt nichts, was die echte Marke verwendet (keine Harfe, kein Stern, kein Hirsch mit Kreuz, keine Krone, keine Fliege, kein Adler).
+*   **Tuch:** **48 x 24 Pixel**, das Wappen füllt die ganze Höhe und hat einen schwarzen Rand, damit es auf jedem Feld steht. In der Sponsorenwahl wird das Tuch doppelt so groß gezeigt.
+*   **Miniflagge:** **11 x 7 Pixel**, von Hand gezeichnet statt verkleinert: ein Feld und ein Zeichen, mehr erkennt niemand.
+*   **Wehen:** Spaltenweise verschoben, Wappen inklusive; die Wellen laufen vom Mast weg, Licht und Schatten folgen der Steigung.
+*   **Auf Distanz prüfen:** Kein Motiv darf verkleinert wie ein politisches oder religiöses Zeichen wirken. (Ein weißer Kreis mit dunklem Zeichen auf Rot ist tabu, ebenso Kreuze mit Punkten in den Winkeln.)
 
 ---
 

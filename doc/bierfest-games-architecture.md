@@ -47,7 +47,7 @@ The system uses a highly modular **Three-Tier Architecture** implemented entirel
 To guarantee that the game does **not violate any copyrights or trademarks** of famous drink producers, all in-game sponsors are designed as parodies (Verballhornungen) [cite: 14]. This design successfully communicates the brand's aesthetic (through exact colors and beverage types) while protecting the project legally:
 
 1.  **Strict Name Distortion:** Names are altered into humorous, phonetically close parodies (e.g., *Guinness* $\rightarrow$ **Grinness**, *Heineken* $\rightarrow$ **Heineklon**, *Jägermeister* $\rightarrow$ **Jägerkleister**, *Jack Daniel's* $\rightarrow$ **Mack Damion's**, *Corona* $\rightarrow$ **Caronas**, *Budweiser* $\rightarrow$ **Budweicher**, *Smirnoff* $\rightarrow$ **Schmirnoffski**).
-2.  **Logo Redesign:** Any trademarked logo symbols are replaced by legally distinct parodies (e.g., replacing the Irish Celtic Harp with a wooden Lute, replacing the Jägermeister holy cross with a foaming beer mug held by a cross-eyed moose) [cite: 14].
+2.  **Logo Redesign:** Any trademarked logo symbols are replaced by legally distinct parodies that play on the name (e.g., a grin with a foam moustache for *Grinness*, two cloned sheep for *Heineklon*) [cite: 14].
 3.  **Modified Flags:** Flag color configurations and geometric splits are altered to avoid copying official corporate flags while maintaining the iconic color association.
 
 All brand parameters are decoupled into the external configuration file `sponsors-parody.json` (as described in the Sponsors & Audio Specification).

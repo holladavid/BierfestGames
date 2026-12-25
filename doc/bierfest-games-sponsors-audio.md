@@ -14,8 +14,8 @@ To prevent trademark and copyright violations, the game employs the following pa
 ### A. grinness (Parody of *Guinness*)
 *   **Beverage Sorte:** Irish Dry Stout [cite: 4].
 *   **Visual Associations:** Deep ruby-black body, creamy ivory head, antique gold accents [cite: 4].
-*   **Logo Parody:** An asymmetrical wooden lute (or stylized bagpipe) instead of the copyrighted Celtic Harp.
-*   **Flag Design:** Solid obsidian-black with a golden-yellow border.
+*   **Logo Parody:** A *grin* from ear to ear with one gold tooth, under a moustache of stout foam. No harp.
+*   **Flag Design:** Black as the stout, with a cream hem.
 *   **Atari ST 9-bit Palette Map:**
     *   `Color 0 (Background):` `#000` (RGB: 0, 0, 0)
     *   `Color 1 (Cream):` `#776` (Atari ST 9-bit: R:7, G:7, B:6)
@@ -24,8 +24,8 @@ To prevent trademark and copyright violations, the game employs the following pa
 ### B. Heineklon (Parody of *Heineken*)
 *   **Beverage Sorte:** Dutch Premium Lager [cite: 3].
 *   **Visual Associations:** Smaragd-green, polar white, and cherry red.
-*   **Logo Parody:** A bold red asterisk (`*`) or a red bottle cap instead of the trademarked red five-pointed star.
-*   **Flag Design:** Deep emerald green with a polar-white horizontal stripe across the middle.
+*   **Logo Parody:** One sheep, *cloned*: the same face twice, the same tulip twice. No star.
+*   **Flag Design:** Meadow green with a white hem.
 *   **Atari ST 9-bit Palette Map:**
     *   `Color 0 (Background):` `#030` (Atari ST 9-bit: R:0, G:3, B:0)
     *   `Color 1 (Red Accent):` `#700` (Atari ST 9-bit: R:7, G:0, B:0)
@@ -34,8 +34,8 @@ To prevent trademark and copyright violations, the game employs the following pa
 ### C. Jägerkleister (Parody of *Jägermeister*)
 *   **Beverage Sorte:** Alpine Herbal Liqueur (Kräuterlikör) [cite: 11].
 *   **Visual Associations:** Dark forest green, warm amber orange, golden brown.
-*   **Logo Parody:** A comically cross-eyed, derpy moose head with a foaming beer mug floating between its antlers, instead of the copyrighted stag head with the glowing Christian cross.
-*   **Flag Design:** Diagonally split from top-left to bottom-right in dark forest green and deep amber orange.
+*   **Logo Parody:** A cross-eyed elk whose *paste* brush will not come off his mouth. No stag, no cross.
+*   **Flag Design:** Amber orange, dark green paste running down from the top.
 *   **Atari ST 9-bit Palette Map:**
     *   `Color 0 (Background):` `#010` (Atari ST 9-bit: R:0, G:1, B:0)
     *   `Color 1 (Amber):` `#740` (Atari ST 9-bit: R:7, G:4, B:0)
@@ -44,8 +44,8 @@ To prevent trademark and copyright violations, the game employs the following pa
 ### D. Mack Damion’s Old No. 8 (Parody of *Jack Daniel's Old No. 7*)
 *   **Beverage Sorte:** Charcoal Mellowed Tennessee Whiskey [cite: 129].
 *   **Visual Associations:** Coal-black and silver-white filigree.
-*   **Logo Parody:** A tilted, cartoonish wooden barrel with "Old No. 8 Sour Mash Whiskey" printed in an over-stylized gothic font, without the signature Jack Daniel's scrollwork frame.
-*   **Flag Design:** Vertical split of coal-black and slate-grey with a white dotted border.
+*   **Logo Parody:** A barrel head with a white *8* and a white cowboy hat. No filigree, no label.
+*   **Flag Design:** Black with four stars and a grey hem.
 *   **Atari ST 9-bit Palette Map:**
     *   `Color 0 (Background):` `#000` (RGB: 0, 0, 0)
     *   `Color 1 (Silver):` `#666` (Atari ST 9-bit: R:6, G:6, B:6)
@@ -54,8 +54,8 @@ To prevent trademark and copyright violations, the game employs the following pa
 ### E. Caronas Extra (Parody of *Corona Extra*)
 *   **Beverage Sorte:** Mexican Beach Cerveza (Lager with lime) [cite: 3].
 *   **Visual Associations:** Sky blue, sand yellow, neon green (lime), white.
-*   **Logo Parody:** A crooked, hand-drawn paper party crown with a neon-green lime wedge speared on its peak, replacing the majestic Spanish Crown.
-*   **Flag Design:** White background with a single, thick, horizontal sky-blue wave across the center.
+*   **Logo Parody:** A lime on holiday, with shades and a sombrero. No crown.
+*   **Flag Design:** Sky, surf and beach.
 *   **Atari ST 9-bit Palette Map:**
     *   `Color 0 (Background):` `#047` (Atari ST 9-bit: R:0, G:4, B:7)
     *   `Color 1 (Sand Yellow):` `#773` (Atari ST 9-bit: R:7, G:7, B:3)
@@ -64,12 +64,22 @@ To prevent trademark and copyright violations, the game employs the following pa
 ### F. Budweicher (Parody of *Budweiser*)
 *   **Beverage Sorte:** American Adjunct Lager [cite: 3].
 *   **Visual Associations:** Crimson red, navy blue, antique silver.
-*   **Logo Parody:** A giant, floppy, slightly deflated bowtie with a tiny wheat grain illustration in its center, instead of the red Budweiser bow-tie label.
-*   **Flag Design:** Horizontal red and white stripes with a dark blue square in the canton containing a golden beer mug.
+*   **Logo Parody:** A *soft*-boiled egg ("weich") in a blue egg cup, asleep, its yolk running. No bow tie.
+*   **Flag Design:** Red with white stripes that have gone soft.
 *   **Atari ST 9-bit Palette Map:**
     *   `Color 0 (Background):` `#700` (Atari ST 9-bit: R:7, G:0, B:0)
     *   `Color 1 (Navy Blue):` `#014` (Atari ST 9-bit: R:0, G:1, B:4)
     *   `Color 2 (Silver):` `#555` (Atari ST 9-bit: R:5, G:5, B:5)
+
+### G. Schmirnoffski (Parody of *Smirnoff*)
+*   **Logo Parody:** Three nesting dolls: *triple distilled*, each a little further gone than the last. No eagle, no crown.
+*   **Flag Design:** Ice white between two red borders.
+
+### H. Tyger Brew (Parody of *Tiger Beer*)
+*   **Logo Parody:** A derpy tabby with two eyes and two opinions. No striding tiger, no palm.
+*   **Flag Design:** Navy with a gold hem; on the right he has tried out his claws.
+
+**Drawing a crest:** the flags are painted in `js/shared/flagArt.js`, a cloth of 48 x 24 and a hand-drawn mini of 11 x 7 for each; `flag.logo_symbol` in `data/sponsors.json` names the crest. A sponsor without one gets a plain field in its colours until somebody draws it. Look at every crest from a distance before it goes in: shrunk to a few pixels it must not turn into a political or religious sign.
 
 ---
 
@@ -85,7 +95,7 @@ To enable seamless extensibility without editing game code, sponsors are loaded 
       "name": "grinness",
       "sorte": "Irish Stout",
       "flagColors": ["#000000", "#777766", "#665511"],
-      "logoSpriteId": "logo_grinness_lute",
+      "logoSpriteId": "logo_grinness_grin",
       "anthem": [
         {"note": "A4", "duration": 0.4},
         {"note": "D4", "duration": 0.4},
@@ -98,7 +108,7 @@ To enable seamless extensibility without editing game code, sponsors are loaded 
       "name": "Heineklon",
       "sorte": "Dutch Lager",
       "flagColors": ["#003300", "#770000", "#007700"],
-      "logoSpriteId": "logo_heineklon_asterisk",
+      "logoSpriteId": "logo_heineklon_clones",
       "anthem": [
         {"note": "C4", "duration": 0.3},
         {"note": "E4", "duration": 0.3},
