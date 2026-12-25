@@ -48,6 +48,9 @@ export default {
     metric: { label: 'HOLD', unit: 's', decimals: 1, better: 'higher' },
     record: 30,                  // world record to beat until a player does better, in the metric's unit
     mistakes: 'SPILLS',          // what the judges call them
+    judgeLines: {                // optional: what only makes sense here, up to 14 characters a line
+        clara: { wild: ['STEADY HANDS!'], awful: ['WEAK WRISTS.'] } // wild, happy, fair, poor, awful
+    },
     promille: 0.1,               // added to the player's BAC after each run
     tricks: {},                  // optional: what the figures' tricks do here (section 7)
     createRun: (context) => new MasskrugRun(context)

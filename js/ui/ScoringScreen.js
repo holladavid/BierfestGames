@@ -1,14 +1,22 @@
 import { drawMiniFlag } from '../shared/Flags.js';
+import { board } from '../shared/Hud.js';
 import { getLook } from '../shared/athlete/looks.js';
 import { PERKS } from '../shared/athlete/perks.js';
 import { drawPortrait } from '../shared/athlete/portrait.js';
-import { direct, FINAL_AT, HOLD, REVEAL_AT, thinkingCues, VARIANTS } from '../shared/judges/director.js';
-import * as jury from '../shared/judges/sounds.js';
+import {
+    direct, FINAL_AT, flightTime, glanceOf, HOLD, LETTER, levelOf, reactionCues, REVEAL_AT, thinkingCues, VARIANTS
+} from '../shared/judges/director.js';
+import { drawEffects, drawTrick } from '../shared/judges/effects.js';
 import { CARD } from '../shared/judges/limbs.js';
+import { lineFor } from '../shared/judges/lines.js';
+import * as jury from '../shared/judges/sounds.js';
 import { judgeSprite } from '../shared/judges/sprites.js';
+import * as stage from '../shared/judges/stage.js';
 import { formatValue } from '../shared/metrics.js';
+import Festzelt from '../shared/tent/Festzelt.js';
+import * as voices from '../shared/tent/tentSounds.js';
 import { drawText } from '../render/PixelFont.js';
-import { cheers, heart, note, stink } from '../shared/trickArt.js';
+import Particles from '../shared/Particles.js';
 import { playClink, playFart, playSmooch, playYodel } from '../shared/trickSounds.js';
 
 // What the judges' desk shows and plays when a trick reaches one of them (perks.js, `judge`)
@@ -18,10 +26,18 @@ const TRICK_SOUNDS = { regular: playClink, charmer: playSmooch, fart: playFart, 
 const PICTURE_TOP = 43;
 const PICTURE_HALF = 36;
 
+const SKIP_LOCK = 0.4;    // after a tap has turned all cards at once
+const STAGGER = 0.4;      // then the judges react one after the other
+const CLOCK = 0.5;        // the ticking between the cards
+
+/** What the tent makes of a card, and of the total. */
+const TENT = { wild: ['toast', 1.0], happy: ['polite', 0.8], fair: ['polite', 0.4], poor: ['groan', 0.8], awful: ['groan', 1.1] };
+
 /**
- * The jury of three (Clara, Dieter, Svetlana): they think it over, hold up their cards
- * one after the other and react to what they gave. Scores are worked out here; what the
- * judges do when is in shared/judges/director.js.
+ * The jury of three (Clara, Dieter, Svetlana) in front of the tent: they think it over, hold
+ * up their cards one after the other and react to what they gave; then the total goes up the
+ * high striker. Scores are worked out here; what the judges do when is in
+ * shared/judges/director.js, how their stand looks in shared/judges/stage.js.
  */
 export default class ScoringScreen {
     constructor(renderer, synth, input = null) {
@@ -34,10 +50,13 @@ export default class ScoringScreen {
         this.isLastPlayer = false;
         this.judges = [];
         this.finalScore = 0;
+        this.tent = null;
 
         this.timer = 0;
         this.revealedCount = 0;
         this.finalRevealed = false;
+        this.finalSince = null;  // when the hammer came down on the high striker
+        this.landed = false;     // ...and the puck has reached the score
         this.actionLock = 0;
         this.finished = false;
     }
@@ -68,74 +87,128 @@ export default class ScoringScreen {
         const swayed = perk?.judges ? perk.judges(cards, result) : cards;
         const [claraScore, dieterScore, svetlanaScore] = [swayed.clara, swayed.dieter, swayed.svetlana]
             .map(ScoringScreen.round1);
-        const bonus = (score, card) => Math.round((score - card) * 10) / 10;
         const acts = perk && (!perk.onPlay || result.tricks?.[result.perk]);
-        const said = acts ? perk.says : null;
 
         const finalScore = ScoringScreen.round1(
             claraScore * 0.35 + dieterScore * 0.35 + svetlanaScore * 0.30
         );
 
-        const trickAt = (judge) => (acts && perk.judge === judge ? result.perk : null);
+        const judge = (id, weight, x, score) => ({
+            id, name: id.toUpperCase(), weight, x, score,
+            bonus: Math.round((score - cards[id]) * 10) / 10,
+            trick: acts && perk.judge === id ? result.perk : null,
+            said: (acts && perk.says?.[id]) || null // instead of one of their usual lines
+        });
 
         return {
             finalScore,
             judges: [
-                {
-                    id: 'clara', name: 'CLARA', weight: '35%', x: 68,
-                    score: claraScore, bonus: bonus(claraScore, cards.clara),
-                    trick: trickAt('clara'),
-                    comment: said?.clara ?? (claraScore >= 8.5 ? 'CLARA: PURE RHYTHM!'
-                        : claraScore >= 5.0 ? 'CLARA: FAIR TECHNIQUE.'
-                            : 'CLARA: SO SLOPPY!')
-                },
-                {
-                    id: 'dieter', name: 'DIETER', weight: '35%', x: 160,
-                    score: dieterScore, bonus: bonus(dieterScore, cards.dieter),
-                    trick: trickAt('dieter'),
-                    comment: said?.dieter ?? (dieterScore >= 8.5 ? 'DIETER: PROST MEISTER!'
-                        : dieterScore >= 5.0 ? 'DIETER: PASST SCHO!'
-                            : 'DIETER: MEHR SCHWUNG!')
-                },
-                {
-                    id: 'svetlana', name: 'SVETLANA', weight: '30%', x: 252,
-                    score: svetlanaScore,
-                    bonus: bonus(svetlanaScore, cards.svetlana), trick: trickAt('svetlana'),
-                    comment: said?.svetlana ?? (svetlanaScore >= 8.5 ? 'SVETLANA: ACCEPTABLE.'
-                        : svetlanaScore >= 5.0 ? 'SVETLANA: MEDIOCRE.'
-                            : 'SVETLANA: DISGRACE.')
-                }
+                judge('clara', '35%', 68, claraScore),
+                judge('dieter', '35%', 160, dieterScore),
+                judge('svetlana', '30%', 252, svetlanaScore)
             ]
         };
     }
 
     show(result, isLastPlayer, discipline) {
+        this.leave();
         this.result = result;
         this.discipline = discipline;
         this.isLastPlayer = isLastPlayer;
         const evaluation = ScoringScreen.evaluate(result);
         this.judges = evaluation.judges;
         this.finalScore = evaluation.finalScore;
-        // each judge picks one of their ways of thinking; sounds wait for their moment
+        this.tent = new Festzelt({ player: result });
+        this.tent.hum.start(this.synth);
+        this.particles = new Particles();
+
+        // each judge picks one of their ways of thinking and a line; sounds wait for their moment
         this.cues = [];
         this.judges.forEach((judge) => {
+            judge.since = null;
+            judge.level = levelOf(judge.score);
             judge.variant = Math.floor(Math.random() * VARIANTS);
+            judge.comment = judge.said ?? lineFor(judge.id, judge.level, Math.random(), discipline?.judgeLines);
             thinkingCues(judge.id, judge.variant).forEach((cue) => this.cues.push({ ...cue, thinking: true }));
         });
-        this.cues.push({ at: REVEAL_AT[2] - 0.6, sound: 'drumroll', thinking: true });
+        const roll = REVEAL_AT[2] - 0.9;
+        for (let step = 0, at = 0.3; at < roll; step++, at += CLOCK) {
+            if (REVEAL_AT.every((card) => at < card - 0.1 || at > card + 0.5)) {
+                this.cues.push({ at, sound: 'clock', arg: step, thinking: true });
+            }
+        }
+        this.cues.push({ at: roll, sound: 'drumroll', thinking: true });
 
         this.timer = 0;
         this.revealedCount = 0;
         this.finalRevealed = false;
+        this.finalSince = null;
+        this.landed = false;
         this.actionLock = 0.35;
         this.finished = false;
     }
 
+    /** The screen is left: the tent falls silent. */
+    leave() {
+        this.tent?.hum.stop();
+    }
+
+    onPause() {
+        this.tent?.hum.setHeat(0);
+    }
+
     /** A card turns over; a trick that reaches this judge starts here. */
-    reveal(judge) {
+    reveal(judge, { quiet = false, wait = 0 } = {}) {
         judge.since = this.timer;
+        const seat = this.judges.indexOf(judge);
+        this.synth?.playCardFlipSFX?.();
+        if (!quiet) {
+            jury.verdict(this.synth, 0.05, { seat, level: judge.level });
+            jury.chatter(this.synth, 0.35, { id: judge.id, text: judge.comment });
+            this.crowdSays(judge.level);
+        }
         TRICK_SOUNDS[judge.trick]?.(this.synth, 0.25);
         this.cues.push({ at: this.timer + HOLD, sound: 'thud' });
+        reactionCues(judge.id, judge.level, judge.trick).forEach(({ at, sound }) => {
+            this.cues.push({ at: this.timer + HOLD + at + wait, sound });
+        });
+    }
+
+    crowdSays(level) {
+        const [act, seconds] = TENT[level];
+        this.tent.react(act, seconds);
+        this.tent.pulse();
+        if (level === 'wild') voices.playOvation(this.synth, 0.25, 0.25);
+        else if (level === 'poor' || level === 'awful') voices.playGroan(this.synth);
+    }
+
+    /** The hammer comes down on the high striker. */
+    strike() {
+        this.finalRevealed = true;
+        this.finalSince = this.timer;
+        jury.climb(this.synth, 0, this.finalScore);
+    }
+
+    /** The puck has reached the score. */
+    land() {
+        this.landed = true;
+        const score = this.finalScore;
+        jury.total(this.synth, 0.05, score);
+        const level = levelOf(score);
+        if (level === 'wild') {
+            jury.bell(this.synth);
+            this.particles.confetti(46);
+        }
+        if (score >= 8) {
+            voices.playOvation(this.synth, level === 'wild' ? 1 : 0.6, 0.3);
+            this.tent.react('party', Infinity);
+        } else if (score >= 5) {
+            voices.playOvation(this.synth, 0.1, 0.3);
+            this.tent.react('polite', 1.6);
+        } else {
+            voices.playGroan(this.synth);
+            this.tent.react('groan', 1.6);
+        }
     }
 
     isFinished() { return this.finished; }
@@ -147,69 +220,36 @@ export default class ScoringScreen {
         if (this.actionLock > 0) this.actionLock = Math.max(0, this.actionLock - dt);
 
         while (this.revealedCount < 3 && this.timer >= REVEAL_AT[this.revealedCount]) {
-            const j = this.judges[this.revealedCount];
+            this.reveal(this.judges[this.revealedCount]);
             this.revealedCount++;
-            this.playJudgeSFX(j.score);
-            this.reveal(j);
         }
+        if (!this.finalRevealed && this.timer >= FINAL_AT) this.strike();
+        if (this.finalRevealed && !this.landed && this.timer - this.finalSince >= flightTime(this.finalScore)) this.land();
 
-        if (!this.finalRevealed && this.timer >= FINAL_AT) {
-            this.finalRevealed = true;
-            this.playFinalSFX(this.finalScore);
+        // hold your breath for the last card
+        if (this.revealedCount === 2 && !this.finalRevealed && !this.tent.act && this.timer > REVEAL_AT[2] - 0.9) {
+            this.tent.react('gasp', 0.95);
         }
+        this.tent.update(dt, { heat: this.finalRevealed ? 0.35 : 0.1 });
+        this.particles.update(dt);
 
         // what is due now; three cards that land together make one thud
-        const due = new Set(this.cues.filter((cue) => cue.at <= this.timer).map((cue) => cue.sound));
+        const due = new Map(this.cues.filter((cue) => cue.at <= this.timer).map((cue) => [cue.sound, cue.arg]));
         this.cues = this.cues.filter((cue) => cue.at > this.timer);
-        due.forEach((sound) => jury[sound](this.synth));
+        due.forEach((arg, sound) => jury[sound](this.synth, 0, arg));
 
         if (this.actionLock <= 0 && (input.isJustPressed('START') || input.isJustPressed('BUTTON_A'))) {
             if (!this.finalRevealed) {
                 this.cues = this.cues.filter((cue) => !cue.thinking);
-                this.judges.slice(this.revealedCount).forEach((judge) => this.reveal(judge));
+                this.judges.slice(this.revealedCount)
+                    .forEach((judge, i) => this.reveal(judge, { quiet: true, wait: i * STAGGER }));
                 this.revealedCount = 3;
-                this.finalRevealed = true;
-                this.actionLock = 0.28;
-                this.playFinalSFX(this.finalScore);
+                this.actionLock = SKIP_LOCK;
+                this.strike();
             } else {
                 this.synth.playConfirmSFX();
                 this.finished = true;
             }
-        }
-    }
-
-    playJudgeSFX(score) {
-        this.synth?.playCardFlipSFX?.();
-        if (!this.synth) return;
-        this.synth.resume();
-        if (!this.synth.ctx) return;
-        const now = this.synth.ctx.currentTime;
-        if (score >= 8.0) {
-            this.synth.playTone(587.33, now, 0.08, 0.18, 0, 'lead');
-            this.synth.playTone(880.00, now + 0.07, 0.14, 0.20, 0, 'lead');
-        } else if (score >= 5.0) {
-            this.synth.playTone(440.00, now, 0.10, 0.16, 0, 'lead');
-        } else {
-            this.synth.playTone(220.00, now, 0.12, 0.20, 0, 'bass');
-            this.synth.playTone(175.00, now + 0.10, 0.18, 0.20, 0, 'bass');
-        }
-    }
-
-    playFinalSFX(score) {
-        if (!this.synth) return;
-        this.synth.resume();
-        if (!this.synth.ctx) return;
-        const now = this.synth.ctx.currentTime;
-        if (score >= 8.0) {
-            this.synth.playTone(523.25, now, 0.12, 0.20, 0, 'brass');
-            this.synth.playTone(659.25, now + 0.10, 0.12, 0.20, 0, 'brass');
-            this.synth.playTone(783.99, now + 0.20, 0.30, 0.24, 0, 'brass');
-            this.synth?.playCrowdCheerSFX?.(1.0);
-        } else if (score >= 5.0) {
-            this.synth.playTone(440.00, now, 0.14, 0.18, 0, 'brass');
-            this.synth.playTone(554.37, now + 0.12, 0.22, 0.18, 0, 'brass');
-        } else {
-            this.synth.playSadTromboneSFX();
         }
     }
 
@@ -219,113 +259,67 @@ export default class ScoringScreen {
 
     render() {
         const ctx = this.renderer.ctx;
-
-        // Warm wood-paneled judges hall backdrop
-        ctx.fillStyle = this.rgb([1, 1, 2]);
-        ctx.fillRect(0, 0, 320, 200);
-        for (let x = 0; x < 320; x += 24) {
-            ctx.fillStyle = (x / 24) % 2 === 0 ? this.rgb([2, 1, 0]) : this.rgb([1, 1, 0]);
-            ctx.fillRect(x, 24, 23, 176);
-        }
-
-        // Top header bar & player strip
+        stage.drawBackdrop(ctx, this.tent);
         this.renderer.renderStatusHeader('JUDGES PANEL', this.discipline?.name ?? '');
         this.renderPlayerStrip(ctx);
+        this.renderLamps(ctx);
 
         // what every judge is doing right now
-        const stage = this.judges.map((judge) => {
-            const act = direct(judge, this.timer, judge.since ?? null, judge.variant);
-            return { judge, ...act, sprite: judgeSprite(judge.id, act.pose) };
+        const reveals = this.judges.map((judge) => judge.since);
+        const cast = this.judges.map((judge, seat) => {
+            const act = direct(judge, this.timer, judge.since, judge.variant, glanceOf(seat, reveals, this.timer));
+            return { judge, ...act, left: judge.x - PICTURE_HALF, sprite: judgeSprite(judge.id, act.pose) };
         });
 
-        stage.forEach(({ judge, sprite }) => {
-            this.drawBooth(ctx, judge.x);
-            ctx.drawImage(sprite.back, judge.x - PICTURE_HALF, PICTURE_TOP);
+        cast.forEach(({ left, sprite }) => ctx.drawImage(sprite.back, left, PICTURE_TOP));
+        stage.drawDesk(ctx);
+        cast.forEach(({ judge, onDesk }) => {
+            const turn = onDesk ? Math.min(1, (this.timer - judge.since - HOLD) / 0.08) : 1;
+            stage.drawCard(ctx, judge.x, onDesk ? judge.score : null, turn);
+            if (onDesk && judge.bonus) stage.drawBonusTag(ctx, judge.x + 22, judge.bonus);
+            stage.drawNameSign(ctx, judge.x, judge.name, judge.weight);
         });
-
-        // Wooden judges tribune desk (y = 108..141) — scorecards sit cleanly ON THE DESK!
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(16, 107, 288, 34);
-        ctx.fillStyle = this.rgb([5, 3, 1]);
-        ctx.fillRect(17, 108, 286, 3);
-        ctx.fillStyle = this.rgb([4, 2, 0]);
-        ctx.fillRect(17, 111, 286, 29);
-        ctx.fillStyle = this.rgb([2, 1, 0]);
-        ctx.fillRect(114, 111, 1, 29);
-        ctx.fillRect(206, 111, 1, 29);
-
-        // Scorecards + high-contrast dark walnut nameplates on desk front
-        stage.forEach(({ judge, onDesk }) => {
-            const cx = judge.x;
-
-            if (onDesk) {
-                this.drawDeskScoreCard(ctx, cx, 111, judge.score);
-                if (judge.bonus) this.drawBonusTag(ctx, cx + 22, 111, judge.bonus);
-            } else {
-                // Face-down card placeholder
-                ctx.fillStyle = '#221810';
-                ctx.fillRect(cx - 20, 111, 40, 16);
-                ctx.strokeStyle = this.rgb([6, 4, 1]);
-                ctx.strokeRect(cx - 20, 111, 40, 16);
-                ctx.fillStyle = this.rgb([7, 5, 0]);
-                ctx.font = 'bold 8px monospace';
-                ctx.textAlign = 'center';
-                drawText(ctx, '?.?', cx, 122);
-            }
-
-            // Crisp readable dark nameplate with gold name & weight
-            ctx.fillStyle = '#140A02';
-            ctx.fillRect(cx - 38, 129, 76, 10);
-            ctx.strokeStyle = this.rgb([7, 5, 0]);
-            ctx.strokeRect(cx - 38, 129, 76, 10);
-            ctx.fillStyle = this.rgb([7, 6, 1]);
-            ctx.font = 'bold 6px monospace';
-            ctx.textAlign = 'center';
-            drawText(ctx, `${judge.name} (${judge.weight})`, cx, 136);
-            ctx.textAlign = 'left';
-        });
-
         // hands, mugs and cards are in front of the desk
-        stage.forEach(({ judge, sprite, fx }) => {
-            const left = judge.x - PICTURE_HALF;
+        cast.forEach(({ judge, left, sprite, fx }) => {
             ctx.drawImage(sprite.front, left, PICTURE_TOP);
             if (sprite.card) this.drawHeldNumber(ctx, left + sprite.card.x, PICTURE_TOP + sprite.card.y, judge.score);
-            this.drawEffects(ctx, left, PICTURE_TOP, fx);
+            drawEffects(ctx, left, PICTURE_TOP, fx);
+        });
+        this.judges.forEach((judge) => {
+            if (judge.since !== null && judge.trick) drawTrick(ctx, judge.trick, judge.x, this.timer - judge.since);
         });
 
-        this.judges.forEach((judge, idx) => {
-            if (idx < this.revealedCount && judge.trick) this.drawTrick(ctx, judge, this.timer - judge.since);
+        this.tent.drawFront(ctx);
+        this.judges.forEach((judge) => {
+            if (judge.since === null) return;
+            const letters = Math.floor((this.timer - judge.since - 0.35) / LETTER);
+            if (letters > 0) stage.drawBubble(ctx, judge.x, judge.comment, this.finalRevealed ? Infinity : letters);
         });
-
-        // Lower summary / comment box
-        this.renderScoreBox(ctx);
-
-        // Footer prompt
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
-        ctx.fillRect(0, 180, 320, 20);
-        ctx.textAlign = 'center';
-        ctx.font = 'bold 8px monospace';
-        ctx.fillStyle = Math.floor(this.timer * 3) % 2 === 0 ? '#00FF00' : this.rgb([0, 4, 1]);
-        const mobile = Boolean(this.input?.isMobileMode());
-        drawText(ctx,
-            !this.finalRevealed
-                ? (mobile ? 'TAP REVEAL TO SHOW SCORES' : 'SPACE: REVEAL ALL SCORES')
-                : (this.isLastPlayer
-                    ? (mobile ? 'TAP NEXT FOR STANDINGS' : 'SPACE: VIEW STANDINGS')
-                    : (mobile ? 'TAP NEXT FOR CHALLENGER' : 'SPACE: NEXT CHALLENGER')),
-            160,
-            193
-        );
-        ctx.textAlign = 'left';
+        stage.drawStriker(ctx, this.finalScore, this.finalSince === null ? null : this.timer - this.finalSince, this.timer);
+        this.particles.draw(ctx);
+        stage.drawPrompt(ctx, this.prompt(), Math.floor(this.timer * 3) % 2 === 0);
     }
 
-    drawBooth(ctx, cx) {
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(cx - 40, PICTURE_TOP, 80, 65);
-        ctx.fillStyle = this.rgb([3, 2, 0]);
-        ctx.fillRect(cx - 39, PICTURE_TOP + 1, 78, 64);
-        ctx.fillStyle = this.rgb([1, 2, 3]);
-        ctx.fillRect(cx - 37, PICTURE_TOP + 3, 74, 62);
+    prompt() {
+        const mobile = Boolean(this.input?.isMobileMode());
+        if (!this.finalRevealed) return mobile ? 'TAP REVEAL TO SHOW SCORES' : 'SPACE: REVEAL ALL SCORES';
+        if (this.isLastPlayer) return mobile ? 'TAP NEXT FOR STANDINGS' : 'SPACE: VIEW STANDINGS';
+        return mobile ? 'TAP NEXT FOR CHALLENGER' : 'SPACE: NEXT CHALLENGER';
+    }
+
+    /** The lamps search while they think, then stay on whoever holds up a card. */
+    renderLamps(ctx) {
+        if (this.finalRevealed) {
+            this.judges.forEach((judge) => stage.drawLamp(ctx, judge.x, 0.8));
+            return;
+        }
+        const latest = this.judges[this.revealedCount - 1];
+        if (latest && this.timer - latest.since < HOLD) {
+            stage.drawLamp(ctx, latest.x, 1.3);
+            return;
+        }
+        stage.drawLamp(ctx, Math.round(160 + Math.sin(this.timer * 2.1) * 92), 0.9);
+        stage.drawLamp(ctx, Math.round(160 - Math.sin(this.timer * 1.6 + 0.6) * 92), 0.9);
     }
 
     /** The number on the card a judge is holding up; (x, y) is the card's corner. */
@@ -337,108 +331,17 @@ export default class ScoringScreen {
         ctx.textAlign = 'left';
     }
 
-    /** Thinking dots, flying foam and the like; positions are inside the judge's picture. */
-    drawEffects(ctx, left, top, effects) {
-        effects.forEach(({ kind, x, y }) => {
-            const sx = left + x;
-            const sy = top + y;
-            if (kind === 'heart') {
-                heart(ctx, sx, sy, { big: false });
-            } else if (kind === 'sweat') {
-                ctx.fillStyle = this.rgb([4, 6, 7]);
-                ctx.fillRect(sx, sy, 1, 2);
-                ctx.fillRect(sx - 1, sy + 2, 3, 2);
-            } else { // 'dot' and 'foam'
-                ctx.fillStyle = '#000000';
-                if (kind === 'dot') ctx.fillRect(sx - 1, sy - 1, 4, 4);
-                ctx.fillStyle = '#FFFFFF';
-                ctx.fillRect(sx, sy, 2, 2);
-            }
-        });
-    }
-
-    /** The player's trick at this judge's booth; `age` in seconds since the card turned. */
-    drawTrick(ctx, judge, age) {
-        const cx = judge.x;
-        if (judge.trick === 'regular') {
-            // Prost: once with the card up, then again and again, in step with his arm
-            cheers(ctx, cx + 25, 72, age < HOLD ? age : (age - HOLD) % 0.7, 2);
-        } else if (judge.trick === 'charmer') {
-            for (let i = 0; i < 6; i++) {
-                if (age * 0.6 < i / 6) continue; // one after the other
-                const t = (age * 0.6 - i / 6) % 1;
-                const side = i % 2 === 0 ? -1 : 1;
-                const x = Math.round(cx - 3 + side * 31 + Math.sin(t * 9 + i) * 3);
-                heart(ctx, x, Math.round(98 - t * 52), { big: i % 3 !== 0 });
-            }
-        } else if (judge.trick === 'fart') {
-            stink(ctx, cx - 14, 100, age);
-            stink(ctx, cx + 12, 94, age + 0.5);
-        } else if (judge.trick === 'yodel') {
-            for (let i = 0; i < 4; i++) { // notes flying at her from the side
-                const t = (age * 1.3 + i / 4) % 1;
-                note(ctx, Math.round(cx - 48 + t * 30), Math.round(56 + i * 11 + Math.sin(t * 10) * 3),
-                    this.rgb(i % 2 === 0 ? [7, 6, 1] : [7, 3, 6]));
-            }
-            if (Math.floor(age * 6) % 2 === 0) { // ...and it hurts
-                ctx.fillStyle = '#FFFFFF';
-                [cx + 28, cx + 33].forEach((x) => {
-                    ctx.fillRect(x, 50, 2, 6);
-                    ctx.fillRect(x, 58, 2, 2);
-                });
-            }
-        }
-    }
-
-    drawDeskScoreCard(ctx, cx, y, score) {
-        const bg = score >= 8.0
-            ? this.rgb([0, 6, 1])
-            : score >= 5.0
-                ? this.rgb([7, 4, 0])
-                : this.rgb([7, 0, 0]);
-
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(cx - 21, y - 1, 42, 18);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(cx - 20, y, 40, 16);
-        ctx.fillStyle = bg;
-        ctx.fillRect(cx - 19, y + 1, 38, 14);
-
-        ctx.font = 'bold 10px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#000000';
-        drawText(ctx, score.toFixed(1), cx + 1, y + 12);
-        ctx.fillStyle = '#FFFFFF';
-        drawText(ctx, score.toFixed(1), cx, y + 11);
-    }
-
-    /** What the player's trick did to this card. */
-    drawBonusTag(ctx, x, y, bonus) {
-        const text = `${bonus > 0 ? '+' : ''}${bonus.toFixed(1)}`;
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(x, y + 3, 21, 11);
-        ctx.fillStyle = bonus > 0 ? this.rgb([3, 7, 2]) : this.rgb([7, 3, 2]);
-        ctx.font = '7px monospace';
-        ctx.textAlign = 'center';
-        drawText(ctx, text, x + 10, y + 11);
-        ctx.textAlign = 'left';
-    }
-
     renderPlayerStrip(ctx) {
         if (!this.result) return;
         const r = this.result;
+        board(ctx, 16, 28, 288, 11);
 
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.82)';
-        ctx.fillRect(16, 26, 288, 16);
-        ctx.strokeStyle = r.sponsor?.ui_accent || this.rgb([7, 5, 0]);
-        ctx.strokeRect(16, 26, 288, 16);
-
-        drawPortrait(ctx, getLook(r.look), 21, 29);
-        if (r.sponsor) drawMiniFlag(ctx, r.sponsor, 33, 31);
+        drawPortrait(ctx, getLook(r.look), 19, 29);
+        if (r.sponsor) drawMiniFlag(ctx, r.sponsor, 32, 31);
 
         ctx.fillStyle = r.sponsor?.ui_accent || '#FFDB00';
         ctx.font = 'bold 8px monospace';
-        drawText(ctx, r.player_name, 49, 37);
+        drawText(ctx, r.player_name, 48, 37);
 
         ctx.fillStyle = '#FFFFFF';
         ctx.font = '7px monospace';
@@ -446,46 +349,9 @@ export default class ScoringScreen {
         const value = formatValue(this.discipline.metric, r.raw_value);
         drawText(ctx,
             `${value}  BASE:${r.calculated_score.toFixed(1)}  ${this.discipline.mistakes}:${r.mistakes ?? 0}`,
-            298,
-            37
+            301,
+            36
         );
-        ctx.textAlign = 'left';
-    }
-
-    renderScoreBox(ctx) {
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.90)';
-        ctx.fillRect(16, 144, 288, 32);
-        ctx.strokeStyle = this.finalRevealed ? this.rgb([7, 6, 1]) : '#555555';
-        ctx.strokeRect(16, 144, 288, 32);
-
-        ctx.textAlign = 'center';
-        if (this.finalRevealed) {
-            ctx.fillStyle = '#FFFFFF';
-            ctx.font = 'bold 7px monospace';
-            const breakdown = this.judges
-                .map(j => `${j.name} ${j.score.toFixed(1)}`)
-                .join('  |  ');
-            drawText(ctx, breakdown, 160, 155);
-
-            ctx.fillStyle = this.finalScore >= 8.0
-                ? '#00FF00'
-                : this.finalScore >= 5.0
-                    ? this.rgb([7, 6, 1])
-                    : this.rgb([7, 2, 2]);
-            ctx.font = 'bold 11px monospace';
-            drawText(ctx, `FINAL SCORE: ${this.finalScore.toFixed(1)} / 10.0`, 160, 169);
-        } else if (this.revealedCount > 0) {
-            const latest = this.judges[this.revealedCount - 1];
-            ctx.fillStyle = latest.score >= 8.0
-                ? '#00FF00'
-                : (latest.score >= 5.0 ? this.rgb([7, 6, 1]) : this.rgb([7, 2, 2]));
-            ctx.font = 'bold 9px monospace';
-            drawText(ctx, latest.comment, 160, 163);
-        } else {
-            ctx.fillStyle = '#CCCCCC';
-            ctx.font = 'bold 8px monospace';
-            drawText(ctx, 'JUDGES ARE DELIBERATING...', 160, 163);
-        }
         ctx.textAlign = 'left';
     }
 }

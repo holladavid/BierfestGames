@@ -145,6 +145,18 @@ export function shift(layer, dx, dy) {
     return moved;
 }
 
+/** Lets a whole picture keel over to the left and go down: `step` 1, 2, 3... */
+export function keel(layer, step) {
+    const fallen = createLayer();
+    const drop = step * step * 3;
+    for (let y = drop; y < H; y++) {
+        const from = (y - drop) * W;
+        const lean = Math.round((H - (y - drop)) * step * 0.07);
+        for (let x = 0; x < W - lean; x++) fallen[y * W + x] = layer[from + x + lean];
+    }
+    return fallen;
+}
+
 /** A part that always looks the same for the same `key`: drawn once, then only pasted. */
 export function still(cache, key, draw) {
     let layer = cache.get(key);

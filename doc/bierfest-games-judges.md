@@ -14,11 +14,14 @@ The judges have no image file: they are drawn pixel by pixel in `js/shared/judge
 | `limbs.js` | Arms (shoulder, elbow, hand), the hands, the paddle with the score |
 | `face.js` | The eyes of the two ladies |
 | `clara.js`, `dieter.js`, `svetlana.js` | One judge each: `drawX(pose)` returns `{back, front, card}` |
-| `director.js` | What each judge does at which moment (pure functions, tested in `tests/jury.test.mjs`) |
-| `sounds.js` | Hmm, pen ticks, gulps, fan, drum roll, the card on the desk |
+| `director.js` | What each judge does at which moment, and which sound goes with it (pure functions, tested in `tests/jury.test.mjs`) |
+| `lines.js` | What they say: three lines for every judge and level, plus those of an event |
+| `sounds.js` | Their voices, thinking, reactions; the band's comment on each card; the high striker |
+| `stage.js` | The stand in the tent: desk, cards, speech bubbles, lamps, high striker |
+| `effects.js` | Dots, foam, dust, and the players' tricks at the desk |
 | `sprites.js` | Turns a pose into two canvases, once, and keeps them |
 
-* **Placement:** the picture sits at `x = judge.x - 36`, `y = 43`. The desk (top edge `y = 107`) covers everything below it in `back`; `front` (hands, mugs, fans, cards) is drawn after the desk and may rest on it.
+* **Placement:** the picture sits at `x = judge.x - 36`, `y = 43`. Behind them is the crowd of the tent, in front the first row (`shared/tent/Festzelt.js`). The desk (top edge `y = 107`) covers everything below it in `back`; `front` (hands, mugs, fans, cards) is drawn after the desk and may rest on it.
 * **A pose** is a plain object such as `{eyes: 'happy', mouth: 'laugh', left: 'cheer', right: 'cheer', lift: 3}`. Each judge file lists its arm positions (`L` and `R`), faces and extras. `leftFrom` and `leftT` put an arm part of the way between two positions.
 * **Speed:** parts that never change (shirt, beard, hat, hair) are drawn once. A new pose takes a few milliseconds even on a slow phone; a pose seen before costs next to nothing.
 
@@ -29,30 +32,30 @@ The judges have no image file: they are drawn pixel by pixel in `js/shared/judge
 ### Judge 1: Clara — *"The Sporty Perfectionist"* (Weight: **35%**)
 * **Personality:** Energetic, ambitious, fair, and obsessed with clean rhythm and form. Loves players who stay calm under pressure and hates messy choking or sloppy double-taps.
 * **Appearance:** Ginger ponytail with a blue scrunchie, sweatband, green club jacket with white racing stripes and a white collar, a whistle on a red cord, freckles, green eyes, a clipboard with split times.
-* **Thinking:** taps her pen on the clipboard and looks up · a finger on her chin, eyes wandering.
-* **Reactions:** `wild` jumps with both fists up, ponytail swinging · `happy` thumbs up and a wink · `fair` writes it down · `poor` shakes her head, a sweat drop · `awful` facepalm.
+* **Thinking:** taps her pen on the clipboard and looks up · a finger on her chin, eyes wandering · goes through the split times line by line.
+* **Reactions:** `wild` jumps with both fists up, ponytail swinging · `happy` thumbs up and a wink · `fair` writes it down · `poor` shakes her head, blows her whistle and shows the **yellow card** · `awful` facepalm, whistle, **red card**.
 * **Trick `fart`:** holds her nose while the green cloud drifts past.
-* **Comments:** `>= 8.5` `"CLARA: PURE RHYTHM!"` · `5.0 – 8.4` `"CLARA: FAIR TECHNIQUE."` · `< 5.0` `"CLARA: SO SLOPPY!"`
+* **Says:** "PURE RHYTHM!" · "KEEP TRAINING." · "SHOWER. NOW."
 
 ---
 
 ### Judge 2: Dieter — *"The Bavarian Beer-Tent Legend"* (Weight: **35%**)
 * **Personality:** Warm-hearted, jovial, forgiving, and wildly loyal to beer-tent courage. Barely minds a cough or minor mistake as long as you go fast and commit — and actively **rewards higher promille (BAC)**!
 * **Appearance:** Green felt hat with a *Gamsbart* and an edelweiss, a bushy brown beard with a walrus moustache (brown, so nobody takes him for Saint Nicholas), a big red nose, red and white checked shirt with rolled sleeves, leather braces with an embroidered chest panel, and a full *Maß*.
-* **Thinking:** strokes his beard · takes a good swig, is left with foam in the beard and wipes it off.
+* **Thinking:** strokes his beard · takes a good swig, is left with foam in the beard and wipes it off · nods off and starts up when it is his turn.
 * **Reactions:** `wild` pumps the Maß high, foam flying · `happy` Prost, then down the hatch · `fair` strokes his beard and nods · `poor` shakes his head · `awful` sinks down behind the desk.
 * **Trick `regular`:** toasts while a second mug clinks against his.
-* **Comments:** `>= 8.5` `"DIETER: PROST MEISTER!"` · `5.0 – 8.4` `"DIETER: PASST SCHO!"` · `< 5.0` `"DIETER: MEHR SCHWUNG!"`
+* **Says:** "PROST MEISTER!" · "PASST SCHO." · "I NEED A BEER."
 
 ---
 
 ### Judge 3: Svetlana — *"The Diva"* (Weight: **30%**)
 * **Personality:** Poised, glamorous, brutally strict, and nearly impossible to impress. Deducts harshly for even tiny flaws and guards the legendary `10.0` like a crown jewel.
 * **Appearance:** Big platinum waves with a red rose, violet eyeshadow and long lashes, red lips, a beauty spot, ruby drop earrings, a velvet choker, a curvy crimson velvet dirndl with an off-shoulder blouse, red nails and a black and gold fan.
-* **Thinking:** inspects her nails, one brow raised · fans herself.
-* **Reactions:** `wild` blows kisses · `happy` a hand to her cheek and a wink · `fair` shrugs, then back to the nails · `poor` hides behind her fan · `awful` faints, the way a diva does.
+* **Thinking:** inspects her nails, one brow raised · fans herself · yawns behind her hand.
+* **Reactions:** `wild` blows kisses · `happy` a hand to her cheek and a wink · `fair` shrugs, then back to the nails · `poor` hides behind her fan · `awful` swoons, keels over and is gone behind the desk, but for two red heels and the fan.
 * **Tricks:** `charmer` she melts, hearts rise · `yodel` she covers her ears.
-* **Comments:** `>= 8.5` `"SVETLANA: ACCEPTABLE."` · `5.0 – 8.4` `"SVETLANA: MEDIOCRE."` · `< 5.0` `"SVETLANA: DISGRACE."`
+* **Says:** "MAGNIFICENT." · "I YAWNED." · "CATCH ME..."
 
 ---
 
@@ -126,19 +129,20 @@ Every upcoming discipline automatically integrates by returning `score` and `mis
 
 ## 5. Reveal Choreography & Sound Design
 
-All the time the judges breathe and blink, and their lips move while their comment comes up.
+All the time the judges breathe and blink. While one holds up a card, the others look over.
 
-1. **`0.0 s`:** all three think it over (`"JUDGES ARE DELIBERATING..."`, `. . .` in each booth). Each judge picks one of their two ways of thinking at random, with its own sound.
-2. **`1.2 s`:** **Clara** holds up her card (`playCardFlipSFX()` + high chime / low buzz).
-3. **`2.4 s`:** **Dieter** holds up his.
-4. **`3.0 s`:** drum roll.
-5. **`3.6 s`:** **Svetlana** holds up hers (dramatic final beat!).
-6. **`4.4 s`:** **`FINAL SCORE`** slams into the lower box:
-   * `>= 8.0`: brass triumph triad + `playCrowdCheerSFX()`!
-   * `5.0 – 7.9`: polite two-note brass chord.
-   * `< 5.0`: the classic descending **`playSadTromboneSFX()`**!
-7. **`1.1 s` after each card** (`HOLD`): it goes onto the desk (a thud), with the bonus tag of a trick, and the judge starts their reaction. A trick that reaches a judge takes the place of that reaction.
-8. **Input:** `SPACE` / `START` (or tapping) during the reveal holds up all missing cards at once and shows the final score; pressing again after `actionLock` goes on to the next challenger or the Standings.
+1. **`0.0 s`:** all three think it over, the lamps search, a clock ticks and a tuba creeps up under it. Each judge picks one of their three ways of thinking at random, with its own sound.
+2. **`1.8 s`:** **Clara** holds up her card. The lamp finds her, the band plays what the card is worth (in F), and she says her line in a bubble under the desk, letter by letter in her own voice. The tent cheers or groans.
+3. **`3.1 s`:** **Dieter** holds up his (B flat).
+4. **`3.7 s`:** drum roll; the tent holds its breath.
+5. **`4.6 s`:** **Svetlana** holds up hers (C7, which wants to go home).
+6. **`5.7 s`:** the hammer comes down on the **high striker**: the puck climbs to the total, up to 0.85 s, and only then the band brings it home:
+   * `>= 9.5`: Tusch, the bell, confetti, the whole tent on the benches.
+   * `>= 8.0`: a shorter Tusch and applause.
+   * `5.0 – 7.9`: a polite cadence.
+   * `< 5.0`: the sad trombone (`playSadTromboneSFX()`) and a groan.
+7. **`1.1 s` after each card** (`HOLD`): it goes onto the desk (a thud), with the bonus tag of a trick, and the judge starts their reaction, sound included. A trick that reaches a judge takes the place of that reaction.
+8. **Input:** `SPACE` / `START` (or tapping) during the reveal holds up all missing cards at once and swings the hammer; pressing again after `actionLock` goes on to the next challenger or the Standings.
 
 The timing lives in `director.js` (`REVEAL_AT`, `FINAL_AT`, `HOLD`). New sounds go into `sounds.js`; `node tests/e2e/audio.mjs` checks that each of them is loud enough for a phone speaker.
 
@@ -152,6 +156,7 @@ The timing lives in `director.js` (`REVEAL_AT`, `FINAL_AT`, `HOLD`). New sounds 
 ## 6. Changing or Adding Things
 
 * **A new gesture:** add an arm position to `L` or `R` in the judge's file, then use its name in `director.js`.
-* **A new way of thinking or a reaction:** add it to `think` or `react` in `director.js`; raise `VARIANTS` if every judge gets a third way.
+* **A new way of thinking or a reaction:** add it to `think` or `react` in `director.js`; raise `VARIANTS` if every judge gets a fourth way.
+* **Something to say:** `lines.js`, up to 14 characters; longer ones are set small on two lines. Lines that only fit one event belong in its description (`judgeLines`, see [`ADDING_A_DISCIPLINE.md`](./ADDING_A_DISCIPLINE.md)).
 * **Looks:** keep the face clear of the card (the paddle sits at the outer edge of the booth) and remember that the desk hides everything below row `64` of `back`.
-* **Check:** `npm test` draws every pose the director asks for.
+* **Check:** `npm test` draws every pose the director asks for and looks for every sound.

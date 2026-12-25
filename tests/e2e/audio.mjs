@@ -41,15 +41,21 @@ async function measure(files) {
     const jury = await import('/js/shared/judges/sounds.js');
     const { default: Intro } = await import('/js/ui/IntroAnimation.js');
 
-    async function render(seconds, play) {
-        const offline = new OfflineAudioContext(2, Math.ceil(seconds * RATE), RATE);
+    // `lead` seconds of silence first: at the very start the compressor is not up yet, and a
+    // short sound would come out up to 12 dB quieter than it is in the game
+    async function render(seconds, play, lead = 0) {
+        const offline = new OfflineAudioContext(2, Math.ceil((seconds + lead) * RATE), RATE);
         offline.resume = () => Promise.resolve();
+        let clock = 0;
+        if (lead) Object.defineProperty(offline, 'currentTime', { get: () => clock, configurable: true });
         const RealAudioContext = window.AudioContext;
         window.AudioContext = function () { return offline; };
         const synth = new Synth();
         synth.init();
         window.AudioContext = RealAudioContext;
+        clock = lead;
         play(synth);
+        if (lead) delete offline.currentTime;
         const buffer = await offline.startRendering();
         return [buffer.getChannelData(0), buffer.getChannelData(1)];
     }
@@ -136,12 +142,19 @@ async function measure(files) {
         'guardian angel': (s) => trick.playAngel(s),
         'anvil': (s) => trick.playClang(s),
         'intro keg hit': (s) => Intro.prototype.playTapSFX.call({ synth: s, trackNodes() {} }, 'good'),
-        // the jury: whatever sounds.js has to offer
+        // the jury: whatever sounds.js has to offer, and what it does with other settings
+        'voice of Dieter': (s) => jury.chatter(s, 0, { id: 'dieter' }),
+        'voice of Svetlana': (s) => jury.chatter(s, 0, { id: 'svetlana' }),
+        'card: wild': (s) => jury.verdict(s, 0, { seat: 2, level: 'wild' }),
+        'card: fair': (s) => jury.verdict(s, 0, { seat: 1, level: 'fair' }),
+        'card: awful': (s) => jury.verdict(s, 0, { seat: 0, level: 'awful' }),
+        'total: fair': (s) => jury.total(s, 0, 6),
+        'total: poor': (s) => jury.total(s, 0, 3),
         ...Object.fromEntries(Object.entries(jury).map(([name, play]) => [`jury ${name}`, (s) => play(s)]))
     };
     const sounds = [];
     for (const [name, play] of Object.entries(feedback)) {
-        const channels = await render(1, play);
+        const channels = await render(1.2, play, 0.3);
         // second-order high-pass at 500 Hz stands in for a phone speaker
         const w = (2 * Math.PI * 500) / RATE, alpha = Math.sin(w) / Math.SQRT2, cos = Math.cos(w), a0 = 1 + alpha;
         const phone = channels.map((c) => biquad(c,

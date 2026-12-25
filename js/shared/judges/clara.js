@@ -41,7 +41,7 @@ function ponytail(buf, sway) {
     });
 }
 
-function drawTorso(buf) {
+function drawTorso(buf, blowing = false) {
     // neck first, the collar sits over it
     part(buf, (layer) => {
         rect(layer, 32, 33, 8, 10, 'skin');
@@ -67,7 +67,12 @@ function drawTorso(buf) {
         capsule(layer, 42, 41, 38, 46, 0.3, 'greenLight');
     }, 'greenDark');
     for (let y = 50; y < 66; y++) px(buf, 35, y, y % 2 ? 'silver' : 'greenDark');
-    // the whistle on its red cord
+    // the whistle on its red cord; now and then it is where it belongs
+    if (blowing) {
+        capsule(buf, 32, 40, 34, 36, 0.2, 'red');
+        capsule(buf, 40, 40, 38, 36, 0.2, 'red');
+        return;
+    }
     capsule(buf, 32, 40, 35, 53, 0.2, 'red');
     capsule(buf, 39, 40, 36, 53, 0.2, 'red');
     part(buf, (layer) => {
@@ -103,6 +108,17 @@ function drawHead(buf, pose) {
 
     const mouth = MOUTHS[pose.mouth] ?? MOUTHS.smile;
     stamp(buf, mouth, 36 - mouth[0].length / 2, 30, FACE);
+
+    if (pose.blow) {
+        part(buf, (layer) => {
+            rect(layer, 33, 31, 5, 2, 'silver');
+            ellipse(layer, 39, 33.5, 2.6, 2.2, 'silver');
+            rect(layer, 39, 33, 2, 2, 'slate');
+            px(layer, 37, 32, 'white');
+        });
+        rect(buf, 26, 29, 4, 2, 'blush'); // it takes some breath
+        rect(buf, 42, 29, 4, 2, 'blush');
+    }
 
     const gx = pose.gaze === 'l' ? -1 : (pose.gaze === 'r' ? 1 : 0);
     const gy = pose.gaze === 'u' ? -1 : 0;
@@ -148,6 +164,15 @@ function clipboard(buf, x, y) {
     });
 }
 
+/** The referee's card, in the hand at (x, y). */
+function booking(buf, x, y, colour) {
+    part(buf, (layer) => {
+        rect(layer, x - 4, y - 18, 9, 13, colour);
+        rect(layer, x - 4, y - 18, 9, 1, colour === 'red' ? 'redLight' : 'white');
+        rect(layer, x - 4, y - 18, 1, 13, colour === 'red' ? 'redLight' : 'white');
+    });
+}
+
 function pen(buf, x, y) {
     part(buf, (layer) => {
         capsule(layer, x, y, x + 7, y - 6, 0.7, 'blue');
@@ -166,19 +191,22 @@ const L = {
     cheer: { shoulder: [19, 45], elbow: [8, 37], hand: [12, 22], shape: 'fist' },
     thumb: { shoulder: [19, 47], elbow: [10, 57], hand: [18, 49], shape: 'thumb' },
     nose: { shoulder: [19, 47], elbow: [14, 56], hand: [31, 35], shape: 'fist' },
-    face: { shoulder: [19, 47], elbow: [17, 61], hand: [30, 30], shape: 'open' }
+    face: { shoulder: [19, 47], elbow: [17, 61], hand: [30, 30], shape: 'open' },
+    read: { shoulder: [19, 47], elbow: [14, 60], hand: [27, 52], shape: 'fist' },
+    book: { shoulder: [19, 45], elbow: [8, 40], hand: [13, 27], shape: 'fist' }
 };
 
 const R = {
     rest: { shoulder: [52, 48], elbow: [62, 61], hand: [59, 61], board: [46, 49] },
     hold: { shoulder: [52, 48], elbow: [61, 62], hand: [52, 58], board: [37, 45] },
+    read: { shoulder: [52, 48], elbow: [60, 60], hand: [46, 52], board: [29, 38] },
     cheer: { shoulder: [52, 45], elbow: [63, 37], hand: [59, 22], shape: 'fist' },
     nose: { shoulder: [52, 47], elbow: [58, 56], hand: [40, 35], shape: 'fist' }
 };
 
 /**
  * @param {object} pose {eyes, gaze, brows, mouth, left, right, leftFrom, leftT, rightFrom,
- *                       rightT, head: [dx, dy], bob, sway, card}
+ *                       rightT, head: [dx, dy], bob, sway, card, blow, booking}
  * @returns {{back: Uint8Array, front: Uint8Array, card: {x: number, y: number}|null}}
  */
 export function drawClara(pose = {}) {
@@ -190,7 +218,8 @@ export function drawClara(pose = {}) {
     const sway = pose.sway ?? 0;
     const tail = still(stills, `tail${sway}`, (layer) => ponytail(layer, sway));
     paste(back, shift(tail, hx, hy + bob), null);
-    paste(back, shift(still(stills, 'torso', drawTorso), 0, bob), null);
+    const torso = still(stills, `torso${Boolean(pose.blow)}`, (layer) => drawTorso(layer, pose.blow));
+    paste(back, shift(torso, 0, bob), null);
 
     const head = createLayer();
     drawHead(head, pose);
@@ -226,6 +255,7 @@ export function drawClara(pose = {}) {
         paddle(front, card.x, card.y);
         hand(front, left.shape, left.hand[0], left.hand[1]);
     } else {
+        if (pose.booking) booking(front, Math.round(left.hand[0]), Math.round(left.hand[1]), pose.booking);
         if (left.pen) pen(front, Math.round(left.hand[0]) - 1, Math.round(left.hand[1]) - 2);
         hand(front, left.shape, left.hand[0], left.hand[1]);
     }

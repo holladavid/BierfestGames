@@ -50,6 +50,7 @@ class App {
         this.transition = new Transition(this.renderer);
         this.stateMachine.onChange = (next, previous) => {
             if (previous === STATES.PLAYING) this.runner.leave();
+            if (previous === STATES.JUDGES_SCORING) this.scoringScreen.leave();
             if (next !== STATES.INTRO) this.transition.start(); // the intro has blinds of its own
         };
         this.tournament = new Tournament();
@@ -563,6 +564,7 @@ render: () => {
         const name = this.tournament.activePlayer?.name ?? '';
         this.resumeTimer = 0;
         if (inRun) this.runner.run.onPause();
+        else this.scoringScreen.onPause();
         this.menu.open({
             title: 'PAUSED',
             note: inRun ? `${name}'S TURN` : 'THE JUDGES ARE WAITING',

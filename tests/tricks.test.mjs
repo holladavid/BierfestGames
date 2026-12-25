@@ -165,9 +165,9 @@ test('the judges are swayed as the figures promise', () => {
     assert.equal(judge('charmer').svetlana.score, plain.clara.score);
     assert.equal(judge('fart').clara.score, plain.clara.score, 'no smell without a fart');
     assert.equal(judge('fart', { tricks: { fart: 1 } }).clara.bonus, -0.6);
-    assert.equal(judge('fart', { tricks: { fart: 1 } }).clara.comment, 'CLARA: WHAT IS THAT SMELL?!');
+    assert.equal(judge('fart', { tricks: { fart: 1 } }).clara.said, 'WHAT IS THAT SMELL?!');
     assert.equal(judge('yodel', { tricks: { yodel: 1 } }).svetlana.bonus, -0.5);
-    assert.equal(judge('lucky').clara.comment, plain.clara.comment, 'the angel was not needed');
+    assert.equal(judge('lucky').clara.said, null, 'the angel was not needed');
 });
 
 test('the judges\' desk shows a trick only where it acts', () => {

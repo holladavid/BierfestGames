@@ -14,6 +14,7 @@ import { painted } from '../../render/painted.js';
 import { drawMiniFlag } from '../Flags.js';
 import { heart } from '../trickArt.js';
 import BrassBand from './BrassBand.js';
+import { boxOn, bunting, canvasRoof, post, stageFloor, tableCloth } from './scenery.js';
 import { drawGuest, swayOffset } from './SchunkelCrowd.js';
 import { TentHum } from './tentSounds.js';
 
@@ -201,15 +202,16 @@ export default class Festzelt {
         }
     }
 
-    drawFarCrowd(ctx) {
+    /** `up` lifts them, `bottom` is where the furniture in front of them begins. */
+    drawFarCrowd(ctx, { up = 0, bottom = 98 } = {}) {
         const { doing, time } = this;
         const wild = ['party', 'pogo', 'chant'].includes(doing);
         const still = ['hush', 'gasp', 'groan'].includes(doing);
         for (const { x, y, phase, mug, tone } of FAR) {
             const hop = still ? 0 : Math.round(Math.abs(Math.sin(time * (wild ? 8 : 2.4) + phase)) * (wild ? 3 : 1));
-            const top = y - hop;
+            const top = y - hop - up;
             ctx.fillStyle = rgb(tone);
-            ctx.fillRect(x - 2, top + 5, 9, 93 - top);
+            ctx.fillRect(x - 2, top + 5, 9, bottom - 5 - top);
             ctx.fillRect(x, top, 5, 6);
             ctx.fillStyle = rgb([4, 2, 1]);
             ctx.fillRect(x + 1, top + 2, 3, 3);
@@ -474,39 +476,13 @@ function drawFromBehind(ctx, { x, hair, shirt, hat, braids }, y, arms, { side, t
     }
 }
 
-const boxOn = (ctx) => (colour, x, y, w, h) => {
-    ctx.fillStyle = rgb(colour);
-    ctx.fillRect(x, y, w, h);
-};
-
-/** Roof, posts, bunting, the wall at the back of the stage, the boards. */
+/** The tent with the stage: roof, posts, bunting, the wall at the back, the boards. */
 const tent = painted(320, 200, (ctx) => {
     const box = boxOn(ctx);
     box([1, 0, 1], 0, 24, 320, 148);
-    // canvas roof in broad stripes that meet in the middle, dithered into the dark
-    for (let y = 24; y < 100; y++) {
-        for (let x = 0; x < 320; x += 1) {
-            const ray = Math.floor((Math.atan2(x - 160, y + 60) * 26) + 40) % 2;
-            const dark = y > 66 && (x + y) % 2 === 0;
-            box(dark ? [1, 0, 1] : ray ? [4, 3, 2] : [2, 2, 3], x, y, 1, 1);
-        }
-    }
-    box([2, 1, 0], 0, 39, 320, 3); // the ridge beam
-    box([4, 2, 0], 0, 39, 320, 1);
-    for (const x of [97, 219]) {
-        box([1, 0, 0], x - 1, 24, 6, 150);
-        box([3, 1, 0], x, 24, 4, 150);
-        box([4, 2, 0], x, 24, 1, 150);
-    }
-    // bunting in blue and white
-    for (let x = 0; x < 320; x += 16) {
-        const colour = (x / 16) % 2 ? [7, 7, 7] : [1, 4, 7];
-        [[0, 24, 16, 4], [2, 28, 12, 3], [4, 31, 8, 3], [6, 34, 4, 2]].forEach(([dx, y, w, h]) => box(colour, x + dx, y, w, h));
-    }
-    for (let x = 0; x < 320; x++) { // hop garland on the beam
-        const y = 41 + Math.round(Math.abs(Math.sin((x * Math.PI) / 40)) * 3);
-        box(x % 3 ? [0, 3, 1] : [2, 5, 1], x, y, 1, 2 + (x % 2));
-    }
+    canvasRoof(box);
+    [97, 219].forEach((x) => post(box, x, 24, 174));
+    bunting(box);
     // the wall behind the contestant: dark boards, so that everybody stands out from it
     box([1, 0, 0], 102, 98, 117, 76);
     for (let x = 102; x < 219; x += 13) {
@@ -514,28 +490,12 @@ const tent = painted(320, 200, (ctx) => {
         box([1, 0, 0], x + 12, 100, 1, 72);
     }
     box([4, 2, 0], 102, 98, 117, 2);
-    // the boards of the stage
-    box([4, 2, 0], 0, FLOOR, 320, 28);
-    box([6, 4, 1], 0, FLOOR, 320, 2);
-    for (const y of [179, 187, 195]) box([3, 1, 0], 0, y, 320, 1);
-    for (let x = 12; x < 320; x += 42) box([3, 1, 0], x, 174, 1, 5);
+    stageFloor(box, FLOOR);
 });
 
 /** Table cloth on the left, front of the bandstand on the right. */
 const panels = painted(320, FLOOR - TABLE, (ctx) => {
     const box = boxOn(ctx);
-    for (const [from, to] of [[0, LEFT], [RIGHT, 320]]) {
-        const width = to - from;
-        box([0, 0, 0], from, 0, width, FLOOR - TABLE);
-        box([6, 4, 1], from, 1, width, 1);
-        box([4, 2, 0], from, 2, width, 2);
-        box([1, 2, 5], from, 5, width, FLOOR - TABLE - 7);
-        for (let x = from; x < to; x++) {
-            for (let y = 5; y < FLOOR - TABLE - 2; y++) {
-                const [u, v] = [Math.abs((x % 12) - 6), Math.abs(((y - 5) % 14) - 7)];
-                if (u * 1.25 + v < 6.3) box([4, 5, 6], x, y, 1, 1);
-            }
-        }
-        for (let x = from; x < to; x++) box([0, 1, 3], x, 5 + (x % 2), 1, 1); // shadow of the edge
-    }
+    tableCloth(box, 0, 0, LEFT, FLOOR - TABLE);
+    tableCloth(box, RIGHT, 0, 320 - RIGHT, FLOOR - TABLE);
 });

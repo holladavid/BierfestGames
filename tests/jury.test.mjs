@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { direct, HOLD, levelOf, REVEAL_AT, thinkingCues, VARIANTS } from '../js/shared/judges/director.js';
+import {
+    direct, glanceOf, HOLD, levelOf, reactionCues, REVEAL_AT, thinkingCues, VARIANTS
+} from '../js/shared/judges/director.js';
+import { LINES, lineFor } from '../js/shared/judges/lines.js';
+import { strikerValue, wrap } from '../js/shared/judges/stage.js';
+import { PERKS } from '../js/shared/athlete/perks.js';
+import ScoringScreen from '../js/ui/ScoringScreen.js';
 import * as sounds from '../js/shared/judges/sounds.js';
 import { drawClara } from '../js/shared/judges/clara.js';
 import { drawDieter } from '../js/shared/judges/dieter.js';
@@ -43,7 +49,8 @@ test('every pose the director asks for can be drawn', () => {
                         if (drawn.has(key)) continue;
                         drawn.add(key);
                         const { back, front, card } = DRAW[id](pose);
-                        assert.ok(pixels(back) > 800 && pixels(front) > 100, `${key}: half a judge`);
+                        // when Svetlana has fallen all the way, two heels and a fan are left of her
+                        assert.ok((pose.fainted || pose.fall || pixels(back) > 800) && pixels(front) > 100, `${key}: half a judge`);
                         assert.equal(Boolean(card), Boolean(pose.card), key);
                     }
                 }
@@ -63,10 +70,11 @@ test('a card is held up first and lies on the desk afterwards', () => {
     }
 });
 
-test('each judge thinks in two ways and reacts to every level in their own way', () => {
+test('each judge thinks in their own ways and reacts to every level in their own way', () => {
     for (const id of IDS) {
         const judge = { id, score: 7, trick: null };
-        assert.notEqual(picture(id, direct(judge, 0.8, null, 0).pose), picture(id, direct(judge, 0.8, null, 1).pose));
+        const ways = Array.from({ length: VARIANTS }, (_, variant) => picture(id, direct(judge, 0.8, null, variant).pose));
+        assert.equal(new Set(ways).size, VARIANTS, id);
         const after = SCORES.map((score) => picture(id, direct({ ...judge, score }, 4, 0, 0).pose));
         assert.equal(new Set(after).size, SCORES.length, `${id}: two levels look alike`);
     }
@@ -82,7 +90,7 @@ test('a trick shows on the judge it is meant for', () => {
     }
 });
 
-test('every thinking sound exists', () => {
+test('every sound the director asks for exists, and thinking is over when the card is up', () => {
     for (const id of IDS) {
         for (let variant = 0; variant < VARIANTS; variant++) {
             for (const cue of thinkingCues(id, variant)) {
@@ -90,5 +98,74 @@ test('every thinking sound exists', () => {
                 assert.ok(cue.at < REVEAL_AT[IDS.indexOf(id)], `${id}: ${cue.sound} comes after the card`);
             }
         }
+        for (const level of ['wild', 'happy', 'fair', 'poor', 'awful']) {
+            const cues = reactionCues(id, level);
+            assert.ok(cues.length > 0, `${id}, ${level}: not a sound`);
+            cues.forEach((cue) => assert.equal(typeof sounds[cue.sound], 'function', cue.sound));
+        }
     }
+});
+
+test('the others look at a card that has just gone up, its owner does not', () => {
+    const reveals = [2, 3.2, null];
+    assert.deepEqual([0, 1, 2].map((seat) => glanceOf(seat, reveals, 2.5)), [null, 'l', 'l']);
+    assert.deepEqual([0, 1, 2].map((seat) => glanceOf(seat, reveals, 3.5)), ['r', null, 'l']);
+    assert.deepEqual([0, 1, 2].map((seat) => glanceOf(seat, reveals, 5)), [null, null, null]);
+    const watching = direct({ id: 'svetlana', score: 6, trick: null }, 2.5, null, 0, 'l').pose;
+    assert.deepEqual([watching.eyes, watching.gaze], ['open', 'l']);
+});
+
+test('their words fit into the bubbles, and an event can add its own', () => {
+    const all = Object.values(LINES).flatMap((levels) => Object.values(levels).flat());
+    const said = Object.values(PERKS).flatMap((perk) => Object.values(perk.says ?? {}));
+    assert.equal(new Set(all).size, 45, 'three lines for every judge and level, none of them twice');
+    for (const text of [...all, ...said]) {
+        const lines = wrap(text);
+        assert.ok(lines.length === 1 ? text.length <= 14 : lines.every((line) => line.length <= 20), text);
+        assert.equal(lines.join(' '), text);
+    }
+    assert.equal(lineFor('clara', 'wild', 0, { clara: { wild: ['STEADY HANDS!'] } }), 'STEADY HANDS!');
+    assert.equal(lineFor('clara', 'wild', 0.99, { clara: { wild: ['STEADY HANDS!'] } }), LINES.clara.wild.at(-1));
+});
+
+test('the puck stops exactly at the score', () => {
+    for (const score of [0, 1.8, 7.7, 10]) {
+        assert.equal(strikerValue(score, 0), 0);
+        assert.ok(Math.abs(strikerValue(score, 2) - score) < 1e-9);
+    }
+});
+
+/** The whole screen, without a picture and without a sound. */
+function openScreen(result, pressAt = Infinity) {
+    const synth = new Proxy({}, { get: (_, key) => (key === 'ctx' ? null : () => {}) });
+    const screen = new ScoringScreen({}, synth);
+    screen.show({ mistakes: 0, tricks: {}, ...result }, false, { name: 'TEST' });
+    const log = [];
+    for (let frame = 0; frame < 60 * 9; frame++) {
+        const before = [screen.revealedCount, screen.finalRevealed, screen.landed];
+        screen.update(1 / 60, { isJustPressed: (key) => key === 'START' && frame === Math.round(pressAt * 60) });
+        const after = [screen.revealedCount, screen.finalRevealed, screen.landed];
+        if (String(before) !== String(after)) log.push([Number(screen.timer.toFixed(1)), ...after]);
+    }
+    return { screen, log };
+}
+
+test('three cards, the hammer, the bell: in that order, or all at once with a tap', () => {
+    const { log, screen } = openScreen({ calculated_score: 10 });
+    assert.deepEqual(log.map(([, ...state]) => state), [[1, false, false], [2, false, false], [3, false, false], [3, true, false], [3, true, true]]);
+    assert.equal(screen.cues.length, 0, 'nothing is left to be played');
+    assert.equal(screen.tent.act, 'party');
+
+    const tapped = openScreen({ calculated_score: 2 }, 0.6);
+    assert.deepEqual(tapped.log[0], [0.6, 3, true, false]);
+    assert.ok(!tapped.screen.finished);
+    assert.equal(tapped.screen.finalScore, tapped.screen.getFinalScore());
+});
+
+test('the tent falls silent when the judges are left', () => {
+    const { screen } = openScreen({ calculated_score: 5 });
+    let silent = false;
+    screen.tent.hum = { setHeat() {}, stop() { silent = true; } };
+    screen.leave();
+    assert.ok(silent);
 });

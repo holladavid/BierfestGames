@@ -1,7 +1,7 @@
 // Svetlana, the diva: platinum waves with a rose in them, violet eyelids, red lips and a
 // beauty spot, a velvet dirndl and a fan she knows how to use.
 
-import { capsule, createLayer, ellipse, part, paste, poly, px, rect, shift, stamp, still, tint } from './pixels.js';
+import { capsule, createLayer, ellipse, keel, W, part, paste, poly, px, rect, shift, stamp, still, tint } from './pixels.js';
 import { arm, between, hand, paddle, CARD } from './limbs.js';
 import { eye } from './face.js';
 
@@ -26,6 +26,7 @@ const BROWS = {
 };
 
 const MIRRORX = (x) => 71 - x;
+const DESK_ROW = 64; // the edge of the desk, seen from inside her picture
 const stills = new Map(); // the parts of her that never change
 
 /** The mass of hair behind head and shoulders. */
@@ -190,6 +191,30 @@ function fan(buf, x, y, angle, spread = 130, radius = 15) {
     }, 'ink');
 }
 
+/** All that is left of her: two red heels over the edge of the desk, and a fan calling for air. */
+function drawFainted(buf, kick, waft) {
+    const behind = createLayer();
+    [[27, -5, kick ? 4 : 0], [39, 4, kick ? 0 : 4]].forEach(([x, lean, up]) => {
+        part(behind, (layer) => {
+            capsule(layer, x, 70, x + lean, 45 - up, 4, 'skin', 2.4);
+            capsule(layer, x + 1.8, 66, x + lean + 1, 48 - up, 0.3, 'shade');
+        });
+        part(behind, (layer) => { // the shoe, its heel in the air
+            capsule(layer, x + lean - 1, 42 - up, x + lean + 6, 38 - up, 3, 'velvet', 1.5);
+            capsule(layer, x + lean - 2, 40 - up, x + lean - 3, 31 - up, 0.8, 'velvetDark', 0.4);
+            capsule(layer, x + lean, 40 - up, x + lean + 4, 38 - up, 0.4, 'velvetLight');
+        });
+    });
+    part(behind, (layer) => { // a froth of petticoat
+        for (let i = 0; i < 6; i++) ellipse(layer, 18 + i * 6, 61 + (i % 2), 4, 4, i % 2 ? 'silver' : 'white');
+    });
+    arm(behind, { shoulder: [63, 84], elbow: [62, 72], hand: [60, 54] }, { sleeve: null, upper: 3.6, lower: 3 });
+    fan(behind, 59, 51, waft ? -125 : -75);
+    hand(behind, 'fist', 60, 54, { mirror: true, nailColor: 'lip' });
+    // she lies behind the desk: nothing of her is in front of it
+    for (let y = 0; y < DESK_ROW; y++) for (let x = 0; x < W; x++) buf[y * W + x] = behind[y * W + x];
+}
+
 // L is the arm on the viewer's left (nails on show), R holds the fan and the score.
 const L = {
     rest: { shoulder: [19, 50], elbow: [12, 64], hand: [24, 62], shape: 'flat' },
@@ -214,12 +239,16 @@ const R = {
 
 /**
  * @param {object} pose {eyes, gaze, brows, mouth, left, right, leftFrom, leftT, rightFrom,
- *                       rightT, head: [dx, dy], bob, sway, swing, card}
+ *                       rightT, head: [dx, dy], bob, sway, swing, card, fall, fainted, kick, waft}
  * @returns {{back: Uint8Array, front: Uint8Array, card: {x: number, y: number}|null}}
  */
 export function drawSvetlana(pose = {}) {
     const back = createLayer();
     const front = createLayer();
+    if (pose.fainted) {
+        drawFainted(front, pose.kick, pose.waft);
+        return { back, front, card: null };
+    }
     const bob = pose.bob ?? 0;
     const [hx, hy] = pose.head ?? [0, 0];
 
@@ -261,7 +290,6 @@ export function drawSvetlana(pose = {}) {
     arm(front, left, { ...bare, only: 'fore' });
     hand(front, left.shape, left.hand[0], left.hand[1], { nailColor: 'lip' });
 
-    const lift = pose.lift ?? 0;
-    if (!lift) return { back, front, card };
-    return { back: shift(back, 0, -lift), front: shift(front, 0, -lift), card: card && { ...card, y: card.y - lift } };
+    if (!pose.fall) return { back, front, card };
+    return { back: keel(back, pose.fall), front: keel(front, pose.fall), card };
 }

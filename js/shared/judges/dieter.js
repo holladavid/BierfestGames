@@ -221,7 +221,7 @@ const L = {
 
 const R = {
     rest: { shoulder: [58, 47], elbow: [66, 60], hand: [65, 59], mug: [46, 46] },
-    drink: { shoulder: [58, 47], elbow: [68, 50], hand: [56, 45], mug: [37, 29], tilted: true },
+    drink: { shoulder: [58, 47], elbow: [67, 51], hand: [53, 45], mug: [34, 29], tilted: true },
     lift: { shoulder: [58, 47], elbow: [67, 57], hand: [62, 49], mug: [44, 37] },
     toast: { shoulder: [58, 46], elbow: [68, 47], hand: [65, 36], mug: [47, 25] },
     cheer: { shoulder: [58, 45], elbow: [68, 34], hand: [62, 23], mug: [44, 10] }
