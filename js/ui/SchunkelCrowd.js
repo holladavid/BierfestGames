@@ -68,6 +68,59 @@ export function toastPose(age, length = TOAST_BEATS) {
     return { up: 1, mug: 'high' };
 }
 
+/**
+ * One guest: { row, x, seat, look } as in GUESTS. toast { age, length, side } or null; beat null
+ * sits still. What they shout and where mugs meet is added to shouts and sparks, to be drawn on top.
+ */
+export function drawGuest(ctx, guest, toast, beat, shouts = [], sparks = []) {
+    const row = ROWS[guest.row];
+    const sizes = row.size;
+    const look = LOOKS[guest.look];
+    const colours = coloursOf(look, row.dim);
+    const pose = toast ? toastPose(toast.age, toast.length) : null;
+    const lean = beat === null ? 0 : swayOffset(beat, row.sway, row.phase);
+
+    const body = BODIES[sizes][look.body];
+    const head = HEADS[sizes][look.head];
+    const up = pose ? Math.round(pose.up * row.rise) : 0;
+    const bodyX = guest.x + Math.trunc(lean / 2);
+    const bodyY = guest.seat - body.length + (sizes === 'big' ? 3 : 2) - up;
+    const headX = guest.x + lean;
+    const headY = bodyY - head.length + 1 + (Math.abs(lean) === 2 ? 1 : 0);
+
+    // Standing up shows more of the body; the table hides it while sitting.
+    const legs = Array(up).fill(body[body.length - 1]);
+    stamp(ctx, [...body, ...legs], bodyX, bodyY, colours);
+
+    const rest = ARM_REST[sizes];
+    const restY = bodyY + 1;
+    const width = body[0].length;
+    const armWidth = rest[0].length;
+    if (!pose || toast.side === 1) stamp(ctx, rest, bodyX - armWidth + 1, restY, colours);
+    if (!pose || toast.side === -1) stamp(ctx, rest, bodyX + width - 1, restY, colours, true);
+    stamp(ctx, head, headX, headY, colours);
+
+    if (!pose) return;
+    // The raised arm, drawn for the right side and mirrored for the left.
+    const flip = toast.side === -1;
+    const at = (dx, w) => bodyX + (flip ? width - dx - w : dx);
+    const bob = pose.mug === 'high' && toast.age % 1 < 0.25 ? 1 : 0;
+    const raised = pose.mug === 'high' ? ARM_RAISED[sizes] : ARM_CHEST[sizes];
+    const mug = MUG[sizes];
+    const arm = raised.arm;
+    stamp(ctx, arm, at(raised.armX, arm[0].length), bodyY + raised.armY + bob, colours, flip);
+    const mugX = at(toast.clink ? raised.clinkX ?? raised.mugX : raised.mugX, mug[0].length);
+    const mugY = bodyY + raised.mugY + bob;
+    stamp(ctx, mug, mugX, mugY, colours, flip);
+
+    if (toast.shout && pose.mug === 'high' && guest.row === 'front' && toast.age < 4) {
+        shouts.push({ x: mugX + Math.floor(mug[0].length / 2), y: mugY - 3 });
+    }
+    if (toast.clink && toast.side === 1 && toast.age >= 2.4 && toast.age < 3.2) {
+        sparks.push([mugX + mug[0].length + 1, mugY + 1]);
+    }
+}
+
 export default class SchunkelCrowd {
     constructor(random = Math.random) {
         this.random = random;
@@ -176,68 +229,19 @@ export default class SchunkelCrowd {
             ctx.beginPath();
             ctx.rect(0, 0, 320, guest.seat); // the painted table hides the rest of them
             ctx.clip();
-            this.drawGuest(ctx, guest, this.toasts[i], dancing ? beat : null, shouts, sparks);
+            drawGuest(ctx, guest, this.toasts[i], dancing ? beat : null, shouts, sparks);
             ctx.restore();
         });
         betweenRows?.();
         GUESTS.forEach((guest, i) => {
             if (guest.row === 'front') {
-                this.drawGuest(ctx, guest, this.toasts[i], dancing ? beat : null, shouts, sparks);
+                drawGuest(ctx, guest, this.toasts[i], dancing ? beat : null, shouts, sparks);
             }
         });
         this.drawTable(ctx);
 
         for (const [x, y] of sparks) stamp(ctx, SPARK, x - 2, y - 2, { w: rgb([7, 7, 7]), y: rgb([7, 6, 1]) });
         if (shouts.length) this.drawShout(ctx, shouts[0]);
-    }
-
-    drawGuest(ctx, guest, toast, beat, shouts, sparks) {
-        const row = ROWS[guest.row];
-        const sizes = row.size;
-        const look = LOOKS[guest.look];
-        const colours = coloursOf(look, row.dim);
-        const pose = toast ? toastPose(toast.age, toast.length) : null;
-        const lean = beat === null ? 0 : swayOffset(beat, row.sway, row.phase);
-
-        const body = BODIES[sizes][look.body];
-        const head = HEADS[sizes][look.head];
-        const up = pose ? Math.round(pose.up * row.rise) : 0;
-        const bodyX = guest.x + Math.trunc(lean / 2);
-        const bodyY = guest.seat - body.length + (sizes === 'big' ? 3 : 2) - up;
-        const headX = guest.x + lean;
-        const headY = bodyY - head.length + 1 + (Math.abs(lean) === 2 ? 1 : 0);
-
-        // Standing up shows more of the body; the table hides it while sitting.
-        const legs = Array(up).fill(body[body.length - 1]);
-        stamp(ctx, [...body, ...legs], bodyX, bodyY, colours);
-
-        const rest = ARM_REST[sizes];
-        const restY = bodyY + 1;
-        const width = body[0].length;
-        const armWidth = rest[0].length;
-        if (!pose || toast.side === 1) stamp(ctx, rest, bodyX - armWidth + 1, restY, colours);
-        if (!pose || toast.side === -1) stamp(ctx, rest, bodyX + width - 1, restY, colours, true);
-        stamp(ctx, head, headX, headY, colours);
-
-        if (!pose) return;
-        // The raised arm, drawn for the right side and mirrored for the left.
-        const flip = toast.side === -1;
-        const at = (dx, w) => bodyX + (flip ? width - dx - w : dx);
-        const bob = pose.mug === 'high' && toast.age % 1 < 0.25 ? 1 : 0;
-        const raised = pose.mug === 'high' ? ARM_RAISED[sizes] : ARM_CHEST[sizes];
-        const mug = MUG[sizes];
-        const arm = raised.arm;
-        stamp(ctx, arm, at(raised.armX, arm[0].length), bodyY + raised.armY + bob, colours, flip);
-        const mugX = at(toast.clink ? raised.clinkX ?? raised.mugX : raised.mugX, mug[0].length);
-        const mugY = bodyY + raised.mugY + bob;
-        stamp(ctx, mug, mugX, mugY, colours, flip);
-
-        if (toast.shout && pose.mug === 'high' && guest.row === 'front' && toast.age < 4) {
-            shouts.push({ x: mugX + Math.floor(mug[0].length / 2), y: mugY - 3 });
-        }
-        if (toast.clink && toast.side === 1 && toast.age >= 2.4 && toast.age < 3.2) {
-            sparks.push([mugX + mug[0].length + 1, mugY + 1]);
-        }
     }
 
     drawTable(ctx) {

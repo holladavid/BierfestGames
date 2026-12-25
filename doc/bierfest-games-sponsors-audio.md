@@ -1,4 +1,4 @@
-# Drinking Games - Sponsors & Audio Specification (Version 3)
+# Bierfest Games - Sponsors & Audio Specification (Version 3)
 ## Legally Safe Brand Parodies & Procedural Chiptune Audio Engine
 
 This document defines the data structures and emulation engines for the game's **Drink Sponsors** and its real-time **Chiptune Audio Engine** [cite: 39]. To protect intellectual property while retaining maximum retro humor and recognizability, all real-world brands are represented through legally safe **Verballhornungen (parodies/spoonerisms)**, altered logos, and modified flag designs [cite: 14]. 

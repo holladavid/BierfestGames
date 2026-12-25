@@ -156,7 +156,7 @@ async function toResultCard(page, { shots = false } = {}) {
 /** The best time of the event, and what the browser has kept as the record. */
 const recordKept = (page) => page.evaluate(() => ({
     best: Math.min(...window.app.tournament.results.map((r) => r.raw_value)),
-    stored: JSON.parse(localStorage.getItem('drinking-games.records') ?? '{}').trichter_exen ?? null
+    stored: JSON.parse(localStorage.getItem('bierfest-games.records') ?? '{}').trichter_exen ?? null
 }));
 
 async function playTurn(page, { pauseOnce = false, shots = false } = {}) {

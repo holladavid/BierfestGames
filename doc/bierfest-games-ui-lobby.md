@@ -10,22 +10,18 @@ Der Start-Bildschirm zieht den Spieler direkt in eine authentische Retro-Atmosph
 
 ```
 +-----------------------------------------------------------+
-|  [================== COPPERBARS ACTIVE =================] |
-|                                                           |
-|             _----_      _                      _          |
-|            |      \    (_)                    | |         |
-|            |  |--  |    _  _ _- -_ _ _ _- -_  | |  _ _    |
-|            |  |--  |   | ||  _ _  | |  _ _  | | | | _ |   |
-|            |______/    |_||_|   |_|_|_|   |_|_|_| |___|   |
-|                                                           |
-|                  -  D R I N K I N G  -                    |
-|                      G A M E S                            |
-|                                                           |
-|  -> PRESS START BUTTON / CLICK TO REGISTER NEW PLAYERS    |
-|                                                           |
-|                (C) 1988 BY GEMINI SOFT                    |
+|  BIERFEST GAMES 1988                    FESTZELT ED.      |
+|~~~~~~~~~~~~~~~~~~~~~~~~~ SCHAUM ~~~~~~~~~~~~~~~~~~~~~~~~~~|
+|  o     B I E R F E S T   (weiß-blaue Rauten)        .     |
+|     .     [Maß]   G A M E S   [Maß]            o          |
+|              THE BEER TENT TOURNAMENT                     |
+|  Gäste    [ PRESS SPACE / START TO REGISTER ]    Gäste    |
+|                    [ JUKEBOX [J] ]                        |
+|  (C) 1988 GEMINI SOFT  ***  Laufschrift  ***  PROST!      |
 +-----------------------------------------------------------+
 ```
+
+> **Stand Bierfest Games:** Umgesetzt in `js/ui/TitleScreen.js`. Man blickt in einen Maßkrug: Bier von Rand zu Rand, Schaum oben, aufsteigende Bläschen. Das Logo schunkelt im Takt des Titelwalzers, die Gäste links und rechts mit. Der Farbverlauf besteht aus sechs gerasterten 9-Bit-Farbbändern, bleibt also auf dem Niveau des Atari ST. Copperbars laufen weiterhin in der Lobby und hinter den Tabellen.
 
 ### Technische & Visuelle Highlights (Atari ST Style)
 

@@ -1,4 +1,4 @@
-# Drinking Games: Pixel-Art- und Grafik-Spezifikation (Atari ST Style)
+# Bierfest Games: Pixel-Art- und Grafik-Spezifikation (Atari ST Style)
 
 Dieses Dokument definiert die verbindlichen Grafik- und Pixel-Art-Spezifikationen für das Retro-Partyspiel. Ziel ist es, die technische Ästhetik des **Atari ST (Shifter-Videocodec)** originalgetreu nachzubilden und gleichzeitig eine saubere, hochperformante Implementierung über das HTML5 Canvas API zu ermöglichen.
 
@@ -78,7 +78,7 @@ Das Schiedsrichter-Panel sitzt erhöht auf einer hölzernen Tribüne im Hintergr
 ### 3.1 Sprite-Abmessungen & Layout
 *   **Bild pro Richter:** **72 x 72 Pixel** (sichtbar sind die oberen 64 Zeilen, der Rest liegt hinter dem Tisch).
 *   **Anzahl der Richter:** 3 (2 Frauen, 1 Mann).
-*   **Keine Bilddatei:** Die Richter werden im Code gezeichnet (`js/shared/judges/`), jede Pose ist aus Teilen zusammengesetzt (Kopf, Augen, Brauen, Mund, Arme, Requisiten). Details: [drinking-games-judges.md](drinking-games-judges.md).
+*   **Keine Bilddatei:** Die Richter werden im Code gezeichnet (`js/shared/judges/`), jede Pose ist aus Teilen zusammengesetzt (Kopf, Augen, Brauen, Mund, Arme, Requisiten). Details: [bierfest-games-judges.md](bierfest-games-judges.md).
 
 ```
    [ Clara ]             [ Dieter ]            [ Svetlana ]

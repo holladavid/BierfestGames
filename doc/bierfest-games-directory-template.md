@@ -1,6 +1,6 @@
-# Drinking Games – Verzeichnisstruktur & Projekt-Template
+# Bierfest Games – Verzeichnisstruktur & Projekt-Template
 
-Dieses Dokument definiert das standardisierte Dateisystem und die Verzeichnisstruktur für das Atari ST-inspirierte Trinkspiel-Projekt. Es stellt sicher, dass die Applikation modular, leicht erweiterbar (durch neue Drink-Sponsoren und Spieldisziplinen) und optimal für die Entwicklung in **Visual Studio Code** vorbereitet ist.
+Dieses Dokument definiert das standardisierte Dateisystem und die Verzeichnisstruktur für *Bierfest Games*, ein Partyspiel mit Pixelgrafik und Sound auf dem Niveau des Atari ST. Es stellt sicher, dass die Applikation modular, leicht erweiterbar (durch neue Drink-Sponsoren und Spieldisziplinen) und optimal für die Entwicklung in **Visual Studio Code** vorbereitet ist.
 
 ---
 
@@ -9,7 +9,7 @@ Dieses Dokument definiert das standardisierte Dateisystem und die Verzeichnisstr
 Die WebApp wird als rein clientseitige Anwendung (Single Page Application - SPA) strukturiert, die ohne aufwendige Build-Pipelines auskommt, indem sie **native ES6-Module** verwendet.
 
 ```text
-drinking-games/
+bierfest-games/
 ├── .git/                        # Git-Versionsverwaltung
 ├── .github/                     # GitHub-spezifische Konfigurationen
 │   └── workflows/
@@ -62,14 +62,14 @@ drinking-games/
 │       ├── ScoringScreen.js     # Visualisierung der Schiedsrichter-Noten & Animationen
 │       └── VictoryPodium.js     # Siegerehrungs-Ablauf, Flaggen-Hissen & verlangsamtes Audio
 ├── docs/                        # Technische Spezifikationen (Markdown)
-│   ├── drinking-games-architecture.md
-│   ├── drinking-games-asset-workflow.md
-│   ├── drinking-games-disciplines.md
-│   ├── drinking-games-judges.md
-│   ├── drinking-games-pixel-art-specifications.md
-│   ├── drinking-games-programming-conventions.md
-│   ├── drinking-games-sponsors-audio.md
-│   └── drinking-games-ui-lobby.md
+│   ├── bierfest-games-architecture.md
+│   ├── bierfest-games-asset-workflow.md
+│   ├── bierfest-games-disciplines.md
+│   ├── bierfest-games-judges.md
+│   ├── bierfest-games-pixel-art-specifications.md
+│   ├── bierfest-games-programming-conventions.md
+│   ├── bierfest-games-sponsors-audio.md
+│   └── bierfest-games-ui-lobby.md
 ├── .gitignore                   # Git-Ausschlussregeln
 ├── index.html                   # HTML-Grundgerüst mit `<canvas>`
 ├── package.json                 # Node-Konfiguration (ausschließlich für lokale Dev-Server & Linter)
@@ -113,9 +113,9 @@ Verwendet ausschließlich moderne, ressourcenschonende Tools für die lokale Ent
 
 ```json
 {
-  "name": "retro-drinking-games",
+  "name": "bierfest-games",
   "version": "1.0.0",
-  "description": "Atari ST-style rundenbasiertes Drinking Game im Retro-Look",
+  "description": "Rundenbasiertes Bierzelt-Partyspiel mit Pixelgrafik und Sound auf dem Niveau des Atari ST",
   "main": "index.html",
   "type": "module",
   "scripts": {
@@ -131,7 +131,7 @@ Verwendet ausschließlich moderne, ressourcenschonende Tools für die lokale Ent
     "web-audio-api",
     "pixel-art",
     "retro-game",
-    "drinking-game"
+    "party-game"
   ],
   "author": "Gemini Notebook Developer Team",
   "license": "MIT",
@@ -162,7 +162,7 @@ if ! echo "$commit_message" | grep -iqE "$pattern"; then
   echo "  \033[32mfeat(audio): implement native square wave synth\033[0m"
   echo "  \033[32mfix(sponsors): correct 9-bit palette for Grinness\033[0m"
   echo "  \033[32mdocs(specs): update disciplines documentation\033[0m"
-  echo "Bitte lies 'docs/drinking-games-programming-conventions.md' für Details.\n"
+  echo "Bitte lies 'docs/bierfest-games-programming-conventions.md' für Details.\n"
   exit 1
 fi
 ```

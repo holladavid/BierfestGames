@@ -1,6 +1,6 @@
 # Retro Sprite Sheet & Animation Specification (Atari ST 320x200)
 
-This document establishes the binding technical specification for loading, parsing, and animating retro 2D assets (characters, props, and UI items) in the Atari ST-themed Party WebApp [cite: 39]. To guarantee absolute compatibility, all sprite sheets must be accompanied by a JSON definition file matching the industry-standard **Aseprite JSON (Hash) export format** [cite: 16].
+This document establishes the binding technical specification for loading, parsing, and animating retro 2D assets (characters, props, and UI items) in *Bierfest Games*, whose graphics stay on the level of the Atari ST [cite: 39]. To guarantee absolute compatibility, all sprite sheets must be accompanied by a JSON definition file matching the industry-standard **Aseprite JSON (Hash) export format** [cite: 16].
 
 ---
 

@@ -1,4 +1,4 @@
-# How to Cut a Release (Atari ST Drinking Games)
+# How to Cut a Release (Bierfest Games)
 
 This guide keeps every release clean, repeatable, and consistent with our repo rules (Semantic Versioning, Conventional Commits via `.husky/commit-msg`, and synced docs).
 
@@ -33,7 +33,7 @@ Update the version in **all 3 places**:
 
 1. `package.json` → `"version": "X.Y.Z"` *(no leading `v`)*
 2. `js/core/App.js` → `this.version = "vX.Y.Z";`
-3. `index.html` → `<title>Atari ST Drinking Games vX.Y.Z</title>`
+3. `index.html` → `<title>Bierfest Games vX.Y.Z</title>`
 
 ---
 
@@ -47,7 +47,7 @@ Update the version in **all 3 places**:
    * Create `doc/releases/vX.Y.Z-release-notes.md` (casual English, user-facing highlights, fixes, how to run, roadmap).
    * Create `doc/releases/vX.Y.Z-pull-request.md` (summary, key changes by area, test checklist, follow-up work).
 3. **Specs in `doc/`:**
-   * If controls, architecture, audio, or discipline rules changed, update the matching spec doc (e.g., `doc/drinking-games-ui-ux-guidelines.md`).
+   * If controls, architecture, audio, or discipline rules changed, update the matching spec doc (e.g., `doc/bierfest-games-ui-ux-guidelines.md`).
 
 ---
 
@@ -65,7 +65,7 @@ Then by hand what a script cannot judge (sound, real phones), via VS Code Live S
 
 - [ ] **Boot Screen:** Loads to 100%, shows correct `SYSTEM REVISION vX.Y.Z`, advances cleanly on key/click/tap.
 - [ ] **Intro:** Audio plays cleanly (no overlap), keg tap works, skipping stops audio immediately.
-- [ ] **Title Screen:** Logo sharp over stepped copperbars, scroller text accurate.
+- [ ] **Title Screen:** `BIERFEST GAMES` sways to the waltz over the beer, foam and bubbles move, scroller text accurate.
 - [ ] **Lobby:** Typing names with `A`/`D`/`B` works, all 8 sponsors cycle with flags & anthems, return opens `NEXT` (`START!` pre-selected), delete removes the chosen player.
 - [ ] **Gameplay (`ChugSiphon` + any new event):** Runs cleanly without ghost pixels, passes results into **Judges**, adds promille (`BAC`).
 - [ ] **Standings & Podium:** Columns aligned, `B` returns to Lobby from Standings, `REMATCH` asks first, a tap elsewhere continues.

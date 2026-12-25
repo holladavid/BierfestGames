@@ -1078,11 +1078,11 @@ renderSpotlights(ctx, beat) {
         const mobile = Boolean(window.app?.input?.isMobileMode());
 
         if (this.subState === INTRO_STATES.FOUNTAIN || this.subState === INTRO_STATES.FINALE) {
-            this.drawCenteredText(ctx, "O'ZAPFT IS! - DRINKING GAMES", 14, this.renderer.atari9BitToRgb([7, 6, 1]), 'bold 9px monospace');
+            this.drawCenteredText(ctx, "O'ZAPFT IS! - BIERFEST GAMES", 14, this.renderer.atari9BitToRgb([7, 6, 1]), 'bold 9px monospace');
         } else if (this.subState === INTRO_STATES.TAP_CHALLENGE) {
             this.drawCenteredText(ctx, 'OPENING CEREMONY - TAP THE KEG!', 14, '#ffffff', 'bold 8px monospace');
         } else {
-            this.drawCenteredText(ctx, 'DRINKING GAMES 1988', 14, '#ffffff', 'bold 9px monospace');
+            this.drawCenteredText(ctx, 'BIERFEST GAMES 1988', 14, '#ffffff', 'bold 9px monospace');
         }
 
         // Interactive Timing Bar during TAP_CHALLENGE

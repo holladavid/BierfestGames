@@ -1,7 +1,7 @@
-# Drinking Games - Main Software Architecture Specification (Version 3)
+# Bierfest Games - Main Software Architecture Specification (Version 3)
 ## Master Developer Document for Atari ST-Style WebApp Implementation
 
-This document serves as the **Master Software Architecture Specification** for the retro-inspired, turn-based party game *Drinking Games* [cite: 39, 42]. This design takes direct technical inspiration from the legendary Atari ST home computer and its classic gaming catalogue, particularly Epyx's *Summer Games* and *World Games* [cite: 36, 1421].
+This document serves as the **Master Software Architecture Specification** for the retro-inspired, turn-based party game *Bierfest Games* [cite: 39, 42]. This design takes direct technical inspiration from the legendary Atari ST home computer and its classic gaming catalogue, particularly Epyx's *Summer Games* and *World Games* [cite: 36, 1421].
 
 ---
 
@@ -33,12 +33,12 @@ The system uses a highly modular **Three-Tier Architecture** implemented entirel
 ```
 
 ### Querverweise auf Detail-Spezifikationen
-*   **Marken & Sound:** Siehe [drinking-games-sponsors-audio.md](drinking-games-sponsors-audio.md) für Detailangaben zu Sponsorendaten und der Audio-Engine.
-*   **Disziplinen:** Siehe [drinking-games-disciplines.md](drinking-games-disciplines.md) für exakte Gameplay-Mechaniken der Mini-Spiele.
+*   **Marken & Sound:** Siehe [bierfest-games-sponsors-audio.md](bierfest-games-sponsors-audio.md) für Detailangaben zu Sponsorendaten und der Audio-Engine.
+*   **Disziplinen:** Siehe [bierfest-games-disciplines.md](bierfest-games-disciplines.md) für exakte Gameplay-Mechaniken der Mini-Spiele.
 *   **Neue Disziplinen:** Siehe [ADDING_A_DISCIPLINE.md](ADDING_A_DISCIPLINE.md) (seit v0.4.0: `DisciplineRunner` mit Registry, Turnierwertung in `js/core/Tournament.js`).
-*   **Schiedsrichter:** Siehe [drinking-games-judges.md](drinking-games-judges.md) für Details zur Punkteberechnung und den Richter-Animationen.
-*   **Bedienung & UI:** Siehe [drinking-games-ui-lobby.md](drinking-games-ui-lobby.md) für den Unified Input Controller (Gamepad, Touch, Tasten) und die Lobby.
-*   **Code-Richtlinien:** Siehe [drinking-games-programming-conventions.md](drinking-games-programming-conventions.md) für Coding-Conventions und Git Conventional Commit-Regeln.
+*   **Schiedsrichter:** Siehe [bierfest-games-judges.md](bierfest-games-judges.md) für Details zur Punkteberechnung und den Richter-Animationen.
+*   **Bedienung & UI:** Siehe [bierfest-games-ui-lobby.md](bierfest-games-ui-lobby.md) für den Unified Input Controller (Gamepad, Touch, Tasten) und die Lobby.
+*   **Code-Richtlinien:** Siehe [bierfest-games-programming-conventions.md](bierfest-games-programming-conventions.md) für Coding-Conventions und Git Conventional Commit-Regeln.
 
 ---
 

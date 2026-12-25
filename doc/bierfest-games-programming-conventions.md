@@ -1,6 +1,6 @@
-# Drinking Games - Technical & Programming Conventions (v4)
+# Bierfest Games - Technical & Programming Conventions (v4)
 
-This document establishes the official programming conventions, hardware limitations, and workflow guidelines for the 'Drinking Games' WebApp development. All developers must adhere to these standards to ensure a cohesive retro experience and a clean, maintainable codebase.
+This document establishes the official programming conventions, hardware limitations, and workflow guidelines for the 'Bierfest Games' WebApp development. All developers must adhere to these standards to ensure a cohesive retro experience and a clean, maintainable codebase.
 
 ---
 

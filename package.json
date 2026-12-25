@@ -1,7 +1,7 @@
 {
-  "name": "retro-drinking-games",
+  "name": "bierfest-games",
   "version": "0.4.0",
-  "description": "Atari ST-style turn-based party drinking game",
+  "description": "Turn-based beer tent party game with pixel art and sound on the level of the Atari ST",
   "main": "index.html",
   "type": "module",
   "scripts": {

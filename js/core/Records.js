@@ -6,7 +6,8 @@ import { compareRaw } from '../shared/metrics.js';
  * Every discipline names a default (`record` in its definition). It stands until a player
  * does better; from then on the best result is stored with name, figure, date and time.
  */
-export const STORAGE_KEY = 'drinking-games.records';
+export const STORAGE_KEY = 'bierfest-games.records';
+const OLD_KEY = 'drinking-games.records'; // before the game was renamed
 
 const isEntry = (entry) => Boolean(entry) &&
     Number.isFinite(entry.value) &&
@@ -27,7 +28,8 @@ export default class Records {
 
     load() {
         try {
-            const data = JSON.parse(this.storage?.getItem(STORAGE_KEY) ?? '{}');
+            const stored = this.storage?.getItem(STORAGE_KEY) ?? this.storage?.getItem(OLD_KEY);
+            const data = JSON.parse(stored ?? '{}');
             return data && typeof data === 'object' ? data : {};
         } catch (_) {
             return {}; // blocked or damaged: start over with the defaults

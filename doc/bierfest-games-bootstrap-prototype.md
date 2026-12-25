@@ -1,6 +1,6 @@
-# Atari ST - HTML5/JS Bootstrap-Prototyp
+# Bierfest Games - HTML5/JS Bootstrap-Prototyp (Atari ST Style)
 
-Dieses Dokument enthält den vollständigen, lauffähigen Quellcode für euren ersten funktionstüchtigen **Retro-Prototyp** der Drinking Games [cite: 16]. Da HTML-Dateien im Notebook-Studio-Panel aus Sicherheitsgründen blockiert werden, haben wir den Code für euch in diesem Markdown-Dokument als kopierbare Schablone abgelegt [cite: 16].
+Dieses Dokument enthält den vollständigen, lauffähigen Quellcode für euren ersten funktionstüchtigen **Retro-Prototyp** der Bierfest Games [cite: 16]. Da HTML-Dateien im Notebook-Studio-Panel aus Sicherheitsgründen blockiert werden, haben wir den Code für euch in diesem Markdown-Dokument als kopierbare Schablone abgelegt [cite: 16].
 
 Ihr könnt den untenstehenden Code-Block einfach kopieren, in Visual Studio Code als `index.html` abspeichern und direkt über einen lokalen Webserver (z. B. die VS Code-Erweiterung **Live Server** oder mittels **Vite**) im Browser starten [cite: 1421]!
 
@@ -37,7 +37,7 @@ Kopiert den folgenden Code-Block vollständig in eine Datei namens `index.html` 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Atari ST Drinking Games - Retro Bootstrap Prototype</title>
+    <title>Bierfest Games - Retro Bootstrap Prototype</title>
     <style>
         /* Atari ST / Retro Arcade Styling */
         body {
@@ -485,7 +485,7 @@ Kopiert den folgenden Code-Block vollständig in eine Datei namens `index.html` 
                 // Upper status bar texts
                 this.octx.fillStyle = "#ffffff";
                 this.octx.font = "8px 'Courier New', monospace";
-                this.octx.fillText("ATARI ST DRINKING ENGINE V3", 10, 14);
+                this.octx.fillText("BIERFEST ENGINE V3", 10, 14);
                 this.octx.fillText(`PALETTE: 9-BIT SHIFTER`, 180, 14);
 
                 // Render Sponsor Details Card (Branding elements)

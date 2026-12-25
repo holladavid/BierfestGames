@@ -1,6 +1,6 @@
-# Drinking Games — UI/UX & Multi-Device Control Guidelines (`v0.4.0`)
+# Bierfest Games — UI/UX & Multi-Device Control Guidelines (`v0.4.0`)
 
-This document defines the binding UI/UX and input design standards for *Atari ST Drinking Games* across **Desktop (Keyboard + Mouse)**, **Mobile (Portrait & Landscape Touch)**, and **Gamepad**. Every existing screen and every future discipline (Masskrug-Stemmen, Kronkorken-Flippen, Schlangenlinien-Lauf, etc.) must follow these rules so the game stays effortless to pick up — true to the *Epyx Summer Games* spirit of **"Easy to Learn, Hard to Master"**.
+This document defines the binding UI/UX and input design standards for *Bierfest Games* across **Desktop (Keyboard + Mouse)**, **Mobile (Portrait & Landscape Touch)**, and **Gamepad**. Every existing screen and every future discipline (Masskrug-Stemmen, Kronkorken-Flippen, Schlangenlinien-Lauf, etc.) must follow these rules so the game stays effortless to pick up — true to the *Epyx Summer Games* spirit of **"Easy to Learn, Hard to Master"**.
 
 ---
 

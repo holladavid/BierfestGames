@@ -1,5 +1,5 @@
 # Asset-Workflow & KI-Pixel-Art-Spezifikation
-## für das Atari ST-inspirierte Trinkspiel-Turnier
+## für Bierfest Games (Pixelgrafik auf dem Niveau des Atari ST)
 
 Dieses Dokument definiert den standardisierten Workflow für die Erstellung, Vorbereitung, Strukturierung und Einbindung von grafischen Assets in unsere WebApp. Es dient als verbindlicher Leitfaden für Designer, Entwickler und Prompt-Engineers, um den authentischen Charme der späten 1980er Jahre (Atari ST Shifter-Eigenschaften) mit modernen Web-Technologien und KI-Generierungstools zu vereinen.
 

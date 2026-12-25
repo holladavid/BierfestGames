@@ -67,6 +67,16 @@ test('a discipline without a default has no records', () => {
     assert.equal(table.submit(casual, { value: 1, player_name: 'ANNA' }), null);
 });
 
+test('records from before the game was renamed move along', () => {
+    const old = { sprint: { value: 4.2, player_name: 'ANNA', look: 'vroni', date: NOW.toISOString() } };
+    const storage = memory({ 'drinking-games.records': JSON.stringify(old) });
+    const table = records(storage);
+    assert.equal(table.get(sprint).player_name, 'ANNA');
+    table.submit(sprint, { value: 4.0, player_name: 'BERT' });
+    assert.equal(JSON.parse(storage.data[STORAGE_KEY]).sprint.player_name, 'BERT');
+    assert.equal(records(storage).get(sprint).player_name, 'BERT', 'the new store wins from then on');
+});
+
 test('a damaged or blocked store does not stop the game', () => {
     for (const stored of ['not json', 'null', '{"sprint":{"value":"fast"}}', '{"sprint":{"value":1}}']) {
         assert.equal(records(memory({ [STORAGE_KEY]: stored })).get(sprint).value, 4.5, stored);

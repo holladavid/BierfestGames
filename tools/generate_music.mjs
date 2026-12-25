@@ -5,7 +5,7 @@
  *
  * Usage: node tools/generate_music.mjs
  *
- * Only tunes that are in the public domain (who wrote what: doc/drinking-games-sponsors-audio.md).
+ * Only tunes that are in the public domain (who wrote what: doc/bierfest-games-sponsors-audio.md).
  *
  * A bar is [chord, melody] or [chord, melody, drums]. "Am G" changes chord half way through.
  * A note is "NAME:beats" (beats are quarter notes), a note without ":beats" lasts as long as

@@ -6,7 +6,7 @@ const judge = (base, mistakes, bac) =>
     ScoringScreen.evaluate({ calculated_score: base, mistakes, player_bac: bac });
 const cards = (evaluation) => evaluation.judges.map((j) => j.score);
 
-// The example table in doc/drinking-games-judges.md
+// The example table in doc/bierfest-games-judges.md
 test('final scores match the documented examples', () => {
     const examples = [
         [10.0, 0, 0.4, 10.0],

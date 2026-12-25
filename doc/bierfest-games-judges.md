@@ -1,6 +1,6 @@
-# Drinking Games — The 3 Judges Specification (`Clara`, `Dieter`, `Svetlana`)
+# Bierfest Games — The 3 Judges Specification (`Clara`, `Dieter`, `Svetlana`)
 
-This document defines the visual design, personality, animations, scoring formulas, and reveal choreography for our three animated pixel-art judges in *Atari ST Drinking Games*.
+This document defines the visual design, personality, animations, scoring formulas, and reveal choreography for our three animated pixel-art judges in *Bierfest Games*.
 
 ---
 

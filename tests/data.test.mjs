@@ -19,6 +19,28 @@ const tracks = [
     ...sponsors.map((s) => s.anthem_file)
 ];
 
+test('the game is called Bierfest Games wherever it says its name', () => {
+    const text = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+    const { version } = read('package.json');
+    assert.match(text('index.html'), new RegExp(`<title>Bierfest Games v${version}</title>`));
+    assert.match(read('manifest.webmanifest').name, /^Bierfest Games/);
+    for (const file of ['index.html', 'manifest.webmanifest', 'js/core/App.js', 'js/ui/TitleScreen.js', 'js/ui/IntroAnimation.js']) {
+        assert.doesNotMatch(text(file), /drinking games|atari st ed/i, file);
+    }
+});
+
+test('links between the documents lead somewhere', () => {
+    const files = fs.readdirSync(path.join(ROOT, 'doc'), { recursive: true })
+        .filter((file) => file.endsWith('.md')).map((file) => path.join('doc', file));
+    for (const file of ['README.md', ...files]) {
+        const dir = path.dirname(path.join(ROOT, file));
+        const body = fs.readFileSync(path.join(ROOT, file), 'utf8');
+        for (const [, target] of body.matchAll(/\]\((?!https?:|#|mailto:)([^)#\s]+\.md)(?:#[^)]*)?\)/g)) {
+            assert.ok(fs.existsSync(path.join(dir, target)), `${file}: ${target}`);
+        }
+    }
+});
+
 test('eight sponsors, one per player, with unique ids', () => {
     assert.equal(sponsors.length, 8);
     assert.equal(new Set(sponsors.map((s) => s.id)).size, 8);
