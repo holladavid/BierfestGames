@@ -4,6 +4,8 @@ import { drawPortrait } from '../shared/athlete/portrait.js';
 import { athleteSheet } from '../shared/athlete/sheet.js';
 import { drawMiniFlag, drawWavingFlag } from '../shared/Flags.js';
 import { PODIUM_BUTTONS, drawFooterButtons } from './FooterButtons.js';
+import GoldenBeer from './GoldenBeer.js';
+import { AWARD_AT, FALL, drawMedal, medalHeight } from './medals.js';
 import { drawText } from '../render/PixelFont.js';
 
 // Where things go: on the painted stage (assets/gfx/background/podium_scene.png) or, if
@@ -29,9 +31,9 @@ const MEDALS = [[7, 6, 1], [6, 6, 6], [6, 3, 1]];
 /**
  * Copy of the painting with the black backdrop made transparent: everything connected to
  * the edge, plus the larger see-through gaps (between the flag poles, under the table).
- * Small black details stay.
+ * Small black details stay. retouch(rgba, width) may then change the pixels.
  */
-function cutOutBackdrop(image, width, height) {
+function cutOutBackdrop(image, width, height, retouch) {
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
@@ -67,13 +69,14 @@ function cutOutBackdrop(image, width, height) {
         if (touchesEdge || area.length > 50) area.forEach((p) => { rgba[p * 4 + 3] = 0; });
     }
 
+    retouch?.(rgba, width);
     ctx.putImageData(picture, 0, 0);
     return canvas;
 }
 
 /**
  * Epyx Summer Games-style Victory Podium Ceremony
- * Features stepped 9-bit twilight sky, medal podium (Gold/Silver/Bronze),
+ * Features stepped 9-bit twilight sky, medals handed over from bronze to gold,
  * animated sponsor flag hoisting, sponsor-colored fireworks, and real-time
  * drunken anthem ("Lall-Effekt") scaled by the winner's promille (BAC).
  */
@@ -85,6 +88,7 @@ export default class VictoryPodium {
         this.input = input;
         this.assetLoader = assetLoader;
         this.stage = null; // the painted podium, cut out once
+        this.beer = new GoldenBeer();
         this.layout = DRAWN;
 
         this.standings = [];
@@ -101,6 +105,7 @@ export default class VictoryPodium {
         this.actionLock = 0;
 
         this.animators = [];
+        this.awarded = 0; // medals handed over so far
         this.particles = [];
         this.musicNotes = [];
         this.fireworkTimer = 0;
@@ -136,6 +141,7 @@ export default class VictoryPodium {
         this.timer = 0;
         this.phaseTimer = 0;
         this.hoistProgress = 0;
+        this.awarded = 0;
         this.anthemStarted = false;
         this.exitAction = null;
         this.actionLock = 1.2; // a double tap on the table must not skip the ceremony
@@ -148,7 +154,7 @@ export default class VictoryPodium {
 
         const painting = this.assetLoader?.get('podium_scene');
         if (!this.stage && painting && !painting.isFallback) {
-            this.stage = cutOutBackdrop(painting, 320, 200);
+            this.stage = cutOutBackdrop(painting, 320, 200, (rgba, width) => this.beer.gild(rgba, width));
         }
         this.layout = this.stage ? PAINTED : DRAWN;
 
@@ -192,7 +198,7 @@ export default class VictoryPodium {
         this.phaseTimer += dt;
         if (this.actionLock > 0) this.actionLock = Math.max(0, this.actionLock - dt);
 
-        this.animators.forEach(a => a?.update(dt));
+        this.awardMedals();
 
         // Phase flow: OPENING -> HOIST -> CELEBRATE
         if (this.phase === 'OPENING' && this.phaseTimer >= 1.15) {
@@ -267,6 +273,51 @@ export default class VictoryPodium {
                 this.exitAction = 'LOBBY';
             }
         }
+    }
+
+    /** Seconds since the anthem began; negative before. */
+    sinceAnthem() {
+        return this.anthemStarted || this.phase !== 'OPENING' ? this.timer - 1.15 : -1;
+    }
+
+    /** Bronze, silver, gold: a bell, a hop of joy, and for the winner a cheer. */
+    awardMedals() {
+        const rank = 2 - this.awarded;
+        if (rank < 0 || this.sinceAnthem() < AWARD_AT[rank] + FALL) return;
+        this.awarded++;
+        if (!this.topThree[rank]) return;
+        const spot = this.layout.spots[rank];
+        const colours = [['#FFDB00', '#FFFFFF'], ['#FFFFFF', '#B6DBFF'], ['#FF9224', '#FFDB6D']][rank];
+        for (let i = 0; i < 10; i++) {
+            const angle = (i / 10) * Math.PI * 2;
+            this.particles.push({
+                x: spot.x, y: spot.y - 18, vx: Math.cos(angle) * 34, vy: Math.sin(angle) * 34 - 8,
+                gravity: 40, size: 1, life: 0.5, css: colours[i % 2]
+            });
+        }
+        if (!this.synth?.ctx) return;
+        const now = this.synth.ctx.currentTime;
+        const bells = [[1046.5, 1318.5, 1568], [880, 1108.7], [698.5, 880]][rank];
+        bells.forEach((pitch, i) => this.synth.playTone(pitch, now + i * 0.07, 0.4, 0.16, 0, 'marimba'));
+        if (rank === 0) this.synth.playCrowdCheerSFX?.(1.0);
+    }
+
+    /** The pulse of the anthem, or a steady one while it is silent. */
+    pulse() {
+        if (!this.musicPlayer?.isPlaying) return this.timer * 2;
+        const jig = this.winner?.sponsor?.anthemData?.meter === '6/8';
+        return this.musicPlayer.getCurrentBeat() / (jig ? 1.5 : 1);
+    }
+
+    /** How far an athlete is off the ground: for joy at the medal, then with the beat. */
+    hop(rank) {
+        const joy = (this.sinceAnthem() - AWARD_AT[rank] - FALL) / 0.35;
+        if (joy > 0 && joy < 1) return Math.round(Math.sin(joy * Math.PI) * 4);
+        if (this.phase !== 'CELEBRATE') return 0;
+        const beat = this.pulse();
+        const up = Math.sin(Math.min(1, (beat % 1) * 2) * Math.PI);
+        if (rank === 0) return Math.round(up * 2);
+        return Math.floor(beat) % 2 === rank - 1 ? Math.round(up) : 0; // second and third in turn
     }
 
     updateCameraFlashes(dt) {
@@ -378,8 +429,13 @@ export default class VictoryPodium {
         this.renderFlagpoleAndFlag(ctx);
 
         // 6. Victory Podium (Silver Left, Gold Center, Bronze Right)
-        if (this.stage) ctx.drawImage(this.stage, 0, 0);
-        else this.renderPodiumBlocks(ctx);
+        if (this.stage) {
+            this.beer.drawGlow(ctx, this.timer, Math.max(0, 1 - (this.pulse() % 1) * 2));
+            ctx.drawImage(this.stage, 0, 0);
+            this.beer.draw(ctx, this.timer);
+        } else {
+            this.renderPodiumBlocks(ctx);
+        }
 
         // 7. Top 3 Athletes standing on podium + Gold/Silver/Bronze medals!
         this.renderPodiumAthletes(ctx);
@@ -506,31 +562,30 @@ export default class VictoryPodium {
             const swayX = (rank === 0 && this.winnerBac >= 1.0)
                 ? Math.round(Math.sin(this.timer * 3.8) * (this.winnerBac >= 2.0 ? 3 : 1.5))
                 : 0;
-            const hop = (rank === 0 && this.phase === 'CELEBRATE')
-                ? -Math.floor(Math.abs(Math.sin(this.timer * 6)) * 2)
-                : 0;
+            const x = spot.x + swayX;
+            const y = spot.y - this.hop(rank);
+            const flip = rank === 2; // third looks inwards
 
-            anim.draw(spot.x + swayX, spot.y + hop, rank === 2); // third looks inwards
+            // The mug goes up on the beat, together with the hop
+            if (rank === 0) anim.currentFrame = this.pulse() % 1 < 0.5 ? 1 : 0;
+            anim.draw(x, y, flip);
 
-            // Gleaming medal around chest!
-            const mx = Math.floor(spot.x + swayX - 2);
-            const my = Math.floor(spot.y + hop - 21);
-            ctx.fillStyle = this.rgb([6, 0, 1]); // ribbon
-            ctx.fillRect(mx, my - 3, 4, 3);
-            ctx.fillStyle = '#000000';
-            ctx.fillRect(mx - 1, my, 6, 5);
-            ctx.fillStyle = this.rgb(MEDALS[rank]);
-            ctx.fillRect(mx, my + 1, 4, 3);
+            // The medal hangs on the chest, so it goes wherever this frame puts the chest
+            const height = medalHeight(rank, this.sinceAnthem());
+            if (height !== null) {
+                const { x: bodyX, y: bodyY } = anim.bodyOffset;
+                drawMedal(ctx, flip ? x - bodyX - 1 : x + bodyX, y + bodyY - 18 - height, rank, this.timer);
+            }
 
-            // Drunken "HIC!" bubble over champion at high BAC
+            // Drunken "HIC!" bubble over champion at high BAC, on the side without the mug
             if (rank === 0 && this.winnerBac >= 1.2 && Math.floor(this.timer * 1.4) % 3 === 0) {
                 ctx.fillStyle = '#FFFFFF';
-                ctx.fillRect(spot.x + swayX + 12, spot.y - 44, 28, 11);
+                ctx.fillRect(x - 41, spot.y - 44, 28, 11);
                 ctx.strokeStyle = '#000000';
-                ctx.strokeRect(spot.x + swayX + 12, spot.y - 44, 28, 11);
+                ctx.strokeRect(x - 41, spot.y - 44, 28, 11);
                 ctx.fillStyle = '#000000';
                 ctx.font = 'bold 6px monospace';
-                drawText(ctx, 'HIC!', spot.x + swayX + 18, spot.y - 36);
+                drawText(ctx, 'HIC!', x - 35, spot.y - 36);
             }
         });
     }

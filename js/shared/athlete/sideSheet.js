@@ -408,7 +408,8 @@ export function composeSheet(look) {
 export const SHEET_DATA = {
     frames: Object.fromEntries(POSES.map((pose, index) => [pose.name, {
         frame: { x: (index % COLS) * CELL, y: Math.floor(index / COLS) * CELL, w: CELL, h: CELL },
-        duration: pose.ms
+        duration: pose.ms,
+        body: { x: pose.at[0] - CELL / 2, y: pose.at[1] } // how far the upper body is from its usual place
     }])),
     meta: {
         size: { w: SHEET_W, h: SHEET_H },
