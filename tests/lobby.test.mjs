@@ -127,3 +127,33 @@ test('both faces of the pixel font have every character a name can contain', () 
         assert.ok(LARGE[char] !== undefined, `no large ${char}`);
     }
 });
+
+test('the lobby has its own tune, which makes way for the sponsors and then goes on', () => {
+    const heard = [];
+    const music = {
+        isPlaying: false, currentTrackId: null, at: 0,
+        stop() { this.isPlaying = false; },
+        getCurrentBeat() { return this.at; },
+        play(id, from) { Object.assign(this, { isPlaying: true, currentTrackId: id, at: from }); heard.push([id, from]); },
+        playTrack(track, _bac, { startAtBeat }) { this.play(track.id, startAtBeat); },
+        playSponsorAnthem(sponsor) { this.play(sponsor.name, 0); }
+    };
+    const synth = { playSelectSFX: silent, playConfirmSFX: silent, playErrorSFX: silent };
+    const input = { setTextEntryMode: silent, isMobileMode: () => false };
+    const lobby = new LobbyManager({}, synth, music, [{ name: 'Brew' }], input, { id: 'bossa' });
+    lobby.enter();
+    lobby.stepLook(1);
+    assert.deepEqual(heard, [['bossa', 0]], 'looking around does not start it again');
+
+    music.at = 37.4;
+    lobby.confirmLook();
+    lobby.confirmPlayer();
+    assert.deepEqual(heard.slice(1), [['Brew', 0], ['bossa', 32]], 'it goes on with the phrase it was in');
+
+    music.at = 90;
+    lobby.setHidden(true);
+    assert.equal(music.isPlaying, false, 'not a sound from the pocket');
+    lobby.setHidden(false);
+    assert.deepEqual(heard.at(-1), ['bossa', 80]);
+    assert.equal(heard.length, 4);
+});

@@ -29,9 +29,10 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
   * **Tyger Brew:** *Rasa Sayang* (`erhu`, `marimba`, lion-dance **`gong`**)
   * **Entrance:** *Entry of the Gladiators* (Julius Fučík), the circus march.
   * **Title:** *Trink, trink, Brüderlein trink* (Wilhelm Lindemann) as a Schunkelwalzer; *Drunken Sailor* is in the jukebox.
+  * **Lobby:** *Bossa Noagerl*, our own: a bossa nova in minor that turns out to be *Trink, trink* against the beat (sax, vibes, flute, guitar and shaker on three voices). It makes way for a sponsor's song and then goes on where it was; the figures nod to it.
   * **New world record:** *Ein Prosit der Gemütlichkeit* (Georg Kunoth), drum roll first.
   * Composers, years and why each tune is free: [`doc/bierfest-games-sponsors-audio.md`](./doc/bierfest-games-sponsors-audio.md#5-the-tunes-and-their-rights).
-* **YM2149 Jukebox (`J` key or button on Title Screen):** Browse all 12 tracks (8 anthems, *Entry of the Gladiators*, title waltz, *Drunken Sailor* and *Ein Prosit*) with a live green CRT oscilloscope, 16-band FFT spectrum, waving flags, live `VERSE`/`CHORUS` tags, **`BAC 0.0–3.0`** Lall-Mode toggle, and 6 clickable/tappable SFX pads (`1–6`).
+* **YM2149 Jukebox (`J` key or button on Title Screen):** Browse all 13 tracks (8 anthems, *Entry of the Gladiators*, title waltz, *Bossa Noagerl*, *Drunken Sailor* and *Ein Prosit*) with a live green CRT oscilloscope, 16-band FFT spectrum, waving flags, live `VERSE`/`CHORUS` tags, **`BAC 0.0–3.0`** Lall-Mode toggle, and 6 clickable/tappable SFX pads (`1–6`).
 * **Mobile-First Touch & Desktop Mouse Support:** Dedicated retro `A / START / B` buttons on touch devices (dynamic labels incl. `HOLD` during Chug Siphon swallowing), landscape layout with the buttons in the side margins (never on the picture), a "turn your phone" notice in portrait, native mobile keyboard bar (`font-size: 16px`, no iOS zoom), multi-touch 1-frame tap latch, direct WebAudio unlock, and full desktop left-click mouse support.
 * **Interactive Bierzelt Opening Ceremony:** *Entry of the Gladiators* for the march to the keg, the brass band *Die Blechschädel* with its conductor, who play the notes you hear, the hum of the tent, a waitress with full mugs, Schunkelwalzer from the tapped keg on, the 12-pose Lederhosen athlete, Dirndl cheerleader tracking him left-to-right, timing-bar keg tap, pouring Masskrug, Tusch fanfare, chasing rafter lights, dithered spotlights, crowd mugs, and beer-vs-Dirndl finale gag. Once the keg is tapped the whole tent sways to the waltz (Schunkeln), and guests at the front tables stand up on the downbeat to raise their Maßkrug, clink and shout *PROST!*.
 * **Boot & Demoscene Title Screen:** Centered TOS-style boot loader (`v0.4.0`) with checks & 20-block bar; title screen (the waltz plays on from the intro) with parallax starfield, stepped copperbars, metallic 5x7 bitmap logo, beer mugs, clickable **`JUKEBOX [J]`** pill, and scrolltext.
@@ -110,7 +111,7 @@ CI (`.github/workflows/ci.yml`) runs all three on every push.
 ## Regenerating the Music
 
 ```bash
-node tools/generate_music.mjs           # the twelve tracks in data/music/
+node tools/generate_music.mjs           # the thirteen tracks in data/music/
 ```
 
 Every tune is written out in that file, bar by bar, with its chords. Change notes there, not in the JSON files.
@@ -141,6 +142,7 @@ bierfest-games/
 │   └── music/
 │       ├── einzug.json               # Opening ceremony: the walk to the keg
 │       ├── title_waltz.json          # Once the keg is tapped, and title screen
+│       ├── bossa_noagerl.json        # Lobby
 │       ├── intro_theme.json          # Drunken Sailor (jukebox, fallback)
 │       ├── ein_prosit.json           # New world record
 │       └── anthems/                  # 8 sponsor anthems, verse and chorus

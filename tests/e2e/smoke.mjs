@@ -70,6 +70,8 @@ const tapStart = (page) => tapButton(page, 'btn-touch-start');
 
 /** A lobby value, e.g. the name the new player would get. */
 const lobby = (page, field) => page.evaluate((f) => window.app.lobby[f], field);
+/** The id of the song that plays, or null. */
+const song = (page) => page.evaluate(() => (window.app.musicPlayer.isPlaying ? window.app.musicPlayer.currentTrackId : null));
 
 /** Taps keys of the on-screen keyboard one after the other. */
 async function tapKeys(page, keys) {
@@ -233,6 +235,7 @@ async function landscapeTournament(browser, base) {
         // the figure comes first, and its name with it
         await page.waitForFunction(() => window.app.lobby.mode === 'FIGURE');
         await sleep(300);
+        assert.equal(await song(page), 'bossa_noagerl', 'no lobby music');
         if (i === 1) {
             await assertPictureFree(page, 'figure picker');
             await shot(page, '02_figure_picker');
@@ -249,6 +252,7 @@ async function landscapeTournament(browser, base) {
         }
         await page.waitForFunction(() => window.app.lobby.mode === 'SPONSOR');
         await sleep(300);
+        assert.notEqual(await song(page), 'bossa_noagerl', 'the sponsor has a song too');
         if (i === 1) {
             assert.equal(await lobby(page, 'playerName'), 'ZENZI');
             await shot(page, '02b_sponsor');
@@ -367,6 +371,7 @@ async function landscapeTournament(browser, base) {
     await sleep(500);
     await tapCanvas(page, 30, 189); // < TITLE
     await inState(page, 'START_SCREEN');
+    assert.equal(await song(page), 'title_waltz');
     log('lobby has a way back to the title');
     assert.equal(await page.locator('#error-banner').count(), 0, 'error banner is showing');
 

@@ -14,6 +14,8 @@ const FIGURE_CELL = { x: 96, w: 27, h: 42, rows: [29, 72] };
 
 const GOAL_LABEL = 'HERE FOR:';
 
+const PHRASE = 16; // beats: after a sponsor's song the lobby's tune goes on with the phrase it was in
+
 // The name field above the on-screen keyboard, and the RENAME area next to the name
 const NAME_BOX = { x: 80, y: 32, w: 160, h: 18 };
 const RENAME_AREA = { right: 170, top: 88, bottom: 108 };
@@ -29,10 +31,12 @@ const RENAME_AREA = { right: 170, top: 88, bottom: 108 };
  *  - 'DELETE': Pick any registered player (highlighted red in roster) to remove, or CANCEL
  */
 export default class LobbyManager {
-    constructor(renderer, synth, musicPlayer, sponsorsData, input) {
+    constructor(renderer, synth, musicPlayer, sponsorsData, input, tune = null) {
         this.renderer = renderer;
         this.synth = synth;
         this.musicPlayer = musicPlayer;
+        this.tune = tune; // the track that plays wherever no sponsor's does
+        this.tuneBeat = 0;
         this.sponsors = Array.isArray(sponsorsData) ? sponsorsData : [];
         this.input = input;
 
@@ -73,6 +77,8 @@ export default class LobbyManager {
         this.isReadyToStart = false;
         this.wantsTitle = false;
         this.actionLock = 0.2;
+        this.tuneBeat = 0;
+        this.playTune();
 
         if (this.players.length > 0) {
             // Returning from a match: keep existing roster and let user start immediately, add, or delete!
@@ -93,6 +99,39 @@ export default class LobbyManager {
         this.syncNameBarVisibility();
     }
 
+    /** The lobby's own tune: from the top, or from where a sponsor's song took over. */
+    playTune() {
+        if (!this.tune) {
+            this.musicPlayer?.stop();
+            return;
+        }
+        if (this.musicPlayer?.isPlaying && this.musicPlayer.currentTrackId === this.tune.id) return;
+        this.musicPlayer?.playTrack(this.tune, 0, { loop: true, startAtBeat: this.tuneBeat });
+    }
+
+    /** Before something else plays: keeps the phrase the tune was in. */
+    leaveTune() {
+        if (!this.musicPlayer?.isPlaying || this.musicPlayer.currentTrackId !== this.tune?.id) return;
+        this.tuneBeat = Math.floor(this.musicPlayer.getCurrentBeat() / PHRASE) * PHRASE;
+    }
+
+    /** The phone is locked or the tab is away: silence, and the same music again afterwards. */
+    setHidden(hidden) {
+        if (hidden) {
+            this.leaveTune();
+            this.musicPlayer?.stop();
+        } else if (this.mode === 'SPONSOR' || this.mode === 'NAME') {
+            this.playSponsorAudioPreview();
+        } else {
+            this.playTune();
+        }
+    }
+
+    /** For everything that moves to the music. */
+    get beat() {
+        return this.musicPlayer?.isPlaying ? this.musicPlayer.getCurrentBeat() : this.timer * 2;
+    }
+
     /** A new player: first the figure, whose name they take over. */
     startRegistration() {
         this.customName = null;
@@ -104,7 +143,7 @@ export default class LobbyManager {
         this.mode = 'FIGURE';
         this.actionLock = 0.18;
         this.input?.setTextEntryMode(false);
-        this.musicPlayer?.stop();
+        this.playTune();
         this.syncNameBarVisibility();
     }
 
@@ -201,7 +240,7 @@ export default class LobbyManager {
         } else if (this.mode === 'FIGURE' && this.players.length > 0) {
             this.mode = 'NEXT';
             this.nextChoice = 2;
-            this.musicPlayer?.stop();
+            this.playTune();
         } else {
             this.exit();
             this.wantsTitle = true;
@@ -220,7 +259,7 @@ export default class LobbyManager {
         this.mode = 'DELETE';
         this.deleteIndex = 0;
         this.actionLock = 0.18;
-        this.musicPlayer?.stop();
+        this.playTune();
         this.input?.setTextEntryMode(false);
         this.syncNameBarVisibility();
     }
@@ -244,7 +283,7 @@ export default class LobbyManager {
         this.mode = 'NEXT';
         this.actionLock = 0.22;
         this.nextChoice = this.players.length >= this.maxPlayers ? 2 : 0;
-        this.musicPlayer?.stop();
+        this.playTune();
         this.syncNameBarVisibility();
     }
 
@@ -657,6 +696,7 @@ export default class LobbyManager {
     playSponsorAudioPreview() {
         const sponsor = this.sponsors[this.selectedSponsorIndex];
         if (sponsor && this.musicPlayer) {
+            this.leaveTune();
             // Jump straight into the catchy Chorus and loop seamlessly!
             this.musicPlayer.playSponsorAnthem(sponsor, 0.0, {
                 loop: true,
@@ -801,6 +841,7 @@ export default class LobbyManager {
     renderFigureCard(ctx, accent) {
         const look = LOOKS[this.lookIndex];
         const blink = Math.floor(this.timer * 4) % 2 === 0;
+        const beat = Math.floor(this.beat);
 
         ctx.fillStyle = 'rgba(0, 0, 0, 0.94)';
         ctx.fillRect(8, 28, 304, 148);
@@ -817,7 +858,7 @@ export default class LobbyManager {
         ctx.fillStyle = '#FFFFFF';
         ctx.font = 'bold 8px monospace';
         if (this.playerName !== look.name) drawText(ctx, this.playerName, 52, 41, 80);
-        drawFrontFigure(ctx, look, 52, 140, { bob: Math.floor(this.timer * 2) % 2, time: this.timer });
+        drawFrontFigure(ctx, look, 52, 140, { bob: beat % 2, time: this.timer });
         drawAura(ctx, look, 52, 140, this.timer);
         ctx.textAlign = 'center';
         ctx.font = 'bold 8px monospace';
@@ -840,7 +881,8 @@ export default class LobbyManager {
                 ctx.beginPath();
                 ctx.rect(x + 1, y, w - 2, h);
                 ctx.clip();
-                drawFrontFigure(ctx, candidate, x + 13, y + 79); // head and chest
+                const nod = owner < 0 ? (beat + r + c) % 2 : 0; // whoever is still free cannot sit still
+                drawFrontFigure(ctx, candidate, x + 13, y + 79 + nod); // head and chest
                 ctx.restore();
 
                 if (owner >= 0) {

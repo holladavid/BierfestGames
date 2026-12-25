@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ym2149, { DAC, envelopeLevel } from '../js/audio/Ym2149.js';
+import { TUNE } from '../js/disciplines/chug-siphon/sounds.js';
 import YmReplayer, { noteToMidi } from '../js/audio/YmReplayer.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -57,6 +58,51 @@ test('a song is arranged onto three voices: melody, second voice or chords, bass
             assert.ok(events[i].start >= events[i - 1].end - 0.01,
                 `two notes at once on one voice at ${events[i].start.toFixed(2)} s`);
         }
+    }
+});
+
+test('the bossa: a guitar and a shaker share the chord voice, the bass has its own to itself', () => {
+    const bossa = songs.find((song) => song.id === 'bossa_noagerl');
+    const { round } = new YmReplayer(bossa, { sampleRate: RATE });
+    const [lead, middle, low] = round.voices;
+    assert.ok(middle.some((e) => e.role === 'comp') && middle.some((e) => e.role === 'harmony'));
+    assert.ok(middle.every((e) => e.role !== 'pad') && low.every((e) => e.role === 'bass'));
+    assert.ok(Math.abs(round.shaker[0].start - 8 * round.secPerBeat) < 1e-6, 'the shaker waits for the third bar');
+    assert.ok(Math.abs(round.shaker[1].start - round.shaker[0].start - round.secPerBeat / 2) < 1e-6);
+
+    // three notes to a chord leave no room for one that rubs against the tune
+    for (const note of lead) {
+        for (const chord of middle.filter((e) => e.role === 'comp')) {
+            const beats = (Math.min(note.end, chord.end) - Math.max(note.start, chord.start)) / round.secPerBeat;
+            if (beats < 0.3) continue;
+            for (const step of chord.chord) {
+                assert.ok(![1, 13].includes(Math.abs(note.midi - chord.midi - step)), `bar ${Math.floor(note.beat / 4) + 1}`);
+            }
+        }
+    }
+});
+
+test('the bossa hides the refrain of the title waltz, first in the sax, then in the brass', () => {
+    const bossa = songs.find((song) => song.id === 'bossa_noagerl');
+    const [lead] = new YmReplayer(bossa, { sampleRate: RATE }).round.voices;
+    const played = (inst) => lead.filter((e) => e.inst === inst).map((e) => e.midi);
+    assert.deepEqual(played('sax'), TUNE);
+    assert.deepEqual(played('trumpet').slice(0, 13), TUNE.slice(0, 13).map((midi) => midi + 12));
+});
+
+test('no bass note gets lost: all of a song are equally loud', () => {
+    for (const song of songs.filter(({ ym }) => ym?.bass !== 'pluck')) {
+        const player = new YmReplayer(song, { sampleRate: RATE, loop: false });
+        player.round.drums.length = 0;
+        player.round.shaker.length = 0;
+        player.chip.voices[0].gain = player.chip.voices[1].gain = 0;
+        const { left } = render(player, player.round.seconds);
+        const levels = player.round.voices[2].filter((e) => e.role === 'bass').map((e) => {
+            const piece = left.subarray(Math.round((e.start + 0.03) * RATE), Math.round((Math.min(e.end, e.start + 0.4) - 0.01) * RATE));
+            return 10 * Math.log10(piece.reduce((sum, x) => sum + x * x, 1e-9) / piece.length);
+        });
+        const spread = Math.max(...levels) - Math.min(...levels);
+        assert.ok(spread < 2, `${song.id}: ${spread.toFixed(1)} dB between the bass notes`);
     }
 });
 

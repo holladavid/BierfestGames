@@ -3,14 +3,15 @@
  * onto the three voices of the YM2149 and writes the chip's registers 50 times a second.
  *
  *   voice A  the melody
- *   voice B  the second voice; where it is silent, the chord as a shimmering arpeggio
+ *   voice B  the second voice; where it is silent, the chord as a shimmering arpeggio, or as a
+ *            guitar in the rhythm it is written in, with a shaker in the gaps
  *   voice C  "oom-pah" on one voice: bass, offbeat chords, and the drums on top of both
  *
  * On top of that: an echo of the melody and a snare roll that leads into each chorus.
  * Nothing here needs Web Audio, so a song can be rendered and measured in a test.
  */
 import Ym2149 from './Ym2149.js';
-import { LEADS, BASSES, STAB, PAD, NOISES, GONG, DIGI_RATE, digidrum } from './ymInstruments.js';
+import { LEADS, BASSES, STAB, PAD, COMP, SHAKER, NOISES, GONG, DIGI_RATE, digidrum } from './ymInstruments.js';
 
 const TICK = 1 / 50;
 const BAR_BEATS = { '2/4': 2, '4/4': 4, '3/4': 3, '6/8': 3 };
@@ -25,7 +26,7 @@ const TAIL = 0.5; // seconds a song that does not loop may ring on
 /** Loudness and place of the voices A, B, C in the stereo picture. */
 const DESK = [{ gain: 0.16, pan: -0.12 }, { gain: 0.175, pan: 0.45 }, { gain: 0.175, pan: 0 }];
 /** How much quieter than written for the melody each role plays, in volume steps of 3 dB. */
-const LEVEL = { lead: -1, harmony: -2, pad: -1, bass: 0, stab: -1 };
+const LEVEL = { lead: -1, harmony: -2, pad: -1, comp: -1, bass: 0, stab: -1 };
 
 export function noteToMidi(note) {
     const match = String(note || '').trim().match(/^([A-G])([#b]?)(-?\d+)$/);
@@ -70,8 +71,12 @@ export default class YmReplayer {
         this.stretch = 1 + this.drunk * 0.65;
         this.bpm = track.tempo_bpm || 140;
         this.barBeats = BAR_BEATS[track.meter] || 4;
+        // comp: the chords are a guitar on voice B. shaker: the beat from which one plays along.
+        // syncopated: notes between the beats are as loud as those on it. mix: how loud the voices
+        // A, B and C are, compared with other songs
         this.style = {
             bass: 'saw', pad: true, sid: 'chorus', echo: 0.24, fills: true, hats: track.meter === '4/4',
+            comp: false, shaker: null, syncopated: false, mix: [1, 1, 1],
             ...track.ym
         };
 
@@ -89,7 +94,7 @@ export default class YmReplayer {
         this.loopStart = within(track.loop_start_beat);
 
         this.chip = new Ym2149(sampleRate);
-        DESK.forEach((desk, i) => Object.assign(this.chip.voices[i], desk));
+        DESK.forEach(({ gain, pan }, i) => Object.assign(this.chip.voices[i], { gain: gain * this.style.mix[i], pan }));
         this.position = 0; // samples rendered so far
         this.rounds = [];  // where each time round starts, for whoever wants to know the beat
         this.solo = new Float32Array(0);
@@ -108,6 +113,7 @@ export default class YmReplayer {
         this.cursor = [0, 0, 0];
         this.drumCursor = 0;
         this.gongCursor = 0;
+        this.shakerCursor = 0;
         this.sounding = [null, null, null];
         this.hit = null;
         this.rounds.push(this.round);
@@ -182,11 +188,11 @@ export default class YmReplayer {
                     const chorus = this.sectionAt(beat) === 'CHORUS';
                     let velocity = typeof item.vel === 'number' ? item.vel : 1;
                     if (beat % this.barBeats < 0.06) velocity *= 1.08;
-                    else if (betweenPulses(beat, this.track.meter)) velocity *= 0.8;
+                    else if (!this.style.syncopated && betweenPulses(beat, this.track.meter)) velocity *= 0.8;
                     if (chorus) velocity *= 1.12;
                     events.push({
                         start: time + late, end: time + seconds, beat, beats, midi, chorus,
-                        inst: item.inst || instrument, chord: CHORDS[item.arp] || null,
+                        inst: item.inst || instrument, chord: Array.isArray(item.arp) ? item.arp : CHORDS[item.arp] || null,
                         step: Math.round((20 * Math.log10(velocity)) / 3),
                         detune: 1 + this.drunk * 0.09 * Math.sin(n * 2.5),
                         slur: this.drunk > 0.1 ? this.drunk * 0.055 * (Math.sin(n * 5.7) >= 0 ? 1 : -1) : 0,
@@ -213,7 +219,8 @@ export default class YmReplayer {
             samples: Math.round(length * this.sampleRate),
             voices: [lead, middle, low],
             drums: drums.filter((d) => d.inst !== 'gong'),
-            gongs: drums.filter((d) => d.inst === 'gong')
+            gongs: drums.filter((d) => d.inst === 'gong'),
+            shaker: this.arrangeShaker(startBeat, secPerBeat)
         };
     }
 
@@ -221,7 +228,7 @@ export default class YmReplayer {
     arrangeLow(bass, chords) {
         const patch = BASSES[this.style.bass] || BASSES.saw;
         const low = bass.map((e) => ({ ...e, role: 'bass', patch }));
-        for (const stab of chords) {
+        for (const stab of this.style.comp ? [] : chords) {
             const busy = bass.some((e) => stab.start < e.end - 0.01 && stab.end > e.start + 0.01);
             if (!busy) low.push({ ...stab, role: 'stab', patch: STAB });
         }
@@ -231,6 +238,7 @@ export default class YmReplayer {
     /** Voice B: the second voice where there is one, otherwise the chord held as an arpeggio. */
     arrangeMiddle(harmony, chords, startBeat, secPerBeat) {
         const sung = harmony.map((e) => ({ ...e, role: 'harmony', patch: LEADS[e.inst] || LEADS.lead }));
+        if (this.style.comp) return this.arrangeComp(sung, chords);
         if (!this.style.pad) return sung;
 
         // one chord per half bar, taken from the offbeat chords in it
@@ -275,6 +283,27 @@ export default class YmReplayer {
             }
         }
         return filled.sort((a, b) => a.start - b.start);
+    }
+
+    /** Voice B as a guitar: the chords as written, wherever the second voice leaves room. */
+    arrangeComp(sung, chords) {
+        const strummed = [];
+        for (const chord of chords) {
+            if (sung.some((note) => note.start < chord.start + 0.01 && note.end > chord.start + 0.01)) continue;
+            const next = sung.find((note) => note.start > chord.start);
+            strummed.push({ ...chord, end: Math.min(chord.end, next?.start ?? Infinity), role: 'comp', patch: COMP });
+        }
+        return [...sung, ...strummed].sort((a, b) => a.start - b.start);
+    }
+
+    /** Two shakes to the beat, the second one louder. */
+    arrangeShaker(startBeat, secPerBeat) {
+        const shakes = [];
+        if (this.style.shaker === null) return shakes;
+        for (let half = Math.ceil(Math.max(startBeat, this.style.shaker) * 2); half < this.totalBeats * 2; half++) {
+            shakes.push({ start: (half / 2 - startBeat) * secPerBeat, loud: half % 2 });
+        }
+        return shakes;
     }
 
     /**
@@ -370,8 +399,10 @@ export default class YmReplayer {
         if (patch.envelope) {
             const rate = freq * patch.envelope.ratio;
             voice.envelope = true;
-            if (isNew) this.chip.restartEnvelope(patch.envelope.shape, rate);
-            else this.chip.envRate = rate;
+            if (isNew) {
+                this.chip.restartEnvelope(patch.envelope.shape, rate);
+                voice.phase = patch.phase;
+            } else this.chip.envRate = rate;
             return;
         }
 
@@ -430,6 +461,29 @@ export default class YmReplayer {
         return Math.min(next, this.writeGong(t));
     }
 
+    /** The shaker borrows voice B for a tick or three. */
+    writeShaker(t) {
+        const { shaker } = this.round;
+        while (this.shakerCursor < shaker.length - 1 && shaker[this.shakerCursor + 1].start <= t) this.shakerCursor++;
+        const shake = shaker[this.shakerCursor];
+        if (!shake) return Infinity;
+        if (t < shake.start) return shake.start;
+        const volume = SHAKER.volume[shake.loud];
+        const age = Math.floor((t - shake.start) / TICK + 1e-6);
+        const voice = this.chip.voices[1];
+        const busy = this.sounding[1] !== null;
+        if (age < (busy ? 1 : volume.length)) {
+            this.chip.noiseFreq = SHAKER.noise;
+            voice.noise = true;
+            if (!busy) {
+                voice.tone = false;
+                voice.volume = volume[age];
+            }
+            return shake.start + (age + 1) * TICK;
+        }
+        return shaker[this.shakerCursor + 1]?.start ?? Infinity;
+    }
+
     writeGong(t) {
         const { gongs } = this.round;
         while (this.gongCursor < gongs.length - 1 && gongs[this.gongCursor + 1].start <= t) this.gongCursor++;
@@ -469,7 +523,7 @@ export default class YmReplayer {
             }
             const t = at / rate;
             const next = Math.min(
-                this.writeVoice(0, t), this.writeVoice(1, t), this.writeVoice(2, t), this.writeDrums(t)
+                this.writeVoice(0, t), this.writeVoice(1, t), this.writeVoice(2, t), this.writeDrums(t), this.writeShaker(t)
             );
             const end = this.round.samples + (this.looping ? 0 : Math.round(TAIL * rate));
             let step = Math.min(count - written, end - at);

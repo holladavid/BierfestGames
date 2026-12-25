@@ -1,15 +1,17 @@
 /**
- * Writes the game's music: the entrance march, the title waltz, the sea shanty, the toast for a new world
+ * Writes the game's music: the entrance march, the title waltz, the bossa of the lobby, the sea shanty, the toast for a new world
  * record and the eight sponsor anthems.
  * The JSON files in data/music/ are its output, so change a note here and run it again.
  *
  * Usage: node tools/generate_music.mjs
  *
- * Only tunes that are in the public domain (who wrote what: doc/bierfest-games-sponsors-audio.md).
+ * Only tunes that are in the public domain or our own (who wrote what:
+ * doc/bierfest-games-sponsors-audio.md).
  *
  * A bar is [chord, melody] or [chord, melody, drums]. "Am G" changes chord half way through.
  * A note is "NAME:beats" (beats are quarter notes), a note without ":beats" lasts as long as
  * the one before it, "R" is a rest and "~" holds the note before it over the bar line.
+ * "*NAME" is played by the part's `answer` instrument instead of its lead.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,13 +21,25 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const BAR_BEATS = { '2/4': 2, '4/4': 4, '3/4': 3, '6/8': 3 };
 
-// Root (semitones above C) and the arpeggio the synth plays for the chord.
+// Root (semitones above C) and the arpeggio the synth plays for the chord: by name, or, for
+// the jazz chords, as semitones from the chord's root. Those leave the root to the bass and
+// keep third, seventh and ninth, each as close as possible to where the last chord had them.
+// A fourth value is another bass note.
 const CHORDS = {
     Bb: [10, 'maj'], C: [0, 'maj'], C7: [0, '7'], D: [2, 'maj'], D7: [2, '7'], Dm: [2, 'min'],
     E: [4, 'maj'], Em: [4, 'min'], F: [5, 'maj'], G: [7, 'maj'], G7: [7, '7'],
-    A7: [9, '7'], Am: [9, 'min'], B7: [11, '7']
+    A7: [9, '7'], Am: [9, 'min'], B7: [11, '7'],
+    Dm9: [2, 'min7', [-9, -2, 2]], Dm7: [2, 'min7', [-9, -5, -2]],
+    Gm9: [7, 'min7', [3, 10, 14]], Gm7: [7, 'min7', [3, 7, 10]],
+    C13: [0, '7', [-2, 4, 9]], C9: [0, '7', [-2, 2, 4]],
+    Fmaj9: [5, 'maj7', [-8, -1, 2]], Bbmaj9: [10, 'maj7', [-1, 2, 4]], Am7: [9, 'min7', [-2, 3, 7]],
+    'Em7b5': [4, 'min7b5', [-9, -6, -2]], 'A7b9': [9, '7', [-2, 1, 4]],
+    'Em7b5/A': [4, 'min7b5', [-9, -6, -2], 9]
 };
-const CHORD_TONES = { maj: [0, 4, 7], min: [0, 3, 7], 7: [0, 4, 7, 10] };
+const CHORD_TONES = {
+    maj: [0, 4, 7], min: [0, 3, 7], 7: [0, 4, 7, 10],
+    min7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], min7b5: [0, 3, 6, 10]
+};
 
 const SCALES = {
     C: [0, 2, 4, 5, 7, 9, 11],
@@ -37,7 +51,9 @@ const SCALES = {
     Em: [4, 6, 7, 9, 11, 0, 2]
 };
 
-// Where bass and chords fall in a bar: [beat, beats, what].
+const BOSSA_BASS = [[0, 1.25, 'root'], [1.5, 0.5, 'root'], [2, 1.25, 'fifth'], [3.5, 0.5, 'fifth']];
+
+// Where bass and chords fall in a bar: [beat, beats, what]. A list of bars takes turns.
 const COMPING = {
     '2/4': [[0, 0.5, 'root'], [0.5, 0.5, 'chord'], [1, 0.5, 'fifth'], [1.5, 0.5, 'chord']],
     '4/4': [[0, 1, 'root'], [1, 0.5, 'chord'], [2, 1, 'fifth'], [3, 0.5, 'chord']],
@@ -52,7 +68,13 @@ const COMPING = {
     banjo: [
         [0, 1, 'root'], [0, 0.5, 'chord'], [1, 0.5, 'chord'],
         [2, 1, 'fifth'], [2, 0.5, 'chord'], [3, 0.5, 'chord']
-    ]
+    ],
+    // the thumb walks, the fingers pull against it in a pattern of two bars
+    bossa: [
+        [...BOSSA_BASS, [0, 0.5, 'chord'], [1, 0.5, 'chord'], [2.5, 0.75, 'chord']],
+        [...BOSSA_BASS, [0.5, 0.5, 'chord'], [1.5, 0.5, 'chord'], [3, 0.75, 'chord']]
+    ],
+    bossaBass: BOSSA_BASS
 };
 
 const hits = (step, ...names) => names.map((name, i) => [i * step, name]).filter(([, name]) => name);
@@ -87,13 +109,23 @@ const DRUMS = {
     stomp: hits(1, 'kick', 'clap', 'kick', 'clap'),
     fiesta: hits(0.5, 'kick', 'shaker', 'shaker', 'shaker', 'kick', 'shaker', 'shaker', 'shaker'),
     fiestaClap: hits(0.5, 'kick', 'shaker', 'clap', 'shaker', 'kick', 'shaker', 'clap', 'shaker'),
+    // the bossa clave on the rim, three strokes and two, over a soft low drum
+    clave3: [[0, 'stick'], [1.5, 'stick'], [3, 'stick']],
+    clave2: [[1, 'stick'], [2.5, 'stick']],
+    bossa3: [[0, 'surdoStick'], [1.5, 'surdoStick'], [2, 'surdo'], [3, 'stick'], [3.5, 'surdo']],
+    bossa2: [[0, 'surdo'], [1, 'stick'], [1.5, 'surdo'], [2, 'surdo'], [2.5, 'stick'], [3.5, 'surdo']],
+    bossaFill: [[0, 'surdo'], [1, 'stick'], [1.5, 'surdo'], [2, 'surdo'], [2.5, 'stick'], [3, 'tomHigh'], [3.25, 'tomHigh'],
+        [3.5, 'tomMid'], [3.75, 'tomLow']],
+    toms: [[0, 'surdo'], [1, 'stick'], [1.5, 'surdo'], ...['tomHigh', 'tomHigh', 'tomMid', 'tomMid', 'tomLow', 'tomLow', 'snare', 'snare']
+        .map((name, i) => [2 + i * 0.25, name])],
     // 6/8
     jig: hits(0.5, 'kick', 'shaker', 'shaker', 'kick', 'shaker', 'shaker'),
     jigClap: hits(0.5, 'kick', 'shaker', 'shaker', 'clap', 'shaker', 'shaker')
 };
 
 const DRUM_NOTES = {
-    kick: 'C3', gong: 'C3', snare: 'C4', rim: 'C4', clap: 'C4', woodblock: 'C4', hat: 'C5', shaker: 'C5'
+    kick: 'C3', gong: 'C3', snare: 'C4', rim: 'C4', clap: 'C4', woodblock: 'C4', hat: 'C5', shaker: 'C5',
+    stick: 'C4', surdo: 'C3', surdoStick: 'C3', tomHigh: 'C4', tomMid: 'G3', tomLow: 'C3'
 };
 
 const MIX = { lead: 0.22, bass: 0.2, chords: 0.075, harmony: 0.1, drums: 0.13 };
@@ -253,6 +285,41 @@ const GLADIATORS_HIGH = [ // and the piccolo answers where it is written
     ['G7', 'B4:.25 C5 C#5 D5 D#5 E5 F5 F#5'], ['G7', 'G5:.25 G#5 A5 B5 A5:.5 G5']
 ];
 
+// "Bossa Noagerl", our own, for the lobby. (A Noagerl is the stale last sip in a Bavarian mug.)
+// Its theme keeps coming back to A, whatever the chord makes of that note, until the A turns
+// out to be the first note of "Trink, trink, Bruederlein trink": the refrain of the title waltz
+// (W. Lindemann, see above) with the same notes, but in four, against the beat and in minor.
+const NOAGERL_INTRO = [
+    ['Dm9', 'R:4'], ['Dm9', 'R:4'],
+    ['Dm9', 'R:1.5 A5:.5 R:2'], ['A7b9', 'R:2 E4:.5 G4 Bb4 C#5']
+];
+const NOAGERL = [
+    ['Dm7', 'R:.5 A4 D5 E5:1 F5:.5 E5 C5'], ['Dm9', 'A4:2 R:.5 G4 A4 Bb4'],
+    ['Gm7', 'R:.5 G4 Bb4 C5:1 D5:.5 C5 Bb4'], ['C13', 'A4:2 R:.5 G4 A4 Bb4'],
+    ['Fmaj9', 'R:.5 C5 E5 G5:1 A5:.5 G5 E5'], ['Bbmaj9', 'F5:1.5 D5:.5 C5:1 A4']
+];
+const NOAGERL_ASKS = [['Em7b5', 'R:.5 G4 Bb4 D5:1 E5:.5 D5 Bb4'], ['A7b9', 'C#5:1.5 Bb4:.5 A4:1 R']];
+const NOAGERL_CLOSES = [['Em7b5 A7b9', 'R:.5 E5 D5 C#5:1 Bb4:.5 G4 E4'], ['Dm9', 'F4:.5 E4:1 D4 R:1.5', 'bossaFill']];
+const NOAGERL_TRINK = [ // the tenor sax remembers a song; the vibes answer
+    ['Dm9', 'A4:1.5 A4 A4:.5 G4'], ['Bbmaj9', 'F4:.5 C4:2 *D5:.25 *F5 *A5 *C6 R:.5'],
+    ['Gm7', 'R:.5 C4 D4 E4 F4 G4 A4 Bb4'], ['C9', '~:2 R:.5 *Bb5:.25 *A5 *E5 *D5 R:.5'],
+    ['Gm7', 'Bb4:1.5 Bb4 Bb4:.5 G4'], ['C13', 'E4:.5 C4:2 *E5:.25 *G5 *Bb5 *D6 R:.5'],
+    ['C13', 'R:.5 C4 D4 E4 F4 G4 G#4 A4'], ['Fmaj9', '~:2 *A5:.25 *G5 *E5 *C5 *A4:.5 R', 'bossaFill']
+];
+const NOAGERL_BRASS = [ // now the brass band has it, and stops on the wrong chord
+    ['Dm9', 'A5:1.5 A5 A5:.5 G5'], ['Bbmaj9', 'F5:.5 C5:2.5 R:1'],
+    ['Gm9', 'R:.5 C5 D5 E5 F5 G5 A5 Bb5'], ['C9', '~:2.5 R:1.5'],
+    ['Gm7', 'Bb5:1.5 Bb5 Bb5:.5 G5'], ['Am7', 'E5:.5 C5:2.5 R:1'],
+    ['Em7b5 A7b9', 'R:.5 Bb4 D5 E5 F5 G5 G#5 A5'], ['A7b9', '~:2.5 R:1.5']
+];
+const NOAGERL_BUILD = [ // over one bass note: who will it be?
+    ['Em7b5/A', 'E5:.5 R D5 R E5 R G5:1'], ['A7b9', 'F5:.5 R E5 R C#5:1 Bb4'],
+    ['Em7b5/A', 'G5:.5 R F5 R G5 R Bb5:1'], ['A7b9', 'A5:.5 R G5 R E5:1 C#5'],
+    ['Em7b5/A', 'E4:.25 G4 Bb4 D5 G4 Bb4 D5 E5 Bb4 D5 E5 G5 D5 E5 G5 Bb5'],
+    ['A7b9', 'C#5:.25 E5 G5 Bb5 E5 G5 Bb5 C#6 A5:.5 R A5 R', 'toms']
+];
+const NOAGERL_BREAK = [['A7b9', 'A5:.5 R:3.5', 'bossa3'], ['A7b9', 'R:2 E4:.5 G4 Bb4 C#5']];
+
 /** Swaps the drums of single bars: withDrums(bars, { 0: 'gong' }) */
 const withDrums = (bars, drums) => bars.map((bar, i) => (drums[i] ? [bar[0], bar[1], drums[i]] : bar));
 
@@ -283,6 +350,22 @@ const SONGS = [
             { section: 'CHORUS', lead: 'trumpet', drums: 'waltz', harmony: true, bars: TRINK_REFRAIN },
             { section: 'CHORUS', lead: 'trumpet', drums: 'waltzClap', harmony: true, bars: TRINK_MEIDE },
             { section: 'VERSE', lead: 'accordion', drums: 'waltz', bars: TRINK_VERSE }
+        ]
+    },
+    {
+        file: 'data/music/bossa_noagerl.json', id: 'bossa_noagerl', title: 'Bossa Noagerl',
+        meter: '4/4', bpm: 136, gain: 0.88, scale: 'F', flats: true, chords: 'pluck', harmony: 'horn',
+        ym: { bass: 'tri', comp: true, shaker: 8, syncopated: true, fills: false, hats: false, echo: 0.3, mix: [1.2, 1.35, 0.7] },
+        parts: [
+            { once: true, lead: 'vibes', comping: 'bossaBass', drums: ['clave3', 'clave2'], bars: NOAGERL_INTRO.slice(0, 2) },
+            { once: true, lead: 'vibes', comping: 'bossa', drums: ['clave3', 'bossaFill'], bars: NOAGERL_INTRO.slice(2) },
+            { section: 'VERSE', lead: 'vibes', comping: 'bossa', drums: ['bossa3', 'bossa2'], bars: [...NOAGERL, ...NOAGERL_ASKS] },
+            { section: 'VERSE', lead: 'flute', harmony: true, comping: 'bossa', drums: ['bossa3', 'bossa2'], bars: [...NOAGERL, ...NOAGERL_CLOSES] },
+            { section: 'CHORUS', lead: 'sax', answer: 'vibes', comping: 'bossa', drums: ['bossa3', 'bossa2'], bars: NOAGERL_TRINK },
+            { section: 'CHORUS', lead: 'trumpet', harmony: true, comping: 'bossa', drums: ['bossa3', 'bossa2'], bars: NOAGERL_BRASS },
+            { section: 'VERSE', lead: 'pluck', comping: 'bossa', drums: ['bossa3', 'bossa2'], bars: NOAGERL_BUILD },
+            { section: 'VERSE', lead: 'pluck', comping: 'none', drums: ['clave3', 'clave2'], bars: NOAGERL_BREAK.slice(0, 1) },
+            { section: 'VERSE', lead: 'vibes', comping: 'bossaBass', drums: ['clave2'], bars: NOAGERL_BREAK.slice(1) }
         ]
     },
     {
@@ -453,6 +536,9 @@ const bassRoot = (root) => (root < 7 ? 48 : 36) + root;
 const bassFifth = (root) => bassRoot(root) + (root < 7 ? -5 : 7);
 const chordRoot = (root) => (root < 7 ? 60 : 48) + root;
 
+/** A pattern of one bar, or the one of several whose turn it is. */
+const inTurn = (pattern, index) => (Array.isArray(pattern[0]?.[0]) ? pattern[index % pattern.length] : pattern);
+
 /** Puts timed events into one bar of a channel and fills the gaps with rests. */
 function fill(events, barBeats) {
     const steps = [];
@@ -492,7 +578,9 @@ function build(song) {
             const lead = [];
             const second = [];
             let at = 0;
-            for (const { name, beats } of parseBar(melody, barBeats, where)) {
+            for (const { name: token, beats } of parseBar(melody, barBeats, where)) {
+                const answers = token.startsWith('*');
+                const name = answers ? token.slice(1) : token;
                 if (name === '~') {
                     held.lead.duration += beats;
                     lead.push({ at, beats, tied: true });
@@ -503,7 +591,7 @@ function build(song) {
                     }
                 } else if (name !== 'R') {
                     const midi = midiOf(name) + transpose;
-                    lead.push({ at, beats, note: nameOf(midi, song.flats), ...inst });
+                    lead.push({ at, beats, note: nameOf(midi, song.flats), ...(answers ? { inst: part.answer } : inst) });
                     if (part.harmony) {
                         const under = below(midi, chordAt(symbols, at, barBeats, where), scale);
                         second.push({ at, beats, note: nameOf(under, song.flats) });
@@ -530,10 +618,10 @@ function build(song) {
 
             const bass = [];
             const chords = [];
-            for (const [beat, beats, what] of COMPING[part.comping || song.meter]) {
-                const [root, arp] = chordAt(symbols, beat, barBeats, where);
+            for (const [beat, beats, what] of inTurn(COMPING[part.comping || song.meter], index)) {
+                const [chord, quality, arp = quality, root = chord] = chordAt(symbols, beat, barBeats, where);
                 if (what === 'chord') {
-                    chords.push({ at: beat, beats, note: nameOf(chordRoot(root), song.flats), arp });
+                    chords.push({ at: beat, beats, note: nameOf(chordRoot(chord), song.flats), arp });
                     continue;
                 }
                 // A fifth only alternates with the root of the same chord; in waltz time it
@@ -546,8 +634,10 @@ function build(song) {
             channels.bass.push(fill(bass, barBeats));
             channels.chords.push(fill(chords, barBeats));
 
-            const pattern = DRUMS[drums || part.drums];
-            if (!pattern) throw new Error(`${where}: unknown drums "${drums || part.drums}"`);
+            const patterns = [part.drums].flat();
+            const beatName = drums || patterns[index % patterns.length];
+            const pattern = DRUMS[beatName];
+            if (!pattern) throw new Error(`${where}: unknown drums "${beatName}"`);
             channels.drums.push(fill(pattern.map(([beat, name], i) => ({
                 at: beat,
                 beats: (pattern[i + 1]?.[0] ?? barBeats) - beat,

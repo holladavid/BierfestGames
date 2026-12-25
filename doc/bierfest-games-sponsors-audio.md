@@ -136,8 +136,10 @@ Music is not sequenced on Web Audio oscillators. `js/audio/Ym2149.js` models the
 | Voice | Part | Tricks |
 | :--- | :--- | :--- |
 | A | Melody | scoop or pluck on the attack, delayed vibrato, SID voice in the chorus, echo a dotted eighth later |
-| B | Second voice; where it rests, the chord | arpeggio with a new note every 20 ms; gong |
+| B | Second voice; where it rests, the chord | arpeggio with a new note every 20 ms, held or strummed; shaker in its gaps; gong |
 | C | Bass, offbeat chords, drums | envelope as oscillator ("buzz bass"), octave ping on the attack, drums on top of whatever sounds |
+
+The square wave of a buzz bass starts at a fixed point of its period with every note (`phase` in `ymInstruments.js`). Without that, square and envelope meet by chance, and where they cancel out the note is some 20 dB quieter.
 
 A snare roll leads into each chorus, and songs in 4/4 get offbeat hi-hats there.
 
@@ -151,6 +153,12 @@ A snare roll leads into each chorus, and songs in 4/4 get offbeat hi-hats there.
 | `hats` | offbeat hi-hats in the chorus | `true` in 4/4 |
 | `fills` | snare roll into the chorus | `true` |
 | `echo` | 0 to 1 | `0.24` |
+| `comp` | voice B strums the chords in the rhythm they are written in, voice C keeps to the bass | `false` |
+| `shaker` | the beat from which a shaker plays eighths in the gaps of voice B | none |
+| `syncopated` | notes between the beats are as loud as those on it | `false` |
+| `mix` | loudness of the voices A, B and C, compared with other songs | `[1, 1, 1]` |
+
+**Jazz chords** have more notes than the chip has voices. The bass has the root anyway, so the arpeggio only gets third, seventh and ninth, each as close as possible to where the last chord had them (`CHORDS` in `tools/generate_music.mjs`). `tests/ym.test.mjs` checks that none of them rubs against the melody.
 
 ---
 
@@ -168,12 +176,13 @@ Both happen in `YmReplayer.js`, so every voice is drunk in its own way.
 
 ## 5. The Tunes and Their Rights
 
-The tracks in `data/music/` are written by `tools/generate_music.mjs`. They are our own chiptune arrangements of old melodies; no lyrics are used.
+The tracks in `data/music/` are written by `tools/generate_music.mjs`. They are our own chiptune arrangements of old melodies, and one tune of our own; no lyrics are used.
 
 | Track | Tune | Origin | Notes checked against |
 | :--- | :--- | :--- | :--- |
 | Entrance | *Einzug der Gladiatoren* (*Entry of the Gladiators*, op. 68) | Julius Fučík (1872-1916), 1897, no words; free in the EU since 1987 | a MIDI file supplied with the project (melody and chords only; the file itself carries a notice by its maker, R. S. Ritchie, 2000, so nothing else was taken from it) |
 | Title waltz | *Trink, trink, Brüderlein trink* | Wilhelm Lindemann (1882-1941), words and music; free in the EU since 2012 | a MIDI file from liederkiste.com (melody and chords only) |
+| Lobby | *Bossa Noagerl* | our own; its chorus quotes the refrain of *Trink, trink, Brüderlein trink* (see title waltz) | the quote: `title_waltz.json`, by a test |
 | Jukebox | *Drunken Sailor* | traditional sea shanty | thesession.org |
 | New world record | *Ein Prosit der Gemütlichkeit* | Georg Kunoth (1863-1927), words and music; free in the EU since 1998 | a MIDI file supplied with the project (melody and words only; chords are ours) |
 | Grinness | *The Wild Rover* | traditional folk song | thesession.org |
@@ -189,4 +198,4 @@ The tracks in `data/music/` are written by `tools/generate_music.mjs`. They are 
 
 *Rasa Sayang* is passed down as a folk song in Malaysia, Singapore and Indonesia. Some Indonesian sources credit Paulus Pea (born 1907) with the Ambonese version *Rasa Sayange*; that is disputed. Swap the tune if the game is ever published commercially and nobody can settle it.
 
-**Before adding a tune:** every composer and lyricist must have been dead for more than 70 years (EU rule; for a joint work the last survivor counts), and nobody else's arrangement may be copied. *Böhmischer Traum*, for example, is **not** free: Norbert Gälle (born 1964) wrote it in 1997.
+**Before adding a tune:** every composer and lyricist must have been dead for more than 70 years (EU rule; for a joint work the last survivor counts), and nobody else's arrangement may be copied. *Böhmischer Traum*, for example, is **not** free: Norbert Gälle (born 1964) wrote it in 1997. Nor are the famous bossa novas: the style began in the late 1950s, and its composers died too recently or are still alive.

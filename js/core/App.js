@@ -229,7 +229,7 @@ render: () => {
 
         // Instantiate Components
         this.intro = new IntroAnimation(this.renderer, this.synth, this.musicPlayer, this.assetLoader);
-        this.lobby = new LobbyManager(this.renderer, this.synth, this.musicPlayer, this.sponsors, this.input);
+        this.lobby = new LobbyManager(this.renderer, this.synth, this.musicPlayer, this.sponsors, this.input, this.musicAssets.bossa_noagerl);
         this.runner = new DisciplineRunner({
             renderer: this.renderer,
             synth: this.synth,
@@ -298,7 +298,7 @@ render: () => {
         // STATES.LOBBY ersetzen:
         this.stateMachine.registerState(STATES.LOBBY, {
             onEnter: () => {
-                this.musicPlayer.stop(); // silent until a sponsor is picked
+                this.musicPlayer.stop();
                 this.lobby.enter();
             },
             update: (dt, input) => {
@@ -469,6 +469,7 @@ render: () => {
             intro_theme: './data/music/intro_theme.json',
             einzug: './data/music/einzug.json',
             title_waltz: './data/music/title_waltz.json',
+            bossa_noagerl: './data/music/bossa_noagerl.json',
             ein_prosit: './data/music/ein_prosit.json'
         };
 
@@ -525,6 +526,7 @@ render: () => {
             if (document.hidden) this.pauseIfRunning();
             const cardMusic = this.stateMachine.currentState === STATES.PLAYING || this.musicPlayer.currentTrackId === 'ein_prosit';
             if (document.hidden && cardMusic) this.musicPlayer.stop();
+            if (this.stateMachine.currentState === STATES.LOBBY) this.lobby.setHidden(document.hidden);
             if (this.stateMachine.currentState !== STATES.START_SCREEN) return;
             if (document.hidden) this.musicPlayer.stop();
             else this.playTitleMusic();

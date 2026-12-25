@@ -26,6 +26,7 @@ const tracks = [
     'data/music/title_waltz.json',
     'data/music/intro_theme.json',
     'data/music/ein_prosit.json',
+    'data/music/bossa_noagerl.json',
     ...sponsors.map((sponsor) => sponsor.anthem_file.replace(/^\.\//, ''))
 ];
 

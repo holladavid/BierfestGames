@@ -9,6 +9,8 @@
  *            lowers the volume by `drop` steps in its low half; slightly off 1 it sweeps
  *   envelope { shape, ratio }: the envelope generator as an oscillator ("buzz"), with
  *            ratio ramps per period of the note
+ *   phase    where the square wave starts with each note, 0..1. Next to an envelope this decides
+ *            whether the two add up or cancel out: left to chance, every fifth bass note is lost
  *   glide    ticks to slide up or down from the previous note
  */
 import { DAC } from './Ym2149.js';
@@ -32,12 +34,20 @@ export const LEADS = {
     pluck: { volume: [14, 14, 13, 12, 12, 11, 11, 10, 10, 9, 9, 9, 8] },
     marimba: { volume: [15, 14, 13, 12, 11, 10, 10, 9, 9, 8, 8, 7, 7, 6, 6, 5], pitch: [12] },
     erhu: { volume: [8, 10, 12, 13, 14, 14], vibrato: { delay: 6, period: 9, depth: 0.45 }, glide: 4 },
+    vibes: { // struck, then the motor makes it shimmer
+        volume: [15, 15, 14, 14, 13, 13, 12, 12, 11, 11, 10, 10], loop: 6, pitch: [12]
+    },
+    flute: { volume: [10, 13, 14, 14, 13], pitch: [-0.4], vibrato: { delay: 9, period: 9, depth: 0.22 } },
+    sax: { // the timer voice an octave below makes it a tenor; it scoops into its notes
+        volume: [10, 13, 15, 14, 14, 14, 13], pitch: [-1, -0.5, -0.2],
+        vibrato: { delay: 11, period: 9, depth: 0.26 }, sid: { ratio: 0.501, drop: 4 }, always: true
+    },
     lead: { volume: [13, 14, 13] }
 };
 
 export const BASSES = {
-    saw: { envelope: { shape: 0x08, ratio: 1 }, detune: 1.003, pitch: [12] },
-    tri: { envelope: { shape: 0x0a, ratio: 2 }, detune: 1.002, pitch: [12] },
+    saw: { envelope: { shape: 0x08, ratio: 1 }, phase: 0, detune: 1.003, pitch: [12] },
+    tri: { envelope: { shape: 0x0a, ratio: 2 }, phase: 0.19, detune: 1.002, pitch: [12] },
     pluck: { volume: [15, 15, 14, 13, 12, 12, 11, 11, 10, 10, 9], pitch: [12] }
 };
 
@@ -46,6 +56,15 @@ export const STAB = { volume: [14, 14, 13, 12, 11, 11, 10, 10, 9, 9, 8], arpTick
 
 /** The held chord that shimmers under the melody when there is no second voice. */
 export const PAD = { volume: [9, 10, 11, 11, 10], arpTicks: 1 };
+
+/** A guitar on the chord voice: three notes in turn, so fast that they are one chord. */
+export const COMP = { volume: [14, 13, 12, 12, 11, 10, 10, 9, 8, 7, 6], arpTicks: 1 };
+
+/**
+ * The shaker in the gaps of the guitar: volumes per tick, for the beat and between the beats.
+ * Where a note is sounding, only its first tick turns to noise: a scratch on the string.
+ */
+export const SHAKER = { noise: 24000, volume: [[8, 6], [10, 8, 5]] };
 
 /** Drums made of register writes: [noise clock in Hz, volume per tick]. */
 export const NOISES = {
@@ -98,6 +117,16 @@ function sample(seconds, wave) {
 function makeDrums() {
     const noise = noiseSource(2149);
     let phase = 0;
+    let low = 0;
+    const stick = (t) => (Math.sin(2 * Math.PI * 1720 * t) + 0.5 * Math.sin(2 * Math.PI * 640 * t)) * Math.exp(-t * 130);
+    const surdo = (t) => {
+        low = t === 0 ? 0 : low + (2 * Math.PI * (52 + 60 * Math.exp(-t * 45))) / DIGI_RATE;
+        return 1.1 * Math.sin(low) * Math.exp(-t * 22);
+    };
+    const tom = (hertz) => sample(0.085, (t) => {
+        low = t === 0 ? 0 : low + (2 * Math.PI * hertz * (1 + 0.6 * Math.exp(-t * 40))) / DIGI_RATE;
+        return 1.2 * Math.sin(low) * Math.exp(-t * 20) + noise() * 0.25 * Math.exp(-t * 90);
+    });
     return {
         kick: sample(0.065, (t) => {
             phase += (2 * Math.PI * (48 + 170 * Math.exp(-t * 55))) / DIGI_RATE;
@@ -110,7 +139,14 @@ function makeDrums() {
             return noise() * 1.2 * burst;
         }),
         woodblock: sample(0.05, (t) => Math.sin(2 * Math.PI * 930 * t) * Math.exp(-t * 75)
-            + 0.3 * Math.sin(2 * Math.PI * 1480 * t) * Math.exp(-t * 110))
+            + 0.3 * Math.sin(2 * Math.PI * 1480 * t) * Math.exp(-t * 110)),
+        // for the bossa: the stick across the rim, a soft low drum, and both at once
+        stick: sample(0.035, stick),
+        surdo: sample(0.075, surdo),
+        surdoStick: sample(0.075, (t) => 0.75 * surdo(t) + 0.6 * stick(t)),
+        tomHigh: tom(190),
+        tomMid: tom(140),
+        tomLow: tom(100)
     };
 }
 
