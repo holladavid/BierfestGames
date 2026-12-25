@@ -210,7 +210,10 @@ async function landscapeTournament(browser, base) {
     await tapStart(page);
     await inState(page, 'INTRO');
     for (let i = 0; i < 20 && (await state(page)) === 'INTRO'; i++) {
-        if ((await page.evaluate(() => window.app.intro.subState)) === 'FINALE') await shot(page, '02_intro_finale');
+        if ((await page.evaluate(() => window.app.intro.subState)) === 'FINALE') {
+            assert.ok(await page.evaluate(() => window.app.intro.crowd.party), 'no Schunkeln after the tap');
+            await shot(page, '02_intro_finale');
+        }
         await tapStart(page);
         await sleep(700);
     }

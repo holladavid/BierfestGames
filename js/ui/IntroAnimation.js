@@ -2,6 +2,7 @@ import AthleteAnimator from '../render/AthleteAnimator.js';
 import { DEFAULT_LOOK } from '../shared/athlete/looks.js';
 import { athleteSheet } from '../shared/athlete/sheet.js';
 import { drawText } from '../render/PixelFont.js';
+import SchunkelCrowd, { swayOffset } from './SchunkelCrowd.js';
 
 const INTRO_STATES = {
     OPENING: 'OPENING',
@@ -134,6 +135,7 @@ export default class IntroAnimation {
         this.animator = null;
 
         this.dirndlAnimator = null;
+        this.crowd = new SchunkelCrowd();
     }
 
     reset(introMusicAsset, dirndlJson = null) {
@@ -172,6 +174,7 @@ export default class IntroAnimation {
         this.finaleEmote = null;
 
         this.activeMusicAsset = introMusicAsset;
+        this.crowd.reset();
 
         const athlete = athleteSheet(DEFAULT_LOOK);
         this.animator = new AthleteAnimator(this.renderer.ctx, athlete.image, athlete.data);
@@ -222,6 +225,7 @@ export default class IntroAnimation {
             this.spawnFountainBurst();
             this.spawnConfettiBurst();
             this.playBierzeltTusch();
+            this.crowd.cheer();
             this.synth?.playCrowdCheerSFX?.(1.4);
         } else if (newState === INTRO_STATES.FINALE) {
             this.finaleLockTimer = 0.55;
@@ -424,7 +428,20 @@ case INTRO_STATES.RUN_IN: {
             this.dirndlAnimator.update(dt);
         }
 
+        this.crowd.update(dt, this.waltz());
         this.updateParticles(dt);
+    }
+
+    /** Where the waltz is while the guests dance to it: from the finale on. */
+    waltz() {
+        if (this.subState !== INTRO_STATES.FINALE && this.subState !== INTRO_STATES.TRANSITION) return {};
+        const player = this.musicPlayer;
+        const bpm = this.activeMusicAsset?.tempo_bpm || 170;
+        if (player?.isPlaying && this.synth?.ctx?.state === 'running') {
+            return { beat: player.getCurrentBeat(), bpm };
+        }
+        // No sound yet (nobody has touched anything): they dance to the same tempo anyway.
+        return { beat: (this.totalTimer * bpm) / 60, bpm };
     }
 
     updateTapChallenge(dt, anyAction) {
@@ -695,12 +712,14 @@ case INTRO_STATES.RUN_IN: {
             this.renderer.clear('#181008');
         }
 
-        // 2. Retro Dithered Stage Spotlights & Animated Bulb Halos (behind sprites for crisp outlines)
+        // 2. Crowd: beer mugs on the painted guests, then the guests at the front tables,
+        // who sway and toast once the keg is tapped
+        this.renderCrowdCheers(ctx, beat, beatPulse);
+        this.crowd.draw(ctx, { beat: this.waltz().beat ?? null, background: bgImg });
+
+        // 3. Retro Dithered Stage Spotlights & Animated Bulb Halos (behind sprites for crisp outlines)
         this.renderSpotlights(ctx, beat);
         this.renderLanternGlow(ctx, beat, beatPulse);
-
-        // 3. Crowd Beer Mugs (depth-layered)
-        this.renderCrowdCheers(ctx, beat, beatPulse);
 
         // Dirndl cheering lady stands slightly upstage (drawn behind the athlete)
         if (this.dirndlAnimator) {
@@ -837,18 +856,21 @@ renderSpotlights(ctx, beat) {
     }
 
     renderCrowdCheers(ctx, beat, beatPulse) {
-        const isCheering = this.subState === INTRO_STATES.FOUNTAIN || this.subState === INTRO_STATES.FINALE;
+        const isCheering = this.subState === INTRO_STATES.FOUNTAIN;
+        const danceBeat = this.waltz().beat; // from the finale on, the whole tent sways with the guests
 
         this.crowdMugs.forEach(c => {
             // Compact bounce so mugs stay naturally anchored to hands
             const amp = c.size === 'sm' ? 1 : 2;
-            const lift = isCheering
+            let lift = isCheering
                 ? Math.floor(Math.abs(Math.sin(this.totalTimer * 8.0 + c.phase * 6.28)) * (amp + 0.5))
                 : (beatPulse ? 1 : 0);
-
-            const swayX = (c.sway && isCheering)
-                ? Math.round(Math.sin(beat * Math.PI + c.phase * 6.28) * 0.6)
-                : 0;
+            let swayX = 0;
+            if (danceBeat !== undefined) {
+                // Rows lean against each other, like benches in a real tent
+                swayX = c.sway ? swayOffset(danceBeat, 1, c.size === 'md' ? Math.PI : 0) : 0;
+                lift = 0;
+            }
 
             const mx = Math.floor(c.x + swayX);
             const my = Math.floor(c.y - lift);
