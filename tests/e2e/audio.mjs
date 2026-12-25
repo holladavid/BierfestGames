@@ -94,7 +94,8 @@ async function measure(files) {
     for (const file of files) {
         const track = await (await fetch(`/${file}`)).json();
         const seconds = (track.total_beats * 60) / track.tempo_bpm;
-        const channels = await render(seconds, (synth) => new Player(synth).playTrack(track, 0, { loop: false }));
+        const channels = await render(seconds, (synth) => new Player(synth).playTrack(
+            track, 0, { loop: false, lookAhead: Infinity }));
         music.push({ id: track.id, gain: track.gain ?? 1, lufs: lufs(channels), peak: peakDb(channels) });
     }
 

@@ -217,6 +217,10 @@ async function landscapeTournament(browser, base) {
     await inState(page, 'START_SCREEN');
     await sleep(300);
     await shot(page, '03_title');
+    // the title waltz is long: all of it at once would choke a weak phone's audio
+    const waiting = await page.evaluate(() => window.app.musicPlayer.activeNodes.length);
+    assert.ok(await page.evaluate(() => window.app.musicPlayer.isPlaying), 'no title music');
+    assert.ok(waiting > 0 && waiting < 200, `${waiting} audio nodes for the title music`);
     await tapStart(page);
     await inState(page, 'LOBBY');
 

@@ -6,10 +6,18 @@
  *   loops, speed-up per loop and a bagpipe drone
  * - Explicit chip arpeggio support + safe octave shimmer on long channel_C notes
  * - Real-time drunken Lall-Effekt (tempo stretch + jitter + in-note pitch bend)
+ * - Look-ahead scheduling: notes become audio nodes only shortly before they sound
  */
 const DRUM_INSTRUMENTS = new Set([
     'drum', 'kick', 'snare', 'hat', 'shaker', 'rim', 'woodblock', 'clap', 'gong'
 ]);
+
+// Every node that is waiting to sound costs the audio thread time. A whole cycle of the title
+// waltz is more than 3000 of them, which weak devices cannot keep up with: the sound breaks
+// off. So only this much music exists at any time, topped up by a timer.
+const LOOK_AHEAD = 2.0;   // seconds; a hidden tab may run timers only once a second
+const PUMP_MS = 250;
+const TOO_LATE = 0.05;    // after a stall, skip missed notes instead of playing them at once
 
 // Length of a bar in (quarter) beats; a track without "meter" is in 4/4.
 const BAR_BEATS = { '2/4': 2, '4/4': 4, '3/4': 3, '6/8': 3 };
@@ -31,10 +39,9 @@ export default class MusicPlayer {
         this.activeNodes = [];
         this.trackCache = {};
 
-        this.startTime = 0;
-        this.cycleBeatOffset = 0;
+        this.cycle = null;      // the time round that is sounding
+        this.nextCycle = null;  // laid out, waiting for its start
         this.baseSecondsPerBeat = 0.5;
-        this.effectiveSecondsPerBeat = 0.5;
         this.tempoStretch = 1.0;
         this.totalLoopBeats = 32;
         this.sections = [];
@@ -85,10 +92,12 @@ export default class MusicPlayer {
     }
 
     getCurrentBeat() {
-        if (!this.isPlaying || !this.synth?.ctx || this.effectiveSecondsPerBeat <= 0) return 0;
-        const elapsedSeconds = Math.max(0, this.synth.ctx.currentTime - this.startTime);
-        const elapsedBeats = elapsedSeconds / this.effectiveSecondsPerBeat;
-        return (this.cycleBeatOffset + elapsedBeats) % this.totalLoopBeats;
+        if (!this.isPlaying || !this.synth?.ctx || !this.cycle) return 0;
+        const now = this.synth.ctx.currentTime;
+        const { start, beatOffset, secPerBeat } =
+            this.nextCycle && now >= this.nextCycle.start ? this.nextCycle : this.cycle;
+        const elapsedBeats = Math.max(0, now - start) / secPerBeat;
+        return (beatOffset + elapsedBeats) % this.totalLoopBeats;
     }
 
     getSectionAtBeat(beat) {
@@ -165,6 +174,10 @@ export default class MusicPlayer {
         return sliced;
     }
 
+    /**
+     * options: loop, startAtBeat, and lookAhead in seconds (Infinity when rendering offline,
+     * where no timer can keep up).
+     */
     playTrack(trackData, bac = 0.0, options = {}) {
         this.stop();
         if (!trackData || !trackData.ym2149_channels) return;
@@ -192,7 +205,6 @@ export default class MusicPlayer {
 
         this.baseSecondsPerBeat = 60 / bpm;
         this.tempoStretch = 1.0 + (drunkenness * 0.65);
-        this.effectiveSecondsPerBeat = this.baseSecondsPerBeat * this.tempoStretch;
         this.totalLoopBeats = this.computeTotalBeats(channels, trackData.total_beats);
 
         const withinLoop = (beat) => Math.max(0, Math.min(this.totalLoopBeats - 0.5, Number(beat) || 0));
@@ -208,32 +220,28 @@ export default class MusicPlayer {
         this.trackGain = cycleGain;
         this.activeNodes = cycleNodes;
 
-        const playCycle = (scheduledStartTime, startBeatOffset, cycleIndex = 0) => {
-            if (!this.isPlaying || this.trackGain !== cycleGain) return;
+        // Track returned nodes helper
+        const registerNodes = (nodes) => {
+            nodes.forEach(node => {
+                cycleNodes.push(node);
+                node.addEventListener('ended', () => {
+                    const idx = cycleNodes.indexOf(node);
+                    if (idx >= 0) cycleNodes.splice(idx, 1);
+                }, { once: true });
+            });
+        };
 
+        // Works out what sounds when, without creating a single audio node yet.
+        const layOutCycle = (scheduledStartTime, startBeatOffset, cycleIndex) => {
             // Kalinka gets faster every time round; playTrack() starts over at the old speed.
             const cycleRate = 1.0 + Math.min(maxSpeedUp, cycleIndex * speedUp);
             const cycleSecPerBeat = (this.baseSecondsPerBeat * this.tempoStretch) / cycleRate;
-            this.effectiveSecondsPerBeat = cycleSecPerBeat;
 
-            const now = this.synth.ctx.currentTime;
-            const cycleStart = Math.max(scheduledStartTime, now + 0.02);
-            this.startTime = cycleStart;
-            this.cycleBeatOffset = startBeatOffset;
+            const cycleStart = Math.max(scheduledStartTime, this.synth.ctx.currentTime + 0.02);
+            const events = [];
 
             const expectedBeats = Math.max(0.5, this.totalLoopBeats - startBeatOffset);
             let maxChannelDuration = expectedBeats * cycleSecPerBeat;
-
-            // Track returned nodes helper
-            const registerNodes = (nodes) => {
-                nodes.forEach(node => {
-                    cycleNodes.push(node);
-                    node.addEventListener('ended', () => {
-                        const idx = cycleNodes.indexOf(node);
-                        if (idx >= 0) cycleNodes.splice(idx, 1);
-                    }, { once: true });
-                });
-            };
 
             // Bagpipe drone (Irish fifth) underneath the chorus of The Wild Rover
             if (drone && typeof this.synth.playDrone === 'function') {
@@ -242,9 +250,12 @@ export default class MusicPlayer {
                 if (length >= 1) {
                     const tStart = cycleStart + (from - startBeatOffset) * cycleSecPerBeat;
                     const tDur = length * cycleSecPerBeat;
-                    drone.notes.forEach((note, i) => registerNodes(this.synth.playDrone(
-                        this.synth.noteToFreq(note), tStart, tDur, i ? 0.032 : 0.042, cycleGain, i ? 0.18 : -0.18
-                    )));
+                    drone.notes.forEach((note, i) => events.push({
+                        time: tStart,
+                        play: () => this.synth.playDrone(
+                            this.synth.noteToFreq(note), tStart, tDur, i ? 0.032 : 0.042, cycleGain, i ? 0.18 : -0.18
+                        )
+                    }));
                 }
             }
 
@@ -287,36 +298,22 @@ export default class MusicPlayer {
                     };
 
                     if (baseFreq > 0) {
-                        let nodes = [];
-                        if (isDrum) {
-                            nodes = this.synth.playDrum(
-                                baseFreq,
-                                noteTime,
-                                actualDuration,
-                                finalVol,
-                                cycleGain,
-                                inst,
-                                extra
-                            );
-                        } else {
-                            let detuneHz = 0;
-                            if (drunkenness > 0.1) {
-                                const maxDetune = baseFreq * 0.09 * drunkenness;
-                                detuneHz = maxDetune * Math.sin(noteIndex * 2.5);
-                            }
-                            nodes = this.synth.playTone(
-                                baseFreq,
-                                noteTime,
-                                actualDuration,
-                                finalVol,
-                                detuneHz,
-                                inst,
-                                cycleGain,
-                                drunkenness,
-                                extra
-                            );
+                        let detuneHz = 0;
+                        if (!isDrum && drunkenness > 0.1) {
+                            const maxDetune = baseFreq * 0.09 * drunkenness;
+                            detuneHz = maxDetune * Math.sin(noteIndex * 2.5);
                         }
-                        registerNodes(nodes);
+                        events.push({
+                            time: noteTime,
+                            play: () => (isDrum
+                                ? this.synth.playDrum(
+                                    baseFreq, noteTime, actualDuration, finalVol, cycleGain, inst, extra
+                                )
+                                : this.synth.playTone(
+                                    baseFreq, noteTime, actualDuration, finalVol, detuneHz, inst,
+                                    cycleGain, drunkenness, extra
+                                ))
+                        });
                     }
 
                     timeOffset += actualDuration;
@@ -328,27 +325,51 @@ export default class MusicPlayer {
                 }
             });
 
-            if (this.isLooping) {
-                const nextStart = cycleStart + maxChannelDuration;
-                const wakeMs = Math.max(20, (nextStart - this.synth.ctx.currentTime - 0.09) * 1000);
-                const loopTimeout = setTimeout(() => {
-                    if (this.isPlaying && this.isLooping && this.trackGain === cycleGain) {
-                        playCycle(nextStart, loopStart, cycleIndex + 1);
-                    }
-                }, wakeMs);
-                this.activeTimeouts.push(loopTimeout);
-            } else {
-                const endMs = Math.max(20, (cycleStart + maxChannelDuration - this.synth.ctx.currentTime) * 1000);
-                const endTimeout = setTimeout(() => {
-                    if (this.trackGain === cycleGain) {
-                        this.isPlaying = false;
-                    }
-                }, endMs);
-                this.activeTimeouts.push(endTimeout);
-            }
+            events.sort((a, b) => a.time - b.time);
+            return {
+                events,
+                next: 0,
+                index: cycleIndex,
+                start: cycleStart,
+                end: cycleStart + maxChannelDuration,
+                beatOffset: startBeatOffset,
+                secPerBeat: cycleSecPerBeat
+            };
         };
 
-        playCycle(this.synth.ctx.currentTime + 0.05, initialBeat, 0);
+        const lookAhead = options.lookAhead ?? LOOK_AHEAD;
+        let queue = layOutCycle(this.synth.ctx.currentTime + 0.05, initialBeat, 0);
+        this.cycle = queue;
+        this.nextCycle = null;
+
+        // Turns the notes of the next moments into audio nodes, then sleeps.
+        const pump = () => {
+            if (!this.isPlaying || this.trackGain !== cycleGain) return;
+            const now = this.synth.ctx.currentTime;
+
+            if (this.nextCycle && now >= this.nextCycle.start) {
+                this.cycle = this.nextCycle;
+                this.nextCycle = null;
+            }
+            const allCreated = queue.next >= queue.events.length;
+            if (this.isLooping && allCreated && queue.end < now + LOOK_AHEAD) {
+                queue = layOutCycle(queue.end, loopStart, queue.index + 1);
+                this.nextCycle = queue;
+            }
+
+            while (queue.next < queue.events.length && queue.events[queue.next].time < now + lookAhead) {
+                const event = queue.events[queue.next++];
+                if (event.time >= now - TOO_LATE) registerNodes(event.play());
+            }
+
+            if (!this.isLooping && now >= queue.end) {
+                this.isPlaying = false;
+                return;
+            }
+            this.activeTimeouts = [setTimeout(pump, PUMP_MS)];
+        };
+
+        pump();
     }
 
     playSponsorAnthem(sponsor, bac = 0.0, options = {}) {
