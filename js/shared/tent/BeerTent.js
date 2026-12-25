@@ -7,6 +7,12 @@ import { rgb } from '../../render/palette.js';
 import { HEADS, BODIES, MUG } from './schunkelSprites.js';
 import { coloursOf, stamp } from './pixelMaps.js';
 
+// The waitress from the neck down, with either foot in front, and one of her arms
+const STRIDES = ['..kk..lk..', '..kl..kk..'].map((feet) => {
+    const body = BODIES.big.dirndl;
+    return [...body, body[8], body[8], body[8], '..kl..lk..', feet];
+});
+const SLEEVE = ['kbk', 'kbk', 'kfk'];
 const WAITRESS = coloursOf({
     h: [6, 3, 0], H: [7, 4, 0], b: [7, 7, 6], v: [0, 3, 1], a: [6, 6, 5], l: [7, 7, 7]
 });
@@ -141,13 +147,10 @@ export default class BeerTent {
         const step = walk.walking ? Math.floor(time * 5) % 2 : 0;
         const x = Math.round(walk.x);
         const y = 137 - step;
-        const body = BODIES.big.dirndl;
-        const legs = ['..kl..lk..', step ? '..kl..kk..' : '..kk..lk..'];
-        stamp(ctx, [...body, body[8], body[8], body[8], ...legs], x, y + 9, WAITRESS);
+        stamp(ctx, STRIDES[step], x, y + 9, WAITRESS);
         stamp(ctx, HEADS.big.braids, x, y, WAITRESS, walk.left);
-        const arms = ['kbk', 'kbk', 'kfk'];
-        stamp(ctx, arms, x - 1, y + 11, WAITRESS);
-        stamp(ctx, arms, x + 8, y + 11, WAITRESS);
+        stamp(ctx, SLEEVE, x - 1, y + 11, WAITRESS);
+        stamp(ctx, SLEEVE, x + 8, y + 11, WAITRESS);
         if (walk.mugs) for (const dx of [-5, -1, 6, 10]) stamp(ctx, MUG.small, x + dx, y + 12, WAITRESS);
     }
 }

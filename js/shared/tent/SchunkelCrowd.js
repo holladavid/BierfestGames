@@ -69,6 +69,14 @@ export function toastPose(age, length = TOAST_BEATS) {
     return { up: 1, mug: 'high' };
 }
 
+const PLAIN = coloursOf({});
+const SPARK_COLOURS = { w: rgb([7, 7, 7]), y: rgb([7, 6, 1]) };
+const hems = new Map(); // the last row of a body, repeated for whoever stands up
+function hemOf(body) {
+    if (!hems.has(body)) hems.set(body, [body[body.length - 1]]);
+    return hems.get(body);
+}
+
 /**
  * One guest: { row, x, seat, look } as in GUESTS. toast { age, length, side } or null; beat null
  * sits still. What they shout and where mugs meet is added to shouts and sparks, to be drawn on top.
@@ -92,8 +100,8 @@ export function drawGuest(ctx, guest, toast, beat, shouts = [], sparks = []) {
     const headY = bodyY - head.length + 1 + (Math.abs(lean) === 2 ? 1 : 0);
 
     // Standing up shows more of the body; the table hides it while sitting.
-    const legs = Array(up).fill(body[body.length - 1]);
-    stamp(ctx, [...body, ...legs], bodyX, bodyY, colours);
+    stamp(ctx, body, bodyX, bodyY, colours);
+    for (let i = 0; i < up; i++) stamp(ctx, hemOf(body), bodyX, bodyY + body.length + i, colours);
 
     const rest = ARM_REST[sizes];
     const restY = bodyY + 1;
@@ -246,7 +254,7 @@ export default class SchunkelCrowd {
         });
         this.drawTable(ctx);
 
-        for (const [x, y] of sparks) stamp(ctx, SPARK, x - 2, y - 2, { w: rgb([7, 7, 7]), y: rgb([7, 6, 1]) });
+        for (const [x, y] of sparks) stamp(ctx, SPARK, x - 2, y - 2, SPARK_COLOURS);
         if (shouts.length) this.drawShout(ctx, shouts[0]);
     }
 
@@ -262,11 +270,10 @@ export default class SchunkelCrowd {
         for (const x of [6, 48, 90]) ctx.fillRect(x, TABLE_Y + 6, 3, 12);
 
         // A mug on the table in front of everybody who is not holding theirs up.
-        const colours = coloursOf({}, 0);
         GUESTS.forEach((guest, i) => {
             const pose = this.toasts[i] ? toastPose(this.toasts[i].age, this.toasts[i].length) : null;
             if (guest.row === 'front' && !pose) {
-                stamp(ctx, MUG.small, guest.x + 5, TABLE_Y - MUG.small.length + 2, colours);
+                stamp(ctx, MUG.small, guest.x + 5, TABLE_Y - MUG.small.length + 2, PLAIN);
             }
         });
     }

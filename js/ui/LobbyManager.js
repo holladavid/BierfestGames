@@ -6,6 +6,7 @@ import { PERKS } from '../shared/athlete/perks.js';
 import { STORIES } from '../shared/athlete/stories.js';
 import { drawPortrait } from '../shared/athlete/portrait.js';
 import { drawText, textWidth } from '../render/PixelFont.js';
+import { painted } from '../render/painted.js';
 import { KEYS, OK_KEY, centreOf, cleanName, keyAt, stepKey, stepRow } from './nameKeyboard.js';
 
 // The figure picker: a row of men and a row of women, indexes as in LOOKS.
@@ -13,6 +14,12 @@ const FIGURES_PER_ROW = MEN.length;
 const FIGURE_CELL = { x: 96, w: 27, h: 42, rows: [29, 72] };
 
 const GOAL_LABEL = 'HERE FOR:';
+
+// Head and chest of each candidate for the grid, with a row to spare on top for the nodding
+const busts = new Map(LOOKS.map((look) => [look, painted(FIGURE_CELL.w - 2, FIGURE_CELL.h + 1, (ctx) => {
+    drawFrontFigure(ctx, look, 12, 80);
+})]));
+const bustOf = (look) => busts.get(look)();
 
 const PHRASE = 16; // beats: after a sponsor's song the lobby's tune goes on with the phrase it was in
 
@@ -880,13 +887,8 @@ export default class LobbyManager {
                 const y = FIGURE_CELL.rows[r];
                 const owner = this.lookOwner(index);
 
-                ctx.save();
-                ctx.beginPath();
-                ctx.rect(x + 1, y, w - 2, h);
-                ctx.clip();
                 const nod = owner < 0 ? (beat + r + c) % 2 : 0; // whoever is still free cannot sit still
-                drawFrontFigure(ctx, candidate, x + 13, y + 79 + nod); // head and chest
-                ctx.restore();
+                ctx.drawImage(bustOf(candidate), 0, 1 - nod, w - 2, h, x + 1, y, w - 2, h);
 
                 if (owner >= 0) {
                     ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';

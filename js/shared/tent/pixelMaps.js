@@ -1,7 +1,15 @@
 import { rgb } from '../../render/palette.js';
+import { painted } from '../../render/painted.js';
+
+const outfits = new WeakMap(); // look -> its colours per dim, so that the same person keeps the same object
 
 /** Common colours of the little people plus an outfit's own, darker by `dim` further away. */
 export function coloursOf(look, dim = 0) {
+    if (!outfits.has(look)) outfits.set(look, []);
+    return (outfits.get(look)[dim] ??= dye(look, dim));
+}
+
+function dye(look, dim) {
     const shade = (c) => rgb(c.map((v) => Math.max(0, v - dim)));
     const colours = {
         k: '#000000',
@@ -16,8 +24,7 @@ export function coloursOf(look, dim = 0) {
     return colours;
 }
 
-/** Draws a pixel map with its top left corner at (x, y); '.' is transparent. */
-export function stamp(ctx, rows, x, y, colours, flip = false) {
+function paint(ctx, rows, x, y, colours, flip) {
     rows.forEach((row, j) => {
         const width = row.length;
         for (let i = 0; i < width;) {
@@ -31,4 +38,25 @@ export function stamp(ctx, rows, x, y, colours, flip = false) {
             i = end;
         }
     });
+}
+
+const stamps = new WeakMap(); // rows -> colours -> [as drawn, mirrored]
+
+/**
+ * Draws a pixel map with its top left corner at (x, y); '.' is transparent. Maps and colours
+ * that stay the same objects are painted once and copied from then on.
+ */
+export function stamp(ctx, rows, x, y, colours, flip = false) {
+    if (typeof document === 'undefined') { // a test without a page
+        paint(ctx, rows, x, y, colours, flip);
+        return;
+    }
+    if (!stamps.has(rows)) stamps.set(rows, new WeakMap());
+    const dyed = stamps.get(rows);
+    if (!dyed.has(colours)) {
+        const picture = (mirrored) => painted(Math.max(...rows.map((row) => row.length)), rows.length,
+            (sheet) => paint(sheet, rows, 0, 0, colours, mirrored));
+        dyed.set(colours, [picture(false), picture(true)]);
+    }
+    ctx.drawImage(dyed.get(colours)[flip ? 1 : 0](), x, y);
 }
