@@ -68,6 +68,21 @@ async function tapButton(page, id) {
 }
 const tapStart = (page) => tapButton(page, 'btn-touch-start');
 
+/** A lobby value, e.g. the name the new player would get. */
+const lobby = (page, field) => page.evaluate((f) => window.app.lobby[f], field);
+
+/** Taps keys of the on-screen keyboard one after the other. */
+async function tapKeys(page, keys) {
+    for (const key of keys) {
+        const [vx, vy] = await page.evaluate(async (wanted) => {
+            const { KEYS } = await import('/js/ui/nameKeyboard.js');
+            const cell = KEYS.find((c) => c.key === wanted);
+            return [cell.x + cell.w / 2, cell.y + cell.h / 2];
+        }, key);
+        await tapCanvas(page, vx, vy);
+    }
+}
+
 /** Tap a point given in the game's 320x200 coordinates. */
 async function tapCanvas(page, vx, vy) {
     const box = await page.locator('#atari-canvas').boundingBox();
@@ -184,16 +199,7 @@ async function landscapeTournament(browser, base) {
     await inState(page, 'LOBBY');
 
     for (let i = 1; i <= PLAYERS; i++) {
-        await page.waitForFunction(() => window.app.lobby.mode === 'NAME');
-        await sleep(250);
-        if (i === 1) {
-            // A space typed into the phone's name field must not press a grid key
-            await page.locator('#mobile-name-input').tap();
-            await page.keyboard.type('AN NA', { delay: 30 });
-            assert.deepEqual(await page.evaluate(() => [window.app.lobby.mode, window.app.lobby.inputName]),
-                ['NAME', 'AN NA']);
-        }
-        await page.locator('#btn-name-ok').tap();
+        // the figure comes first, and its name with it
         await page.waitForFunction(() => window.app.lobby.mode === 'FIGURE');
         await sleep(300);
         if (i === 1) {
@@ -201,22 +207,62 @@ async function landscapeTournament(browser, base) {
             await shot(page, '02_figure_picker');
             // the B button moves on, a tap picks from the grid (third woman), a second tap takes it
             await tapButton(page, 'btn-touch-b');
-            assert.equal(await page.evaluate(() => window.app.lobby.lookIndex), 1);
+            assert.equal(await lobby(page, 'lookIndex'), 1);
             await tapCanvas(page, 96 + 2 * 27 + 13, 85);
-            assert.equal(await page.evaluate(() => window.app.lobby.lookIndex), 10);
+            assert.equal(await lobby(page, 'lookIndex'), 10);
             await tapCanvas(page, 200, 140); // the story below the grid picks nothing
-            assert.equal(await page.evaluate(() => window.app.lobby.lookIndex), 10);
+            assert.equal(await lobby(page, 'lookIndex'), 10);
             await tapCanvas(page, 96 + 2 * 27 + 13, 85);
         } else {
             await tapStart(page); // PICK the suggested figure
         }
         await page.waitForFunction(() => window.app.lobby.mode === 'SPONSOR');
         await sleep(300);
+        if (i === 1) {
+            assert.equal(await lobby(page, 'playerName'), 'ZENZI');
+            await shot(page, '02b_sponsor');
+            await tapCanvas(page, 80, 97); // RENAME
+            await page.waitForFunction(() => window.app.lobby.mode === 'NAME');
+            await sleep(300);
+            await shot(page, '02c_keyboard');
+            // A space typed into the phone's name field must not press a key on screen
+            await page.locator('#mobile-name-input').tap();
+            await page.keyboard.type('AN NA', { delay: 30 });
+            assert.deepEqual(await page.evaluate(() => [window.app.lobby.mode, window.app.lobby.inputName]),
+                ['NAME', 'AN NA']);
+            await shot(page, '02d_phone_keyboard');
+            // keys on screen and the phone's field stay in step while it is open
+            await tapKeys(page, ['DEL', 'A']);
+            await page.keyboard.type('X', { delay: 30 });
+            assert.equal(await lobby(page, 'inputName'), 'AN NAX');
+            await page.keyboard.press('Backspace');
+            await page.locator('#btn-name-ok').tap();
+            await page.waitForFunction(() => window.app.lobby.mode === 'SPONSOR');
+            await sleep(300);
+        }
+        if (i === 2) {
+            // the QWERTZ keys on screen; the first one replaces the figure's name
+            await tapCanvas(page, 80, 97);
+            await page.waitForFunction(() => window.app.lobby.mode === 'NAME');
+            await sleep(300);
+            await tapKeys(page, ['J', 'Ü', 'R', 'G', 'X', 'DEL']);
+            await shot(page, '02e_qwertz');
+            await tapKeys(page, ['OK']);
+            await page.waitForFunction(() => window.app.lobby.mode === 'SPONSOR');
+            await sleep(300);
+            assert.equal(await lobby(page, 'playerName'), 'JÜRG');
+        }
         await tapStart(page); // PICK
         await page.waitForFunction(() => window.app.lobby.mode === 'NEXT');
         await sleep(300);
         if (i < PLAYERS) await tapStart(page); // ADD is preselected
     }
+    const players = await page.evaluate(async () => {
+        const { getLook } = await import('/js/shared/athlete/looks.js');
+        return window.app.lobby.players.map((p) => ({ name: p.name, figure: getLook(p.look).name }));
+    });
+    assert.deepEqual(players.map((p) => p.name),
+        players.map((p, i) => ['AN NA', 'JÜRG'][i] ?? p.figure), 'everybody else keeps the figure\'s name');
     assert.equal(await page.evaluate(() => window.app.lobby.players.length), PLAYERS);
     const looks = await page.evaluate(() => window.app.lobby.players.map((p) => p.look));
     assert.equal(looks[0], 'zenzi');
@@ -320,16 +366,26 @@ async function desktopKeyboard(browser, base) {
     for (let i = 0; i < 20 && (await state(page)) === 'INTRO'; i++) await key('Space', 800);
     await inState(page, 'START_SCREEN');
     await key('Space');
-    for (const c of ['A', 'n', 'n', 'a', 'Space', 'B']) await key(c, 80); // a name with a space
-    await key('Enter');
     await page.waitForFunction(() => window.app.lobby.mode === 'FIGURE');
     await key('ArrowDown'); // to the women
     await key('ArrowRight');
     await key('Space'); // figure
+    await page.waitForFunction(() => window.app.lobby.mode === 'SPONSOR');
+    await key('ArrowUp'); // rename, and think better of it
+    await key('x', 80);
+    await key('Escape');
+    assert.deepEqual([await lobby(page, 'mode'), await lobby(page, 'playerName')], ['SPONSOR', 'RESI']);
+    await key('ArrowUp');
+    for (const c of ['A', 'n', 'n', 'a', 'Space', 'B']) await key(c, 80); // a name with a space
+    // an umlaut key of a German keyboard (Playwright's US layout has none)
+    await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ö' })));
+    await shot(page, '29_desktop_rename');
+    await key('Enter');
+    await page.waitForFunction(() => window.app.lobby.mode === 'SPONSOR');
     await key('Space'); // sponsor
     await page.waitForFunction(() => window.app.lobby.mode === 'NEXT');
     assert.deepEqual(await page.evaluate(() => [window.app.lobby.players[0].name, window.app.lobby.players[0].look]),
-        ['ANNA B', 'resi']);
+        ['ANNA BÖ', 'resi']);
     await shot(page, '30_desktop_lobby');
     await key('ArrowRight');
     await key('ArrowRight'); // ADD -> DEL -> START!

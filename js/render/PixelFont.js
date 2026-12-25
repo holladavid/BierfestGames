@@ -1,4 +1,4 @@
-import { LARGE, SMALL } from './glyphs.js';
+import { LARGE, RISE, SMALL } from './glyphs.js';
 
 /**
  * Bitmap text: every glyph pixel is a whole game pixel, so text stays sharp at any size.
@@ -67,9 +67,10 @@ function strips(face, char) {
     if (bitmap === undefined) bitmap = face.glyphs['?'];
 
     const rows = bitmap.split(' ');
+    const rise = face.glyphs[char] === undefined ? 0 : RISE[char] ?? 0;
     const list = [];
     rows.forEach((row, y) => {
-        for (const match of row.matchAll(/#+/g)) list.push([match.index, y, match[0].length]);
+        for (const match of row.matchAll(/#+/g)) list.push([match.index, y - rise, match[0].length]);
     });
     const glyph = { list, width: rows[0].length };
     runCache.set(key, glyph);

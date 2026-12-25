@@ -55,6 +55,7 @@ drinking-games/
 │   │   └── judges/              # Die drei Schiedsrichter: im Code gezeichnet, Regie und Töne
 │   └── ui/
 │       ├── LobbyManager.js      # Spieler-Registrierung, Sponsoren-Auswahl & sample-Trigger
+│       ├── nameKeyboard.js      # QWERTZ-Bildschirmtastatur: Tasten, Cursor, erlaubte Zeichen
 │       ├── ScoringScreen.js     # Visualisierung der Schiedsrichter-Noten & Animationen
 │       └── VictoryPodium.js     # Siegerehrungs-Ablauf, Flaggen-Hissen & verlangsamtes Audio
 ├── docs/                        # Technische Spezifikationen (Markdown)

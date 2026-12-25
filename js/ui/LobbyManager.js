@@ -4,35 +4,27 @@ import { LOOKS, MEN, WOMEN, getLook, suggestLook } from '../shared/athlete/looks
 import { PERKS } from '../shared/athlete/perks.js';
 import { STORIES } from '../shared/athlete/stories.js';
 import { drawPortrait } from '../shared/athlete/portrait.js';
-import { drawText } from '../render/PixelFont.js';
-
-/**
- * Pass-and-Play Lobby Registration Manager (1 to 8 Players)
- * Modes:
- *  - 'NAME': Physical keyboard typing OR virtual Atari character grid (cursor starts on OK)
- *  - 'FIGURE': Pick one of the 16 figures; nobody can have the same one twice
- *  - 'SPONSOR': Cycle 8 parody sponsors with live 9-bit palette swap, waving 48x24 flag & anthem
- *  - 'NEXT': Action hub -> [+ ADD P<n>], [DEL PLAYER], [START!]
- *  - 'DELETE': Pick any registered player (highlighted red in roster) to remove, or CANCEL
- */
-const CHAR_GRID = [
-    ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M'],
-    ['N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'],
-    ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '-', ' ', '<', 'OK']
-];
-const OK_COL = CHAR_GRID[2].indexOf('OK');
+import { drawText, textWidth } from '../render/PixelFont.js';
+import { KEYS, OK_KEY, centreOf, cleanName, keyAt, stepKey, stepRow } from './nameKeyboard.js';
 
 // The figure picker: a row of men and a row of women, indexes as in LOOKS.
 const FIGURES_PER_ROW = MEN.length;
 const FIGURE_CELL = { x: 96, w: 27, h: 42, rows: [29, 72] };
 
-/** Screen rectangle of one grid key; the longer bottom row has narrower keys. */
-function gridCell(row, col) {
-    const w = CHAR_GRID[row].length > 13 ? 20 : 22;
-    const x = Math.floor((320 - w * CHAR_GRID[row].length) / 2) + 1;
-    return { x: x + col * w, y: 123 + row * 14, w, h: 14 };
-}
+// The name field above the on-screen keyboard, and the RENAME area next to the name
+const NAME_BOX = { x: 80, y: 32, w: 160, h: 18 };
+const RENAME_AREA = { right: 170, top: 88, bottom: 108 };
 
+/**
+ * Pass-and-Play Lobby Registration Manager (1 to 8 Players)
+ * Modes:
+ *  - 'FIGURE': Pick one of the 16 figures; nobody can have the same one twice. The player
+ *    gets the figure's name
+ *  - 'SPONSOR': Cycle 8 parody sponsors with live 9-bit palette swap, waving 48x24 flag & anthem
+ *  - 'NAME': Only via RENAME: physical keyboard, the phone's own, or the QWERTZ keys on screen
+ *  - 'NEXT': Action hub -> [+ ADD P<n>], [DEL PLAYER], [START!]
+ *  - 'DELETE': Pick any registered player (highlighted red in roster) to remove, or CANCEL
+ */
 export default class LobbyManager {
     constructor(renderer, synth, musicPlayer, sponsorsData, input) {
         this.renderer = renderer;
@@ -48,14 +40,15 @@ export default class LobbyManager {
         this.isActive = false;
         this.isReadyToStart = false;
         this.wantsTitle = false;
-        this.mode = 'NAME'; // 'NAME' | 'SPONSOR' | 'NEXT' | 'DELETE'
+        this.mode = 'FIGURE'; // 'FIGURE' | 'SPONSOR' | 'NAME' | 'NEXT' | 'DELETE'
         this.timer = 0;
         this.actionLock = 0;
 
-        this.inputName = 'PLAYER 1';
-        this.isDefaultName = true;
-        this.cursorRow = 2; // Starts on 'OK'
-        this.cursorCol = OK_COL;
+        this.customName = null; // set by RENAME; otherwise the figure's name counts
+        this.inputName = ''; // what the keyboard is editing
+        this.isDefaultName = true; // all of it is selected: typing replaces it
+        this.keyIndex = OK_KEY;
+        this.keyAim = centreOf(OK_KEY); // the column that up and down try to keep
         this.typing = false; // last input came from a real keyboard: Space is then a space
 
         this.selectedSponsorIndex = 0;
@@ -85,7 +78,7 @@ export default class LobbyManager {
             this.lastAddedSummary = `${this.players.length} ${this.players.length === 1 ? 'PLAYER' : 'PLAYERS'} READY`;
             this.input?.setTextEntryMode(false);
         } else {
-            this.startNameEntry();
+            this.startRegistration();
         }
         this.syncNameBarVisibility();
     }
@@ -97,31 +90,56 @@ export default class LobbyManager {
         this.syncNameBarVisibility();
     }
 
-    startNameEntry() {
-        this.mode = 'NAME';
-        this.inputName = `PLAYER ${this.players.length + 1}`;
-        this.isDefaultName = true;
-        this.lookIndex = null;
-        this.cursorRow = 2;
-        this.cursorCol = OK_COL;
-        this.typing = false;
-        this.actionLock = 0.16;
-        this.musicPlayer?.stop();
-        this.input?.setTextEntryMode(true);
-        this.syncNameBarVisibility();
+    /** A new player: first the figure, whose name they take over. */
+    startRegistration() {
+        this.customName = null;
+        this.lookIndex = LOOKS.indexOf(suggestLook(this.players.map((player) => player.look)));
+        this.showFigures();
     }
 
-    startFigureSelect() {
-        if (!this.inputName.trim()) {
-            this.inputName = `PLAYER ${this.players.length + 1}`;
-        }
-        if (this.lookIndex === null || this.lookOwner(this.lookIndex) >= 0) {
-            this.lookIndex = LOOKS.indexOf(suggestLook(this.players.map((player) => player.look)));
-        }
+    showFigures() {
         this.mode = 'FIGURE';
         this.actionLock = 0.18;
         this.input?.setTextEntryMode(false);
         this.musicPlayer?.stop();
+        this.syncNameBarVisibility();
+    }
+
+    /** The chosen figure's name, numbered if somebody else already took it for themselves. */
+    figureName() {
+        const { name } = LOOKS[this.lookIndex];
+        let candidate = name;
+        for (let n = 2; this.players.some((player) => player.name === candidate); n++) candidate = `${name} ${n}`;
+        return candidate;
+    }
+
+    get playerName() {
+        return this.customName ?? this.figureName();
+    }
+
+    /** Only if wanted: another name, typed on the keyboard. */
+    startRename() {
+        this.mode = 'NAME';
+        this.inputName = this.playerName;
+        this.isDefaultName = this.customName === null;
+        this.keyIndex = OK_KEY;
+        this.keyAim = centreOf(OK_KEY);
+        this.typing = false;
+        this.actionLock = 0.16;
+        this.synth.playSelectSFX();
+        this.input?.setTextEntryMode(true);
+        this.syncNameBarVisibility();
+    }
+
+    /** Back to the sponsor. An empty name falls back to the figure's. */
+    finishRename(keep = true) {
+        if (keep) {
+            const typed = this.inputName.trim();
+            this.customName = typed && typed !== this.figureName() ? typed : null;
+        }
+        this.mode = 'SPONSOR';
+        this.actionLock = 0.18;
+        this.input?.setTextEntryMode(false);
         this.syncNameBarVisibility();
     }
 
@@ -170,24 +188,17 @@ export default class LobbyManager {
     goBack() {
         this.synth.playSelectSFX();
         this.actionLock = 0.2;
-        if (this.mode === 'SPONSOR') {
-            this.startFigureSelect();
-        } else if (this.mode === 'FIGURE') {
-            // back to the name, keeping what was typed
-            this.mode = 'NAME';
-            this.isDefaultName = this.inputName === `PLAYER ${this.players.length + 1}`;
-            this.cursorRow = 2;
-            this.cursorCol = OK_COL;
-            this.typing = false;
-            this.musicPlayer?.stop();
-            this.input?.setTextEntryMode(true);
+        if (this.mode === 'NAME') {
+            this.finishRename(false); // the name stays as it was
+        } else if (this.mode === 'SPONSOR') {
+            this.showFigures();
         } else if (this.mode === 'DELETE') {
             this.mode = 'NEXT';
             this.nextChoice = 1;
-        } else if (this.mode === 'NAME' && this.players.length > 0) {
+        } else if (this.mode === 'FIGURE' && this.players.length > 0) {
             this.mode = 'NEXT';
             this.nextChoice = 2;
-            this.input?.setTextEntryMode(false);
+            this.musicPlayer?.stop();
         } else {
             this.exit();
             this.wantsTitle = true;
@@ -197,7 +208,7 @@ export default class LobbyManager {
     }
 
     getBackLabel() {
-        const leavesLobby = this.mode === 'NEXT' || (this.mode === 'NAME' && this.players.length === 0);
+        const leavesLobby = this.mode === 'NEXT' || (this.mode === 'FIGURE' && this.players.length === 0);
         return leavesLobby ? '< TITLE' : '< BACK';
     }
 
@@ -218,7 +229,7 @@ export default class LobbyManager {
         this.synth.playConfirmSFX();
         const added = {
             id: `p${Date.now()}_${this.players.length + 1}`,
-            name: this.inputName.trim() || `PLAYER ${this.players.length + 1}`,
+            name: this.playerName,
             sponsor,
             look: LOOKS[this.lookIndex].id,
             promille: 0.0
@@ -245,11 +256,7 @@ export default class LobbyManager {
 
         this.nameBarInput.addEventListener('input', () => {
             if (!this.isActive || this.mode !== 'NAME') return;
-            const cleaned = this.nameBarInput.value
-                .toUpperCase()
-                .replace(/[^A-Z0-9 -]/g, '')
-                .replace(/ {2,}/g, ' ')
-                .slice(0, this.maxNameLen);
+            const cleaned = cleanName(this.nameBarInput.value, this.maxNameLen);
             if (this.nameBarInput.value !== cleaned) {
                 this.nameBarInput.value = cleaned;
             }
@@ -262,7 +269,7 @@ export default class LobbyManager {
                 e.preventDefault();
                 this.nameBarInput.blur();
                 this.synth.playConfirmSFX();
-                this.startFigureSelect();
+                this.finishRename();
             } else if (e.key === 'Escape') {
                 e.preventDefault();
                 this.nameBarInput.blur();
@@ -276,7 +283,7 @@ export default class LobbyManager {
                 if (!this.isActive || this.mode !== 'NAME') return;
                 this.nameBarInput.blur();
                 this.synth.playConfirmSFX();
-                this.startFigureSelect();
+                this.finishRename();
             });
         }
     }
@@ -303,22 +310,17 @@ export default class LobbyManager {
 
         if (this.mode === 'NAME') {
             // Tap on the Name Box -> open native smartphone keyboard immediately!
-            if (vx >= 16 && vx <= 156 && vy >= 102 && vy <= 120) {
+            const { x, y, w, h } = NAME_BOX;
+            if (vx >= x && vx <= x + w && vy >= y && vy <= y + h) {
                 this.nameBarInput?.focus();
                 return true;
             }
-            // Tap directly on any key of the retro keyboard grid!
-            for (let row = 0; row < CHAR_GRID.length; row++) {
-                for (let col = 0; col < CHAR_GRID[row].length; col++) {
-                    const cell = gridCell(row, col);
-                    if (vx >= cell.x && vx < cell.x + cell.w && vy >= cell.y && vy < cell.y + cell.h) {
-                        this.cursorRow = row;
-                        this.cursorCol = col;
-                        this.typing = false;
-                        this.activateGridKey();
-                        return true;
-                    }
-                }
+            const index = keyAt(vx, vy);
+            if (index >= 0) {
+                this.keyIndex = index;
+                this.keyAim = centreOf(index);
+                this.typing = false;
+                this.pressKey();
             }
             return true;
         }
@@ -326,6 +328,10 @@ export default class LobbyManager {
         if (this.mode === 'FIGURE') return this.handleFigureTap(vx, vy);
 
         if (this.mode === 'SPONSOR') {
+            if (vx <= RENAME_AREA.right && vy >= RENAME_AREA.top && vy < RENAME_AREA.bottom) {
+                this.startRename();
+                return true;
+            }
             if (vy >= 88 && vy <= 172) {
                 if (vx < 84) {
                     this.selectedSponsorIndex = (this.selectedSponsorIndex - 1 + this.sponsors.length) % this.sponsors.length;
@@ -347,7 +353,7 @@ export default class LobbyManager {
             if (vy >= 120 && vy <= 152) {
                 if (vx >= 16 && vx <= 104 && this.players.length < this.maxPlayers) {
                     this.synth.playSelectSFX();
-                    this.startNameEntry();
+                    this.startRegistration();
                     return true;
                 }
                 if (vx >= 116 && vx <= 204) {
@@ -378,7 +384,7 @@ export default class LobbyManager {
                         this.synth.playErrorSFX();
                         if (this.players.length === 0) {
                             this.lastAddedSummary = '';
-                            this.startNameEntry();
+                            this.startRegistration();
                         } else {
                             this.lastAddedSummary = `REMOVED: ${removed.name}`;
                             this.mode = 'NEXT';
@@ -439,51 +445,38 @@ export default class LobbyManager {
         }
 
         if (this.mode === 'NAME') {
+            const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
             if (e.key === 'Backspace') {
                 e.preventDefault();
                 this.typing = true;
-                this.isDefaultName = false;
-                this.inputName = this.inputName.slice(0, -1);
-                this.synth.playSelectSFX();
-                return;
-            }
-            if (e.key === 'Enter') {
+                this.deleteChar();
+            } else if (e.key === 'Enter') {
                 e.preventDefault();
                 this.synth.playConfirmSFX();
-                this.startFigureSelect();
-                return;
-            }
-            if (e.key === 'ArrowLeft') {
+                this.finishRename();
+            } else if (arrows[e.key]) {
                 e.preventDefault();
-                this.moveGridCursor(-1);
-                return;
-            }
-            if (e.key === 'ArrowRight') {
-                e.preventDefault();
-                this.moveGridCursor(1);
-                return;
-            }
-            if (e.key === 'ArrowUp') {
-                e.preventDefault();
-                this.moveGridRow(-1);
-                return;
-            }
-            if (e.key === 'ArrowDown') {
-                e.preventDefault();
-                this.moveGridRow(1);
-                return;
-            }
-            if (e.key === ' ') {
-                // While typing it is a space; after steering the grid it presses the key.
+                const [dx, dy] = arrows[e.key];
+                if (dx) this.moveKey(dx);
+                else this.moveKeyRow(dy);
+            } else if (e.key === ' ') {
+                // While typing it is a space; after steering the keys it presses one.
                 e.preventDefault();
                 if (this.typing) this.appendChar(' ');
-                else this.activateGridKey();
-                return;
+                else this.pressKey();
+            } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
+                const char = cleanName(e.key, 1);
+                if (char) {
+                    this.typing = true;
+                    this.appendChar(char);
+                }
             }
-            if (e.key.length === 1 && /^[a-zA-Z0-9-]$/.test(e.key)) {
-                this.typing = true;
-                this.appendChar(e.key.toUpperCase());
-            }
+            return;
+        }
+
+        if (this.mode === 'SPONSOR' && e.key === 'ArrowUp' && this.actionLock <= 0) {
+            e.preventDefault();
+            this.startRename();
             return;
         }
 
@@ -509,34 +502,43 @@ export default class LobbyManager {
         }
         if (this.inputName.length < this.maxNameLen) {
             this.inputName += ch;
+            this.syncNameField();
             this.synth.playSelectSFX();
         }
     }
 
-    moveGridCursor(delta) {
-        const keys = CHAR_GRID.flatMap((row, r) => row.map((_, c) => [r, c]));
-        const at = keys.findIndex(([r, c]) => r === this.cursorRow && c === this.cursorCol);
-        [this.cursorRow, this.cursorCol] = keys[(at + delta + keys.length) % keys.length];
+    deleteChar() {
+        this.isDefaultName = false;
+        this.inputName = this.inputName.slice(0, -1);
+        this.syncNameField();
+        this.synth.playSelectSFX();
+    }
+
+    /** The keys on screen keep the phone's name field in step, should it be open. */
+    syncNameField() {
+        if (this.nameBarInput) this.nameBarInput.value = this.inputName;
+    }
+
+    moveKey(delta) {
+        this.keyIndex = stepKey(this.keyIndex, delta);
+        this.keyAim = centreOf(this.keyIndex);
         this.typing = false;
         this.synth.playSelectSFX();
     }
 
-    moveGridRow(delta) {
-        this.cursorRow = (this.cursorRow + delta + CHAR_GRID.length) % CHAR_GRID.length;
-        this.cursorCol = Math.min(this.cursorCol, CHAR_GRID[this.cursorRow].length - 1);
+    moveKeyRow(delta) {
+        this.keyIndex = stepRow(this.keyIndex, delta, this.keyAim);
         this.typing = false;
         this.synth.playSelectSFX();
     }
 
-    activateGridKey() {
-        const key = CHAR_GRID[this.cursorRow][this.cursorCol];
+    pressKey() {
+        const { key } = KEYS[this.keyIndex];
         if (key === 'OK') {
             this.synth.playConfirmSFX();
-            this.startFigureSelect();
-        } else if (key === '<') {
-            this.isDefaultName = false;
-            this.inputName = this.inputName.slice(0, -1);
-            this.synth.playSelectSFX();
+            this.finishRename();
+        } else if (key === 'DEL') {
+            this.deleteChar();
         } else {
             this.appendChar(key);
         }
@@ -555,15 +557,18 @@ export default class LobbyManager {
         if (!this.isActive || this.sponsors.length === 0) return;
 
         if (this.mode === 'NAME') {
-            if (input.isJustPressed('BUTTON_A')) this.moveGridCursor(-1);
-            if (input.isJustPressed('BUTTON_B')) this.moveGridCursor(1);
-            if (input.isJustPressed('START')) this.activateGridKey();
+            if (input.isJustPressed('BUTTON_A')) this.moveKey(-1);
+            if (input.isJustPressed('BUTTON_B')) this.moveKey(1);
+            if (input.isJustPressed('UP')) this.moveKeyRow(-1);
+            if (input.isJustPressed('DOWN')) this.moveKeyRow(1);
+            if (input.isJustPressed('START')) this.pressKey();
             return;
         }
 
         if (this.mode === 'FIGURE') {
             if (input.isJustPressed('BUTTON_A')) this.stepLook(-1);
             else if (input.isJustPressed('BUTTON_B')) this.stepLook(1);
+            else if (input.isJustPressed('UP') || input.isJustPressed('DOWN')) this.switchLookRow();
             else if (input.isJustPressed('START')) this.confirmLook();
             return;
         }
@@ -577,6 +582,8 @@ export default class LobbyManager {
                 this.selectedSponsorIndex = (this.selectedSponsorIndex + 1) % this.sponsors.length;
                 this.synth.playSelectSFX();
                 this.playSponsorAudioPreview();
+            } else if (input.isJustPressed('UP')) {
+                this.startRename();
             } else if (input.isJustPressed('START')) {
                 this.confirmPlayer();
             }
@@ -599,7 +606,7 @@ export default class LobbyManager {
             } else if (input.isJustPressed('START')) {
                 if (this.nextChoice === 0) {
                     this.synth.playSelectSFX();
-                    this.startNameEntry();
+                    this.startRegistration();
                 } else if (this.nextChoice === 1) {
                     this.synth.playSelectSFX();
                     this.startDeleteMode();
@@ -632,7 +639,7 @@ export default class LobbyManager {
                     this.synth.playErrorSFX();
                     if (this.players.length === 0) {
                         this.lastAddedSummary = '';
-                        this.startNameEntry();
+                        this.startRegistration();
                     } else {
                         this.lastAddedSummary = `REMOVED: ${removed.name}`;
                         this.mode = 'NEXT';
@@ -665,10 +672,12 @@ export default class LobbyManager {
         this.renderer.clear(sponsor?.theme_color || '#050508');
         this.renderer.updateAndRenderCopperbars();
 
-        // 2. The figure picker needs the whole screen
-        if (this.mode === 'FIGURE') {
-            this.renderer.renderStatusHeader('CHOOSE YOUR FIGURE', `PLAYER ${this.players.length + 1}`);
-            this.renderFigureCard(ctx, accent);
+        // 2. Figure picker and keyboard need the whole screen
+        if (this.mode === 'FIGURE' || this.mode === 'NAME') {
+            const picking = this.mode === 'FIGURE';
+            this.renderer.renderStatusHeader(picking ? 'CHOOSE YOUR FIGURE' : 'CHANGE NAME', `PLAYER ${this.players.length + 1}`);
+            if (picking) this.renderFigureCard(ctx, accent);
+            else this.renderNameCard(ctx, accent);
             this.renderFooter(ctx);
             return;
         }
@@ -683,9 +692,7 @@ export default class LobbyManager {
         ctx.strokeStyle = this.mode === 'DELETE' ? this.renderer.atari9BitToRgb([7, 1, 1]) : accent;
         ctx.strokeRect(8, 88, 304, 84);
 
-        if (this.mode === 'NAME') {
-            this.renderNameCard(ctx, accent);
-        } else if (this.mode === 'SPONSOR') {
+        if (this.mode === 'SPONSOR') {
             this.renderSponsorCard(ctx, sponsor, accent);
         } else if (this.mode === 'DELETE') {
             this.renderDeleteCard(ctx);
@@ -741,52 +748,51 @@ export default class LobbyManager {
     }
 
     renderNameCard(ctx, accent) {
-        ctx.fillStyle = accent;
-        ctx.font = 'bold 8px monospace';
-        drawText(ctx, `PLAYER ${this.players.length + 1} - ENTER NAME:`, 16, 100);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.94)';
+        ctx.fillRect(8, 28, 304, 148);
+        ctx.strokeStyle = accent;
+        ctx.strokeRect(8, 28, 304, 148);
 
+        // The name field with the figure's face
+        const { x, y, w, h } = NAME_BOX;
         ctx.fillStyle = '#111111';
-        ctx.fillRect(16, 104, 140, 14);
+        ctx.fillRect(x, y, w, h);
         ctx.strokeStyle = '#FFFFFF';
-        ctx.strokeRect(16, 104, 140, 14);
+        ctx.strokeRect(x, y, w, h);
+        drawPortrait(ctx, LOOKS[this.lookIndex], x + 5, y + 5);
 
-        const blink = Math.floor(this.timer * 3) % 2 === 0 ? '_' : ' ';
-        ctx.fillStyle = '#FFFFFF';
+        ctx.textAlign = 'left';
         ctx.font = 'bold 8px monospace';
-        drawText(ctx, `${this.inputName}${this.inputName.length < this.maxNameLen ? blink : ''}`, 22, 114);
+        const left = x + 22;
+        const width = textWidth(this.inputName, ctx.font);
+        const selected = this.isDefaultName && width > 0;
+        if (selected) { // typing replaces it
+            ctx.fillStyle = accent;
+            ctx.fillRect(left - 2, y + 4, width + 4, 11);
+        }
+        ctx.fillStyle = selected ? '#000000' : '#FFFFFF';
+        drawText(ctx, this.inputName, left, y + 13);
+        if (!selected && this.inputName.length < this.maxNameLen && Math.floor(this.timer * 3) % 2 === 0) {
+            ctx.fillStyle = '#FFFFFF';
+            drawText(ctx, '_', left + width + (width ? 1 : 0), y + 13);
+        }
 
+        ctx.textAlign = 'center';
         ctx.fillStyle = '#AAAAAA';
         ctx.font = '7px monospace';
         const mobile = Boolean(this.input?.isMobileMode());
-        drawText(ctx, mobile ? 'TAP THE BOX TO TYPE' : 'TYPE OR GRID + ENTER', 164, 114);
-        
-        for (let r = 0; r < CHAR_GRID.length; r++) {
-            for (let c = 0; c < CHAR_GRID[r].length; c++) {
-                const label = CHAR_GRID[r][c];
-                const isSel = (r === this.cursorRow && c === this.cursorCol);
-                const { x, y, w, h } = gridCell(r, c);
+        drawText(ctx, mobile ? 'TAP THE NAME FOR YOUR PHONE KEYBOARD' : 'TYPE, OR PICK KEYS WITH THE ARROWS', 160, 58);
 
-                if (isSel) {
-                    ctx.fillStyle = accent;
-                    ctx.fillRect(x, y, w - 2, h - 2);
-                    ctx.fillStyle = '#000000';
-                } else {
-                    ctx.fillStyle = label === 'OK' ? '#004900' : '#222222';
-                    ctx.fillRect(x, y, w - 2, h - 2);
-                    ctx.fillStyle = label === 'OK' ? '#00FF00' : '#CCCCCC';
-                }
-
-                if (label === ' ') { // the space bar, drawn so that every device shows it
-                    ctx.fillRect(x + 4, y + 8, 10, 1);
-                    ctx.fillRect(x + 4, y + 5, 1, 3);
-                    ctx.fillRect(x + 13, y + 5, 1, 3);
-                    continue;
-                }
-                ctx.font = 'bold 7px monospace';
-                const tx = label.length === 2 ? x + w / 2 - 6 : x + w / 2 - 4;
-                drawText(ctx, label, tx, y + 9);
-            }
-        }
+        ctx.font = 'bold 8px monospace';
+        KEYS.forEach((cell, i) => {
+            const ok = cell.key === 'OK';
+            const selectedKey = i === this.keyIndex;
+            ctx.fillStyle = selectedKey ? accent : ok ? '#004900' : '#222222';
+            ctx.fillRect(cell.x, cell.y, cell.w, cell.h);
+            ctx.fillStyle = selectedKey ? '#000000' : ok ? '#00FF00' : '#CCCCCC';
+            drawText(ctx, cell.key === ' ' ? 'SPACE' : cell.key, centreOf(i), cell.y + 14);
+        });
+        ctx.textAlign = 'left';
     }
 
     renderFigureCard(ctx, accent) {
@@ -802,7 +808,7 @@ export default class LobbyManager {
         ctx.textAlign = 'center';
         ctx.fillStyle = '#FFFFFF';
         ctx.font = 'bold 8px monospace';
-        drawText(ctx, this.inputName, 52, 41, 80);
+        if (this.playerName !== look.name) drawText(ctx, this.playerName, 52, 41, 80);
         drawFrontFigure(ctx, look, 52, 140, { bob: Math.floor(this.timer * 2) % 2 });
         ctx.fillStyle = accent;
         drawText(ctx, look.name, 52, 158);
@@ -866,10 +872,20 @@ export default class LobbyManager {
     renderSponsorCard(ctx, sponsor, accent) {
         if (!sponsor) return;
 
-        ctx.fillStyle = '#CCCCCC';
-        ctx.font = '7px monospace';
-        drawText(ctx, `CHALLENGER: ${this.inputName}`, 16, 100);
+        // Who this is; the name can be changed here if wanted
+        drawPortrait(ctx, LOOKS[this.lookIndex], 16, 92);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 8px monospace';
+        const name = this.playerName;
+        drawText(ctx, name, 29, 100);
+        const chip = 29 + textWidth(name, ctx.font) + 7;
+        ctx.fillStyle = '#222222';
+        ctx.fillRect(chip, 92, 33, 11);
+        ctx.strokeStyle = accent;
+        ctx.strokeRect(chip, 92, 33, 11);
         ctx.fillStyle = accent;
+        ctx.font = '7px monospace';
+        drawText(ctx, 'RENAME', chip + 5, 100);
         drawText(ctx, `SPONSOR ${this.selectedSponsorIndex + 1}/${this.sponsors.length}`, 226, 100);
 
         const arrowShift = Math.floor(Math.sin(this.timer * 6) * 1.5);
@@ -1038,7 +1054,7 @@ export default class LobbyManager {
         const hints = {
             NAME: mobile ? 'TAP LETTERS OR TYPE, THEN OK' : 'TYPE + ENTER  |  ARROWS + SPACE  |  ESC: BACK',
             FIGURE: mobile ? 'TAP A FIGURE, THEN AGAIN OR PICK' : 'ARROWS: CHOOSE  |  SPACE: OK  |  ESC: BACK',
-            SPONSOR: mobile ? 'TAP < > TO BROWSE, PICK TO LOCK IN' : 'LEFT/RIGHT: SPONSOR  |  SPACE: OK  |  ESC: BACK',
+            SPONSOR: mobile ? 'TAP < > TO BROWSE, PICK TO LOCK IN' : 'LEFT/RIGHT: SPONSOR | UP: RENAME | SPACE: OK | ESC: BACK',
             DELETE: mobile ? 'TAP A NAME TWICE TO DELETE IT' : 'LEFT/RIGHT: PICK  |  SPACE: OK  |  ESC: BACK',
             NEXT: mobile ? 'TAP A BUTTON OR USE < OK >' : 'LEFT/RIGHT: SELECT  |  SPACE: OK  |  ESC: BACK'
         };

@@ -33,7 +33,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 * **1-Frame Tap Latch (`pendingPulse`, `keyPulse`):** Fast taps and key presses that start and end between two `requestAnimationFrame` ticks are latched for one `update()` cycle so rapid alternating taps (e.g., *Chug Siphon*) are never dropped.
 * **No Stuck Buttons (`releaseAll`):** When the window loses focus or the tab is hidden, every held key and pointer is released, because the matching "up" event may never arrive.
 * **Multi-Touch Pointer Tracking:** Touch buttons track active `pointerId`s in a `Set` with `setPointerCapture()`, enabling true simultaneous two-thumb input without stuck buttons or 300ms click delays.
-* **Text Entry Protection (`textEntryMode`):** While typing a player name in the Lobby, physical keyboard action bindings (`A`, `D`, `B`, `Space`, `Enter`, arrows) are suppressed so names like `ANNA`, `BOB`, or `DAVE` never trigger navigation. Listeners also ignore events whose target is an `<input>` element to avoid double entry.
+* **Text Entry Protection (`textEntryMode`):** While renaming a player in the Lobby, physical keyboard action bindings (`A`, `D`, `B`, `Space`, `Enter`, arrows) are suppressed so names like `ANNA`, `BOB`, or `DAVE` never trigger navigation. Listeners also ignore events whose target is an `<input>` element to avoid double entry.
 * **Direct Canvas Hitboxes (`onCanvasTap(vx, vy)`):** Coordinates are normalized into virtual `320x200` space. If a screen handles the hit directly and returns `true`, `UnifiedInput` suppresses the fallback `BUTTON_A` / `BUTTON_B` / `START` pulse.
 
 ---
@@ -50,7 +50,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 * Uses `100dvh` and `viewport-fit=cover` with `env(safe-area-inset-*)` padding (handles notches & home bars).
 * Canvas fills viewport width (`max-height: calc(100dvh - 118px)`), leaving room beneath for tactile controls.
 * **`#mobile-controls`:** 3 chunky retro Atari-styled buttons (`min-height: 68px`) placed directly in the black space below the canvas — never covering the pixel art.
-* **`#mobile-name-bar`:** Replaces `#mobile-controls` during Lobby `NAME` entry (`body.name-entry-active`). Uses **`font-size: 16px`** on `<input>` to prevent iOS Safari auto-zoom on focus.
+* **`#mobile-name-bar`:** Replaces `#mobile-controls` while renaming a player (lobby mode `NAME`, `body.name-entry-active`). Uses **`font-size: 16px`** on `<input>` to prevent iOS Safari auto-zoom on focus.
 * `touch-action: manipulation` / `none`, `user-select: none`, and `overscroll-behavior: none` prevent accidental pinch-zoom, double-tap zoom, text selection, and pull-to-refresh.
 * **`#rotate-hint`:** Portrait phones (`max-width: 520px`, coarse pointer) see "Turn your phone sideways" once. `PLAY UPRIGHT` dismisses it. Turning upright during a run pauses the game.
 
@@ -76,9 +76,9 @@ All physical input devices map onto four virtual actions with edge detection (`i
 | **`INTRO` (`FOUNTAIN`/`FINALE`)** | `'start'` | *(hidden)* | **`ENTER`** | *(hidden)* | Anywhere enters Start Screen |
 | **`START_SCREEN`** | `'start'` | **`PLAY`** | **`START`** | **`PLAY`** | Jukebox pill opens the Jukebox, anywhere else enters Lobby |
 | **`JUKEBOX`** | `'split'` | **`PREV`** | **`+0.8 BAC`** | **`NEXT`** | Track card, SFX pads, `BAC`, `EXIT` |
-| **`LOBBY` (`NAME`)** | `'split'` | **`<`** | **`OK`** | **`>`** | Tap name box → keyboard (mobile); tap grid keys directly |
 | **`LOBBY` (`FIGURE`)** | `'split'` | **`<`** | **`PICK`** | **`>`** | Tap a figure, tap it again (or the big one) to take it |
-| **`LOBBY` (`SPONSOR`)** | `'split'` | **`<`** | **`PICK`** | **`>`** | Left/right sides cycle; center locks in sponsor |
+| **`LOBBY` (`SPONSOR`)** | `'split'` | **`<`** | **`PICK`** | **`>`** | Left/right sides cycle; center locks in sponsor; `RENAME` opens the keyboard |
+| **`LOBBY` (`NAME`)** | `'split'` | **`<`** | **`OK`** | **`>`** | Tap the name box → phone keyboard (mobile); tap the QWERTZ keys directly |
 | **`LOBBY` (`NEXT`)** | `'split'` | **`<`** | **`OK`** | **`>`** | Tap `+ ADD P<n>`, `DEL PLAYER`, or `START!` directly |
 | **`LOBBY` (`DELETE`)** | `'split'` | **`<`** | **`OK`** | **`>`** | 1st tap highlights player, 2nd tap deletes; lower card cancels |
 | **`PLAYING` (`INTRO`/`FINISHED`)** | `'start'` | *(hidden)* | **`START` / `NEXT`** | *(hidden)* | Anywhere starts/continues |
@@ -115,10 +115,11 @@ All physical input devices map onto four virtual actions with edge detection (`i
 
 ## 6. Lobby & Multi-Player UX Standards
 
-* **Figure Picker:** Name, then figure, then sponsor. 16 figures (`js/shared/athlete/looks.js`), each only once. `A` / `D` step through the free ones, arrow up/down switch the row, `Esc` / `< BACK` returns to the name and keeps it. The story and trick of the highlighted figure show below the grid.
-* **Way Back:** Every lobby mode has a `< TITLE` / `< BACK` button bottom left (`Esc` on desktop). It steps back one mode and keeps what was typed.
+* **Figure First:** Figure, then sponsor. 16 figures (`js/shared/athlete/looks.js`), each only once, and the player takes over the figure's name, so nobody has to type. `A` / `D` step through the free ones, arrow up/down switch the row. The story and trick of the highlighted figure show below the grid.
+* **Rename Only If Wanted:** `RENAME` on the sponsor screen (arrow up, D-pad up) opens the on-screen keyboard in the German **QWERTZ** layout with `Ä Ö Ü ß` (`js/ui/nameKeyboard.js`); a physical or the phone's own keyboard works too. The figure's name starts selected, so the first letter replaces it. `OK` keeps the new name (empty falls back to the figure's), `Esc` / `< BACK` drops it.
+* **Way Back:** Every lobby mode has a `< TITLE` / `< BACK` button bottom left (`Esc` on desktop). It steps back one mode; only the keyboard's own changes are dropped.
 * **No Forced Registration on Return:** Returning to the Lobby with `>= 1` player opens the **`NEXT`** hub with **`START!`** pre-selected so groups can immediately rematch, add players, or delete anyone.
-* **Safe Deletion:** Deleting a player uses an explicit blinking red target highlight in the `2x4` roster plus a `CANCEL` option (`ESC` on desktop). Deleting the final player seamlessly returns to `NAME` entry.
+* **Safe Deletion:** Deleting a player uses an explicit blinking red target highlight in the `2x4` roster plus a `CANCEL` option (`ESC` on desktop). Deleting the final player seamlessly returns to the figure picker.
 * **Full 8-Player Parity:** Always keep **8 unique parody sponsors** available so a full lobby can assign distinct colors, flags, and anthems to every player.
 
 ---

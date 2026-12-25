@@ -61,12 +61,13 @@ Nach dem Start gelangt die Party-Gruppe in die Lobby. Das Spiel ist als **sequen
 +-----------------------------------------------------------+
 ```
 
-> **Stand v0.4.0:** Zwischen Name und Sponsor liegt die Figurenwahl. 16 Figuren (8 Männer, 8 Frauen), jede nur einmal; unter der Auswahl stehen ihre Geschichte und ihr Trick.
+> **Aktueller Ablauf:** erst die Figur, dann der Sponsor. 16 Figuren (8 Männer, 8 Frauen), jede nur einmal; unter der Auswahl stehen ihre Geschichte und ihr Trick. Der Spieler übernimmt den Namen der Figur und muss nichts tippen. Umbenannt wird nur bei Bedarf.
 
 ### Interaktions- & Animationsablauf
 
-1.  **Namenseingabe:**
-    *   Spieler geben nacheinander ihren Namen über eine virtuelle On-Screen-Tastatur (für Touch/Gamepad) oder direkt über die physikalische Tastatur ein (max. 10 Zeichen).
+1.  **Figurenwahl:**
+    *   Die Spieler wählen nacheinander eine freie Figur. Ihr Name ist damit gesetzt.
+    *   Optional: `RENAME` auf dem Sponsor-Bildschirm öffnet eine On-Screen-Tastatur im deutschen **QWERTZ**-Layout mit `Ä Ö Ü ß` (für Touch/Gamepad); die physikalische und die Handy-Tastatur funktionieren ebenso (max. 10 Zeichen).
 2.  **Sponsoren-Auswahl & Dynamisches Color-Swapping:**
     *   Beim Scrollen durch die Sponsoren-Liste wird die Farbpalette der UI in Echtzeit ausgetauscht (*Palette-Swapping*). Wählt Spieler 1 *Green Garden*, leuchtet der Bildschirm augenblicklich in saftigen Grüntönen. Wechselt er zu *Stout Brewery*, färbt sich die Oberfläche in dunklem Holz- und Bernstein-Braun [1534].
 3.  **Hymnen-Anspielung:**
