@@ -1,9 +1,10 @@
 import { rgb } from '../../render/palette.js';
 import { drawText } from '../../render/PixelFont.js';
+import { painted } from '../../render/painted.js';
 import { drawFrontFigure } from '../../shared/athlete/front.js';
 import { getLook } from '../../shared/athlete/looks.js';
 
-// What is on stage in front of the pub: scaffold, funnel and hose, the chugger.
+// What is on stage in the tent: scaffold, funnel and hose, the chugger.
 
 const HOSE_POINTS = buildHosePoints();
 
@@ -29,20 +30,47 @@ function buildHosePoints() {
     return pts;
 }
 
-export function drawScaffold(ctx) {
-    // Wooden funnel scaffold + braces
+/** Two maypoles and a beam carry the funnel. */
+const scaffold = painted(320, 200, (ctx) => {
+    for (const x of [107, 206]) {
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(x - 1, 36, 9, 136);
+        for (let y = 36; y < 172; y++) {
+            for (let dx = 0; dx < 7; dx++) {
+                const white = Math.floor((y + dx * 2) / 9) % 2 === 0;
+                const shade = dx > 4 ? 1 : 0;
+                ctx.fillStyle = rgb(white ? [6 - shade, 6 - shade, 7 - shade] : [1, 3 - shade, 6 - shade]);
+                ctx.fillRect(x + dx, y, 1, 1);
+            }
+        }
+        // a wreath of fir with ribbons where the beam sits
+        ctx.fillStyle = rgb([0, 2, 1]);
+        ctx.fillRect(x - 3, 47, 13, 7);
+        ctx.fillStyle = rgb([1, 4, 1]);
+        for (let i = 0; i < 12; i += 2) ctx.fillRect(x - 3 + i, 47 + (i % 4), 2, 3);
+        ctx.fillStyle = rgb([6, 0, 1]);
+        ctx.fillRect(x - 2, 53, 2, 8);
+        ctx.fillRect(x + 7, 53, 2, 6);
+        ctx.fillStyle = rgb([3, 1, 0]);
+        ctx.fillRect(x - 2, 166, 11, 6);
+        ctx.fillStyle = rgb([5, 3, 1]);
+        ctx.fillRect(x - 2, 166, 11, 1);
+    }
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(103, 33, 114, 8);
     ctx.fillStyle = rgb([4, 2, 0]);
-    ctx.fillRect(108, 36, 6, 136);
-    ctx.fillRect(206, 36, 6, 136);
     ctx.fillRect(104, 34, 112, 6);
-    ctx.fillStyle = rgb([2, 1, 0]);
-    ctx.fillRect(113, 36, 1, 136);
-    ctx.fillRect(211, 36, 1, 136);
+    ctx.fillStyle = rgb([6, 4, 1]);
+    ctx.fillRect(104, 34, 112, 1);
+    ctx.fillStyle = rgb([4, 2, 0]);
     for (let i = 0; i < 8; i++) {
-        ctx.fillStyle = rgb([4, 2, 0]);
         ctx.fillRect(114 + i, 47 - i, 2, 2);
         ctx.fillRect(204 - i, 47 - i, 2, 2);
     }
+});
+
+export function drawScaffold(ctx) {
+    ctx.drawImage(scaffold(), 0, 0);
 }
 
 export function drawFunnelAndHose(ctx, run) {

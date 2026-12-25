@@ -99,8 +99,20 @@ export function clink(ctx, x, y, age, size = 1) {
     const lift = Math.round(6 * way * size);
     mug(ctx, x - 12 * size - apart, y + lift, { size });
     mug(ctx, x - size + apart, y + lift, { mirrored: true, size });
+    splashOfFoam(ctx, x, y, age - arrive, size);
+}
 
-    const splash = age - arrive;
+/** One mug that flies in from the right and meets whatever is at `x`: a judge's own Mass. */
+export function cheers(ctx, x, y, age, size = 1) {
+    const arrive = 0.22;
+    const way = Math.max(0, 1 - age / arrive);
+    const rebound = age < arrive ? 0 : Math.max(0, Math.sin((age - arrive) * 14)) * 3;
+    const apart = Math.round((14 * way * way + rebound) * size);
+    mug(ctx, x - size + apart, y + Math.round(6 * way * size), { mirrored: true, size });
+    splashOfFoam(ctx, x, y, age - arrive, size);
+}
+
+function splashOfFoam(ctx, x, y, splash, size) {
     if (splash < 0 || splash > 0.5) return;
     ctx.fillStyle = '#FFFFFF';
     [[-1, -2.2], [1, -2.6], [-0.4, -3], [0.5, -1.8], [-1.5, -1.2], [1.6, -1.4]].forEach(([dx, dy], i) => {

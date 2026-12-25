@@ -1,7 +1,7 @@
 {
-  "name": "Drinking Games — Atari ST Party Tournament",
-  "short_name": "Prost Games",
-  "description": "Turn-based Atari ST style retro party tournament with up to 8 players.",
+  "name": "Bierfest Games — The Beer Tent Tournament",
+  "short_name": "Bierfest",
+  "description": "Turn-based beer tent party tournament for up to 8 players, in 320x200 pixels.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

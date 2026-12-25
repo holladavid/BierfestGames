@@ -1,4 +1,4 @@
-# How to Cut a Release (Atari ST Drinking Games)
+# How to Cut a Release (Bierfest Games)
 
 This guide keeps every release clean, repeatable, and consistent with our repo rules (Semantic Versioning, Conventional Commits via `.husky/commit-msg`, and synced docs).
 
@@ -16,11 +16,12 @@ Format: `vMAJOR.MINOR.PATCH` (e.g., `v0.2.0`)
 
 ## 2. Regenerate Assets (only if a generator changed)
 
-If you edited any script in `tools/`, regenerate its `I8` PNG + JSON before tagging:
+If you edited any script in `tools/`, regenerate its output (`I8` PNG + JSON, or the tracks) before tagging:
 
 ```bash
+node tools/generate_music.mjs
 node tools/generate_dirndl_sheet.mjs
-node tools/generate_judges_sheet.mjs
+node tools/generate_app_icons.mjs
 ```
 
 Open the updated PNGs briefly in Aseprite or the browser (`Ctrl+F5` / `Cmd+Shift+R`) to confirm nothing clipped.
@@ -33,7 +34,7 @@ Update the version in **all 3 places**:
 
 1. `package.json` → `"version": "X.Y.Z"` *(no leading `v`)*
 2. `js/core/App.js` → `this.version = "vX.Y.Z";`
-3. `index.html` → `<title>Atari ST Drinking Games vX.Y.Z</title>`
+3. `index.html` → `<title>Bierfest Games vX.Y.Z</title>`
 
 ---
 
@@ -47,7 +48,7 @@ Update the version in **all 3 places**:
    * Create `doc/releases/vX.Y.Z-release-notes.md` (casual English, user-facing highlights, fixes, how to run, roadmap).
    * Create `doc/releases/vX.Y.Z-pull-request.md` (summary, key changes by area, test checklist, follow-up work).
 3. **Specs in `doc/`:**
-   * If controls, architecture, audio, or discipline rules changed, update the matching spec doc (e.g., `doc/drinking-games-ui-ux-guidelines.md`).
+   * If controls, architecture, audio, or discipline rules changed, update the matching spec doc (e.g., `doc/bierfest-games-ui-ux-guidelines.md`).
 
 ---
 
@@ -65,13 +66,14 @@ Then by hand what a script cannot judge (sound, real phones), via VS Code Live S
 
 - [ ] **Boot Screen:** Loads to 100%, shows correct `SYSTEM REVISION vX.Y.Z`, advances cleanly on key/click/tap.
 - [ ] **Intro:** Audio plays cleanly (no overlap), keg tap works, skipping stops audio immediately.
-- [ ] **Title Screen:** Logo sharp over stepped copperbars, scroller text accurate.
-- [ ] **Lobby:** Typing names with `A`/`D`/`B` works, all 8 sponsors cycle with flags & anthems, return opens `NEXT` (`START!` pre-selected), delete removes the chosen player.
+- [ ] **Title Screen:** `BIERFEST GAMES` sways to the waltz over the beer, foam and bubbles move, scroller text accurate.
+- [ ] **Lobby:** The bossa plays and makes way for the sponsors, typing names with `A`/`D`/`B` works, all 8 sponsors cycle with flags & anthems, return opens `NEXT` (`START!` pre-selected), delete removes the chosen player.
 - [ ] **Gameplay (`ChugSiphon` + any new event):** Runs cleanly without ghost pixels, passes results into **Judges**, adds promille (`BAC`).
 - [ ] **Standings & Podium:** Columns aligned, `B` returns to Lobby from Standings, `REMATCH` asks first, a tap elsewhere continues.
 - [ ] **Pause:** `Esc` / `P` / `PAUSE` stops the clock; resume counts in; skip and abort ask first.
 - [ ] **Desktop Mouse:** Left-clicks work on menus, lobby & gameplay **without** showing `#mobile-controls`.
 - [ ] **Mobile Touch (Portrait + Landscape):** Check button labels, buttons beside (not on) the picture, the rotate notice, native name keyboard (no iOS auto-zoom), and WebAudio unlock on first tap.
+- [ ] **Silence:** Nothing plays on while the phone is locked or the pause menu is open; the hum of the tent ends with the turn.
 - [ ] **Browser Console:** Zero red errors / missing asset warnings.
 
 ---

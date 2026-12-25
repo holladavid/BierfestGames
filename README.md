@@ -1,47 +1,58 @@
-# Atari ST Drinking Games (`v0.4.0`)
+# Bierfest Games (`v0.5.0`)
 
-A turn-based retro party game inspired by the golden era of Epyx classics like *Summer Games*, *Winter Games*, and *World Games* — rebuilt in crisp **320x200 Atari ST pixel style** right in your browser. No build step, zero external audio files, playable on **desktop (keyboard, mouse, gamepad)** and **phones/tablets (touch)**, with up to **8 players** on one screen!
+A turn-based beer tent party game inspired by the golden era of Epyx classics like *Summer Games*, *Winter Games*, and *World Games*, right in your browser. Its technical yardstick is the **Atari ST**: 320x200 pixels, 9-bit colours and a three-voice YM2149. No build step, zero external audio files, playable on **desktop (keyboard, mouse, gamepad)** and **phones/tablets (touch)**, with up to **8 players** on one screen!
 
-> **Heads-up:** `v0.4.0` is our big **Characters & Party release**! Pick one of 16 figures, each with a tall tale and one of eight tricks (yes, one of them is a Rocket Fart). Pause, skip or abort at any time, play names with spaces, and enjoy louder, click-free sound, own pixel fonts and a painted victory podium. Under the hood the game is ready for more disciplines. All notes: [`doc/releases/v0.4.0-release-notes.md`](./doc/releases/v0.4.0-release-notes.md).
+> **Heads-up:** with `v0.5.0` **everybody moves into the tent**: a new name, a brass band, music from a software YM2149, world records, a jury with opinions, and a *Chug Siphon* in which every gulp plays the next note of the song. All notes: [`doc/releases/v0.5.0-release-notes.md`](./doc/releases/v0.5.0-release-notes.md).
+
+> **New name:** up to `v0.4.0` the game was called *Drinking Games*. The older release notes keep that name.
 
 ---
 
-## What's Working Right Now (`v0.4.0`)
+## What's Working Right Now (`v0.5.0`)
 
+* **A Title Screen Inside a Masskrug:** liquid gold from edge to edge with foam and bubbles, the logo in Bavarian lozenges, and guests who sway to the waltz together with it.
 * **Atari ST Style Engine (`320x200`):** Double-buffered HTML5 Canvas, 9-bit RGB palette helpers, stepped horizontal raster copperbars, checkerboard dither spotlights, own `3x5` and `5x7` bitmap fonts, CRT scanlines drawn after upscaling at the screen's own resolution, and venetian-blind transitions between screens.
-* **Upgraded Procedural YM2149 / SID-Inspired Audio:**
-  * Pure WebAudio API synthesis with exact Fourier `PeriodicWave` pulse widths (`12.5%`, `25%`, `50%`), gentle 16-step `WaveShaper` retro warmth, `DynamicsCompressor` limiter, stereo panning, and a warm slapback echo send bus.
-  * Regional instruments (`whistle` with grace cuts, `accordion`, `horn`/`brass`, `trumpet`, `banjo`/`pluck`, tremolo `balalaika`, `marimba`, bowed `erhu`) + percussion (`kick`, `snare`, `hat`, `shaker`, `rim`, `woodblock`, `clap`, shimmering **`gong`**).
-  * Groove engine with per-song swing, beat velocity accents, Chorus energy boosts, **1-channel chip arpeggios**, and an in-note **drunken "Lall-Effekt"**.
+* **A YM2149 in software, played like an Atari ST demo:**
+  * Every song is rendered by an emulated sound chip: **three voices**, one noise generator, one envelope generator, the logarithmic DAC, and the demo scene's timer tricks, **SID voice** and **digidrums**.
+  * A 50 Hz replayer sorts the arrangement onto the voices: **A** melody (scoops, vibrato, SID sweep in the chorus), **B** the second voice or a shimmering chord arpeggio, **C** buzz bass, offbeat chords and drums on one channel. An echo of the melody, a snare roll into each chorus, stereo.
+  * Regional patches (`whistle` with grace cuts, `accordion` musette, `horn`/`brass`, `trumpet`, `banjo`/`pluck`, tremolo `balalaika`, `marimba`, sliding `erhu`, lion-dance **`gong`**), swing, accents that follow the meter and an in-note **drunken "Lall-Effekt"**.
   * One output stage for loudness (make-up gain into a soft clipper) and a `gain` per track file, so all tracks play equally loud (`-19.5 LUFS`); the sounds you play by are tuned for phone speakers.
   * Built-in `AnalyserNode` (live FFT spectrum + time-domain oscilloscope waveform) and a global **Mute toggle** for music and effects (`M` key or the top-right `SOUND: ON` button — safe while typing player names!).
-* **8 Full Looping Sponsor Anthems (100% GEMA-Free):**
-  * **Grinness:** Irish pub reel (`whistle` + lute + bagpipe fifth drone under Chorus)
-  * **Heineklon:** Original Dutch carnival march (`accordion` + brass + claps)
-  * **Jagerkleister:** Original Alpine hunting march + yodel-leap Chorus (`horn` + `woodblock`)
-  * **Mack Damion's No.8:** *Oh! Susanna* (1848 public domain, country `banjo` shuffle)
-  * **Caronas Extra:** *La Cucaracha* (19th-c. traditional, dual mariachi `trumpet` + shakers)
-  * **Budweicher:** *When Johnny Comes Marching Home* (1863 public domain, parade march + fife)
-  * **Schmirnoffski:** *Kalinka* (Larionov, d. 1889, tremolo `balalaika` + accelerating **`accelerando`**!)
-  * **Tyger Brew:** Original Asian pentatonic festival (`erhu` + `marimba` + lion-dance **`gong`**!)
-* **YM2149 Jukebox (`J` key or button on Title Screen):** Browse all 10 tracks (8 anthems + *Bierzelt Polka* + *Drunken Sailor*) with a live green CRT oscilloscope, 16-band FFT spectrum, waving flags, live `VERSE`/`CHORUS` tags, **`BAC 0.0–3.0`** Lall-Mode toggle, and 6 clickable/tappable SFX pads (`1–6`).
+* **Twelve Well-Known Old Tunes (public domain, our own chiptune arrangements) and One of Our Own:** each sponsor has a sing-along chorus that the lobby preview starts with.
+  * **Grinness:** *The Wild Rover* (`whistle`, claps on "No, nay, never", pipe fifths)
+  * **Heineklon:** *Al die willen te kap'ren varen* (`accordion` shanty in 6/8)
+  * **Jagerkleister:** *Ein Jäger aus Kurpfalz* (hunting `horn`s)
+  * **Mack Damion's No.8:** *Little Brown Jug* (honky-tonk `banjo` shuffle)
+  * **Caronas Extra:** *La Cucaracha* (mariachi `trumpet`s in thirds, shakers)
+  * **Budweicher:** *When the Saints Go Marching In* (stadium brass)
+  * **Schmirnoffski:** *Kalinka* (tremolo `balalaika`, faster every time round)
+  * **Tyger Brew:** *Rasa Sayang* (`erhu`, `marimba`, lion-dance **`gong`**)
+  * **Entrance:** *Entry of the Gladiators* (Julius Fučík), the circus march.
+  * **Title:** *Trink, trink, Brüderlein trink* (Wilhelm Lindemann) as a Schunkelwalzer; *Drunken Sailor* is in the jukebox.
+  * **Lobby:** *Bossa Noagerl*, our own: a bossa nova in minor that turns out to be *Trink, trink* against the beat (sax, vibes, flute, guitar and shaker on three voices). It makes way for a sponsor's song and then goes on where it was; the figures nod to it.
+  * **New world record:** *Ein Prosit der Gemütlichkeit* (Georg Kunoth), drum roll first.
+  * Composers, years and why each tune is free: [`doc/bierfest-games-sponsors-audio.md`](./doc/bierfest-games-sponsors-audio.md#5-the-tunes-and-their-rights).
+* **YM2149 Jukebox (`J` key or button on Title Screen):** Browse all 13 tracks (8 anthems, *Entry of the Gladiators*, title waltz, *Bossa Noagerl*, *Drunken Sailor* and *Ein Prosit*) with a live green CRT oscilloscope, 16-band FFT spectrum, waving flags, live `VERSE`/`CHORUS` tags, **`BAC 0.0–3.0`** Lall-Mode toggle, and 6 clickable/tappable SFX pads (`1–6`).
 * **Mobile-First Touch & Desktop Mouse Support:** Dedicated retro `A / START / B` buttons on touch devices (dynamic labels incl. `HOLD` during Chug Siphon swallowing), landscape layout with the buttons in the side margins (never on the picture), a "turn your phone" notice in portrait, native mobile keyboard bar (`font-size: 16px`, no iOS zoom), multi-touch 1-frame tap latch, direct WebAudio unlock, and full desktop left-click mouse support.
-* **Interactive Bierzelt Opening Ceremony:** Bavarian march polka, the 12-pose Lederhosen athlete, Dirndl cheerleader tracking him left-to-right, timing-bar keg tap, pouring Masskrug, Tusch fanfare, chasing rafter lights, dithered spotlights, crowd mugs, and beer-vs-Dirndl finale gag.
-* **Boot & Demoscene Title Screen:** Centered TOS-style boot loader (`v0.4.0`) with checks & 20-block bar; title screen (the Bierzelt polka plays on from the intro) with parallax starfield, stepped copperbars, metallic 5x7 bitmap logo, beer mugs, clickable **`JUKEBOX [J]`** pill, and scrolltext.
-* **8-Player Pass-and-Play Lobby:** 2x4 roster with mini flags, text-safe typing (names up to 10 characters, spaces allowed), retro grid, direct canvas hitboxes, optional `START!` return menu, interactive `DELETE` mode, a way back to the title (`< TITLE` or `Esc`), live 9-bit palette swap, waving `48x24` flags + `16x16` parody logos, Chorus-start looping anthem preview, and a real **8-band FFT equalizer**.
-* **Event 1 — Chug Siphon v2.1 (*Trichter-Exen*):**
-  * Alternate `A`/`B` around a smooth **Swallow Phase** (red `HOLD` lockout -> green `OK!` boost -> safe open). Pressing ANY button during `HOLD` triggers coughing (`1.25s` penalty).
+* **Interactive Bierzelt Opening Ceremony:** *Entry of the Gladiators* for the march to the keg, the brass band *Die Blechschädel* with its conductor, who play the notes you hear, the hum of the tent, a waitress with full mugs, Schunkelwalzer from the tapped keg on, the 12-pose Lederhosen athlete, Dirndl cheerleader tracking him left-to-right, timing-bar keg tap, pouring Masskrug, Tusch fanfare, chasing rafter lights, dithered spotlights, crowd mugs, and beer-vs-Dirndl finale gag. Once the keg is tapped the whole tent sways to the waltz (Schunkeln), and guests at the front tables stand up on the downbeat to raise their Maßkrug, clink and shout *PROST!*.
+* **Boot Loader:** centered, TOS-style (`SYSTEM REVISION v0.5.0`), with checks and a 20-block bar. The title screen has a clickable **`JUKEBOX [J]`** pill and a scrolltext, and the waltz plays on from the intro.
+* **8-Player Pass-and-Play Lobby:** 2x4 roster with mini flags; the figure brings its name, and `RENAME` opens a German QWERTZ keyboard if wanted (up to 10 characters, umlauts, `ß` and spaces), direct canvas hitboxes, optional `START!` return menu, interactive `DELETE` mode, a way back to the title (`< TITLE` or `Esc`), live 9-bit palette swap, big waving sponsor flags, each crest a joke on the name (a grin, cloned sheep, a glued elk, a soft-boiled egg), Chorus-start looping anthem preview, and a real **8-band FFT equalizer**.
+* **Event 1 — Chug Siphon (*Trichter-Exen*):** on the stage of the tent, between two maypoles, the guests' table on the left, *Die Blechschädel* on the right.
+  * The tent counts in: *Oans, zwoa, drei, g'suffa!* Then alternate `A`/`B` around a smooth **Swallow Phase** (red `HOLD` lockout -> green `OK!` boost -> safe open). Pressing ANY button during `HOLD` triggers coughing (`1.25s` penalty).
+  * **Every gulp plays the next note of *Trink, trink, Brüderlein trink***, and the band moves to it: a clean run is a whole song, a cough sends it back to the start of its line.
+  * **The tent goes along:** guests clap on the gulps, chant *EX! EX! EX!* on a streak, groan at a cough, hold their noses, duck, swoon (one faints) or jump on the benches, each to the trick that caused it. Every one of the 16 figures has its own line for its big moment. A good result makes everybody sway to the waltz while the card is open.
   * Progressive curve from `0%` to `100%` (variable swallow times, heartbeat kick, 2 telegraphed **`BUBBLE!`** traps in the final 30%, subtle player `BAC` jitter).
-  * Multi-harmonic sloshing **beer waves** + splash droplets, seamless steel/brass funnel-to-hose clamp collar, **progressively swelling beer belly**, and a guttural WebAudio **Elk-Roar MEGA BURP** + relieved C-major victory jingle (`2.55s` pause before the score card!).
+  * Multi-harmonic sloshing **beer waves** + splash droplets, seamless steel/brass funnel-to-hose clamp collar, **progressively swelling beer belly**, and a guttural WebAudio **Elk-Roar MEGA BURP** that clears the room before the Tusch (`2.55s` pause before the score card!).
   * **Score:** `10.0` up to 4.0 s, then `-0.6` per second (minimum `1.0`). A flawless rhythm takes about 3.4 s.
+* **World Records:** every discipline has one; Chug Siphon's starts at `4.50 s`. A run that beats it is saved at once with name, figure, result, date and time, and gets a card of its own while *Ein Prosit* plays. The record to beat is on the rules card and in a corner during play. Records are kept in the browser of the device (`localStorage`, key `bierfest-games.records`); clearing the site's data resets them.
 * **Pause, Skip, Abort:** `Esc` / `P` / the `PAUSE` button (or switching away from the game) stops the clock. From there: resume (with a short count-in), skip the player, or abort the event. Skip, abort and rematch ask first.
 * **Tournament & Promille:** everyone starts a tournament (`START!` in the lobby) at `0.0‰` and plays every registered discipline in turn. Each run adds the discipline's promille (Chug Siphon: `0.4‰`, half of it with an iron liver), a rematch carries it on, and going back to the lobby ends the tournament.
 * **Overall Table:** with two or more disciplines, each event's table is followed by the standings (judges' scores added up, a tie goes to whoever won more events), and the podium honours the overall ranking.
-* **16 Figures to Choose From:** 8 Bavarians in Lederhosen and 8 in Dirndl, each with its own clothing colour and its own head (hats, braids, beards, glasses). Picked in the lobby between name and sponsor, never twice, and seen again at the Stammtisch, in the tables, above the judges and on the podium.
-* **Eight Tricks, Sixteen Tall Tales:** every figure has a short story about why it is odd and can hold its drink, and a trick that a man and a woman share: the Rocket Fart pushes the beer down (and Clara holds her nose), the Sleep Drinker nods off and keeps drinking (do not wake them), the Yodeller, the Turbo Gullet, the Lucky Devil, the Iron Liver, the Charmer and the Regular. The lobby and the rules card say what each one does; the numbers sit in `js/disciplines/chug-siphon/tricks.js`. Every trick has its own picture and sound at the funnel (two mugs clink, the fire brigade turns up, an anvil rings on the iron liver), and some follow the figure to the judges' desk or the result card.
+* **16 Figures to Choose From:** 8 Bavarians in Lederhosen and 8 in Dirndl, each an oddball with a clothing colour, a face and a trademark of its own: Sepp carries his chair on his back, Hias wears a cabbage, Toni sleeps behind her shades, a goat looks over Liesl's shoulder. The whole cast: [`doc/bierfest-games-characters.md`](./doc/bierfest-games-characters.md). Picked first in the lobby, never twice; the player takes over the figure's name. Seen again at the Stammtisch, in the tables, above the judges and on the podium.
+* **Eight Tricks, Sixteen Tall Tales:** every figure has a job, a short story about why it is odd and can hold its drink, a reason to enter, and a trick that a man and a woman share: the Rocket Fart pushes the beer down (and Clara holds her nose), the Sleep Drinker nods off and keeps drinking (do not wake them), the Yodeller, the Turbo Gullet, the Lucky Devil, the Iron Liver, the Charmer and the Regular. The lobby and the rules card say what each one does; the numbers sit in `js/disciplines/chug-siphon/tricks.js`. Every trick has its own picture and sound at the funnel (two mugs clink, the fire brigade turns up, an anvil rings on the iron liver), and some follow the figure to the judges' desk or the result card.
 * **Disciplines as Modules:** an event is a folder under `js/disciplines/` plus one line in the registry; rules card, countdown, result card, judges and tables come for free. See [`doc/ADDING_A_DISCIPLINE.md`](./doc/ADDING_A_DISCIPLINE.md).
-* **Animated 3-Judge Scoring Panel:** Refined 16-color `I8` portraits (`Clara` 35%, `Dieter` 35% with shaggy *Rauschebart*, `Svetlana` 30% in crimson velvet Dirndl), sequential desk scorecards, mood particles, card-flip/cheer/sad-trombone SFX. See [`doc/drinking-games-judges.md`](./doc/drinking-games-judges.md).
-* **Festive Standings & Epyx-Style Victory Podium:** Pixel-aligned scoreboard with medals, confetti, and leader breakdown; painted beer-tent podium under a twilight sky (`assets/gfx/background/podium_scene.png`, black areas cut out at run time; blocks drawn in code if the file is missing) with top 3 athletes, waving flag hoist to full looping `VERSE -> CHORUS` anthems, bass-reactive horizon glow, fireworks and camera clicks. `REMATCH` is its own button and asks before it clears the table.
+* **Animated 3-Judge Scoring Panel:** on a stand in the tent, crowd behind and in front, drawn in code, pixel by pixel: `Clara` (35%), the sporty one; `Dieter` (35%), beard, red nose and a *Maß*; `Svetlana` (30%), the diva with a fan. They think it over in their own ways (Dieter may nod off), look at each other's cards, say one of 45 lines in voices of their own and react to what they gave: a yellow or red card from Clara, a Prost from Dieter, a kiss from Svetlana, or two red heels in the air after she has fainted. The band plays what each card is worth, and the total climbs a **high striker** (*Hau den Lukas*) with a bell at the top. See [`doc/bierfest-games-judges.md`](./doc/bierfest-games-judges.md).
+* **Festive Standings & Epyx-Style Victory Podium:** Pixel-aligned scoreboard with medals, confetti, and leader breakdown; painted beer-tent podium under a twilight sky (`assets/gfx/background/podium_scene.png`, black areas cut out at run time; blocks drawn in code if the file is missing) with top 3 athletes hopping to the beat, gleaming medals handed over from bronze to gold, mugs of liquid gold, waving flag hoist to full looping `VERSE -> CHORUS` anthems, bass-reactive horizon glow, fireworks and camera clicks. `REMATCH` is its own button and asks before it clears the table.
 
 ---
 
@@ -53,12 +64,13 @@ A turn-based retro party game inspired by the golden era of Epyx classics like *
 | Button B / Right / Next / Lobby | `D`, `B`, or `Right Arrow` | Right half of the picture (in game) / buttons in the picture | `B` button, or right half (in game) | D-Pad Right / Button B |
 | Start / Confirm / Continue | `Space` or `Enter` | Click the picture | `START` button or tap the picture | Start / Button X |
 | Pause (game & judges) | `Esc` or `P` | `PAUSE` | `PAUSE` | Select / Back |
+| Rename (Lobby, sponsor screen) | `Up Arrow` | `RENAME` | `RENAME` | D-Pad Up |
 | Back (Lobby / Jukebox) | `Esc` | `< TITLE`, `< BACK` / `EXIT` | `< TITLE`, `< BACK` / `EXIT` | — |
 | Open Jukebox (Title Screen) | `J` | Click `JUKEBOX [J]` | Tap `JUKEBOX / SFX` | — |
 | Sound on / off | `M` | `SOUND: ON` | `SOUND: ON` | — |
 | Jukebox SFX Pads | `1`–`6` | Click pad | Tap pad | — |
 
-See [`doc/drinking-games-ui-ux-guidelines.md`](./doc/drinking-games-ui-ux-guidelines.md) for the full control matrix.
+See [`doc/bierfest-games-ui-ux-guidelines.md`](./doc/bierfest-games-ui-ux-guidelines.md) for the full control matrix.
 
 ---
 
@@ -84,15 +96,27 @@ There is nothing to build: copy the repository folder to any static web host. It
 
 ```bash
 npm run lint       # ESLint
-npm test           # judges, time curve, simulated runs, discipline runner, tournament rules, music data, figures, trick balance
+npm test           # judges, lobby and keyboard, simulated runs, the tent and its band, discipline runner, tournament rules, world records, sound chip and music data, figures, flags, trick balance
 npm run test:e2e   # plays a whole tournament in Chromium and checks audio levels (once before: npx playwright install chromium)
 ```
 
 The browser test plays with 8 players on a phone screen in landscape. `PLAYERS=2` shortens it, `SHOTS=<folder>` keeps screenshots.
 
-`node tests/e2e/audio.mjs` renders every track and feedback sound and prints how loud it is. After adding or changing music, run it: if a track is off, it suggests the `"gain"` for that track's JSON file.
+`node tests/e2e/audio.mjs` renders every track and feedback sound and prints how loud it is. After adding or changing music, run it: if a track is off, it suggests the `"gain"` to set for that track in `tools/generate_music.mjs`.
 
 CI (`.github/workflows/ci.yml`) runs all three on every push.
+
+---
+
+## Regenerating the Music
+
+```bash
+node tools/generate_music.mjs           # the thirteen tracks in data/music/
+```
+
+Every tune is written out in that file, bar by bar, with its chords. Change notes there, not in the JSON files.
+
+How a song sounds on the chip is decided in `js/audio/YmReplayer.js` (who plays on which voice) and `js/audio/ymInstruments.js` (the patches and drums). A song can set its own style with `ym` in the generator: `bass` (`saw`, `tri` or `pluck`), `sid` (`chorus`, `always`, `never`), `pad`, `hats`, `fills`, `echo`, `comp`, `shaker`, `syncopated` and `mix` (see the [audio spec](./doc/bierfest-games-sponsors-audio.md)).
 
 ---
 
@@ -100,39 +124,41 @@ CI (`.github/workflows/ci.yml`) runs all three on every push.
 
 ```bash
 node tools/generate_dirndl_sheet.mjs    # 6-frame Dirndl cheerleader (192x48)
-node tools/generate_judges_sheet.mjs    # 9-frame judges panel (144x192, 16 colors)
 node tools/generate_app_icons.mjs       # home-screen icons
 ```
 
-The players' figures have no image file: they are drawn in code (`js/shared/athlete/`).
+The players' figures and the three judges have no image file: they are drawn in code (`js/shared/athlete/`, `js/shared/judges/`).
 
 ---
 
 ## Project Layout
 
 ```text
-drinking-games/
+bierfest-games/
 ├── index.html                        # 320x200 canvas, mute button, mobile touch & name bars
 ├── css/retro.css                     # 16:10 pixel-crisp scaling & responsive layouts
 ├── data/
 │   ├── sponsors.json                 # 8 parody sponsors, palettes & anthem_file links
 │   └── music/
-│       ├── bierzelt_polka.json       # Opening ceremony march polka
-│       ├── intro_theme.json          # Drunken Sailor classic
-│       └── anthems/                  # 8 full 32-beat 4-channel sponsor anthems
+│       ├── einzug.json               # Opening ceremony: the walk to the keg
+│       ├── title_waltz.json          # Once the keg is tapped, and title screen
+│       ├── bossa_noagerl.json        # Lobby
+│       ├── intro_theme.json          # Drunken Sailor (jukebox, fallback)
+│       ├── ein_prosit.json           # New world record
+│       └── anthems/                  # 8 sponsor anthems, verse and chorus
 ├── assets/gfx/                       # Backgrounds & I8 spritesheets + Aseprite JSONs
-├── tools/                            # Zero-dependency Node spritesheet generators
+├── tools/                            # Zero-dependency Node generators: music, spritesheets, icons
 ├── js/
-│   ├── audio/                        # ChiptuneSynth.js, MusicPlayer.js
-│   ├── core/                         # App, Tournament, StateMachine, GameLoop, AssetLoader, ErrorBanner
+│   ├── audio/                        # Ym2149, YmReplayer + instruments (music), MusicPlayer, ChiptuneSynth (effects)
+│   ├── core/                         # App, Tournament, Records, StateMachine, GameLoop, AssetLoader, ErrorBanner
 │   ├── disciplines/                  # registry, DisciplineRunner, DisciplineRun, one folder per event
 │   ├── input/                        # UnifiedInput.js
-│   ├── render/                       # AtariRenderer, PixelFont + glyphs, Transition, palette, AthleteAnimator
-│   ├── shared/                       # what every event draws and plays: athletes, pub, crowd, HUD, cards, flags, particles
-│   └── ui/                           # Intro, Lobby, Jukebox, Scoring, Standings, VictoryPodium, menus & buttons
+│   ├── render/                       # AtariRenderer, PixelFont + glyphs, Picture + painted, Transition, palette, AthleteAnimator
+│   ├── shared/                       # what every event draws and plays: athletes, judges, the tent (guests, band, voices), HUD, cards, flags, particles
+│   └── ui/                           # Intro, TitleScreen, Lobby, Jukebox, Scoring, Standings, VictoryPodium, menus & buttons
 ├── tests/                            # node --test unit tests, e2e/ browser run
 └── doc/
-    ├── drinking-games-*.md           # Specs incl. judges & UI/UX guidelines
+    ├── bierfest-games-*.md           # Specs incl. judges & UI/UX guidelines
     └── releases/                     # Release notes, PR docs & HOWTO-release.md
 ```
 
@@ -141,13 +167,14 @@ drinking-games/
 ## Docs & Specs
 
 * [`doc/ADDING_A_DISCIPLINE.md`](./doc/ADDING_A_DISCIPLINE.md) — how to build the next event
-* [`doc/drinking-games-judges.md`](./doc/drinking-games-judges.md) — Clara, Dieter & Svetlana design, animations & scoring formulas
-* [`doc/drinking-games-ui-ux-guidelines.md`](./doc/drinking-games-ui-ux-guidelines.md) — desktop, mouse, mobile & gamepad UX rules
-* [`doc/drinking-games-architecture.md`](./doc/drinking-games-architecture.md) — overall architecture & Atari ST Shifter notes
-* [`doc/drinking-games-disciplines.md`](./doc/drinking-games-disciplines.md) — specs for all 4 planned disciplines
-* [`doc/drinking-games-sponsors-audio.md`](./doc/drinking-games-sponsors-audio.md) — parody branding rules & YM2149 Lall-Effekt
-* [`doc/drinking-games-spritesheet-rules.md`](./doc/drinking-games-spritesheet-rules.md) — Aseprite JSON & pivot guidelines
-* [`doc/drinking-games-programming-conventions.md`](./doc/drinking-games-programming-conventions.md) — code style & Conventional Commits
+* [`doc/bierfest-games-characters.md`](./doc/bierfest-games-characters.md) — the sixteen contestants: trademark, story, reason to enter
+* [`doc/bierfest-games-judges.md`](./doc/bierfest-games-judges.md) — Clara, Dieter & Svetlana design, animations & scoring formulas
+* [`doc/bierfest-games-ui-ux-guidelines.md`](./doc/bierfest-games-ui-ux-guidelines.md) — desktop, mouse, mobile & gamepad UX rules
+* [`doc/bierfest-games-architecture.md`](./doc/bierfest-games-architecture.md) — overall architecture & Atari ST Shifter notes
+* [`doc/bierfest-games-disciplines.md`](./doc/bierfest-games-disciplines.md) — specs for all 4 disciplines (one playable, three planned)
+* [`doc/bierfest-games-sponsors-audio.md`](./doc/bierfest-games-sponsors-audio.md) — parody branding rules & YM2149 Lall-Effekt
+* [`doc/bierfest-games-spritesheet-rules.md`](./doc/bierfest-games-spritesheet-rules.md) — Aseprite JSON & pivot guidelines
+* [`doc/bierfest-games-programming-conventions.md`](./doc/bierfest-games-programming-conventions.md) — code style & Conventional Commits
 * [`doc/releases/HOWTO-release.md`](./doc/releases/HOWTO-release.md) — step-by-step release process
 
 ---
@@ -164,4 +191,4 @@ drinking-games/
 
 ## License & Parody Note
 
-All sponsor names, logos, and flags are tongue-in-cheek parodies, and all music tracks are either public-domain traditional folklore or original compositions. Licensed under the team's repository terms (see `package.json`).
+All sponsor names, logos, and flags are tongue-in-cheek parodies, and all melodies are in the public domain or our own (see the rights table in the audio spec). Licensed under the team's repository terms (see `package.json`).

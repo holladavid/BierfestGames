@@ -11,7 +11,9 @@ export default class UnifiedInput {
             BUTTON_A: false,
             BUTTON_B: false,
             START: false,
-            PAUSE: false
+            PAUSE: false,
+            UP: false, // gamepad only: the keyboard's arrows are handled where they matter
+            DOWN: false
         };
 
         this.prevState = { ...this.state };
@@ -264,13 +266,15 @@ export default class UnifiedInput {
         const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
         const gp = gamepads[0];
 
-        if (!gp) return { a: false, b: false, start: false, pause: false };
+        if (!gp) return { a: false, b: false, start: false, pause: false, up: false, down: false };
 
         return {
             a: gp.buttons[14]?.pressed || gp.buttons[0]?.pressed || gp.axes[0] < -0.5,
             b: gp.buttons[15]?.pressed || gp.buttons[1]?.pressed || gp.axes[0] > 0.5,
             start: gp.buttons[9]?.pressed || gp.buttons[2]?.pressed,
-            pause: gp.buttons[8]?.pressed // Select / Back
+            pause: gp.buttons[8]?.pressed, // Select / Back
+            up: gp.buttons[12]?.pressed || gp.axes[1] < -0.5,
+            down: gp.buttons[13]?.pressed || gp.axes[1] > 0.5
         };
     }
 
@@ -308,6 +312,8 @@ export default class UnifiedInput {
         );
 
         this.state.PAUSE = Boolean(key('Escape') || key('KeyP') || pulse.pause || gp.pause);
+        this.state.UP = Boolean(gp.up);
+        this.state.DOWN = Boolean(gp.down);
 
         this.keyPulse = {};
         this.clearPulses();

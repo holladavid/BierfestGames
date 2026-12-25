@@ -1,42 +1,12 @@
 import { rgb } from '../../render/palette.js';
+import { BLACK, CX, FEET, WHITE, ball, box, isPale, rect, shift } from './frontPixels.js';
+import { QUIRKS, clover } from './quirks.js';
 
 // The front view: a figure standing on the ground, about 80 px tall, as the
 // disciplines and the lobby show it.
 //
 // All coordinates were laid out for feet at y = 172 and the middle at x = 158;
 // drawFrontFigure() moves that picture wherever it is wanted.
-
-const CX = 158;
-const FEET = 172;
-
-const BLACK = '#000000';
-const WHITE = rgb([7, 7, 7]);
-
-const shift = (color, by) => color.map((v) => Math.max(0, Math.min(7, v + by)));
-const isPale = ([r, g, b]) => r + g + b >= 15;
-
-function rect(ctx, color, x, y, w, h) {
-    ctx.fillStyle = color;
-    ctx.fillRect(x, y, w, h);
-}
-
-/** A filled rectangle with a black rim. */
-function box(ctx, color, x, y, w, h) {
-    rect(ctx, BLACK, x - 1, y - 1, w + 2, h + 2);
-    rect(ctx, color, x, y, w, h);
-}
-
-/** A filled circle with a black rim. */
-function ball(ctx, color, cx, cy, r) {
-    for (let dy = -r - 1; dy <= r + 1; dy++) {
-        const rim = Math.floor(Math.sqrt(Math.max(0, (r + 1.4) ** 2 - dy * dy)));
-        rect(ctx, BLACK, cx - rim, cy + dy, rim * 2 + 1, 1);
-    }
-    for (let dy = -r; dy <= r; dy++) {
-        const half = Math.floor(Math.sqrt((r + 0.4) ** 2 - dy * dy));
-        rect(ctx, color, cx - half, cy + dy, half * 2 + 1, 1);
-    }
-}
 
 // --- Legs and clothes --------------------------------------------------------
 
@@ -165,9 +135,10 @@ function drawDirndlTop(ctx, look, ty, belly, waist) {
     rect(ctx, apronDark, CX + 7, ty + 15, 1, 4);
 }
 
-function drawPuffSleeves(ctx, ty) {
-    box(ctx, WHITE, CX - 15, ty, 5, 6);
-    box(ctx, WHITE, CX + 11, ty, 5, 6);
+function drawPuffSleeves(ctx, look, ty) {
+    const more = look.strong ? 2 : 0;
+    box(ctx, WHITE, CX - 15 - more, ty - more / 2, 5 + more, 6 + more);
+    box(ctx, WHITE, CX + 11, ty - more / 2, 5 + more, 6 + more);
 }
 
 // --- Arms --------------------------------------------------------------------
@@ -206,10 +177,11 @@ function drawArms(ctx, look, pose, ty) {
         const out = Math.floor(belly * 0.6);
         const onHip = (side) => { // side -1: left of the picture, +1: right
             const at = (x, w) => (side < 0 ? CX + x - out : CX + 1 - x - w + out);
-            rect(ctx, BLACK, at(-17, 6), ty + 1, 6, 7);
-            rect(ctx, BLACK, at(-18, 6), ty + 6, 6, 10);
-            rect(ctx, sleeve, at(-16, 5), ty + 2, 5, 5);
-            rect(ctx, skin, at(-17, 4), ty + 7, 4, 5);
+            const more = look.strong ? 2 : 0;
+            rect(ctx, BLACK, at(-17 - more, 6 + more), ty + 1, 6 + more, 7);
+            rect(ctx, BLACK, at(-18 - more, 6 + more), ty + 6, 6 + more, 10);
+            rect(ctx, sleeve, at(-16 - more, 5 + more), ty + 2, 5 + more, 5);
+            rect(ctx, skin, at(-17 - more, 4 + more), ty + 7, 4 + more, 5);
             rect(ctx, skin, at(-15, 4), ty + 12, 4, 3);
         };
         onHip(-1);
@@ -250,10 +222,10 @@ const HAIR_BEHIND = {
         }
         for (let i = 0; i < 14; i++) rect(ctx, shade, hx - 4 + ((i * 11) % 23), hy - 7 + ((i * 7) % 17), 1, 1);
     },
-    ponytail(ctx, hair, hx, hy) {
-        box(ctx, hair, hx + 14, hy - 1, 5, 6);
-        box(ctx, hair, hx + 17, hy + 3, 4, 9);
-        box(ctx, hair, hx + 16, hy + 11, 3, 6);
+    palm(ctx, hair, hx, hy) { // a fountain on top of the head
+        [[-5, -8, 3, 4], [17, -8, 3, 4], [-4, -12, 5, 5], [14, -12, 5, 5], [0, -14, 6, 4], [9, -14, 6, 4], [5, -13, 5, 8]]
+            .forEach(([dx, dy, w, h]) => box(ctx, hair, hx + dx, hy + dy, w, h));
+        rect(ctx, hair, hx + 1, hy - 13, 13, 2);
     }
 };
 
@@ -281,9 +253,13 @@ const HAIR_TOP = {
         rect(ctx, hair, hx + 13, hy + 2, 2, 5);
     },
     mohawk(ctx, hair, hx, hy, shade) {
-        rect(ctx, shade, hx + 1, hy, 13, 1);
-        box(ctx, hair, hx + 5, hy - 5, 5, 7);
-        [[5, -8], [7, -10], [9, -8]].forEach(([dx, dy]) => box(ctx, hair, hx + dx, hy + dy, 1, 3));
+        rect(ctx, rgb([1, 0, 0]), hx, hy, 15, 1); // the shaved sides
+        [[0, -6, 6], [3, -9, 9], [6, -12, 12], [9, -9, 9], [12, -6, 6]].forEach(([dx, dy, h]) => {
+            box(ctx, hair, hx + dx, hy + dy + 1, 3, h);
+            box(ctx, hair, hx + dx + 1, hy + dy - 1, 1, 2);
+        });
+        rect(ctx, hair, hx, hy - 4, 15, 4);
+        [2, 5, 8, 11].forEach((dx) => rect(ctx, shade, hx + dx, hy - 5, 1, 5));
     },
     braids(ctx, hair, hx, hy, shade, accent) {
         box(ctx, hair, hx, hy - 2, 15, 4);
@@ -308,11 +284,13 @@ const HAIR_TOP = {
         rect(ctx, hair, hx, hy + 2, 2, 4);
         rect(ctx, hair, hx + 13, hy + 2, 2, 4);
     },
-    ponytail(ctx, hair, hx, hy, shade, accent) {
+    palm(ctx, hair, hx, hy, shade, accent) {
         box(ctx, hair, hx, hy - 3, 15, 5);
         rect(ctx, hair, hx, hy + 2, 2, 3);
-        rect(ctx, shade, hx + 4, hy - 1, 7, 1);
-        box(ctx, accent, hx + 13, hy - 2, 3, 4);
+        rect(ctx, hair, hx + 13, hy + 2, 2, 3);
+        [3, 11].forEach((dx) => rect(ctx, shade, hx + dx, hy - 3, 1, 3));
+        box(ctx, accent, hx + 5, hy - 5, 5, 2);
+        rect(ctx, accent, hx, hy, 15, 2); // sweatband
     },
     bob(ctx, hair, hx, hy, shade) {
         box(ctx, hair, hx + 1, hy - 4, 13, 3);
@@ -333,12 +311,19 @@ const HAIR_TOP = {
         rect(ctx, hair, hx, hy + 2, 2, 5);
         rect(ctx, hair, hx + 13, hy + 2, 2, 5);
     },
-    granny(ctx, hair, hx, hy, shade) {
-        box(ctx, hair, hx + 4, hy - 6, 7, 5);
-        box(ctx, hair, hx, hy - 2, 15, 4);
-        rect(ctx, shade, hx + 6, hy - 4, 3, 1);
-        rect(ctx, hair, hx, hy + 2, 2, 4);
-        rect(ctx, hair, hx + 13, hy + 2, 2, 4);
+    curlers(ctx, hair, hx, hy, shade, accent) {
+        box(ctx, hair, hx - 1, hy - 3, 17, 6);
+        rect(ctx, hair, hx, hy + 3, 2, 4);
+        rect(ctx, hair, hx + 13, hy + 3, 2, 4);
+        [[-3, -7], [4, -9], [11, -7], [-6, -1], [16, -1]].forEach(([dx, dy], i) => {
+            const [w, h] = i < 3 ? [6, 5] : [4, 7];
+            box(ctx, accent, hx + dx, hy + dy, w, h);
+            for (let k = 1; k < (i < 3 ? w : h); k += 2) {
+                if (i < 3) rect(ctx, hair, hx + dx + k, hy + dy + 1, 1, h - 2);
+                else rect(ctx, hair, hx + dx + 1, hy + dy + k, w - 2, 1);
+            }
+        });
+        rect(ctx, shade, hx + 2, hy + 1, 11, 1);
     }
 };
 
@@ -352,14 +337,21 @@ const HATS = {
         rect(ctx, main, x + 4, y - 8, 7, 1);
         rect(ctx, '#FFFFFF', x + 1, y - 10, 2, 4);
         rect(ctx, '#FFFFFF', x, y - 11, 1, 2);
+        [[4, [7, 6, 1]], [7, [6, 0, 1]], [10, [6, 6, 7]]].forEach(([dx, c]) => rect(ctx, rgb(c), x + dx, y - 5, 2, 2)); // pins
     },
-    cap(ctx, look, x, y) {
+    cabbage(ctx, look, x, y) { // half of one, worn with pride
         const [main, dark] = look.hatColor.map(rgb);
-        box(ctx, main, x - 1, y - 4, 17, 5);
-        rect(ctx, main, x + 3, y - 6, 9, 2);
-        rect(ctx, BLACK, x + 3, y - 7, 9, 1);
-        box(ctx, dark, x + 2, y, 11, 2);
-        rect(ctx, dark, x + 7, y - 6, 2, 1);
+        const vein = rgb([6, 7, 4]);
+        y -= 2;
+        ball(ctx, main, x + 7, y - 4, 7);
+        rect(ctx, BLACK, x - 4, y - 1, 23, 4);
+        [[-3, -2, 5, 4], [2, 0, 4, 3], [7, -1, 4, 4], [11, 0, 4, 3], [13, -2, 5, 4]].forEach(([dx, dy, w, h]) => box(ctx, main, x + dx, y + dy, w, h));
+        rect(ctx, main, x - 1, y - 2, 17, 2);
+        [[7, -10, 1, 9], [4, -7, 1, 5], [10, -7, 1, 5], [5, -8, 1, 2], [9, -8, 1, 2], [-1, -1, 1, 2], [15, -1, 1, 2]]
+            .forEach(([dx, dy, w, h]) => rect(ctx, vein, x + dx, y + dy, w, h));
+        [[1, -6, 1, 4], [13, -6, 1, 4], [3, -2, 3, 1], [9, -2, 3, 1]].forEach(([dx, dy, w, h]) => rect(ctx, dark, x + dx, y + dy, w, h));
+        box(ctx, rgb([7, 4, 1]), x + 11, y - 9, 4, 2); // somebody lives there
+        rect(ctx, BLACK, x + 14, y - 9, 1, 1);
     },
     tall(ctx, look, x, y) {
         const [main, dark] = look.hatColor.map(rgb);
@@ -367,6 +359,7 @@ const HATS = {
         box(ctx, dark, x - 3, y - 1, 21, 2);
         rect(ctx, rgb(look.accent), x + 2, y - 5, 11, 3);
         rect(ctx, rgb([4, 4, 4]), x + 3, y - 11, 1, 5);
+        clover(ctx, x + 7, y - 9);
     },
     headband(ctx, look, x, y) {
         box(ctx, rgb(look.accent), x, y + 1, 15, 2);
@@ -432,23 +425,138 @@ function drawBeard(ctx, look, hx, hy) {
 }
 
 function drawMoustache(ctx, look, hx, hy) {
-    const hair = rgb(look.hair[0]);
-    rect(ctx, BLACK, hx + 3, hy + 6, 10, 3);
-    rect(ctx, hair, hx + 4, hy + 7, 8, 2);
-    rect(ctx, hair, hx + 2, hy + 8, 3, 2);
-    rect(ctx, hair, hx + 11, hy + 8, 3, 2);
+    const hair = rgb(shift(look.hair[0], 1));
+    rect(ctx, BLACK, hx + 2, hy + 6, 12, 3);
+    rect(ctx, BLACK, hx, hy + 8, 5, 5);
+    rect(ctx, BLACK, hx + 11, hy + 8, 5, 5);
+    rect(ctx, hair, hx + 3, hy + 7, 10, 2);
+    rect(ctx, hair, hx + 1, hy + 8, 4, 4);
+    rect(ctx, hair, hx + 11, hy + 8, 4, 4);
+    rect(ctx, rgb(look.hair[1]), hx + 7, hy + 7, 1, 2);
 }
 
-function drawGlasses(ctx, hx, hy) {
-    const frame = rgb([2, 2, 3]);
-    [hx + 2, hx + 8].forEach((x) => {
-        rect(ctx, frame, x, hy + 2, 5, 1);
-        rect(ctx, frame, x, hy + 6, 5, 1);
-        rect(ctx, frame, x, hy + 3, 1, 3);
-        rect(ctx, frame, x + 4, hy + 3, 1, 3);
-    });
-    rect(ctx, frame, hx + 7, hy + 3, 1, 1);
-}
+const GLASSES = {
+    thick(ctx, hx, hy) { // the bottoms of two bottles
+        [hx + 1, hx + 8].forEach((x) => {
+            box(ctx, rgb([6, 7, 7]), x, hy + 2, 6, 5);
+            rect(ctx, BLACK, x + 2, hy + 3, 3, 3);
+            rect(ctx, WHITE, x + 2, hy + 3, 1, 1);
+        });
+    },
+    shades(ctx, hx, hy) {
+        rect(ctx, BLACK, hx - 1, hy + 2, 17, 2);
+        [hx + 1, hx + 8].forEach((x) => {
+            rect(ctx, BLACK, x, hy + 3, 6, 4);
+            rect(ctx, rgb([2, 3, 5]), x + 1, hy + 4, 2, 1);
+            rect(ctx, rgb([4, 5, 7]), x + 1, hy + 3, 1, 1);
+        });
+    },
+    heart(ctx, hx, hy) {
+        const [frame, lens] = [rgb([7, 0, 3]), rgb([7, 7, 7])];
+        [hx, hx + 8].forEach((x) => {
+            [[1, 2], [5, 2], [7, 5], [7, 5], [5, 3], [3, 1]].forEach(([outer, inner], dy) => {
+                if (dy === 0) {
+                    [1, 4].forEach((dx) => rect(ctx, frame, x + dx, hy + 1, 2, 1));
+                    return;
+                }
+                rect(ctx, frame, x + 3 - (outer >> 1), hy + 1 + dy, outer, 1);
+                rect(ctx, lens, x + 3 - (inner >> 1), hy + 1 + dy, inner, 1);
+            });
+            rect(ctx, frame, x + 3, hy + 2, 1, 1);
+            rect(ctx, BLACK, x + 3, hy + 3, 2, 2);
+        });
+    }
+};
+
+/** Eyes while nothing in particular happens; everybody looks at the world differently. */
+const EYES = {
+    open(ctx, look, hx, hy) {
+        [hx + 3, hx + 9].forEach((x) => {
+            rect(ctx, WHITE, x, hy + 4, 3, 2);
+            rect(ctx, BLACK, x + 2, hy + 4, 1, 2);
+        });
+    },
+    lids(ctx, look, hx, hy) { // it is comfortable here
+        EYES.open(ctx, look, hx, hy);
+        rect(ctx, rgb(look.skin.shade), hx + 2, hy + 3, 5, 2);
+        rect(ctx, rgb(look.skin.shade), hx + 8, hy + 3, 5, 2);
+    },
+    shut(ctx, look, hx, hy) {
+        [hx + 2, hx + 9].forEach((x) => {
+            rect(ctx, BLACK, x, hy + 4, 1, 1);
+            rect(ctx, BLACK, x + 1, hy + 5, 3, 1);
+            rect(ctx, BLACK, x + 4, hy + 4, 1, 1);
+        });
+    },
+    wink(ctx, look, hx, hy) {
+        rect(ctx, WHITE, hx + 9, hy + 3, 3, 3);
+        rect(ctx, BLACK, hx + 10, hy + 4, 2, 2);
+        rect(ctx, BLACK, hx + 2, hy + 5, 1, 1);
+        rect(ctx, BLACK, hx + 3, hy + 4, 3, 1);
+        rect(ctx, BLACK, hx + 6, hy + 5, 1, 1);
+    },
+    side(ctx, look, hx, hy) { // it was not me
+        [hx + 3, hx + 9].forEach((x) => {
+            rect(ctx, WHITE, x, hy + 4, 3, 2);
+            rect(ctx, BLACK, x, hy + 4, 1, 2);
+        });
+    },
+    up(ctx, look, hx, hy) {
+        [hx + 3, hx + 9].forEach((x) => {
+            rect(ctx, WHITE, x, hy + 3, 3, 3);
+            rect(ctx, BLACK, x + 1, hy + 3, 1, 1);
+            rect(ctx, rgb([0, 5, 2]), x + 1, hy + 4, 1, 1);
+        });
+    }
+};
+
+/** Mouths while there is no hose in them. */
+const MOUTHS = {
+    smile(ctx, ink, hx, hy) {
+        rect(ctx, ink, hx + 5, hy + 9, 5, 1);
+        rect(ctx, ink, hx + 4, hy + 8, 1, 1);
+        rect(ctx, ink, hx + 10, hy + 8, 1, 1);
+    },
+    grin(ctx, ink, hx, hy) {
+        rect(ctx, BLACK, hx + 3, hy + 8, 9, 3);
+        rect(ctx, WHITE, hx + 4, hy + 8, 7, 1);
+        rect(ctx, rgb([6, 0, 1]), hx + 5, hy + 10, 5, 1);
+    },
+    gold(ctx, ink, hx, hy) {
+        MOUTHS.grin(ctx, ink, hx, hy);
+        rect(ctx, rgb([7, 6, 0]), hx + 5, hy + 8, 2, 1);
+    },
+    gap(ctx, ink, hx, hy) {
+        MOUTHS.grin(ctx, ink, hx, hy);
+        rect(ctx, BLACK, hx + 7, hy + 8, 1, 1);
+    },
+    smirk(ctx, ink, hx, hy) {
+        rect(ctx, ink, hx + 5, hy + 10, 4, 1);
+        rect(ctx, ink, hx + 9, hy + 9, 2, 1);
+        rect(ctx, ink, hx + 11, hy + 8, 1, 1);
+    },
+    sneer(ctx, ink, hx, hy) {
+        rect(ctx, BLACK, hx + 4, hy + 9, 6, 1);
+        rect(ctx, BLACK, hx + 8, hy + 8, 4, 2);
+        rect(ctx, WHITE, hx + 9, hy + 8, 2, 1);
+    },
+    flat(ctx, ink, hx, hy) {
+        rect(ctx, ink, hx + 4, hy + 9, 6, 1);
+    },
+    puffed(ctx, ink, hx, hy) { // holding something in
+        rect(ctx, rgb([7, 1, 2]), hx, hy + 7, 4, 3);
+        rect(ctx, rgb([7, 1, 2]), hx + 11, hy + 7, 4, 3);
+        rect(ctx, ink, hx + 6, hy + 9, 3, 1);
+        rect(ctx, BLACK, hx + 5, hy + 8, 1, 1);
+        rect(ctx, BLACK, hx + 9, hy + 8, 1, 1);
+    },
+    talk(ctx, ink, hx, hy, time) {
+        const open = [1, 4, 2, 4, 3][Math.floor(time * 11) % 5];
+        rect(ctx, ink, hx + 3, hy + 8 - (open > 2 ? 1 : 0), 9, open + 1);
+        rect(ctx, BLACK, hx + 4, hy + 8, 7, open - 1);
+        if (open > 2) rect(ctx, WHITE, hx + 4, hy + 8, 7, 1);
+    }
+};
 
 function drawFace(ctx, look, pose, hx, hy, puff) {
     const { mood } = pose;
@@ -495,11 +603,8 @@ function drawFace(ctx, look, pose, hx, hy, puff) {
     } else {
         rect(ctx, brow, hx + 3, hy + 2, 3, 1);
         rect(ctx, brow, hx + 9, hy + 2, 3, 1);
-        rect(ctx, '#FFFFFF', hx + 3, hy + 4, 3, 2);
-        rect(ctx, '#FFFFFF', hx + 9, hy + 4, 3, 2);
-        rect(ctx, BLACK, hx + 5, hy + 4, 1, 2);
-        rect(ctx, BLACK, hx + 11, hy + 4, 1, 2);
-        if (dirndl) { // lashes
+        EYES[look.eyes](ctx, look, hx, hy);
+        if (dirndl && look.eyes === 'open') { // lashes
             rect(ctx, BLACK, hx + 3, hy + 3, 3, 1);
             rect(ctx, BLACK, hx + 9, hy + 3, 3, 1);
         }
@@ -512,14 +617,12 @@ function drawFace(ctx, look, pose, hx, hy, puff) {
             rect(ctx, BLACK, hx + 8, hy + 8, 6, 4);
             rect(ctx, rgb(look.skin.shade), hx + 8, hy + 9, 4, 2);
             rect(ctx, rgb([7, 6, 1]), hx + 12, hy + 9, 2, 2);
-        } else { // a smile
-            rect(ctx, dirndl ? lips : BLACK, hx + 5, hy + 9, 5, 1);
-            rect(ctx, dirndl ? lips : BLACK, hx + 4, hy + 8, 1, 1);
-            rect(ctx, dirndl ? lips : BLACK, hx + 10, hy + 8, 1, 1);
+        } else {
+            MOUTHS[look.mouth](ctx, dirndl ? lips : BLACK, hx, hy, pose.time);
         }
     }
     if (look.beard === 'moustache') drawMoustache(ctx, look, hx, hy);
-    if (look.glasses) drawGlasses(ctx, hx, hy);
+    if (look.glasses) GLASSES[look.glasses](ctx, hx, hy);
 }
 
 // --- The whole figure ------------------------------------------------------------
@@ -543,6 +646,7 @@ const STANDING = {
  */
 export function drawFrontFigure(ctx, look, x, y, state = {}) {
     const pose = { ...STANDING, ...state };
+    pose.belly += look.girth;
     const { mood, bob, belly, puff } = pose;
     const waist = Math.round(belly * 0.85);
     const dirndl = look.body === 'dirndl';
@@ -555,17 +659,27 @@ export function drawFrontFigure(ctx, look, x, y, state = {}) {
     rect(ctx, rgb([2, 1, 0]), CX - 14 - Math.floor(belly / 2), 171, 30 + belly, 3);
     rect(ctx, rgb([2, 1, 0]), CX - 10, 170, 22, 1);
 
+    const at = {
+        look, ty, hx: CX - 7, hy: 106 + bob - (mood === 'burpBlast' ? 2 : 0), time: pose.time, tilt: pose.tilt, lift: pose.lift,
+        hands: mood === 'normal' || mood === 'asleep',
+        rest: mood === 'normal' && pose.arms !== 'hold'
+    };
+    const quirk = QUIRKS[look.id] || {};
+    quirk.behind?.(ctx, at);
+
     if (dirndl) {
         drawDirndlLegs(ctx, look);
         drawDirndlSkirt(ctx, look, waist);
         drawDirndlTop(ctx, look, ty, belly, waist);
-        drawPuffSleeves(ctx, ty);
+        drawPuffSleeves(ctx, look, ty);
     } else {
         drawTrachtenLegs(ctx, look);
         drawLederhosen(ctx, look, waist);
         drawShirt(ctx, look, ty, belly, waist);
         drawSuspenders(ctx, look, ty, belly);
     }
+
+    quirk.body?.(ctx, at);
 
     // Neck and the travelling gulp
     const gulpY = pose.gulp ? Math.round(118 + pose.gulp.at * 6) + bob : 121 + bob;
@@ -575,11 +689,11 @@ export function drawFrontFigure(ctx, look, x, y, state = {}) {
 
     drawArms(ctx, look, pose, ty);
 
-    const hx = CX - 7;
-    const hy = 106 + bob - (mood === 'burpBlast' ? 2 : 0);
+    const { hx, hy } = at;
     drawHead(ctx, look, pose, hx, hy, puff);
     if (look.hat) HATS[look.hat](ctx, look, hx + pose.tilt, hy + pose.lift);
     drawFace(ctx, look, pose, hx, hy, puff);
+    quirk.front?.(ctx, at);
 
     if ((mood === 'normal' || mood === 'asleep') && pose.arms === 'hold') { // the hand round the hose
         rect(ctx, BLACK, CX + 15, 108 + bob, 6, 6);

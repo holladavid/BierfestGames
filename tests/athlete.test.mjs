@@ -4,6 +4,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LOOKS, MEN, WOMEN, suggestLook } from '../js/shared/athlete/looks.js';
+import { drawFrontFigure } from '../js/shared/athlete/front.js';
+import { QUIRKS } from '../js/shared/athlete/quirks.js';
 import { composeSheet, SHEET_DATA } from '../js/shared/athlete/sideSheet.js';
 
 const ids = (looks) => looks.map((look) => look.id);
@@ -68,4 +70,51 @@ test('the next player is offered a free figure', () => {
     assert.deepEqual(taken, ids(MEN), 'eight taps, eight different men');
     assert.equal(suggestLook(taken).body, 'dirndl', 'the row is full, so the other one');
     assert.equal(suggestLook(ids(LOOKS).slice(0, 15)).id, LOOKS[15].id);
+});
+
+/** Notes every rectangle the front view draws, in its own layout (feet at y = 172, middle x = 158). */
+function recorder() {
+    const boxes = [];
+    let fill = '';
+    return {
+        boxes, save() {}, restore() {}, translate() {}, font: '', textAlign: '',
+        set fillStyle(value) { assert.equal(typeof value, 'string'); fill = value; },
+        get fillStyle() { return fill; },
+        fillRect(x, y, w, h) {
+            assert.ok([x, y, w, h].every(Number.isFinite), 'a rectangle without a place');
+            boxes.push({ x, y, w, h, fill });
+        }
+    };
+}
+
+test('everybody carries what their story is about, in every mood', () => {
+    for (const look of LOOKS) {
+        assert.ok(QUIRKS[look.id], `${look.id} has no trademark`);
+        for (const mood of ['normal', 'asleep', 'choking', 'burpSwell', 'burpBlast', 'done']) {
+            for (const arms of ['rest', 'hold']) {
+                for (const time of [0, 0.31, 0.77]) {
+                    const ctx = recorder();
+                    drawFrontFigure(ctx, look, 158, 172, { mood, arms, time, belly: 4, lift: -6, tilt: 3 });
+                    const [left, right] = [Math.min(...ctx.boxes.map((b) => b.x)), Math.max(...ctx.boxes.map((b) => b.x + b.w))];
+                    assert.ok(left >= 158 - 44 && right <= 158 + 40, `${look.id} is too wide: ${left} to ${right}`);
+                }
+            }
+        }
+    }
+});
+
+test('no trademark is in the way of the hose', () => {
+    for (const look of LOOKS) {
+        const ctx = recorder();
+        const at = { look, hx: 151, hy: 106, ty: 124, time: 0.4, tilt: 0, lift: 0, hands: true, rest: false };
+        for (const layer of ['body', 'front']) QUIRKS[look.id][layer]?.(ctx, at);
+        for (const { x, y, w } of ctx.boxes) {
+            assert.ok(x + w <= 173 || y > 130, `${look.id}: something at ${x},${y} covers the hose`);
+        }
+    }
+});
+
+test('nobody shares hair, hat, glasses, eyes and mouth with anybody else', () => {
+    const faces = LOOKS.map((look) => [look.style, look.hat, look.glasses, look.eyes, look.mouth, look.beard].join());
+    assert.equal(new Set(faces).size, LOOKS.length);
 });

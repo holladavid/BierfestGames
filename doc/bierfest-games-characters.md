@@ -1,0 +1,49 @@
+# Bierfest Games — The Contestants
+
+Sixteen regulars, oddballs and one goat. Each of them can be told apart by three things: the colour of the clothes, the head, and a **trademark that comes from their story**. Whoever changes a story changes the picture too, and the other way round.
+
+## In Lederhosen
+
+| | Job | Trademark | Why they are odd | Here for | Trick |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Sepp** | Chair owner | His chair on his back, half-closed eyes, a belly, badges on shirt and hat | Has sat on the same chair for 20 years. It goes where he goes. Doctors say it could be removed. Neither of them wants that. | A cushion. For the chair. | The Regular |
+| **Xaver** | Sword swallower | Bald, ginger beard with waxed ends, gold tooth, a sword across his back | The circus let him go: he had eaten the props. One sword is left. He calls it "dessert" and has not chewed a dumpling since 2009. | Something that goes down smoother. | Turbo Gullet |
+| **Flori** | Heartbreaker | Blond curls, a rose behind the ear, a wink, open shirt with a gold chain | His curls have their own fan club. Svetlana says she is not a member. She is the treasurer. He winks in his sleep, to be on the safe side. | Officially, the beer. Also, Svetlana. | Charmer |
+| **Hias** | Cabbage farmer | Half a cabbage as a hat (with a tenant), walrus moustache, a straw, two flies | Grows cabbage, eats cabbage, wears cabbage. His cows have asked for a barn of their own. The flies are on first name terms with him. | Fresh air. Everybody else wants it too. | Rocket Fart |
+| **Wastl** | Guru, self-made | Eyes shut, headband, goatee with a bead, medallion of peace, rainbow socks | Meditates so deeply that he snores. His three followers are still waiting for the first lesson. That was the first lesson. | Nobody has told him he entered. | Sleep Drinker |
+| **Korbi** | Yodel punk | Neon mohawk, spiked collar, rings in nose and brow, studs | Played three chords until his grandma taught him a fourth: holladio. His neighbours have moved twice. So has the echo. | Anarchy. And a small pretzel, please. | Yodeller |
+| **Girgl** | Chimney sweep | Top hat with a clover, soot on his face, red neckerchief, chimney brush | Brings luck, and keeps most of it. Fell down 31 chimneys and landed in a kitchen every time. His guardian angel is paid in beer. | The angel has not been paid since May. | Lucky Devil |
+| **Alois** | Retired since 1962 | Glasses like bottle bottoms, a beard down to the belt with a bow, walking stick with badges | One beer a day, doctor's orders. Some of those days were very long. The doctor has died since. So have the next two. | He thought this was the bus stop. | Iron Liver |
+
+## In Dirndl
+
+| | Job | Trademark | Why they are odd | Here for | Trick |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Vroni** | Waitress, ten mugs | Long blond braids, a pencil behind the ear, freckles, a gap in her teeth, five mugs in each hand | Carries ten Mass at once, and after closing time also Dieter. Has not seen her own feet since the Oktoberfest of 2011. | To be served. Just once. | The Regular |
+| **Resi** | Auctioneer | A bun held by fork and spoon, gold hoops, a mouth that never stops | Talks so fast she has no time to swallow, so she skips it. Once sold a cow, a barn and the buyer before anybody could say "moo". | To finish a sentence. Any sentence. | Turbo Gullet |
+| **Zenzi** | Flower whisperer | Ginger hair, flower wreath, and Gertrud: a sunflower with a face | Talks to flowers. The one on her head answers back. It is called Gertrud, has opinions and gets watered with wheat beer. | Gertrud made her do it. | Charmer |
+| **Gretl** | Yoga teacher | Hair like a palm tree, sweatband, red cheeks and an innocent look, yoga mat, striped leg warmers | Her favourite is the "wind relieving pose". She does it often, loudly and with pride. Her class takes place outdoors now. In November. | Inner peace. It has to get out. | Rocket Fart |
+| **Toni** | Bouncer, night shift | Black bob, shades, a wire in her ear, a plaster, strong arms, VIP on the apron | Sleeps standing up behind her shades. Nobody has ever dared to check. The last one who woke her is still flying. | She is on duty. This is her break. | Sleep Drinker |
+| **Mitzi** | Avalanche expert | Afro with snow on the summit, ski goggles, the flag of the Alpine Club | Her yodel once started an avalanche. She was under it. Some of the snow never left, and the Alpine Club has put a flag on her. | To thaw. From the inside. | Yodeller |
+| **Liesl** | Raffle queen | Dotted headscarf with a lucky ticket, a wink, and Gustl the goat over her shoulder | Has won every tombola since school: 14 toasters, a boat and Gustl the goat. Gustl eats the tickets that do not win. He is very thin. | Toaster number 15. Gustl wants the hops. | Lucky Devil |
+| **Traudl** | Grandmother of nine | Lilac hair in pink curlers, heart-shaped glasses, "heart drops" on the apron | Calls her schnaps "heart drops" and has a very healthy heart. The curlers stay in: there is always a better party later. | New knees. First prize will do. | Iron Liver |
+
+The man and the woman in the same line of the two tables share a trick.
+
+## Where it lives
+
+| File | What |
+| :--- | :--- |
+| `js/shared/athlete/looks.js` | clothes, hair, hat, glasses, `eyes`, `mouth`, `girth`, trick |
+| `js/shared/athlete/stories.js` | job, tale (three lines), reason to enter |
+| `js/shared/athlete/quirks.js` | trademarks in the front view (lobby, disciplines), and what drifts up beside the figure in the lobby |
+| `js/shared/athlete/sideQuirks.js` | trademarks in the side view (intro, podium) |
+| `js/shared/athlete/portrait.js` | the 9 x 9 heads in lists and tables |
+
+## Rules for a new trademark
+
+* It is **mentioned in the story** and can be seen without reading it.
+* In the lobby each head gets 27 x 42 pixels, so something of it has to be on or beside the head.
+* Whatever sticks out does so on the **left**: the hose of Chug Siphon comes down on the right (`tests/athlete.test.mjs` checks this).
+* Sepp also plays the master of ceremonies in the intro. He leaves his chair at the table there.
+* Colours stay inside the 9-bit palette of the Atari ST.

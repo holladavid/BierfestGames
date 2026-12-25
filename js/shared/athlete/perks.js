@@ -22,13 +22,13 @@ export const PERKS = {
         con: null,
         judges: (cards) => ({ ...cards, dieter: cards.dieter + 1 }),
         judge: 'dieter',
-        says: { dieter: 'DIETER: MY BEST DRINKING BUDDY!' }
+        says: { dieter: 'MY BEST DRINKING BUDDY!' }
     },
     turbo: {
         name: 'TURBO GULLET',
         pro: 'SWALLOWS LIKE A DRAIN',
         con: 'BUT COUGHS FOR AGES',
-        says: { clara: 'CLARA: DID THAT EVEN TOUCH YOU?' }
+        says: { clara: 'DID THAT EVEN TOUCH YOU?' }
     },
     charmer: {
         name: 'CHARMER',
@@ -36,7 +36,7 @@ export const PERKS = {
         con: null,
         judges: (cards) => ({ ...cards, svetlana: Math.max(cards.svetlana, cards.clara) }),
         judge: 'svetlana',
-        says: { svetlana: 'SVETLANA: ...CALL ME.' }
+        says: { svetlana: '...CALL ME.' }
     },
     fart: {
         name: 'ROCKET FART',
@@ -45,14 +45,14 @@ export const PERKS = {
         onPlay: true,
         judges: (cards, turn) => (turn.tricks?.fart ? { ...cards, clara: cards.clara - 0.6 } : cards),
         judge: 'clara',
-        says: { clara: 'CLARA: WHAT IS THAT SMELL?!', dieter: 'DIETER: NOW THAT IS TALENT!' }
+        says: { clara: 'WHAT IS THAT SMELL?!', dieter: 'NOW THAT IS TALENT!' }
     },
     sleeper: {
         name: 'SLEEP DRINKER',
         pro: 'KEEPS DRINKING WHILE ASLEEP',
         con: 'WAKE UP CALLS END IN COUGHING',
         onPlay: true,
-        says: { svetlana: 'SVETLANA: WERE YOU SNORING?' }
+        says: { svetlana: 'WERE YOU SNORING?' }
     },
     yodel: {
         name: 'YODELLER',
@@ -61,21 +61,21 @@ export const PERKS = {
         onPlay: true,
         judges: (cards, turn) => (turn.tricks?.yodel ? { ...cards, svetlana: cards.svetlana - 0.5 } : cards),
         judge: 'svetlana',
-        says: { dieter: 'DIETER: HOLLADIO!', svetlana: 'SVETLANA: MY EARS!' }
+        says: { dieter: 'HOLLADIO!', svetlana: 'MY EARS!' }
     },
     lucky: {
         name: 'LUCKY DEVIL',
         pro: 'THE FIRST MISTAKE DOES NOT COUNT',
         con: 'THE ANGEL WANTS A BIGGER SHARE',
         onPlay: true,
-        says: { clara: 'CLARA: I SAW NOTHING.' }
+        says: { clara: 'I SAW NOTHING.' }
     },
     liver: {
         name: 'IRON LIVER',
         pro: 'HALF THE PROMILLE, SHORT COUGHS',
         con: null,
         promille: 0.5,
-        says: { dieter: 'DIETER: A LIVER MADE OF STEEL!' }
+        says: { dieter: 'A LIVER MADE OF STEEL!' }
     }
 };
 

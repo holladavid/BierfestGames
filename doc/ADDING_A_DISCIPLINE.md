@@ -6,6 +6,7 @@ only has to implement the game itself. Everything around it already exists:
 | You get for free | From |
 | :--- | :--- |
 | Rules card, countdown, result card, status header, toast line, name plate | `DisciplineRunner` |
+| World record: shown before and during the turn, saved and celebrated when beaten | `DisciplineRunner`, `core/Records.js` |
 | Pause menu, skip and abort, "get ready" after a pause | `App` |
 | The player's chosen figure: on the rules card, in the tables, above the judges, on the podium | `shared/athlete/` |
 | Promille bookkeeping, turn order, ranking | `Tournament` |
@@ -45,25 +46,36 @@ export default {
         { text: '1. [A] RAISES, [B] LOWERS', color: '#CCCCCC' }  // fits up to 186px (about 46 characters)
     ],
     metric: { label: 'HOLD', unit: 's', decimals: 1, better: 'higher' },
+    record: 30,                  // world record to beat until a player does better, in the metric's unit
     mistakes: 'SPILLS',          // what the judges call them
+    judgeLines: {                // optional: what only makes sense here, up to 14 characters a line
+        clara: { wild: ['STEADY HANDS!'], awful: ['WEAK WRISTS.'] } // wild, happy, fair, poor, awful
+    },
     promille: 0.1,               // added to the player's BAC after each run
     tricks: {},                  // optional: what the figures' tricks do here (section 7)
     createRun: (context) => new MasskrugRun(context)
 };
 ```
 
-`metric.better` decides who wins when two judges' scores are equal.
+`metric.better` decides who wins when two judges' scores are equal, and what counts as a
+better result for the world record.
+
+Pick `record` so that a good run beats it and an average one does not; bots like the ones in
+`tests/chug.test.mjs` tell you what is possible. The runner does the rest: `outcome().value`
+is compared with the record, and only a strictly better result, as displayed with
+`metric.decimals`, replaces it. Keep the `id` once players have records under it.
 
 ## 3. One turn (`DisciplineRun`)
 
-The constructor receives `{ player, synth, renderer, say, isMobile }`.
+The constructor receives `{ player, synth, renderer, say, isMobile, musicPlayer }`.
 `player.promille` is the value **before** this run, so use it to make things harder.
 `say(text, seconds)` puts a short message under the header.
 
 | Method | When | Must |
 | :--- | :--- | :--- |
 | `animate(dt)` | every frame, rules card to result | call `super.animate(dt)` if you override it |
-| `begin()` | countdown is over | |
+| `countIn(step)` | "Oans" (0), "zwoa" (1), "drei" (2) | |
+| `begin()` | "G'suffa!": the countdown is over | |
 | `play(dt, input)` | every frame of play | **required**, return `true` once the run is over |
 | `outcome()` | once, right after that | **required**, see below |
 | `celebrate(dt, time)` | every frame after the run | |
@@ -126,9 +138,43 @@ The picture is 320 × 200. Use whole pixels.
 
     Text wider than `maxWidth` is set in the next smaller face, and shortened as a last resort.
 *   **Colours:** `rgb([r, g, b])` from `render/palette.js`, each channel 0 to 7.
-*   **Shared parts** in `js/shared/`: `drawPub` (the room), `drawCrowd` (regulars in five
-    moods), `drawActionButtons`, `drawMiniFlag`, `drawWavingFlag`, `this.particles`.
+*   **Shared parts** in `js/shared/`: the tent (below), `board` (the slate every readout is
+    written on), `drawActionButtons`, `drawMiniFlag`, `drawWavingFlag`, `this.particles`.
+*   **Many pixels that never change:** `painted(width, height, paint)` from `render/painted.js`
+    paints them once.
 *   **Shake:** set `this.shakeTimer` and draw the scene inside `this.withShake(ctx, draw)`.
+
+### The tent
+
+Every event takes place on the stage of the same tent: `shared/tent/Festzelt.js` brings the
+guests, the brass band, the crowd and their voices. The middle, x 102 to 218 above the boards at
+y 172, belongs to the event.
+
+```js
+constructor(context) {
+    super(context);
+    this.tent = new Festzelt({ player: this.player });
+    this.tent.hum.start(this.synth);
+}
+animate(dt) {
+    super.animate(dt);
+    this.tent.update(dt, { heat: this.heat(), notes: null }); // 0..1: how exciting is it?
+}
+render(ctx) {
+    this.tent.drawBack(ctx);
+    // ... the event ...
+    this.tent.drawFront(ctx);    // the first row, from behind
+    // ... the readouts ...
+}
+onPause() { super.onPause(); this.tent.hum.setHeat(0); }
+destroy() { this.tent.hum.stop(); }
+```
+
+*   `tent.pulse()`: something was done well. They clap, nod and chant on it.
+*   `tent.react(act, seconds, 'WHOA!!')`: something happened. `ACTS` lists what they can do, from
+    `toast` to `duck`; the text is optional. The matching voices are in `tentSounds.js`.
+*   `notes` is what the band plays: `{ melody, second, low, drum }`, as `MusicPlayer.getNotes()`
+    returns it. With `beat` as well, everybody sways to the song.
 
 ## 6. The player's figure
 
@@ -165,7 +211,8 @@ Every figure has one of eight tricks (`perk` in `looks.js`; a man and a woman sh
 `js/shared/athlete/perks.js` holds what the player reads and what works in every event:
 
 *   `judges(cards, turn)` changes the cards the judges hold up.
-*   `judge` names the judge who reacts: the judges' screen draws and plays it at that desk.
+*   `judge` names the judge who reacts: the judges' screen draws and plays it at that desk,
+    and the judge acts it out (`TRICK_HOLD` and `TRICK_REACT` in `shared/judges/director.js`).
 *   `promille` multiplies the discipline's promille.
 
 A trick that changes how you play (`turbo`, and those marked `onPlay`) only exists where

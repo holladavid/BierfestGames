@@ -14,13 +14,15 @@ export default class DisciplineRun {
      * @param {object} context.renderer
      * @param {(text: string, seconds: number) => void} context.say status line under the header
      * @param {() => boolean} context.isMobile touch controls in use
+     * @param {object|null} [context.musicPlayer] to see what the band plays; the runner starts the songs
      */
-    constructor({ player, synth, renderer, say, isMobile }) {
+    constructor({ player, synth, renderer, say, isMobile, musicPlayer = null }) {
         this.player = player;
         this.synth = synth;
         this.renderer = renderer;
         this.say = say;
         this.isMobile = isMobile;
+        this.musicPlayer = musicPlayer;
         this.particles = new Particles();
         this.shakeTimer = 0;
     }
@@ -30,6 +32,9 @@ export default class DisciplineRun {
         if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
         this.particles.update(dt);
     }
+
+    /** The count-in, step 0 to 2: "Oans, zwoa, drei". */
+    countIn(_step) {}
 
     /** The countdown is over. */
     begin() {}

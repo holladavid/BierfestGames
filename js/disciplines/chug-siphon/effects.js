@@ -92,19 +92,13 @@ function guardian(ctx, run, age) {
     sparks(ctx, 158, 110, age - 0.2);
 }
 
-function toast(ctx, run, age) {
-    clink(ctx, 114, 118, age, 2);
-    if (age > 0.22) {
-        const name = String(run.player.name ?? '').slice(0, 10);
-        ctx.font = '7px monospace';
-        bubble(ctx, `PROST, ${name}!`, 76, 96, 72, rgb([7, 5, 0]));
-    }
+function toast(ctx, age) {
+    clink(ctx, 114, 116, age, 2); // Dieter's mug and the player's own
 }
 
 function sigh(ctx, age) {
     const beat = Math.floor(age * 6) % 2;
     heart(ctx, 108, 114 - beat * 2, { size: 3 }); // her heart is about to jump out
-    bubble(ctx, '*SWOON*', 92, 96, 48, rgb([7, 2, 4]));
 }
 
 function clang(ctx, age) {
@@ -144,7 +138,7 @@ export function drawTrickEffects(ctx, run) {
     } else if (run.effect === 'siren') {
         siren(ctx, run, age);
     } else if (run.effect === 'toast') {
-        toast(ctx, run, age);
+        toast(ctx, age);
     } else if (run.effect === 'sigh') {
         sigh(ctx, age);
     } else if (run.effect === 'clang') {

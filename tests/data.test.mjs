@@ -13,9 +13,39 @@ const read = (file) => JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8')
 const { sponsors } = read('data/sponsors.json');
 const tracks = [
     'data/music/intro_theme.json',
-    'data/music/bierzelt_polka.json',
+    'data/music/einzug.json',
+    'data/music/title_waltz.json',
+    'data/music/ein_prosit.json',
+    'data/music/bossa_noagerl.json',
     ...sponsors.map((s) => s.anthem_file)
 ];
+
+test('the game is called Bierfest Games wherever it says its name', () => {
+    const text = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+    const { version } = read('package.json');
+    assert.match(text('index.html'), new RegExp(`<title>Bierfest Games v${version}</title>`));
+    assert.match(read('manifest.webmanifest').name, /^Bierfest Games/);
+    assert.ok(text('js/core/App.js').includes(`this.version = "v${version}"`), 'the boot screen shows another version');
+    assert.ok(text('README.md').startsWith(`# Bierfest Games (\`v${version}\`)`), 'the README is about another version');
+    for (const kind of ['release-notes', 'pull-request']) {
+        assert.ok(fs.existsSync(path.join(ROOT, `doc/releases/v${version}-${kind}.md`)), `no ${kind} for v${version}`);
+    }
+    for (const file of ['index.html', 'manifest.webmanifest', 'js/core/App.js', 'js/ui/TitleScreen.js', 'js/ui/IntroAnimation.js']) {
+        assert.doesNotMatch(text(file), /drinking games|atari st ed/i, file);
+    }
+});
+
+test('links between the documents lead somewhere', () => {
+    const files = fs.readdirSync(path.join(ROOT, 'doc'), { recursive: true })
+        .filter((file) => file.endsWith('.md')).map((file) => path.join('doc', file));
+    for (const file of ['README.md', ...files]) {
+        const dir = path.dirname(path.join(ROOT, file));
+        const body = fs.readFileSync(path.join(ROOT, file), 'utf8');
+        for (const [, target] of body.matchAll(/\]\((?!https?:|#|mailto:)([^)#\s]+\.md)(?:#[^)]*)?\)/g)) {
+            assert.ok(fs.existsSync(path.join(dir, target)), `${file}: ${target}`);
+        }
+    }
+});
 
 test('eight sponsors, one per player, with unique ids', () => {
     assert.equal(sponsors.length, 8);
@@ -52,5 +82,22 @@ test('note names are ones the synth can play', () => {
                 if ('note' in step) assert.match(String(step.note), /^(R|REST|[A-G](#|b)?\d)$/, file);
             }
         }
+    }
+});
+
+test('a track is made of whole bars and can be entered at its chorus', () => {
+    const barBeats = { '2/4': 2, '4/4': 4, '3/4': 3, '6/8': 3 };
+    for (const file of tracks) {
+        const track = read(file);
+        const bar = barBeats[track.meter];
+        assert.ok(bar, `${file}: meter ${track.meter}`);
+        assert.equal(track.total_beats % bar, 0, `${file}: ${track.total_beats} beats in ${track.meter}`);
+        const chorus = track.sections.find((section) => section.name === 'CHORUS');
+        assert.ok(chorus, `${file}: no chorus`);
+        // the pickup notes may sit up to one bar ahead of the chorus itself
+        const ahead = chorus.startBeat - track.chorus_start_beat;
+        assert.ok(ahead >= 0 && ahead <= bar, `${file}: chorus_start_beat ${track.chorus_start_beat}`);
+        // looping skips the lead-in: it restarts on a bar line, not later than the chorus
+        assert.ok(track.loop_start_beat % bar === 0 && track.loop_start_beat <= chorus.startBeat, `${file}: loop start`);
     }
 });

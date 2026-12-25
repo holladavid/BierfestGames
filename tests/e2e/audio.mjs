@@ -17,11 +17,16 @@ const TARGET_LUFS = -19.5;   // integrated loudness of every track (ITU-R BS.177
 const TOLERANCE = 1.0;
 const MAX_PEAK_DB = -0.5;
 const MIN_PHONE_PEAK_DB = -20; // feedback sounds above 500 Hz, about what a phone can play
+const HUM = 'tent hum';        // the background: must stay HUM_BELOW_GULP under the quietest gulp
+const HUM_BELOW_GULP = 6;
 
 const { sponsors } = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/sponsors.json'), 'utf8'));
 const tracks = [
-    'data/music/bierzelt_polka.json',
+    'data/music/einzug.json',
+    'data/music/title_waltz.json',
     'data/music/intro_theme.json',
+    'data/music/ein_prosit.json',
+    'data/music/bossa_noagerl.json',
     ...sponsors.map((sponsor) => sponsor.anthem_file.replace(/^\.\//, ''))
 ];
 
@@ -31,19 +36,26 @@ async function measure(files) {
     const { default: Synth } = await import('/js/audio/ChiptuneSynth.js');
     const { default: Player } = await import('/js/audio/MusicPlayer.js');
     const chug = await import('/js/disciplines/chug-siphon/sounds.js');
-    const shared = await import('/js/shared/sounds.js');
+    const tent = await import('/js/shared/tent/tentSounds.js');
     const trick = await import('/js/shared/trickSounds.js');
+    const jury = await import('/js/shared/judges/sounds.js');
     const { default: Intro } = await import('/js/ui/IntroAnimation.js');
 
-    async function render(seconds, play) {
-        const offline = new OfflineAudioContext(2, Math.ceil(seconds * RATE), RATE);
+    // `lead` seconds of silence first: at the very start the compressor is not up yet, and a
+    // short sound would come out up to 12 dB quieter than it is in the game
+    async function render(seconds, play, lead = 0) {
+        const offline = new OfflineAudioContext(2, Math.ceil((seconds + lead) * RATE), RATE);
         offline.resume = () => Promise.resolve();
+        let clock = 0;
+        if (lead) Object.defineProperty(offline, 'currentTime', { get: () => clock, configurable: true });
         const RealAudioContext = window.AudioContext;
         window.AudioContext = function () { return offline; };
         const synth = new Synth();
         synth.init();
         window.AudioContext = RealAudioContext;
+        clock = lead;
         play(synth);
+        if (lead) delete offline.currentTime;
         const buffer = await offline.startRendering();
         return [buffer.getChannelData(0), buffer.getChannelData(1)];
     }
@@ -92,7 +104,8 @@ async function measure(files) {
     for (const file of files) {
         const track = await (await fetch(`/${file}`)).json();
         const seconds = (track.total_beats * 60) / track.tempo_bpm;
-        const channels = await render(seconds, (synth) => new Player(synth).playTrack(track, 0, { loop: false }));
+        const channels = await render(seconds, (synth) => new Player(synth).playTrack(
+            track, 0, { loop: false, lookAhead: Infinity }));
         music.push({ id: track.id, gain: track.gain ?? 1, lufs: lufs(channels), peak: peakDb(channels) });
     }
 
@@ -101,7 +114,22 @@ async function measure(files) {
         'ready tick': (s) => chug.playReadyTick(s),
         'gulp': (s) => chug.playGulp(s, 0, false),
         'perfect gulp': (s) => chug.playGulp(s, 6, true),
-        'countdown beep': (s) => shared.playCountdownBeep(s, false),
+        'count-in oans': (s) => tent.playCountIn(s, 0),
+        'count-in drei': (s) => tent.playCountIn(s, 2),
+        "g'suffa": (s) => tent.playCountIn(s, 3),
+        'crowd: ex!': (s) => tent.playChant(s),
+        'crowd: groan': (s) => tent.playGroan(s),
+        'crowd: gasp': (s) => tent.playGasp(s),
+        'crowd: eeeww': (s) => tent.playYuck(s),
+        'crowd: ovation': (s) => tent.playOvation(s, 1),
+        'lullaby': (s) => chug.playLullaby(s),
+        'wah-wah': (s) => chug.playWahWah(s, 0),
+        // the voices of the tent while somebody drinks, as loud as they get: must stay below the gulps
+        'tent hum': (s) => {
+            const hum = new tent.TentHum();
+            hum.start(s);
+            hum.setHeat(0.72);
+        },
         'heartbeat': (s) => chug.playHeartbeat(s, 0.13),
         'mugs clinking': (s) => trick.playClink(s),
         'slurp': (s) => trick.playSlurp(s),
@@ -113,11 +141,20 @@ async function measure(files) {
         'yodel': (s) => trick.playYodel(s),
         'guardian angel': (s) => trick.playAngel(s),
         'anvil': (s) => trick.playClang(s),
-        'intro keg hit': (s) => Intro.prototype.playTapSFX.call({ synth: s, trackNodes() {} }, 'good')
+        'intro keg hit': (s) => Intro.prototype.playTapSFX.call({ synth: s, trackNodes() {} }, 'good'),
+        // the jury: whatever sounds.js has to offer, and what it does with other settings
+        'voice of Dieter': (s) => jury.chatter(s, 0, { id: 'dieter' }),
+        'voice of Svetlana': (s) => jury.chatter(s, 0, { id: 'svetlana' }),
+        'card: wild': (s) => jury.verdict(s, 0, { seat: 2, level: 'wild' }),
+        'card: fair': (s) => jury.verdict(s, 0, { seat: 1, level: 'fair' }),
+        'card: awful': (s) => jury.verdict(s, 0, { seat: 0, level: 'awful' }),
+        'total: fair': (s) => jury.total(s, 0, 6),
+        'total: poor': (s) => jury.total(s, 0, 3),
+        ...Object.fromEntries(Object.entries(jury).map(([name, play]) => [`jury ${name}`, (s) => play(s)]))
     };
     const sounds = [];
     for (const [name, play] of Object.entries(feedback)) {
-        const channels = await render(1, play);
+        const channels = await render(1.2, play, 0.3);
         // second-order high-pass at 500 Hz stands in for a phone speaker
         const w = (2 * Math.PI * 500) / RATE, alpha = Math.sin(w) / Math.SQRT2, cos = Math.cos(w), a0 = 1 + alpha;
         const phone = channels.map((c) => biquad(c,
@@ -148,8 +185,10 @@ try {
     console.log(`Feedback sounds (at least ${MIN_PHONE_PEAK_DB} dB on a phone speaker)`);
     for (const sound of sounds) {
         console.log(`  ${sound.name.padEnd(18)} phone ${sound.phonePeak.toFixed(1)} dB, peak ${sound.peak.toFixed(1)} dB`);
-        if (sound.phonePeak < MIN_PHONE_PEAK_DB) problems.push(`${sound.name}: too quiet for a phone`);
+        if (sound.name !== HUM && sound.phonePeak < MIN_PHONE_PEAK_DB) problems.push(`${sound.name}: too quiet for a phone`);
     }
+    const phonePeak = (name) => sounds.find((sound) => sound.name === name).phonePeak;
+    if (phonePeak(HUM) > phonePeak('gulp') - HUM_BELOW_GULP) problems.push('the tent hum drowns the gulps');
 } finally {
     await browser.close();
     server.close();

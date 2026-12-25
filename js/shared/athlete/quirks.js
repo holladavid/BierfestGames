@@ -1,0 +1,319 @@
+import { rgb } from '../../render/palette.js';
+import { drawText } from '../../render/PixelFont.js';
+import { BLACK, CX, FEET, WHITE, ball, box, rect, stick } from './frontPixels.js';
+
+// What makes each figure one of a kind in the front view: the thing their story is about.
+// The hose of Chug Siphon comes down on the right of the head, so whatever sticks out
+// does so on the left.
+//
+// Every figure can have three layers; each gets the same `at`:
+//   behind  before everything else: what is carried on the back
+//   body    over the clothes, under the arms
+//   front   over everything
+// at: { hx, hy } top left of the 15 x 12 face, ty top of the shirt, time in seconds, look,
+//     hands: false while the arms are thrown up or clutch the belly
+//     rest: both arms down, nothing at the mouth
+//     tilt, lift: how far the hat has left the head
+
+const WOOD = [rgb([5, 3, 1]), rgb([3, 1, 0])];
+const GOLD = rgb([7, 6, 1]);
+const STEEL = [rgb([6, 6, 7]), rgb([4, 4, 5])];
+const RED = rgb([6, 0, 1]);
+const LEAF = rgb([1, 5, 1]);
+
+function mug(ctx, x, y) {
+    box(ctx, GOLD, x, y, 5, 7);
+    rect(ctx, rgb([7, 7, 4]), x + 1, y + 2, 1, 4);
+    rect(ctx, rgb([6, 4, 0]), x + 4, y + 2, 1, 5);
+    rect(ctx, WHITE, x - 1, y - 1, 7, 2);
+}
+
+export function clover(ctx, x, y) {
+    rect(ctx, BLACK, x - 1, y - 1, 7, 7);
+    [[0, 0], [3, 0], [0, 3], [3, 3]].forEach(([dx, dy]) => rect(ctx, rgb([1, 6, 1]), x + dx, y + dy, 2, 2));
+}
+
+export const QUIRKS = {
+    sepp: {
+        behind(ctx, { ty }) { // his chair, strapped to his back
+            for (const x of [CX - 19, CX + 17]) {
+                box(ctx, WOOD[0], x, ty - 15, 3, 46);
+                rect(ctx, WOOD[1], x + 2, ty - 15, 1, 46);
+                ball(ctx, WOOD[0], x + 1, ty - 17, 2);
+            }
+            for (const y of [ty - 12, ty - 4]) {
+                box(ctx, WOOD[0], CX - 16, y, 33, 4);
+                rect(ctx, WOOD[1], CX - 16, y + 3, 33, 1);
+            }
+        },
+        body(ctx, { ty }) { // years of badges
+            [[-10, 3, RED], [-10, 7, GOLD], [9, 4, STEEL[0]]].forEach(([dx, dy, c]) => box(ctx, c, CX + dx, ty + dy, 2, 2));
+        }
+    },
+    vroni: {
+        front(ctx, { hx, hy, ty, hands, rest }) {
+            stick(ctx, GOLD, hx - 5, hy - 1, hx - 1, hy + 4); // pencil behind the ear
+            rect(ctx, rgb([7, 2, 3]), hx - 5, hy - 1, 1, 1);
+            [[2, 6], [4, 7], [11, 6], [13, 7]].forEach(([dx, dy]) => rect(ctx, rgb([5, 2, 0]), hx + dx, hy + dy, 1, 1));
+            if (!hands) return;
+            for (const side of rest ? [-1, 1] : [-1]) {
+                const at = (dx) => (side < 0 ? CX - dx : CX + dx - 4);
+                [[22, 5], [28, 5], [31, 12], [25, 12], [19, 12]].forEach(([dx, dy]) => mug(ctx, at(dx), ty + dy));
+            }
+        }
+    },
+    xaver: {
+        behind(ctx, { ty }) { // the last sword, across his back
+            stick(ctx, STEEL[0], CX - 13, ty - 5, CX + 21, ty + 33, 3);
+            for (let i = 0; i < 34; i++) rect(ctx, STEEL[1], CX - 12 + i, ty - 3 + Math.round(i * 1.1), 1, 1);
+            stick(ctx, GOLD, CX - 19, ty + 1, CX - 10, ty - 9, 2);
+            stick(ctx, RED, CX - 20, ty - 12, CX - 16, ty - 7, 2);
+            ball(ctx, GOLD, CX - 21, ty - 14, 2);
+        },
+        front(ctx, { hx, hy }) { // the waxed ends of the moustache, and an earring
+            const hair = rgb([7, 3, 0]);
+            [[-4, 6, 5, 2], [-5, 3, 2, 4], [14, 6, 5, 2], [18, 3, 2, 4]].forEach(([dx, dy, w, h]) => box(ctx, hair, hx + dx, hy + dy, w, h));
+            rect(ctx, hair, hx - 3, hy + 6, 21, 2);
+            rect(ctx, GOLD, hx - 2, hy + 9, 2, 2);
+        }
+    },
+    resi: {
+        behind(ctx, { hx, hy }) { // fork and spoon hold the bun
+            stick(ctx, STEEL[0], hx - 1, hy - 13, hx + 14, hy - 3);
+            [[-3, -14], [-2, -15], [-1, -16]].forEach(([dx, dy]) => rect(ctx, STEEL[0], hx + dx, hy + dy, 2, 1));
+            stick(ctx, WOOD[0], hx + 15, hy - 13, hx, hy - 3);
+            ball(ctx, WOOD[0], hx + 15, hy - 13, 1);
+        },
+        front(ctx, { hx, hy }) { // hoops that ring when she talks
+            for (const x of [hx - 4, hx + 15]) {
+                rect(ctx, GOLD, x, hy + 8, 4, 1);
+                rect(ctx, GOLD, x, hy + 12, 4, 1);
+                rect(ctx, GOLD, x, hy + 8, 1, 5);
+                rect(ctx, GOLD, x + 3, hy + 8, 1, 5);
+            }
+        }
+    },
+    flori: {
+        body(ctx, { ty, look }) { // shirt open, gold chain, heart on his trousers
+            const skin = rgb(look.skin.base);
+            [[4, 9], [3, 7], [3, 7], [2, 5], [1, 3]].forEach(([dx, w], dy) => rect(ctx, skin, CX - dx, ty + dy, w, 1));
+            [[-3, 1], [-2, 2], [-1, 3], [0, 4], [1, 3], [2, 2], [3, 1]].forEach(([dx, dy]) => rect(ctx, GOLD, CX + dx, ty + dy, 1, 1));
+            rect(ctx, RED, CX - 9, 143, 2, 2);
+            rect(ctx, RED, CX - 6, 143, 2, 2);
+            rect(ctx, RED, CX - 9, 144, 5, 2);
+            rect(ctx, RED, CX - 8, 146, 3, 1);
+            rect(ctx, RED, CX - 7, 147, 1, 1);
+        },
+        front(ctx, { hx, hy }) { // a rose behind the ear
+            box(ctx, LEAF, hx - 6, hy + 5, 3, 2);
+            ball(ctx, RED, hx - 3, hy + 1, 2);
+            rect(ctx, rgb([7, 3, 4]), hx - 4, hy, 2, 1);
+            rect(ctx, rgb([4, 0, 0]), hx - 3, hy + 2, 2, 1);
+        }
+    },
+    zenzi: {
+        front(ctx, { hx, hy, time, tilt, lift }) { // Gertrud
+            const x = hx + 3 + tilt + Math.round(Math.sin(time * 1.6));
+            const y = hy - 9 + lift;
+            ball(ctx, rgb([7, 6, 0]), x, y, 4);
+            [[-6, 0], [6, 0], [0, -6], [-4, -4], [4, -4], [-4, 4], [4, 4]].forEach(([dx, dy]) => box(ctx, rgb([7, 5, 0]), x + dx - 1, y + dy - 1, 2, 2));
+            ball(ctx, rgb([7, 6, 0]), x, y, 4);
+            rect(ctx, rgb([4, 2, 0]), x - 3, y - 2, 7, 5);
+            rect(ctx, WHITE, x - 2, y - 1, 1, 1);
+            rect(ctx, WHITE, x + 2, y - 1, 1, 1);
+            rect(ctx, rgb([7, 2, 2]), x - 1, y + 1, 3, Math.floor(time * 3) % 3 ? 1 : 2);
+        }
+    },
+    hias: {
+        front(ctx, { hx, hy, time, rest }) {
+            if (rest) stick(ctx, rgb([7, 6, 3]), hx - 6, hy + 13, hx + 3, hy + 10); // a straw
+            for (const [n, speed] of [[0, 2.3], [1, -1.7]]) { // his flies
+                const angle = time * speed + n * 2.5;
+                const x = Math.round(hx + 7 + Math.cos(angle) * 14);
+                const y = Math.round(hy - 5 + Math.sin(angle * 1.3) * 6);
+                rect(ctx, rgb([6, 6, 7]), x - 1, y - 1, 3, 1);
+                rect(ctx, BLACK, x, y, 2, 2);
+            }
+        }
+    },
+    gretl: {
+        behind(ctx, { ty }) { // the yoga mat
+            box(ctx, rgb([0, 5, 6]), CX - 22, ty - 6, 45, 6);
+            rect(ctx, rgb([0, 3, 5]), CX - 22, ty - 2, 45, 2);
+            for (const x of [CX - 22, CX + 19]) {
+                box(ctx, rgb([3, 7, 7]), x, ty - 6, 4, 6);
+                rect(ctx, rgb([0, 3, 5]), x + 1, ty - 4, 2, 2);
+            }
+        },
+        body(ctx) { // leg warmers
+            [CX - 8, CX + 4].forEach((x) => [159, 161, 163, 165].forEach((y, i) =>
+                rect(ctx, i % 2 ? rgb([7, 2, 5]) : rgb([0, 6, 7]), x, y, 5, 2)));
+        }
+    },
+    wastl: {
+        body(ctx, { ty }) { // rainbow socks and the medallion of peace
+            [CX - 9, CX + 5].forEach((x) => [[7, 0, 0], [7, 4, 0], [7, 7, 0], [0, 6, 1], [1, 4, 7], [5, 1, 6]]
+                .forEach((c, i) => rect(ctx, rgb(c), x, 154 + i * 2, 5, 2)));
+            stick(ctx, GOLD, CX - 5, ty, CX - 1, ty + 5);
+            stick(ctx, GOLD, CX + 5, ty, CX + 1, ty + 5);
+            ball(ctx, GOLD, CX, ty + 8, 4);
+            ball(ctx, rgb([2, 0, 4]), CX, ty + 8, 2);
+            rect(ctx, GOLD, CX, ty + 5, 1, 7);
+            rect(ctx, GOLD, CX - 1, ty + 9, 3, 1);
+        },
+        front(ctx, { hx, hy, look }) { // a thin goatee with a bead in it
+            box(ctx, rgb(look.hair[0]), hx + 6, hy + 12, 3, 6);
+            rect(ctx, GOLD, hx + 6, hy + 15, 3, 1);
+        }
+    },
+    toni: {
+        body(ctx) { // her place of work, on the apron
+            ctx.save();
+            ctx.textAlign = 'center';
+            ctx.font = '6px monospace';
+            ctx.fillStyle = BLACK;
+            drawText(ctx, 'VIP', CX, 151);
+            ctx.restore();
+        },
+        front(ctx, { hx, hy, ty }) { // the wire in her ear and a plaster on her cheek
+            [[-3, 6], [-4, 8], [-3, 10], [-4, 12], [-3, 14], [-2, 16]].forEach(([dx, dy]) => rect(ctx, WHITE, hx + dx, hy + dy, 1, 2));
+            rect(ctx, WHITE, hx - 2, ty - 1, 2, 1);
+            rect(ctx, rgb([7, 6, 4]), hx + 10, hy + 9, 4, 2);
+            rect(ctx, rgb([5, 3, 1]), hx + 11, hy + 9, 1, 2);
+        }
+    },
+    korbi: {
+        body(ctx, { ty }) { // studs
+            [2, 9, 12].forEach((dy) => [CX - 6, CX + 6].forEach((x) => rect(ctx, WHITE, x, ty + dy, 1, 1)));
+        },
+        front(ctx, { hx, hy }) { // spiked collar, rings in nose and brow
+            box(ctx, rgb([1, 1, 1]), CX - 5, hy + 14, 11, 2);
+            [-5, -2, 1, 4].forEach((dx) => rect(ctx, STEEL[0], CX + dx, hy + 13, 2, 3));
+            rect(ctx, STEEL[0], hx + 7, hy + 8, 2, 1);
+            rect(ctx, STEEL[0], hx + 2, hy + 2, 1, 2);
+            rect(ctx, STEEL[0], hx - 2, hy + 7, 1, 2);
+        }
+    },
+    mitzi: {
+        front(ctx, { hx, hy }) { // snow on the summit, goggles, and the flag of the Alpine Club
+            const top = hy - 10;
+            [5, 7, 9, 10, 11].forEach((half, i) => rect(ctx, WHITE, hx + 7 - half, top + i, half * 2 + 1, 1));
+            [[-3, 3], [1, 2], [5, 4], [9, 2], [13, 4], [16, 2]].forEach(([dx, h]) => rect(ctx, WHITE, hx + dx, top + 5, 2, h));
+            rect(ctx, rgb([5, 6, 7]), hx - 2, top + 4, 8, 1);
+            stick(ctx, WOOD[0], hx + 7, top - 7, hx + 7, top);
+            box(ctx, RED, hx + 1, top - 8, 6, 4);
+            rect(ctx, WHITE, hx + 1, top - 6, 6, 1);
+            box(ctx, rgb([1, 1, 2]), hx - 1, hy - 2, 17, 4);
+            rect(ctx, rgb([7, 4, 0]), hx + 1, hy - 1, 6, 2);
+            rect(ctx, rgb([7, 4, 0]), hx + 8, hy - 1, 6, 2);
+            rect(ctx, rgb([7, 7, 4]), hx + 2, hy - 1, 2, 1);
+            rect(ctx, rgb([7, 7, 4]), hx + 9, hy - 1, 2, 1);
+        }
+    },
+    girgl: {
+        behind(ctx, { ty }) { // the brush
+            const [x, y] = [CX - 17, ty - 20];
+            stick(ctx, WOOD[0], x, y, x, ty + 40, 2);
+            for (let i = 0; i < 12; i++) {
+                const angle = (i / 12) * Math.PI * 2;
+                stick(ctx, rgb(i % 2 ? [3, 3, 4] : [4, 4, 5]), x, y, x + Math.cos(angle) * 9, y + Math.sin(angle) * 9);
+            }
+            ball(ctx, rgb([2, 2, 2]), x, y, 3);
+        },
+        front(ctx, { hx, hy }) { // red neckerchief, and soot
+            box(ctx, RED, CX - 5, hy + 13, 11, 3);
+            box(ctx, RED, CX - 2, hy + 17, 4, 3);
+            const soot = rgb([2, 1, 1]);
+            [[1, 6, 3, 2], [2, 8, 2, 1], [10, 1, 3, 1], [12, 8, 2, 2], [7, 6, 2, 1]].forEach(([dx, dy, w, h]) => rect(ctx, soot, hx + dx, hy + dy, w, h));
+        }
+    },
+    liesl: {
+        front(ctx, { hx, hy, ty, time, tilt, lift }) { // Gustl looks over her shoulder and chews a ticket
+            const chew = Math.floor(time * 4) % 2;
+            const [x, y] = [CX - 23, ty - 15];
+            const [coat, shade] = [rgb([7, 7, 6]), rgb([5, 5, 5])];
+            stick(ctx, WOOD[0], x + 2, y - 5, x + 3, y - 1);
+            stick(ctx, WOOD[0], x + 8, y - 5, x + 7, y - 1);
+            box(ctx, coat, x - 3, y + 2, 4, 2);
+            box(ctx, coat, x + 10, y + 2, 4, 2);
+            box(ctx, coat, x + 1, y, 9, 8);
+            box(ctx, coat, x + 2, y + 7 + chew, 7, 5);
+            rect(ctx, coat, x + 2, y + 5, 7, 4);
+            [x + 2, x + 7].forEach((ex) => { rect(ctx, GOLD, ex, y + 3, 2, 2); rect(ctx, BLACK, ex, y + 4, 2, 1); });
+            rect(ctx, BLACK, x + 4, y + 8, 1, 1);
+            rect(ctx, BLACK, x + 6, y + 8, 1, 1);
+            box(ctx, shade, x + 4, y + 13 + chew, 3, 4); // beard
+            box(ctx, rgb([7, 3, 5]), x - 3, y + 9 + chew, 5, 3);
+            box(ctx, WHITE, hx + 10 + tilt, hy - 9 + lift, 4, 7); // her lucky ticket, tucked into the scarf
+            rect(ctx, RED, hx + 11 + tilt, hy - 7 + lift, 2, 1);
+            rect(ctx, RED, hx + 12 + tilt, hy - 6 + lift, 1, 3);
+        }
+    },
+    alois: {
+        front(ctx, { hx, hy, ty, look, hands }) {
+            // sixty years of beard, tied up so that nobody treads on it
+            const [hair, shade] = look.hair.map(rgb);
+            [[1, 13, 8], [2, 11, 4], [3, 9, 4], [4, 7, 4]].reduce((y, [dx, w, h]) => {
+                box(ctx, hair, hx + dx, y, w, h);
+                return y + h;
+            }, hy + 13);
+            rect(ctx, hair, hx + 1, hy + 12, 13, 2); // grows out of the beard in front.js
+            for (let i = 0; i < 6; i++) rect(ctx, shade, hx + 4 + (i % 3) * 3, hy + 14 + i * 2, 1, 3);
+            box(ctx, RED, hx + 3, hy + 29, 3, 3);
+            box(ctx, RED, hx + 9, hy + 29, 3, 3);
+            rect(ctx, RED, hx + 6, hy + 30, 3, 1);
+            if (!hands) return;
+            stick(ctx, WOOD[0], CX - 21, ty + 12, CX - 21, FEET - 2, 2); // walking stick with badges
+            stick(ctx, WOOD[0], CX - 25, ty + 12, CX - 21, ty + 12, 2);
+            [[20, STEEL[0]], [25, GOLD], [30, RED]].forEach(([dy, c]) => rect(ctx, c, CX - 21, ty + dy, 2, 3));
+        }
+    },
+    traudl: {
+        body(ctx) { // the heart drops
+            box(ctx, rgb([4, 2, 0]), CX - 3, 145, 7, 8);
+            box(ctx, WHITE, CX - 1, 142, 3, 2);
+            rect(ctx, WHITE, CX - 2, 147, 5, 4);
+            rect(ctx, RED, CX - 1, 147, 1, 2);
+            rect(ctx, RED, CX + 1, 147, 1, 2);
+            rect(ctx, RED, CX, 148, 1, 2);
+        }
+    }
+};
+
+/** What drifts up beside them in the lobby: BLA, Zzz, a puff, notes, hearts, luck. */
+const AURAS = {
+    resi: 'BLA', wastl: 'Z', toni: 'Z', hias: 'puff', gretl: 'puff', korbi: 'note', mitzi: 'note',
+    flori: 'heart', traudl: 'heart', girgl: 'clover', liesl: 'clover'
+};
+
+/** (x, y) is the ground under the figure, as for drawFrontFigure(). */
+export function drawAura(ctx, look, x, y, time) {
+    const kind = AURAS[look.id];
+    if (!kind) return;
+    for (const n of [0, 1]) {
+        const age = (time * 0.45 + n * 0.5) % 1;
+        const px = Math.round(x + 22 + n * 6 + Math.sin(age * 7 + n) * 3);
+        const py = Math.round(y - 52 - age * 26);
+        if (kind === 'puff') {
+            const size = 2 + Math.round(age * 4);
+            rect(ctx, rgb(age < 0.6 ? [3, 5, 1] : [2, 3, 1]), px - size, y - 26 - Math.round(age * 14), size * 2, size + 1);
+        } else if (kind === 'heart') {
+            rect(ctx, RED, px, py, 2, 2);
+            rect(ctx, RED, px + 3, py, 2, 2);
+            rect(ctx, RED, px, py + 1, 5, 2);
+            rect(ctx, RED, px + 1, py + 3, 3, 1);
+            rect(ctx, RED, px + 2, py + 4, 1, 1);
+        } else if (kind === 'note') {
+            rect(ctx, GOLD, px, py + 4, 2, 2);
+            rect(ctx, GOLD, px + 2, py, 1, 6);
+            rect(ctx, GOLD, px + 3, py + 1, 1, 2);
+        } else if (kind === 'clover') {
+            clover(ctx, px, py);
+        } else {
+            ctx.font = kind === 'Z' ? '8px monospace' : '6px monospace';
+            ctx.textAlign = 'left';
+            ctx.fillStyle = kind === 'Z' ? rgb([5, 6, 7]) : WHITE;
+            drawText(ctx, kind, px, py);
+        }
+    }
+}

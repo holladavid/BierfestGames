@@ -1,0 +1,208 @@
+/**
+ * The jury's stand in the tent and everything on it that is not a judge: the desk with the
+ * cards, their speech bubbles, and the high striker that shows the total.
+ */
+import { rgb } from '../../render/palette.js';
+import { painted } from '../../render/painted.js';
+import { drawText } from '../../render/PixelFont.js';
+import { board } from '../Hud.js';
+import { boxOn, bunting, canvasRoof, post, stageFloor, tableCloth } from '../tent/scenery.js';
+import { flight, flightTime } from './director.js';
+
+export const DESK = 107;      // its top edge
+const DESK_FOOT = 142;
+const BUBBLE = { y: 145, h: 13, w: 90 };
+const STRIKER = { x: 58, y: 163, w: 204, h: 15, from: 66, to: 191, bell: 198 };
+
+const backdrop = painted(320, 200, (ctx) => {
+    const box = boxOn(ctx);
+    box([1, 0, 1], 0, 24, 320, 148);
+    canvasRoof(box);
+    bunting(box);
+    // the lamps are on the judges: roof and crowd stay in the dark behind them
+    ctx.fillStyle = 'rgba(10, 4, 40, 0.42)';
+    ctx.fillRect(0, 46, 320, 62);
+    [18, 112, 204, 298].forEach((x) => post(box, x, 24, DESK));
+    stageFloor(box, DESK_FOOT);
+});
+
+const desk = painted(320, DESK_FOOT - DESK, (ctx) => {
+    const box = boxOn(ctx);
+    tableCloth(box, 0, 0, 320, DESK_FOOT - DESK);
+});
+
+export function drawBackdrop(ctx, tent) {
+    ctx.drawImage(backdrop(), 0, 0);
+    tent.drawFarCrowd(ctx, { up: 8, bottom: DESK });
+    tent.drawBulbs(ctx);
+}
+
+/** A lamp from the roof onto whoever is at x. */
+export function drawLamp(ctx, x, strength = 1) {
+    ctx.fillStyle = `rgba(255, 225, 120, ${(0.17 * strength).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.moveTo(x - 7, 24);
+    ctx.lineTo(x + 7, 24);
+    ctx.lineTo(x + 43, DESK);
+    ctx.lineTo(x - 43, DESK);
+    ctx.fill();
+}
+
+export function drawDesk(ctx) {
+    ctx.drawImage(desk(), 0, DESK);
+}
+
+export const cardColour = (score) => (score >= 8.0 ? [0, 6, 1] : score >= 5.0 ? [7, 4, 0] : [7, 0, 0]);
+
+/** A card on the desk: face down as long as `score` is null. `turn` 0..1 while it is put down. */
+export function drawCard(ctx, cx, score, turn = 1) {
+    const y = 113 - Math.round((1 - turn) * 4);
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(cx - 21, y - 1, 42, 16);
+    if (score === null) {
+        ctx.fillStyle = rgb([5, 3, 1]);
+        ctx.fillRect(cx - 20, y, 40, 14);
+        ctx.fillStyle = rgb([3, 1, 0]);
+        ctx.fillRect(cx - 18, y + 2, 36, 10);
+        ctx.fillStyle = rgb([7, 5, 0]);
+        ctx.font = 'bold 8px monospace';
+        ctx.textAlign = 'center';
+        drawText(ctx, '?.?', cx, y + 11);
+        ctx.textAlign = 'left';
+        return;
+    }
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(cx - 20, y, 40, 14);
+    ctx.fillStyle = rgb(cardColour(score));
+    ctx.fillRect(cx - 19, y + 1, 38, 12);
+    ctx.font = 'bold 10px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#000000';
+    drawText(ctx, score.toFixed(1), cx + 1, y + 11);
+    ctx.fillStyle = '#FFFFFF';
+    drawText(ctx, score.toFixed(1), cx, y + 10);
+    ctx.textAlign = 'left';
+}
+
+/** What the player's trick did to a card. */
+export function drawBonusTag(ctx, x, bonus) {
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(x, 115, 21, 11);
+    ctx.fillStyle = bonus > 0 ? rgb([3, 7, 2]) : rgb([7, 3, 2]);
+    ctx.font = '7px monospace';
+    ctx.textAlign = 'center';
+    drawText(ctx, `${bonus > 0 ? '+' : ''}${bonus.toFixed(1)}`, x + 10, 123);
+    ctx.textAlign = 'left';
+}
+
+/** A small wooden sign on the cloth. */
+export function drawNameSign(ctx, cx, name, weight) {
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(cx - 37, 130, 74, 10);
+    ctx.fillStyle = rgb([5, 3, 1]);
+    ctx.fillRect(cx - 36, 131, 72, 8);
+    ctx.fillStyle = rgb([2, 1, 0]);
+    ctx.fillRect(cx - 35, 132, 70, 7);
+    ctx.fillStyle = rgb([7, 6, 1]);
+    ctx.font = 'bold 6px monospace';
+    ctx.textAlign = 'center';
+    drawText(ctx, `${name} ${weight}`, cx, 138);
+    ctx.textAlign = 'left';
+}
+
+/** Two lines as even as possible. */
+export function wrap(text, width = 14) {
+    if (text.length <= width) return [text];
+    const gaps = [...text.matchAll(/ /g)].map((m) => m.index);
+    const middle = gaps.reduce((best, at) => (Math.abs(at - text.length / 2) < Math.abs(best - text.length / 2) ? at : best), 0);
+    return middle ? [text.slice(0, middle), text.slice(middle + 1)] : [text];
+}
+
+/** A judge's words under the desk; `letters` of them have been said. */
+export function drawBubble(ctx, cx, text, letters) {
+    const { y, h, w } = BUBBLE;
+    const lines = wrap(text);
+    const width = lines.length > 1 ? Math.max(...lines.map((line) => line.length)) * 4 + 12 : text.length * 6 + 8;
+    const half = Math.min(w, width) >> 1;
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(cx - half - 1, y - 1, half * 2 + 2, h + 2);
+    ctx.fillRect(cx - 4, y - 4, 7, 4);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(cx - half, y, half * 2, h);
+    ctx.fillRect(cx - 2, y - 3, 3, 4); // points up, at whoever is speaking
+    ctx.fillStyle = '#000000';
+    if (lines.length === 1) {
+        ctx.font = 'bold 8px monospace';
+        drawText(ctx, text.slice(0, letters), cx - Math.floor((text.length * 6 - 1) / 2), y + 10);
+        return;
+    }
+    ctx.font = '7px monospace';
+    ctx.textAlign = 'center';
+    drawText(ctx, lines[0].slice(0, letters), cx, y + 6, w - 4);
+    drawText(ctx, lines[1].slice(0, Math.max(0, letters - lines[0].length)), cx, y + 12, w - 4);
+    ctx.textAlign = 'left';
+}
+
+/** How far the puck has got, `age` seconds after the hammer came down. */
+export const strikerValue = (score, age) => score * flight(age / flightTime(score));
+
+/**
+ * The high striker, lying on its side: ten points and a bell. `age` is null as long as
+ * nobody has swung the hammer.
+ */
+export function drawStriker(ctx, score, age, time) {
+    const { x, y, w, h, from, to, bell } = STRIKER;
+    board(ctx, x, y, w, h);
+    if (age === null) {
+        ctx.fillStyle = rgb([5, 5, 5]);
+        ctx.font = 'bold 8px monospace';
+        ctx.textAlign = 'center';
+        drawText(ctx, `THE JURY IS THINKING${'.'.repeat(Math.floor(time * 3) % 4)}`, x + w / 2, y + 11);
+        ctx.textAlign = 'left';
+        return;
+    }
+    const value = strikerValue(score, age);
+    const landed = age >= flightTime(score);
+    const at = (points) => Math.round(from + ((to - from) * points) / 10);
+    ctx.fillStyle = rgb([3, 1, 0]);
+    ctx.fillRect(from - 2, y + 5, to - from + 4, 5);
+    for (let i = 0; i < at(value) - from; i += 2) { // the trail, from red to green
+        const points = (i / (to - from)) * 10;
+        ctx.fillStyle = rgb(cardColour(points));
+        ctx.fillRect(from + i, y + 6, 2, 3);
+    }
+    for (let points = 0; points <= 10; points++) {
+        ctx.fillStyle = rgb(points % 5 ? [4, 4, 4] : [7, 7, 7]);
+        ctx.fillRect(at(points), y + (points % 5 ? 12 : 11), 1, points % 5 ? 2 : 3);
+    }
+    // the puck, and the bell waiting for it
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(at(value) - 3, y + 2, 7, 11);
+    ctx.fillStyle = rgb([7, 6, 1]);
+    ctx.fillRect(at(value) - 2, y + 3, 5, 9);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(at(value) - 2, y + 3, 1, 9);
+    const ringing = landed && score >= 9.5 && age < flightTime(score) + 1.4;
+    const swing = ringing ? (Math.floor(age * 16) % 2 ? 1 : -1) : 0;
+    ctx.fillStyle = rgb(landed && score >= 9.5 ? [7, 7, 3] : [6, 4, 0]);
+    ctx.fillRect(bell + 1 + swing, y + 3, 3, 2);
+    ctx.fillRect(bell + swing, y + 5, 5, 4);
+    ctx.fillRect(bell - 1 + swing, y + 9, 7, 1);
+    ctx.fillRect(bell + 2 - swing, y + 10, 1, 2);
+
+    ctx.fillStyle = landed && Math.floor(age * 8) % 2 && age < flightTime(score) + 0.6 ? '#FFFFFF' : rgb(cardColour(value));
+    ctx.font = 'bold 12px monospace';
+    ctx.textAlign = 'right';
+    drawText(ctx, value.toFixed(1), x + w - 1, y + 14);
+    ctx.textAlign = 'left';
+}
+
+/** What to press, on a slate between the people of the first row. */
+export function drawPrompt(ctx, text, bright) {
+    board(ctx, 82, 186, 156, 10);
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 8px monospace';
+    ctx.fillStyle = bright ? '#00FF00' : rgb([0, 4, 1]);
+    drawText(ctx, text, 160, 195, 152);
+    ctx.textAlign = 'left';
+}

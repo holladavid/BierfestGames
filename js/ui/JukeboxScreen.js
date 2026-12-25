@@ -4,10 +4,19 @@ import { drawText } from '../render/PixelFont.js';
 /**
  * Atari ST Sound Monitor / Jukebox Screen (v0.3 Tier 3)
  * - Live CRT oscilloscope waveform + 16-band FFT spectrum analyzer
- * - Browse all 8 sponsor anthems + Bierzelt Polka + Drunken Sailor
+ * - Browse all 8 sponsor anthems + the title waltz, the lobby's bossa, Drunken Sailor and Ein Prosit
  * - Live Lall-Mode BAC cycling (0.0 -> 3.0) + 6 interactive SFX pads
  * - Full keyboard, mouse, touch & gamepad support
  */
+// The tracks that belong to no sponsor: [id in the music assets, name, style]
+const BONUS_TRACKS = [
+    ['einzug', 'GLADIATORS', 'CIRCUS MARCH'],
+    ['title_waltz', 'TITLE WALTZ', 'SCHUNKEL 3/4'],
+    ['bossa_noagerl', 'BOSSA NOAGERL', 'LOBBY LOUNGE'],
+    ['intro_theme', 'DRUNKEN SAILOR', 'SEA SHANTY'],
+    ['ein_prosit', 'EIN PROSIT', 'WORLD RECORD']
+];
+
 const SFX_PADS = [
     { label: 'POP',   key: '1', fn: (s) => s.playCorkPopFizzSFX() },
     { label: 'CHEER', key: '2', fn: (s) => s.playCrowdCheerSFX(0.9) },
@@ -58,29 +67,18 @@ export default class JukeboxScreen {
             });
         });
 
-        // Bonus Opening & Classic Tracks
-        if (this.musicAssets?.bierzelt_polka) {
+        for (const [id, name, style] of BONUS_TRACKS) {
+            const data = this.musicAssets?.[id];
+            if (!data) continue;
             list.push({
                 kind: 'asset',
-                id: 'bierzelt_polka',
-                name: 'BIERZELT POLKA',
-                title: this.musicAssets.bierzelt_polka.title || 'Bierzelt Marsch-Polka',
-                style: 'BAVARIAN 2/4 MARCH',
-                data: this.musicAssets.bierzelt_polka,
-                bpm: this.musicAssets.bierzelt_polka.tempo_bpm || 128,
-                totalBeats: this.musicAssets.bierzelt_polka.total_beats || 32
-            });
-        }
-        if (this.musicAssets?.intro_theme) {
-            list.push({
-                kind: 'asset',
-                id: 'intro_theme',
-                name: 'DRUNKEN SAILOR',
-                title: this.musicAssets.intro_theme.title || 'Demoscene Mix',
-                style: 'PUB SING-ALONG',
-                data: this.musicAssets.intro_theme,
-                bpm: this.musicAssets.intro_theme.tempo_bpm || 140,
-                totalBeats: this.musicAssets.intro_theme.total_beats || 32
+                id,
+                name,
+                title: data.title,
+                style,
+                data,
+                bpm: data.tempo_bpm,
+                totalBeats: data.total_beats
             });
         }
 
@@ -325,7 +323,7 @@ export default class JukeboxScreen {
         // Tiny monitor tags
         ctx.font = 'bold 6px monospace';
         ctx.fillStyle = '#00FF49';
-        drawText(ctx, this.synth?.getMuted?.() ? 'MUTED' : 'SCOPE: PULSE+ECHO', bx + 5, by + 8);
+        drawText(ctx, this.synth?.getMuted?.() ? 'MUTED' : 'SCOPE: YM2149', bx + 5, by + 8);
         ctx.textAlign = 'right';
         ctx.fillStyle = isChorus ? '#FFDB24' : '#AAAAAA';
         drawText(ctx, section, bx + bw - 5, by + 8);

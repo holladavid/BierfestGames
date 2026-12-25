@@ -2,6 +2,9 @@ import AthleteAnimator from '../render/AthleteAnimator.js';
 import { DEFAULT_LOOK } from '../shared/athlete/looks.js';
 import { athleteSheet } from '../shared/athlete/sheet.js';
 import { drawText } from '../render/PixelFont.js';
+import BeerTent from '../shared/tent/BeerTent.js';
+import BrassBand from '../shared/tent/BrassBand.js';
+import SchunkelCrowd, { swayOffset } from '../shared/tent/SchunkelCrowd.js';
 
 const INTRO_STATES = {
     OPENING: 'OPENING',
@@ -14,6 +17,38 @@ const INTRO_STATES = {
     TRANSITION: 'TRANSITION'
 };
 
+/**
+ * The entrance in seconds, cut to data/music/einzug.json (one bar per second): the call and the
+ * run up while the tent is on show, then he marches in step until the last chord finds him at
+ * the keg, where he stands for the rest of its bar.
+ */
+const ENTRANCE = { OPENING: 3, RUN_IN: 3.75, CLIMB: 2, STAGE_WALK: 3.25 };
+const LAST_CHORD = 1;
+const MARCH_PACE = 0.4; // of the running animation: a step on every beat
+
+/** Beer or Dirndl? Where he looks in the finale, in turn: [seconds, at her, emote]. */
+export const GLANCES = [
+    [1.9, false, null],
+    [2.6, true, 'heart_red'],
+    [1.0, false, 'heart_gold'],
+    [1.1, true, 'question'],
+    [0.6, false, 'question'],
+    [2.8, true, 'heart_red'],
+    [0.8, false, null]
+];
+const BLUSH_IN = 1.0; // seconds until his cheeks are red
+const BLUSH_OUT = 0.6;
+
+/** What he looks at `time` seconds into the finale. */
+export function glanceAt(time) {
+    let left = time % GLANCES.reduce((sum, [seconds]) => sum + seconds, 0);
+    for (const [seconds, atHer, emote] of GLANCES) {
+        if (left < seconds) return { atHer, emote };
+        left -= seconds;
+    }
+    return { atHer: false, emote: null };
+}
+
 export default class IntroAnimation {
     constructor(renderer, synth, musicPlayer, assetLoader) {
         this.renderer = renderer;
@@ -23,6 +58,7 @@ export default class IntroAnimation {
         this.athleteFlipX = false;
         this.dirndlFlipX = true; // Faces left while athlete approaches from the left
         this.finaleEmote = null; // null | 'heart_red' | 'heart_gold' | 'question'
+        this.blush = 0; // 0..1
 
         // Calibrated directly to the barrel faucet spout in the 320x200 Bierzelt PNG
         this.layout = {
@@ -134,9 +170,14 @@ export default class IntroAnimation {
         this.animator = null;
 
         this.dirndlAnimator = null;
+        this.crowd = new SchunkelCrowd();
+        this.band = new BrassBand();
+        this.tent = new BeerTent();
+        this.entranceTrack = null;
     }
 
-    reset(introMusicAsset, dirndlJson = null) {
+    /** introMusicAsset plays once the keg is tapped, entranceTrack before that. */
+    reset(introMusicAsset, dirndlJson = null, entranceTrack = null) {
         this.stopAudio();
 
         this.isFinished = false;
@@ -170,8 +211,12 @@ export default class IntroAnimation {
         this.athleteFlipX = false;
         this.dirndlFlipX = true;
         this.finaleEmote = null;
+        this.blush = 0;
 
         this.activeMusicAsset = introMusicAsset;
+        this.crowd.reset();
+        this.band.reset();
+        this.entranceTrack = entranceTrack;
 
         const athlete = athleteSheet(DEFAULT_LOOK);
         this.animator = new AthleteAnimator(this.renderer.ctx, athlete.image, athlete.data);
@@ -186,9 +231,10 @@ export default class IntroAnimation {
         } else {
             this.dirndlAnimator = null;
         }
-        if (this.musicPlayer && introMusicAsset) {
-            this.musicPlayer.playTrack(introMusicAsset, 0.0);
+        if (this.musicPlayer && entranceTrack) {
+            this.musicPlayer.playTrack(entranceTrack, 0.0, { loop: false });
         }
+        this.trackNodes(this.tent.startMurmur(this.synth));
     }
 
     enterState(newState) {
@@ -222,6 +268,8 @@ export default class IntroAnimation {
             this.spawnFountainBurst();
             this.spawnConfettiBurst();
             this.playBierzeltTusch();
+            this.crowd.cheer();
+            this.band.tusch();
             this.synth?.playCrowdCheerSFX?.(1.4);
         } else if (newState === INTRO_STATES.FINALE) {
             this.finaleLockTimer = 0.55;
@@ -232,7 +280,7 @@ export default class IntroAnimation {
                 this.musicPlayer.playTrack(this.activeMusicAsset, 0.0);
             }
         } else if (newState === INTRO_STATES.TRANSITION) {
-            this.stopAudio({ keepMusic: true }); // the polka plays on into the title screen
+            this.stopAudio({ keepMusic: true }); // the waltz plays on into the title screen
         }
     }
 
@@ -308,14 +356,15 @@ export default class IntroAnimation {
 
         switch (this.subState) {
             case INTRO_STATES.OPENING:
-                if (this.stateTimer >= 0.85) {
+                if (this.stateTimer >= ENTRANCE.OPENING) {
+                    this.synth?.playCrowdCheerSFX?.(1.6);
                     this.enterState(INTRO_STATES.RUN_IN);
                 }
                 break;
 
 case INTRO_STATES.RUN_IN: {
                 this.animator.setAnimation('run');
-                const p = Math.min(1, this.stateTimer / 1.75);
+                const p = Math.min(1, this.stateTimer / ENTRANCE.RUN_IN);
                 this.runnerX = this.layout.startX + p * (this.layout.stairStartX - this.layout.startX);
                 this.runnerY = this.layout.floorY;
                 this.updateDustSpawner(dt, this.runnerX - 6, this.runnerY - 1);
@@ -326,7 +375,7 @@ case INTRO_STATES.RUN_IN: {
             case INTRO_STATES.CLIMB: {
                 this.animator.setAnimation('climb');
                 const totalSteps = this.stairSteps.length - 1;
-                const climbDur = 1.25;
+                const climbDur = ENTRANCE.CLIMB;
                 const raw = Math.min(1, this.stateTimer / climbDur) * totalSteps;
                 const idx = Math.min(totalSteps - 1, Math.floor(raw));
                 const sub = raw - idx;
@@ -342,12 +391,12 @@ case INTRO_STATES.RUN_IN: {
             }
 
             case INTRO_STATES.STAGE_WALK: {
-                this.animator.setAnimation('run');
-                const p = Math.min(1, this.stateTimer / 1.15);
+                const p = Math.min(1, this.stateTimer / (ENTRANCE.STAGE_WALK - LAST_CHORD));
+                this.animator.setAnimation(p < 1 ? 'run' : 'idle');
                 this.runnerX = this.layout.stairEndX + p * (this.layout.standX - this.layout.stairEndX);
                 this.runnerY = this.layout.stageStartY + p * (this.layout.stageY - this.layout.stageStartY);
-                this.updateDustSpawner(dt, this.runnerX - 6, this.runnerY - 1);
-                if (p >= 1) this.enterState(INTRO_STATES.TAP_CHALLENGE);
+                if (p < 1) this.updateDustSpawner(dt, this.runnerX - 6, this.runnerY - 1);
+                if (this.stateTimer >= ENTRANCE.STAGE_WALK) this.enterState(INTRO_STATES.TAP_CHALLENGE);
                 break;
             }
 
@@ -367,37 +416,12 @@ case INTRO_STATES.RUN_IN: {
                 if (this.finaleLockTimer > 0) this.finaleLockTimer = Math.max(0, this.finaleLockTimer - dt);
                 this.updateFoamSpawner(dt, 0.065);
 
-                // Comic indecisive double-take: beer vs. Dirndl lady
-                const cycle = this.stateTimer % 6.2;
-                if (cycle < 1.9) {
-                    this.athleteFlipX = false;
-                    this.finaleEmote = null;
-                    this.dirndlAnimator?.setAnimation('clap');
-                } else if (cycle < 2.8) {
-                    this.athleteFlipX = true;
-                    this.finaleEmote = 'heart_red';
-                    this.dirndlAnimator?.setAnimation('cheer');
-                } else if (cycle < 3.6) {
-                    this.athleteFlipX = false;
-                    this.finaleEmote = 'heart_gold';
-                    this.dirndlAnimator?.setAnimation('clap');
-                } else if (cycle < 4.1) {
-                    this.athleteFlipX = true;
-                    this.finaleEmote = 'question';
-                    this.dirndlAnimator?.setAnimation('cheer');
-                } else if (cycle < 4.55) {
-                    this.athleteFlipX = false;
-                    this.finaleEmote = 'question';
-                    this.dirndlAnimator?.setAnimation('clap');
-                } else if (cycle < 5.2) {
-                    this.athleteFlipX = true;
-                    this.finaleEmote = 'heart_red';
-                    this.dirndlAnimator?.setAnimation('cheer');
-                } else {
-                    this.athleteFlipX = false;
-                    this.finaleEmote = null;
-                    this.dirndlAnimator?.setAnimation('clap');
-                }
+                // Comic indecisive double-take: beer vs. Dirndl lady, who makes him blush
+                const { atHer, emote } = glanceAt(this.stateTimer);
+                this.athleteFlipX = atHer;
+                this.finaleEmote = emote;
+                this.dirndlAnimator?.setAnimation(atHer ? 'cheer' : 'clap');
+                this.blush = Math.max(0, Math.min(1, this.blush + (atHer ? dt / BLUSH_IN : -dt / BLUSH_OUT)));
 
                 if (this.finaleLockTimer <= 0 && (input.isJustPressed('START') || input.isJustPressed('BUTTON_A'))) {
                     this.synth.playConfirmSFX();
@@ -414,7 +438,8 @@ case INTRO_STATES.RUN_IN: {
         }
 
         if (this.animator) {
-            this.animator.update(dt);
+            const marching = [INTRO_STATES.RUN_IN, INTRO_STATES.CLIMB, INTRO_STATES.STAGE_WALK].includes(this.subState);
+            this.animator.update(marching ? dt * MARCH_PACE : dt);
         }
 
         // Dirndl lady tracks the athlete: look left until he passes her, then turn right
@@ -424,7 +449,32 @@ case INTRO_STATES.RUN_IN: {
             this.dirndlAnimator.update(dt);
         }
 
+        this.crowd.update(dt, this.waltz());
+        this.band.update(dt, { notes: this.musicPlayer?.getNotes?.(), beat: this.score().beat });
+        if (this.subState !== INTRO_STATES.TRANSITION) this.trackNodes(this.tent.updateSounds(dt, this.synth));
         this.updateParticles(dt);
+    }
+
+    /** Where the waltz is while the guests dance to it: from the finale on. */
+    waltz() {
+        if (this.subState !== INTRO_STATES.FINALE && this.subState !== INTRO_STATES.TRANSITION) return {};
+        const player = this.musicPlayer;
+        const bpm = this.activeMusicAsset?.tempo_bpm || 170;
+        if (player?.isPlaying && this.synth?.ctx?.state === 'running') {
+            return { beat: player.getCurrentBeat(), bpm };
+        }
+        // No sound yet (nobody has touched anything): they dance to the same tempo anyway.
+        return { beat: (this.totalTimer * bpm) / 60, bpm };
+    }
+
+    /** What the conductor has in front of him: beat (null in silence) and meter. */
+    score() {
+        const waltz = this.waltz();
+        if (waltz.beat !== undefined) return { beat: waltz.beat, meter: this.activeMusicAsset?.meter };
+        if (this.musicPlayer?.isPlaying) {
+            return { beat: this.musicPlayer.getCurrentBeat(), meter: this.entranceTrack?.meter };
+        }
+        return { beat: null };
     }
 
     updateTapChallenge(dt, anyAction) {
@@ -523,6 +573,7 @@ case INTRO_STATES.RUN_IN: {
 
     // --- Sound Effects (all tracked for instant stop) ---
     playSnareTick() {
+        this.band.roll();
         if (!this.synth) return;
         this.synth.resume();
         if (!this.synth.ctx) return;
@@ -695,12 +746,25 @@ case INTRO_STATES.RUN_IN: {
             this.renderer.clear('#181008');
         }
 
-        // 2. Retro Dithered Stage Spotlights & Animated Bulb Halos (behind sprites for crisp outlines)
+        this.tent.drawLight(ctx, this.totalTimer, this.crowd.party);
+        this.tent.drawDecoration(ctx);
+        this.band.draw(ctx, {
+            ...this.score(),
+            swaying: this.waltz().beat !== undefined,
+            ready: this.subState === INTRO_STATES.TAP_CHALLENGE
+        });
+
+        // 2. Crowd: beer mugs on the painted guests, then the guests at the front tables,
+        // who sway and toast once the keg is tapped
+        this.renderCrowdCheers(ctx, beat, beatPulse);
+        this.crowd.draw(ctx, {
+            beat: this.waltz().beat ?? null,
+            betweenRows: () => this.tent.drawWaitress(ctx, this.totalTimer)
+        });
+
+        // 3. Retro Dithered Stage Spotlights & Animated Bulb Halos (behind sprites for crisp outlines)
         this.renderSpotlights(ctx, beat);
         this.renderLanternGlow(ctx, beat, beatPulse);
-
-        // 3. Crowd Beer Mugs (depth-layered)
-        this.renderCrowdCheers(ctx, beat, beatPulse);
 
         // Dirndl cheering lady stands slightly upstage (drawn behind the athlete)
         if (this.dirndlAnimator) {
@@ -710,6 +774,7 @@ case INTRO_STATES.RUN_IN: {
         // 4. Bavarian Athlete Sprite (drawn from foot-pivot, flips cleanly in place)
         if (this.animator) {
             this.animator.draw(this.runnerX, this.runnerY, this.athleteFlipX);
+            this.renderBlush(ctx);
             this.renderAthleteEmote(ctx);
         }
 
@@ -837,18 +902,21 @@ renderSpotlights(ctx, beat) {
     }
 
     renderCrowdCheers(ctx, beat, beatPulse) {
-        const isCheering = this.subState === INTRO_STATES.FOUNTAIN || this.subState === INTRO_STATES.FINALE;
+        const isCheering = this.subState === INTRO_STATES.FOUNTAIN;
+        const danceBeat = this.waltz().beat; // from the finale on, the whole tent sways with the guests
 
         this.crowdMugs.forEach(c => {
             // Compact bounce so mugs stay naturally anchored to hands
             const amp = c.size === 'sm' ? 1 : 2;
-            const lift = isCheering
+            let lift = isCheering
                 ? Math.floor(Math.abs(Math.sin(this.totalTimer * 8.0 + c.phase * 6.28)) * (amp + 0.5))
                 : (beatPulse ? 1 : 0);
-
-            const swayX = (c.sway && isCheering)
-                ? Math.round(Math.sin(beat * Math.PI + c.phase * 6.28) * 0.6)
-                : 0;
+            let swayX = 0;
+            if (danceBeat !== undefined) {
+                // Rows lean against each other, like benches in a real tent
+                swayX = c.sway ? swayOffset(danceBeat, 1, c.size === 'md' ? Math.PI : 0) : 0;
+                lift = 0;
+            }
 
             const mx = Math.floor(c.x + swayX);
             const my = Math.floor(c.y - lift);
@@ -947,6 +1015,18 @@ renderSpotlights(ctx, beat) {
         }
     }
 
+    /** Red cheeks, laid over the face of the 'triumph' frames. */
+    renderBlush(ctx) {
+        if (this.blush < 0.25) return;
+        const deep = this.blush > 0.65;
+        const width = deep ? 3 : 2;
+        const column = deep ? 23 : 24; // in the 48 x 48 cell, whose foot pivot is (24, 47)
+        const row = 19 - this.animator.currentFrame;
+        const x = this.athleteFlipX ? this.runnerX + 24 - column - width : this.runnerX - 24 + column;
+        ctx.fillStyle = this.renderer.atari9BitToRgb(deep ? [7, 2, 2] : [7, 3, 2]);
+        ctx.fillRect(Math.floor(x), Math.floor(this.runnerY) - 47 + row, width, 2);
+    }
+
     renderAthleteEmote(ctx) {
         if (!this.finaleEmote) return;
 
@@ -998,11 +1078,11 @@ renderSpotlights(ctx, beat) {
         const mobile = Boolean(window.app?.input?.isMobileMode());
 
         if (this.subState === INTRO_STATES.FOUNTAIN || this.subState === INTRO_STATES.FINALE) {
-            this.drawCenteredText(ctx, "O'ZAPFT IS! - DRINKING GAMES", 14, this.renderer.atari9BitToRgb([7, 6, 1]), 'bold 9px monospace');
+            this.drawCenteredText(ctx, "O'ZAPFT IS! - BIERFEST GAMES", 14, this.renderer.atari9BitToRgb([7, 6, 1]), 'bold 9px monospace');
         } else if (this.subState === INTRO_STATES.TAP_CHALLENGE) {
             this.drawCenteredText(ctx, 'OPENING CEREMONY - TAP THE KEG!', 14, '#ffffff', 'bold 8px monospace');
         } else {
-            this.drawCenteredText(ctx, 'DRINKING GAMES 1988', 14, '#ffffff', 'bold 9px monospace');
+            this.drawCenteredText(ctx, 'BIERFEST GAMES 1988', 14, '#ffffff', 'bold 9px monospace');
         }
 
         // Interactive Timing Bar during TAP_CHALLENGE

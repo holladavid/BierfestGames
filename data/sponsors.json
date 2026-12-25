@@ -9,7 +9,7 @@
       "theme_color": "#000000",
       "ui_accent": "#FFDB00",
       "atari_palette_9bit": ["000", "111", "222", "333", "443", "554", "760", "650", "540", "321", "777", "777", "123", "012", "000", "000"],
-      "flag": { "primary_color": "#111", "secondary_color": "#760", "border_color": "#777", "logo_symbol": "lute" },
+      "flag": { "primary_color": "#111", "secondary_color": "#775", "border_color": "#775", "logo_symbol": "grin" },
       "chiptune_anthem": {
         "tempo_bpm": 105,
         "ym2149_channels": {
@@ -35,7 +35,7 @@
       "theme_color": "#002400",
       "ui_accent": "#00FF49",
       "atari_palette_9bit": ["000", "051", "072", "700", "777", "777", "555", "333", "222", "111", "031", "042", "722", "411", "020", "000"],
-      "flag": { "primary_color": "#051", "secondary_color": "#777", "border_color": "#700", "logo_symbol": "asterisk" },
+      "flag": { "primary_color": "#051", "secondary_color": "#777", "border_color": "#777", "logo_symbol": "clones" },
       "chiptune_anthem": {
         "tempo_bpm": 120,
         "ym2149_channels": {
@@ -61,7 +61,7 @@
       "theme_color": "#244900",
       "ui_accent": "#FF6D00",
       "atari_palette_9bit": ["000", "130", "240", "730", "750", "777", "777", "555", "221", "110", "351", "020", "620", "410", "120", "000"],
-      "flag": { "primary_color": "#130", "secondary_color": "#730", "border_color": "#777", "logo_symbol": "cross_eyed_elk" },
+      "flag": { "primary_color": "#740", "secondary_color": "#310", "border_color": "#031", "logo_symbol": "glued_elk" },
       "chiptune_anthem": {
         "tempo_bpm": 110,
         "ym2149_channels": {
@@ -87,7 +87,7 @@
       "theme_color": "#000000",
       "ui_accent": "#DBDBDB",
       "atari_palette_9bit": ["000", "111", "222", "333", "777", "777", "555", "444", "654", "432", "321", "211", "765", "100", "000", "000"],
-      "flag": { "primary_color": "#000", "secondary_color": "#777", "border_color": "#444", "logo_symbol": "oak_barrel" },
+      "flag": { "primary_color": "#111", "secondary_color": "#777", "border_color": "#555", "logo_symbol": "barrel_eight" },
       "chiptune_anthem": {
         "tempo_bpm": 90,
         "ym2149_channels": {
@@ -113,7 +113,7 @@
       "theme_color": "#002449",
       "ui_accent": "#FFDB00",
       "atari_palette_9bit": ["000", "025", "047", "760", "750", "777", "777", "070", "257", "135", "773", "551", "660", "012", "000", "000"],
-      "flag": { "primary_color": "#047", "secondary_color": "#760", "border_color": "#777", "logo_symbol": "paper_crown" },
+      "flag": { "primary_color": "#257", "secondary_color": "#760", "border_color": "#777", "logo_symbol": "lime_on_holiday" },
       "chiptune_anthem": {
         "tempo_bpm": 130,
         "ym2149_channels": {
@@ -139,7 +139,7 @@
       "theme_color": "#490000",
       "ui_accent": "#FFFFFF",
       "atari_palette_9bit": ["000", "700", "500", "777", "007", "004", "777", "555", "755", "533", "311", "100", "722", "211", "000", "000"],
-      "flag": { "primary_color": "#700", "secondary_color": "#777", "border_color": "#007", "logo_symbol": "drooping_bowtie" },
+      "flag": { "primary_color": "#700", "secondary_color": "#777", "border_color": "#777", "logo_symbol": "soft_egg" },
       "chiptune_anthem": {
         "tempo_bpm": 125,
         "ym2149_channels": {
@@ -165,7 +165,7 @@
       "theme_color": "#240000",
       "ui_accent": "#FF9292",
       "atari_palette_9bit": ["000", "700", "500", "777", "777", "444", "333", "222", "111", "733", "522", "666", "100", "000", "000", "000"],
-      "flag": { "primary_color": "#700", "secondary_color": "#666", "border_color": "#777", "logo_symbol": "triple_glass" },
+      "flag": { "primary_color": "#677", "secondary_color": "#700", "border_color": "#500", "logo_symbol": "nesting_dolls" },
       "chiptune_anthem": {
         "tempo_bpm": 100,
         "ym2149_channels": {
