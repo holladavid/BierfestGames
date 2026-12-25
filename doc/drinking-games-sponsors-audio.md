@@ -295,8 +295,7 @@ The tracks in `data/music/` are written by `tools/generate_music.mjs`. They are 
 
 | Track | Tune | Origin | Notes checked against |
 | :--- | :--- | :--- | :--- |
-| Title waltz | *O du lieber Augustin* | traditional Viennese song | Essen Folksong Collection |
-| Title waltz | *Du, du liegst mir im Herzen* | German folk song, early 19th century | Essen Folksong Collection |
+| Title waltz | *Trink, trink, Brüderlein trink* | Wilhelm Lindemann (1882-1941), words and music; free in the EU since 2012 | a MIDI file from liederkiste.com (melody and chords only) |
 | Jukebox | *Drunken Sailor* | traditional sea shanty | thesession.org |
 | Grinness | *The Wild Rover* | traditional folk song | thesession.org |
 | Heineklon | *Al die willen te kap'ren varen* | Flemish sea song, printed 1856 | folktunefinder.com, German Wikipedia |

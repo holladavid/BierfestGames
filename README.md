@@ -24,7 +24,7 @@ A turn-based retro party game inspired by the golden era of Epyx classics like *
   * **Budweicher:** *When the Saints Go Marching In* (stadium brass)
   * **Schmirnoffski:** *Kalinka* (tremolo `balalaika`, faster every time round)
   * **Tyger Brew:** *Rasa Sayang* (`erhu`, `marimba`, lion-dance **`gong`**)
-  * **Title:** a Schunkelwalzer of *O du lieber Augustin* and *Du, du liegst mir im Herzen*; *Drunken Sailor* is the tenth track in the jukebox.
+  * **Title:** *Trink, trink, Brüderlein trink* (Wilhelm Lindemann) as a Schunkelwalzer; *Drunken Sailor* is the tenth track in the jukebox.
   * Composers, years and why each tune is free: [`doc/drinking-games-sponsors-audio.md`](./doc/drinking-games-sponsors-audio.md#5-the-tunes-and-their-rights).
 * **YM2149 Jukebox (`J` key or button on Title Screen):** Browse all 10 tracks (8 anthems + title waltz + *Drunken Sailor*) with a live green CRT oscilloscope, 16-band FFT spectrum, waving flags, live `VERSE`/`CHORUS` tags, **`BAC 0.0–3.0`** Lall-Mode toggle, and 6 clickable/tappable SFX pads (`1–6`).
 * **Mobile-First Touch & Desktop Mouse Support:** Dedicated retro `A / START / B` buttons on touch devices (dynamic labels incl. `HOLD` during Chug Siphon swallowing), landscape layout with the buttons in the side margins (never on the picture), a "turn your phone" notice in portrait, native mobile keyboard bar (`font-size: 16px`, no iOS zoom), multi-touch 1-frame tap latch, direct WebAudio unlock, and full desktop left-click mouse support.

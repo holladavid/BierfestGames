@@ -20,7 +20,7 @@ const BAR_BEATS = { '2/4': 2, '4/4': 4, '3/4': 3, '6/8': 3 };
 
 // Root (semitones above C) and the arpeggio the synth plays for the chord.
 const CHORDS = {
-    C: [0, 'maj'], C7: [0, '7'], D: [2, 'maj'], D7: [2, '7'], Dm: [2, 'min'],
+    Bb: [10, 'maj'], C: [0, 'maj'], C7: [0, '7'], D: [2, 'maj'], D7: [2, '7'], Dm: [2, 'min'],
     E: [4, 'maj'], Em: [4, 'min'], F: [5, 'maj'], G: [7, 'maj'], G7: [7, '7'],
     A7: [9, '7'], Am: [9, 'min'], B7: [11, '7']
 };
@@ -92,24 +92,29 @@ const MIX = { lead: 0.22, bass: 0.2, chords: 0.075, harmony: 0.1, drums: 0.13 };
 // The tunes
 // ---------------------------------------------------------------------------
 
-// "O du lieber Augustin", Viennese street song (18th/19th century)
-const AUGUSTIN = [
-    ['G', 'D5:1.5 E5:.5 D5 C5'], ['G', 'B4:1 G4 G4'], ['D7', 'A4:1 D4 D4'], ['G', 'B4:1 G4 G4'],
-    ['G', 'D5:1.5 E5:.5 D5 C5'], ['G', 'B4:1 G4 G4'], ['D7', 'A4:1 D4 D4'], ['G', 'G4:1 R:2'],
-    ['D7', 'A4:1 D4 D4'], ['G', 'G4:.5 B4 D5 B4 G4:1'], ['D7', 'A4:1.5 D4:.5 D4 D4'], ['G', 'G4:.5 B4 D5 B4 G4:1'],
-    ['G', 'D5:1.5 E5:.5 D5 C5'], ['G', 'B4:1 G4 G4'], ['D7', 'A4:1 D4 D4'], ['G', 'G4:1 R:2']
+// "Trink, trink, Brüderlein trink", Wilhelm Lindemann (1882-1941), words and music.
+// Melody and chords as in the MIDI file from liederkiste.com; the arrangement is ours.
+const TRINK_VERSE = [ // starts with a C4 on the last beat of the bar before
+    ['F', 'A4 G4:1.5 F4:.5'], ['C7', 'G4 F4:1.5 E4:.5'], ['F', 'F4:3'], ['F', 'C4:2 C4:1'],
+    ['Bb', 'D4 D4:1.5 D4:.5'], ['Bb', 'F4 E4:1.5 D4:.5'], ['F', 'C4:3'], ['F', '~ R C4'],
+    ['C7', 'G4 G4:1.5 G4:.5'], ['C7', 'C5 C5:1.5 C5:.5'], ['F', 'A4:3'], ['Dm', 'F4:2 A4:1'],
+    ['G', 'G4:1.5 A4:.5 G4:1'], ['G7', 'F4 E4 D4'], ['C', 'C4:3'], ['C7', '~ R C4'],
+    ['F', 'A4 G4:1.5 F4:.5'], ['C7', 'G4 F4:1.5 E4:.5'], ['F', 'F4:3'], ['F', 'C4:2 C4:1'],
+    ['Bb', 'D4 D4:1.5 D4:.5'], ['Bb', 'F4 E4:1.5 D4:.5'], ['F', 'C4:3'], ['F', '~ R C4'],
+    ['C7', 'G4 G4:1.5 G4:.5'], ['C7', 'C5 C5:1.5 C5:.5'], ['F', 'A4:3'], ['Dm', 'F4:2 A4:1'],
+    ['G', 'G4:1.5 A4:.5 G4:1'], ['G7', 'F4 E4 D4'], ['C', 'C4:3'], ['C7', '~ R:2']
 ];
-
-// "Du, du liegst mir im Herzen", German folk song (early 19th century), up a tone to G
-const DU_DU = [
-    ['G', 'B4:3'], ['G', 'B4:3'], ['G', 'B4:1 A4 B4'], ['D7', 'D5:2 C5:1'],
-    ['D7', 'A4:3'], ['D7', 'A4:3'], ['D7', 'A4:1 G4 A4'], ['G', 'B4:2 R:1'],
-    ['G', 'B4:3'], ['G', 'B4:3'], ['G', 'B4:1 A4 B4'], ['D7', 'D5:2 C5:1'],
-    ['D7', 'A4:1 B4 C5'], ['D7', 'E5:1 D5 F#4'], ['G', 'G4:3'], ['G', 'R:3']
+const TRINK_REFRAIN = [ // "Trink, trink, Brüderlein trink, lass doch die Sorgen zu Haus"
+    ['F', 'A4:3'], ['F', 'A4:3'], ['F', 'A4 G4 F4'], ['F', 'C4:3'],
+    ['F', 'C4 D4 E4'], ['F', 'F4 G4 A4'], ['C7', 'Bb4:3'], ['C7', '~ R:2'],
+    ['C7', 'Bb4:3'], ['C7', 'Bb4:3'], ['C7', 'Bb4 G4 E4'], ['C7', 'C4:3'],
+    ['C7', 'C4 D4 E4'], ['C7', 'F4 G4 G#4'], ['F', 'A4:3'], ['F', '~ R:2']
 ];
-const JA_JA = [
-    ['C', 'E5:3'], ['G', 'D5:3'], ['D7', 'F#5:3'], ['G', 'G5:2 R:1'],
-    ['D7', 'A4:1 B4 C5'], ['D7', 'E5:1 D5 F#4'], ['G', 'G4:3'], ['G', 'R:3']
+const TRINK_MEIDE = [ // "Meide den Kummer und meide den Schmerz"
+    ['Bb', 'D5:1.5 D5:.5 D5:1'], ['Bb', 'D5 D5 D5'], ['F', 'C5:1.5 C5:.5 C5:1'], ['F', 'C5:2 R:1'],
+    ['C7', 'Bb4 Bb4 Bb4'], ['C7', 'Bb4 A4 G4'], ['F', 'C5:3'], ['F', '~ R:2'],
+    ['Bb', 'D5:1.5 D5:.5 D5:1'], ['Bb', 'D5 D5 D5'], ['F', 'C5:1.5 C5:.5 C5:1'], ['F', 'C5:2 R:1'],
+    ['C7', 'Bb4 Bb4 Bb4'], ['C7', 'Bb4 A4 G4'], ['F', 'F4:3'], ['F', '~ R C4']
 ];
 
 // "Drunken Sailor", sea shanty
@@ -219,12 +224,13 @@ const withDrums = (bars, drums) => bars.map((bar, i) => (drums[i] ? [bar[0], bar
 // ---------------------------------------------------------------------------
 const SONGS = [
     {
-        file: 'data/music/title_waltz.json', id: 'title_waltz', title: 'Augustin-Schunkelwalzer',
-        meter: '3/4', bpm: 174, gain: 1.0, scale: 'G', chords: 'brass', harmony: 'accordion',
+        file: 'data/music/title_waltz.json', id: 'title_waltz', title: 'Trink, Brüderlein, trink',
+        meter: '3/4', bpm: 170, gain: 1.0, scale: 'F', flats: true, chords: 'brass', harmony: 'accordion',
         parts: [
-            { section: 'VERSE', lead: 'accordion', drums: 'waltz', bars: AUGUSTIN },
-            { section: 'CHORUS', lead: 'trumpet', drums: 'waltz', harmony: true, bars: DU_DU },
-            { section: 'CHORUS', lead: 'trumpet', drums: 'waltzClap', harmony: true, bars: JA_JA }
+            // the refrain first: it is what everybody sings
+            { section: 'CHORUS', lead: 'trumpet', drums: 'waltz', harmony: true, bars: TRINK_REFRAIN },
+            { section: 'CHORUS', lead: 'trumpet', drums: 'waltzClap', harmony: true, bars: TRINK_MEIDE },
+            { section: 'VERSE', lead: 'accordion', drums: 'waltz', bars: TRINK_VERSE }
         ]
     },
     {
@@ -419,9 +425,12 @@ function build(song) {
             for (const { name, beats } of parseBar(melody, barBeats, where)) {
                 if (name === '~') {
                     held.lead.duration += beats;
-                    if (held.harmony) held.harmony.duration += beats;
                     lead.push({ at, beats, tied: true });
-                    second.push({ at, beats, tied: true });
+                    // the second voice only holds on if it was singing
+                    if (held.harmony) {
+                        held.harmony.duration += beats;
+                        second.push({ at, beats, tied: true });
+                    }
                 } else if (name !== 'R') {
                     const midi = midiOf(name) + transpose;
                     lead.push({ at, beats, note: nameOf(midi, song.flats), ...inst });
@@ -440,17 +449,13 @@ function build(song) {
                 return fill(own, barBeats - tied);
             };
             const leadSteps = emit(lead);
-            const tiedBeats = lead.filter((e) => e.tied).reduce((sum, e) => sum + e.beats, 0);
-            let harmonySteps = null;
-            if (useHarmony) {
-                harmonySteps = part.harmony ? emit(second) : fill([], barBeats - tiedBeats);
-                channels.harmony.push(harmonySteps);
-            }
+            const harmonySteps = emit(second);
             channels.lead.push(leadSteps);
-            const lastNote = (steps) => [...(steps || [])].reverse().find((s) => s.note !== 'REST');
+            channels.harmony.push(harmonySteps);
+            const lastNote = (steps) => [...steps].reverse().find((s) => s.note !== 'REST');
             held = {
                 lead: lastNote(leadSteps) || held?.lead,
-                harmony: lastNote(harmonySteps) || (tiedBeats ? held?.harmony : null)
+                harmony: lastNote(harmonySteps) || (second.some((e) => e.tied) ? held.harmony : null)
             };
 
             const bass = [];
