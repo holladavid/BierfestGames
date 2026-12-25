@@ -25,6 +25,11 @@ test('the game is called Bierfest Games wherever it says its name', () => {
     const { version } = read('package.json');
     assert.match(text('index.html'), new RegExp(`<title>Bierfest Games v${version}</title>`));
     assert.match(read('manifest.webmanifest').name, /^Bierfest Games/);
+    assert.ok(text('js/core/App.js').includes(`this.version = "v${version}"`), 'the boot screen shows another version');
+    assert.ok(text('README.md').startsWith(`# Bierfest Games (\`v${version}\`)`), 'the README is about another version');
+    for (const kind of ['release-notes', 'pull-request']) {
+        assert.ok(fs.existsSync(path.join(ROOT, `doc/releases/v${version}-${kind}.md`)), `no ${kind} for v${version}`);
+    }
     for (const file of ['index.html', 'manifest.webmanifest', 'js/core/App.js', 'js/ui/TitleScreen.js', 'js/ui/IntroAnimation.js']) {
         assert.doesNotMatch(text(file), /drinking games|atari st ed/i, file);
     }

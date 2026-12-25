@@ -1,4 +1,4 @@
-# Bierfest Games — UI/UX & Multi-Device Control Guidelines (`v0.4.0`)
+# Bierfest Games — UI/UX & Multi-Device Control Guidelines (`v0.5.0`)
 
 This document defines the binding UI/UX and input design standards for *Bierfest Games* across **Desktop (Keyboard + Mouse)**, **Mobile (Portrait & Landscape Touch)**, and **Gamepad**. Every existing screen and every future discipline (Masskrug-Stemmen, Kronkorken-Flippen, Schlangenlinien-Lauf, etc.) must follow these rules so the game stays effortless to pick up — true to the *Epyx Summer Games* spirit of **"Easy to Learn, Hard to Master"**.
 
@@ -77,7 +77,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 | **`START_SCREEN`** | `'start'` | **`PLAY`** | **`START`** | **`PLAY`** | Jukebox pill opens the Jukebox, anywhere else enters Lobby |
 | **`JUKEBOX`** | `'split'` | **`PREV`** | **`+0.8 BAC`** | **`NEXT`** | Track card, SFX pads, `BAC`, `EXIT` |
 | **`LOBBY` (`FIGURE`)** | `'split'` | **`<`** | **`PICK`** | **`>`** | Tap a figure, tap it again (or the big one) to take it |
-| **`LOBBY` (`SPONSOR`)** | `'split'` | **`<`** | **`PICK`** | **`>`** | Left/right sides cycle; center locks in sponsor; `RENAME` opens the keyboard |
+| **`LOBBY` (`SPONSOR`)** | `'split'` | **`<`** | **`PICK`** | **`>`** | The arrows at both edges cycle; the flag or the text locks the sponsor in; `RENAME` opens the keyboard |
 | **`LOBBY` (`NAME`)** | `'split'` | **`<`** | **`OK`** | **`>`** | Tap the name box → phone keyboard (mobile); tap the QWERTZ keys directly |
 | **`LOBBY` (`NEXT`)** | `'split'` | **`<`** | **`OK`** | **`>`** | Tap `+ ADD P<n>`, `DEL PLAYER`, or `START!` directly |
 | **`LOBBY` (`DELETE`)** | `'split'` | **`<`** | **`OK`** | **`>`** | 1st tap highlights player, 2nd tap deletes; lower card cancels |

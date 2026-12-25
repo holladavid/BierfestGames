@@ -39,7 +39,7 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 ### Disziplin 1: „Trichter-Exen“ (Siphon-Sprinting)
 *Inspiriert vom 100m-Sprint in Summer Games [231, 36]. Ein reiner Schnelligkeits- und Rhythmustest.*
 
-> **Stand v0.4.0:** Abwechselnd A und B rund um eine rote Schluckphase (`HOLD`). Wertung `10.0` bis 4,0 s, danach −0,6 je Sekunde; 0,4 ‰ je Durchgang. Dazu kommen die acht Figuren-Tricks (`js/disciplines/chug-siphon/tricks.js`).
+> **Stand v0.5.0:** Abwechselnd A und B rund um eine rote Schluckphase (`HOLD`). Wertung `10.0` bis 4,0 s, danach −0,6 je Sekunde; 0,4 ‰ je Durchgang. Dazu kommen die acht Figuren-Tricks (`js/disciplines/chug-siphon/tricks.js`).
 >
 > **Bühne:** Festzelt mit Gästen, Blaskapelle und erster Reihe (`js/shared/tent/Festzelt.js`), angezählt wird „Oans, zwoa, drei, g'suffa!“. Jeder Schluck spielt den nächsten Ton von *Trink, trink, Brüderlein trink*, ein Huster wirft das Lied an den Anfang der Zeile zurück.
 

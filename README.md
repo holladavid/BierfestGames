@@ -1,14 +1,14 @@
-# Bierfest Games (`v0.4.0`)
+# Bierfest Games (`v0.5.0`)
 
 A turn-based beer tent party game inspired by the golden era of Epyx classics like *Summer Games*, *Winter Games*, and *World Games*, right in your browser. Its technical yardstick is the **Atari ST**: 320x200 pixels, 9-bit colours and a three-voice YM2149. No build step, zero external audio files, playable on **desktop (keyboard, mouse, gamepad)** and **phones/tablets (touch)**, with up to **8 players** on one screen!
 
-> **Heads-up:** `v0.4.0` is our big **Characters & Party release**! Pick one of 16 figures, each with a tall tale and one of eight tricks (yes, one of them is a Rocket Fart). Pause, skip or abort at any time, play names with spaces, and enjoy louder, click-free sound, own pixel fonts and a painted victory podium. Under the hood the game is ready for more disciplines. All notes: [`doc/releases/v0.4.0-release-notes.md`](./doc/releases/v0.4.0-release-notes.md).
+> **Heads-up:** with `v0.5.0` **everybody moves into the tent**: a new name, a brass band, music from a software YM2149, world records, a jury with opinions, and a *Chug Siphon* in which every gulp plays the next note of the song. All notes: [`doc/releases/v0.5.0-release-notes.md`](./doc/releases/v0.5.0-release-notes.md).
 
 > **New name:** up to `v0.4.0` the game was called *Drinking Games*. The older release notes keep that name.
 
 ---
 
-## What's Working Right Now (`v0.4.0`)
+## What's Working Right Now (`v0.5.0`)
 
 * **A Title Screen Inside a Masskrug:** liquid gold from edge to edge with foam and bubbles, the logo in Bavarian lozenges, and guests who sway to the waltz together with it.
 * **Atari ST Style Engine (`320x200`):** Double-buffered HTML5 Canvas, 9-bit RGB palette helpers, stepped horizontal raster copperbars, checkerboard dither spotlights, own `3x5` and `5x7` bitmap fonts, CRT scanlines drawn after upscaling at the screen's own resolution, and venetian-blind transitions between screens.
@@ -18,7 +18,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
   * Regional patches (`whistle` with grace cuts, `accordion` musette, `horn`/`brass`, `trumpet`, `banjo`/`pluck`, tremolo `balalaika`, `marimba`, sliding `erhu`, lion-dance **`gong`**), swing, accents that follow the meter and an in-note **drunken "Lall-Effekt"**.
   * One output stage for loudness (make-up gain into a soft clipper) and a `gain` per track file, so all tracks play equally loud (`-19.5 LUFS`); the sounds you play by are tuned for phone speakers.
   * Built-in `AnalyserNode` (live FFT spectrum + time-domain oscilloscope waveform) and a global **Mute toggle** for music and effects (`M` key or the top-right `SOUND: ON` button — safe while typing player names!).
-* **Twelve Well-Known Old Tunes (public domain, our own chiptune arrangements):** each sponsor has a sing-along chorus that the lobby preview starts with.
+* **Twelve Well-Known Old Tunes (public domain, our own chiptune arrangements) and One of Our Own:** each sponsor has a sing-along chorus that the lobby preview starts with.
   * **Grinness:** *The Wild Rover* (`whistle`, claps on "No, nay, never", pipe fifths)
   * **Heineklon:** *Al die willen te kap'ren varen* (`accordion` shanty in 6/8)
   * **Jagerkleister:** *Ein Jäger aus Kurpfalz* (hunting `horn`s)
@@ -35,7 +35,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 * **YM2149 Jukebox (`J` key or button on Title Screen):** Browse all 13 tracks (8 anthems, *Entry of the Gladiators*, title waltz, *Bossa Noagerl*, *Drunken Sailor* and *Ein Prosit*) with a live green CRT oscilloscope, 16-band FFT spectrum, waving flags, live `VERSE`/`CHORUS` tags, **`BAC 0.0–3.0`** Lall-Mode toggle, and 6 clickable/tappable SFX pads (`1–6`).
 * **Mobile-First Touch & Desktop Mouse Support:** Dedicated retro `A / START / B` buttons on touch devices (dynamic labels incl. `HOLD` during Chug Siphon swallowing), landscape layout with the buttons in the side margins (never on the picture), a "turn your phone" notice in portrait, native mobile keyboard bar (`font-size: 16px`, no iOS zoom), multi-touch 1-frame tap latch, direct WebAudio unlock, and full desktop left-click mouse support.
 * **Interactive Bierzelt Opening Ceremony:** *Entry of the Gladiators* for the march to the keg, the brass band *Die Blechschädel* with its conductor, who play the notes you hear, the hum of the tent, a waitress with full mugs, Schunkelwalzer from the tapped keg on, the 12-pose Lederhosen athlete, Dirndl cheerleader tracking him left-to-right, timing-bar keg tap, pouring Masskrug, Tusch fanfare, chasing rafter lights, dithered spotlights, crowd mugs, and beer-vs-Dirndl finale gag. Once the keg is tapped the whole tent sways to the waltz (Schunkeln), and guests at the front tables stand up on the downbeat to raise their Maßkrug, clink and shout *PROST!*.
-* **Boot & Demoscene Title Screen:** Centered TOS-style boot loader (`v0.4.0`) with checks & 20-block bar; title screen (the waltz plays on from the intro) with parallax starfield, stepped copperbars, metallic 5x7 bitmap logo, beer mugs, clickable **`JUKEBOX [J]`** pill, and scrolltext.
+* **Boot Loader:** centered, TOS-style (`SYSTEM REVISION v0.5.0`), with checks and a 20-block bar. The title screen has a clickable **`JUKEBOX [J]`** pill and a scrolltext, and the waltz plays on from the intro.
 * **8-Player Pass-and-Play Lobby:** 2x4 roster with mini flags; the figure brings its name, and `RENAME` opens a German QWERTZ keyboard if wanted (up to 10 characters, umlauts, `ß` and spaces), direct canvas hitboxes, optional `START!` return menu, interactive `DELETE` mode, a way back to the title (`< TITLE` or `Esc`), live 9-bit palette swap, big waving sponsor flags, each crest a joke on the name (a grin, cloned sheep, a glued elk, a soft-boiled egg), Chorus-start looping anthem preview, and a real **8-band FFT equalizer**.
 * **Event 1 — Chug Siphon (*Trichter-Exen*):** on the stage of the tent, between two maypoles, the guests' table on the left, *Die Blechschädel* on the right.
   * The tent counts in: *Oans, zwoa, drei, g'suffa!* Then alternate `A`/`B` around a smooth **Swallow Phase** (red `HOLD` lockout -> green `OK!` boost -> safe open). Pressing ANY button during `HOLD` triggers coughing (`1.25s` penalty).
@@ -96,7 +96,7 @@ There is nothing to build: copy the repository folder to any static web host. It
 
 ```bash
 npm run lint       # ESLint
-npm test           # judges and their poses, lobby and keyboard, time curve, simulated runs, discipline runner, tournament rules, world records, music data, figures, trick balance
+npm test           # judges, lobby and keyboard, simulated runs, the tent and its band, discipline runner, tournament rules, world records, sound chip and music data, figures, flags, trick balance
 npm run test:e2e   # plays a whole tournament in Chromium and checks audio levels (once before: npx playwright install chromium)
 ```
 
@@ -116,7 +116,7 @@ node tools/generate_music.mjs           # the thirteen tracks in data/music/
 
 Every tune is written out in that file, bar by bar, with its chords. Change notes there, not in the JSON files.
 
-How a song sounds on the chip is decided in `js/audio/YmReplayer.js` (who plays on which voice) and `js/audio/ymInstruments.js` (the patches and drums). A song can set its own style with `ym` in the generator: `bass` (`saw`, `tri` or `pluck`), `sid` (`chorus`, `always`, `never`), `pad`, `hats`, `fills` and `echo`.
+How a song sounds on the chip is decided in `js/audio/YmReplayer.js` (who plays on which voice) and `js/audio/ymInstruments.js` (the patches and drums). A song can set its own style with `ym` in the generator: `bass` (`saw`, `tri` or `pluck`), `sid` (`chorus`, `always`, `never`), `pad`, `hats`, `fills`, `echo`, `comp`, `shaker`, `syncopated` and `mix` (see the [audio spec](./doc/bierfest-games-sponsors-audio.md)).
 
 ---
 
@@ -153,8 +153,8 @@ bierfest-games/
 │   ├── core/                         # App, Tournament, Records, StateMachine, GameLoop, AssetLoader, ErrorBanner
 │   ├── disciplines/                  # registry, DisciplineRunner, DisciplineRun, one folder per event
 │   ├── input/                        # UnifiedInput.js
-│   ├── render/                       # AtariRenderer, PixelFont + glyphs, Transition, palette, AthleteAnimator
-│   ├── shared/                       # what every event draws and plays: athletes, judges, pub, crowd, HUD, cards, flags, particles
+│   ├── render/                       # AtariRenderer, PixelFont + glyphs, Picture + painted, Transition, palette, AthleteAnimator
+│   ├── shared/                       # what every event draws and plays: athletes, judges, the tent (guests, band, voices), HUD, cards, flags, particles
 │   └── ui/                           # Intro, TitleScreen, Lobby, Jukebox, Scoring, Standings, VictoryPodium, menus & buttons
 ├── tests/                            # node --test unit tests, e2e/ browser run
 └── doc/
@@ -171,7 +171,7 @@ bierfest-games/
 * [`doc/bierfest-games-judges.md`](./doc/bierfest-games-judges.md) — Clara, Dieter & Svetlana design, animations & scoring formulas
 * [`doc/bierfest-games-ui-ux-guidelines.md`](./doc/bierfest-games-ui-ux-guidelines.md) — desktop, mouse, mobile & gamepad UX rules
 * [`doc/bierfest-games-architecture.md`](./doc/bierfest-games-architecture.md) — overall architecture & Atari ST Shifter notes
-* [`doc/bierfest-games-disciplines.md`](./doc/bierfest-games-disciplines.md) — specs for all 4 planned disciplines
+* [`doc/bierfest-games-disciplines.md`](./doc/bierfest-games-disciplines.md) — specs for all 4 disciplines (one playable, three planned)
 * [`doc/bierfest-games-sponsors-audio.md`](./doc/bierfest-games-sponsors-audio.md) — parody branding rules & YM2149 Lall-Effekt
 * [`doc/bierfest-games-spritesheet-rules.md`](./doc/bierfest-games-spritesheet-rules.md) — Aseprite JSON & pivot guidelines
 * [`doc/bierfest-games-programming-conventions.md`](./doc/bierfest-games-programming-conventions.md) — code style & Conventional Commits
@@ -191,4 +191,4 @@ bierfest-games/
 
 ## License & Parody Note
 
-All sponsor names, logos, and flags are tongue-in-cheek parodies, and all melodies are in the public domain (see the rights table in the audio spec). Licensed under the team's repository terms (see `package.json`).
+All sponsor names, logos, and flags are tongue-in-cheek parodies, and all melodies are in the public domain or our own (see the rights table in the audio spec). Licensed under the team's repository terms (see `package.json`).

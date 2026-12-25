@@ -16,9 +16,10 @@ Format: `vMAJOR.MINOR.PATCH` (e.g., `v0.2.0`)
 
 ## 2. Regenerate Assets (only if a generator changed)
 
-If you edited any script in `tools/`, regenerate its `I8` PNG + JSON before tagging:
+If you edited any script in `tools/`, regenerate its output (`I8` PNG + JSON, or the tracks) before tagging:
 
 ```bash
+node tools/generate_music.mjs
 node tools/generate_dirndl_sheet.mjs
 node tools/generate_app_icons.mjs
 ```
@@ -66,12 +67,13 @@ Then by hand what a script cannot judge (sound, real phones), via VS Code Live S
 - [ ] **Boot Screen:** Loads to 100%, shows correct `SYSTEM REVISION vX.Y.Z`, advances cleanly on key/click/tap.
 - [ ] **Intro:** Audio plays cleanly (no overlap), keg tap works, skipping stops audio immediately.
 - [ ] **Title Screen:** `BIERFEST GAMES` sways to the waltz over the beer, foam and bubbles move, scroller text accurate.
-- [ ] **Lobby:** Typing names with `A`/`D`/`B` works, all 8 sponsors cycle with flags & anthems, return opens `NEXT` (`START!` pre-selected), delete removes the chosen player.
+- [ ] **Lobby:** The bossa plays and makes way for the sponsors, typing names with `A`/`D`/`B` works, all 8 sponsors cycle with flags & anthems, return opens `NEXT` (`START!` pre-selected), delete removes the chosen player.
 - [ ] **Gameplay (`ChugSiphon` + any new event):** Runs cleanly without ghost pixels, passes results into **Judges**, adds promille (`BAC`).
 - [ ] **Standings & Podium:** Columns aligned, `B` returns to Lobby from Standings, `REMATCH` asks first, a tap elsewhere continues.
 - [ ] **Pause:** `Esc` / `P` / `PAUSE` stops the clock; resume counts in; skip and abort ask first.
 - [ ] **Desktop Mouse:** Left-clicks work on menus, lobby & gameplay **without** showing `#mobile-controls`.
 - [ ] **Mobile Touch (Portrait + Landscape):** Check button labels, buttons beside (not on) the picture, the rotate notice, native name keyboard (no iOS auto-zoom), and WebAudio unlock on first tap.
+- [ ] **Silence:** Nothing plays on while the phone is locked or the pause menu is open; the hum of the tent ends with the turn.
 - [ ] **Browser Console:** Zero red errors / missing asset warnings.
 
 ---
