@@ -315,8 +315,8 @@ render: () => {
 
         this.stateMachine.registerState(STATES.PLAYING, {
             onEnter: () => {
-                const { event, activePlayer, eventNumber } = this.tournament;
-                this.runner.start(event, activePlayer, eventNumber);
+                const { event, activePlayer, eventNumber, leader } = this.tournament;
+                this.runner.start(event, activePlayer, eventNumber, leader);
             },
             update: (dt, input) => {
                 this.runner.update(dt, input);
@@ -471,7 +471,9 @@ render: () => {
             einzug: './data/music/einzug.json',
             title_waltz: './data/music/title_waltz.json',
             bossa_noagerl: './data/music/bossa_noagerl.json',
-            ein_prosit: './data/music/ein_prosit.json'
+            ein_prosit: './data/music/ein_prosit.json',
+            bier_her: './data/music/bier_her.json',
+            mass_lift: './data/music/mass_lift.json'
         };
 
         await Promise.all(
@@ -480,6 +482,7 @@ render: () => {
                     const res = await fetch(url);
                     if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
                     this.musicAssets[key] = await res.json();
+                    this.musicPlayer.registerTrack(key, this.musicAssets[key]);
                     console.log(`Loaded Music Asset: ${key}`);
                 } catch (err) {
                     console.warn(`Could not load ${url}`, err);

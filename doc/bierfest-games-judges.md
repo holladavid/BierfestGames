@@ -102,6 +102,14 @@ Promille does not decide Svetlana's card: a perfect run must be able to score 10
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Base** | `10.0` | `10.0` | `9.4` | `8.8` | `7.6` | `6.4` |
 
+### Base Score for *Mass Lift* (`MassLiftRun.scoreForTime`)
+
+`1.0` plus `0.3` per second for the first ten seconds, then `4.0` plus `0.2` per second, `10.0` from `40 s` on.
+
+| Held | `5 s` | `10 s` | `20 s` | `30 s` | `32 s` | `40 s` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Base** | `2.5` | `4.0` | `6.0` | `8.0` | `8.4` | `10.0` |
+
 ### Example Scenarios
 
 | Run Description | Base | Mistakes | Pre-Run BAC | Clara (35%) | Dieter (35%) | Svetlana (30%) | **Final Score** |
@@ -121,7 +129,7 @@ Every upcoming discipline automatically integrates by returning `score` and `mis
 | Discipline | `base` Metric | What counts as `mistakes`? |
 | :--- | :--- | :--- |
 | **Chug Siphon** (*Trichter-Exen*) | Finish time (`s`) | Early swallow / wrong key / bubble chokes |
-| *Masskrug-Stemmen* (planned) | Held duration (`s`) | Brief rim-spill / yellow danger dips |
+| **Mass Lift** (*Masskrug-Stemmen*) | Held duration (`s`) | Beer over the rim: the mug above the red end of the post, or jerked |
 | *Kronkorken-Flippen* (planned) | Landing sector (`1–10`) | Puddle splashes / bounced obstacles |
 | *Schlangenlinien-Lauf* (planned) | Distance before fall (`m`) | Curb bumps / barstool collisions |
 

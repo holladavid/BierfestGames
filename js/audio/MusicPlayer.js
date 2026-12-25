@@ -36,6 +36,11 @@ export default class MusicPlayer {
         }
     }
 
+    /** A registered track, or undefined. */
+    getTrack(id) {
+        return this.trackCache[id];
+    }
+
     toggleMute() {
         return this.synth?.toggleMute ? this.synth.toggleMute() : false;
     }

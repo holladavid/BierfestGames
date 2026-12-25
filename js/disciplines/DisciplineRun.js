@@ -15,6 +15,8 @@ export default class DisciplineRun {
      * @param {(text: string, seconds: number) => void} context.say status line under the header
      * @param {() => boolean} context.isMobile touch controls in use
      * @param {object|null} [context.musicPlayer] to see what the band plays; the runner starts the songs
+     * @param {{value: number, name: string}|null} [context.best] the best result of this event so far
+     * @param {number|null} [context.record] the world record, in the event's unit
      */
     constructor({ player, synth, renderer, say, isMobile, musicPlayer = null }) {
         this.player = player;

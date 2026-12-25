@@ -64,16 +64,16 @@ export function drawRulesCard(ctx, { player, eventNumber, title, rules, perk = n
 
 const COUNT = ['OANS!', 'ZWOA!', 'DREI!'];
 
-/** "Oans, zwoa, drei" on a sign over the contestant; step 0 to 2. */
-export function drawCountdown(ctx, step) {
-    board(ctx, 122, 72, 76, 40);
+/** "Oans, zwoa, drei" on a sign over the contestant; step 0 to 2, `y` is its top. */
+export function drawCountdown(ctx, step, y = 72) {
+    board(ctx, 122, y, 76, 40);
     ctx.textAlign = 'center';
     ctx.fillStyle = rgb([7, 6, 1]);
     ctx.font = 'bold 18px monospace';
-    drawText(ctx, String(step + 1), 161, 96);
+    drawText(ctx, String(step + 1), 161, y + 24);
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 8px monospace';
-    drawText(ctx, COUNT[step], 161, 108);
+    drawText(ctx, COUNT[step], 161, y + 36);
     ctx.textAlign = 'left';
 }
 

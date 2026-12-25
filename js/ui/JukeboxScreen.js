@@ -14,7 +14,8 @@ const BONUS_TRACKS = [
     ['title_waltz', 'TITLE WALTZ', 'SCHUNKEL 3/4'],
     ['bossa_noagerl', 'BOSSA NOAGERL', 'LOBBY LOUNGE'],
     ['intro_theme', 'DRUNKEN SAILOR', 'SEA SHANTY'],
-    ['ein_prosit', 'EIN PROSIT', 'WORLD RECORD']
+    ['ein_prosit', 'EIN PROSIT', 'WORLD RECORD'],
+    ['bier_her', 'BIER HER!', 'MASS LIFT']
 ];
 
 const SFX_PADS = [

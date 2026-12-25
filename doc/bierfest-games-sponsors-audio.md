@@ -195,6 +195,7 @@ The tracks in `data/music/` are written by `tools/generate_music.mjs`. They are 
 | Lobby | *Bossa Noagerl* | our own; its chorus quotes the refrain of *Trink, trink, Brüderlein trink* (see title waltz) | the quote: `title_waltz.json`, by a test |
 | Jukebox | *Drunken Sailor* | traditional sea shanty | thesession.org |
 | New world record | *Ein Prosit der Gemütlichkeit* | Georg Kunoth (1863-1927), words and music; free in the EU since 1998 | a MIDI file supplied with the project (melody and words only; chords are ours) |
+| Mass Lift, its result card, jukebox | *Bier her, Bier her, oder ich fall um* (`bier_her`, and `mass_lift` for the contest) | student song, author unknown. The melody was printed in 1842 as a lullaby, *Stille, stille, kein Geräusch gemacht*, and was in the students' songbooks by the 1850s | a MIDI file supplied with the project (melody and chords only); origin: lieder-archiv.de, volksliederarchiv.de |
 | Grinness | *The Wild Rover* | traditional folk song | thesession.org |
 | Heineklon | *Al die willen te kap'ren varen* | Flemish sea song, printed 1856 | folktunefinder.com, German Wikipedia |
 | Jagerkleister | *Ein Jäger aus Kurpfalz* | German hunting song, traditional | Essen Folksong Collection |

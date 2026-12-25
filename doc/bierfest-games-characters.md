@@ -36,6 +36,7 @@ The man and the woman in the same line of the two tables share a trick.
 | :--- | :--- |
 | `js/shared/athlete/looks.js` | clothes, hair, hat, glasses, `eyes`, `mouth`, `girth`, trick |
 | `js/shared/athlete/stories.js` | job, tale (three lines), reason to enter |
+| `js/shared/athlete/effort.js` | arms that hold and hands that do something, and the faces of people at work |
 | `js/shared/athlete/quirks.js` | trademarks in the front view (lobby, disciplines), and what drifts up beside the figure in the lobby |
 | `js/shared/athlete/sideQuirks.js` | trademarks in the side view (intro, podium) |
 | `js/shared/athlete/portrait.js` | the 9 x 9 heads in lists and tables |
@@ -44,6 +45,7 @@ The man and the woman in the same line of the two tables share a trick.
 
 * It is **mentioned in the story** and can be seen without reading it.
 * In the lobby each head gets 27 x 42 pixels, so something of it has to be on or beside the head.
-* Whatever sticks out does so on the **left**: the hose of Chug Siphon comes down on the right (`tests/athlete.test.mjs` checks this).
+* Whatever sticks out does so on the **left**: the hose of Chug Siphon comes down on the right (`tests/athlete.test.mjs` checks this), and at Mass Lift the arm with the mug is there.
+* Whatever is held in the left hand follows it (`left` in `quirks.js`), and what is worn on the legs belongs in the `legs` layer, so that it bends and trembles with them.
 * Sepp also plays the master of ceremonies in the intro. He leaves his chair at the table there.
 * Colours stay inside the 9-bit palette of the Atari ST.

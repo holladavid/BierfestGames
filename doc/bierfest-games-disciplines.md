@@ -51,16 +51,31 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 *   **Siegerehrungs-Relevanz:** Gewertet wird die Gesamtzeit bis zum vollständigen Leeren des Trichters. Eine Zeit unter 4,5 Sekunden führt zu einer Richterwertung nahe 10.0.
 *   **Alkohol-Auswirkung:** Erhöht den Promillewert des Charakters um **0,4 ‰**.
 
-### Disziplin 2: „Masskrug-Stemmen“ (Masskrug-Holding)
-*Ein Balance- und Ausdauertest, ähnlich dem Stabhochsprung oder Gewichtheben in klassischen Sportspielen [36].*
+### Disziplin 2: „Masskrug-Stemmen“ (*Mass Lift*)
+*Ein Balance- und Ausdauertest: Wer hält den vollen Masskrug am längsten mit gestrecktem Arm?*
 
-*   **Szenario:** Der Charakter hält einen schweren 1-Liter-Bierkrug mit ausgestrecktem Arm. Ein horizontaler Balken zeigt den „Zittern-Bereich“ und eine Nadel den aktuellen Schwerpunkt des Arms.
-*   **Eingabemechanik (Feinfühliges Gegensteuern):**
-    *   Der Arm sinkt durch die Schwerkraft kontinuierlich nach unten. Gleichzeitig zittert der Arm zufällig (simuliert durch Rauschen / Perlin-Noise).
-    *   Durch kurzes Antippen von **BUTTON_A** steigt der Arm leicht nach oben. Durch Antippen von **BUTTON_B** sinkt er kontrolliert (falls er zu hoch gerät).
-    *   **Der Erschwerungs-Faktor:** Mit fortschreitender Zeit (Sekunden) wird der Arm „schwerer“ (die Abwärtskraft steigt) und das Zittern nimmt unregelmäßig zu. Der grüne Toleranzbereich auf der Anzeige schrumpft.
-*   **Siegerehrungs-Relevanz:** Gewertet wird die gehaltene Zeit in Sekunden, bis der Krug den Toleranzbereich verlässt oder verschüttet wird.
-*   **Alkohol-Auswirkung:** Erhöht den Promillewert des Charakters um **0,1 ‰** (durch gelegentliches Verschütten/Nippen).
+> **Stand:** spielbar, `js/disciplines/mass-lift/`. Das Kräftemodell steht ohne Bild und Ton in `Arm.js`, die Störer in `nuisances.js`, die Tricks in `tricks.js`. Ausgewogenheit: `tests/mass-lift.test.mjs` und `tests/mass-balance.test.mjs`.
+
+*   **Szenario:** Zwischen zwei Maibäumen hängt eine weiß-blaue Schnur auf Schulterhöhe. Die Bedienung bringt die Mass, auf „drei!“ geht der Arm hoch.
+*   **Steuerung:**
+    *   **BUTTON_A** halten hebt, loslassen senkt. Nah an der Schnur ermüdet der Arm am wenigsten, weit weg bis zu achtmal so schnell.
+    *   **BUTTON_B** schnauft durch: gibt Kraft zurück und beruhigt das Zittern, höchstens alle 6 s. Der Arm ist dabei kurz schwach, und fern der Schnur bringt es kaum etwas. Der Atem pustet außerdem Wespe und Dackel weg.
+    *   In den ersten vier Sekunden sinkt der Arm langsamer, damit niemand verliert, bevor er die Taste gefunden hat.
+*   **Anzeige:** Der Krug selbst, dazu die Messlatte rechts (Grün, Gelb, Rot) und die Kraft als **Weißwurst**, die kürzer wird.
+*   **Ende:** Der Krug hängt 0,45 s im Roten oder sackt ganz durch. Er zerspringt, das Zelt singt „... oder i fall um!“, und auf „um!“ fällt um, wer unter 8,0 Punkten geblieben ist.
+*   **Störer**, für alle zur selben Sekunde und angekündigt; nach 30 s beginnt die Reihe von vorn:
+
+    | Ab Sekunde | Wer | Was |
+    | :--- | :--- | :--- |
+    | 8 | Der Nachbar | stößt zu fest an, der Krug springt hoch |
+    | 15 | Eine Wespe | der Arm zittert 2,5 s lang stärker |
+    | 23 | Waldi, der Dackel | beißt ein Stück der Weißwurst ab |
+    | 31 | Die Bedienung | schenkt nach, der Krug wird schwerer |
+
+*   **Stimmung:** Das Zelt wird immer leiser: bis 8 s Schunkeln zu *Bier her*, dann dasselbe Lied in Moll auf Zehenspitzen, ab 21 s halten alle die Luft an, ab 25 s zählen sie jede Sekunde laut mit. Der Herzschlag wird schneller, je weniger Kraft übrig ist.
+*   **Wertung:** Grundnote 4,0 bei 10 s, danach +0,2 je Sekunde, 10,0 ab 40 s. Jeder Schwapper ist ein Fehler (gelbe Karte). Startwert des Weltrekords: 32,0 s.
+*   **Wie lange halten sie?** Simulierte Spieler (Mitte): erste Runde 13 s, Partygast 20 s, Stammgast 30 s, Champion 37 s. Wer nur festhält, schafft 9 bis 10 s, wer nur hämmert, 15 s.
+*   **Alkohol-Auswirkung:** **0,1 ‰** je Durchgang. Wer schon mehr hat, zittert stärker.
 
 ### Disziplin 3: „Kronkorken-Flippen“ (Bottlecap-Skeet)
 *Ein zweistufiger Präzisionstest mit physikalischen Hindernissen, ähnlich dem Tontaubenschießen [231, 36].*

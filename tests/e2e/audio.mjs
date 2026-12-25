@@ -20,6 +20,9 @@ const MIN_PHONE_PEAK_DB = -20; // feedback sounds above 500 Hz, about what a pho
 const HUM = 'tent hum';        // the background: must stay HUM_BELOW_GULP under the quietest gulp
 const HUM_BELOW_GULP = 6;
 
+/** The song of Mass Lift falls silent on purpose; its first eight seconds are what counts. */
+const FADING = { file: 'data/music/mass_lift.json', seconds: 8, loud: [-23.5, -20], silent: 6 };
+
 const { sponsors } = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/sponsors.json'), 'utf8'));
 const tracks = [
     'data/music/einzug.json',
@@ -27,11 +30,12 @@ const tracks = [
     'data/music/intro_theme.json',
     'data/music/ein_prosit.json',
     'data/music/bossa_noagerl.json',
+    'data/music/bier_her.json',
     ...sponsors.map((sponsor) => sponsor.anthem_file.replace(/^\.\//, ''))
 ];
 
 /** Runs in the page. */
-async function measure(files) {
+async function measure([files, fading]) {
     const RATE = 48000;
     const { default: Synth } = await import('/js/audio/ChiptuneSynth.js');
     const { default: Player } = await import('/js/audio/MusicPlayer.js');
@@ -39,6 +43,7 @@ async function measure(files) {
     const tent = await import('/js/shared/tent/tentSounds.js');
     const trick = await import('/js/shared/trickSounds.js');
     const jury = await import('/js/shared/judges/sounds.js');
+    const mass = await import('/js/disciplines/mass-lift/sounds.js');
     const { default: Intro } = await import('/js/ui/IntroAnimation.js');
 
     // `lead` seconds of silence first: at the very start the compressor is not up yet, and a
@@ -109,6 +114,12 @@ async function measure(files) {
         music.push({ id: track.id, gain: track.gain ?? 1, lufs: lufs(channels), peak: peakDb(channels) });
     }
 
+    const song = await (await fetch(`/${fading.file}`)).json();
+    const channels = await render((song.total_beats * 60) / song.tempo_bpm, (synth) => new Player(synth).playTrack(
+        song, 0, { loop: false, lookAhead: Infinity }));
+    const part = (from, to) => lufs(channels.map((c) => c.subarray(from * RATE, to * RATE)));
+    const fades = { start: part(0, fading.seconds), end: part(24, 32) };
+
     // The sounds a player acts on. Called like the screens call them.
     const feedback = {
         'ready tick': (s) => chug.playReadyTick(s),
@@ -150,7 +161,13 @@ async function measure(files) {
         'card: awful': (s) => jury.verdict(s, 0, { seat: 0, level: 'awful' }),
         'total: fair': (s) => jury.total(s, 0, 6),
         'total: poor': (s) => jury.total(s, 0, 3),
-        ...Object.fromEntries(Object.entries(jury).map(([name, play]) => [`jury ${name}`, (s) => play(s)]))
+        ...Object.fromEntries(Object.entries(jury).map(([name, play]) => [`jury ${name}`, (s) => play(s)])),
+        'crowd: count': (s) => tent.playCount(s, 5),
+        'crowd: prost': (s) => tent.playProst(s),
+        'lift heart, fresh': (s) => mass.playHeart(s, 0.075),
+        'lift heart, empty': (s) => mass.playHeart(s, 0.15),
+        ...Object.fromEntries(Object.entries(mass).filter(([name]) => name.startsWith('play') && name !== 'playHeart')
+            .map(([name, play]) => [`lift ${name.slice(4).toLowerCase()}`, (s) => play(s, name === 'playBuzz' ? 1 : undefined)]))
     };
     const sounds = [];
     for (const [name, play] of Object.entries(feedback)) {
@@ -162,7 +179,7 @@ async function measure(files) {
             [(-2 * cos) / a0, (1 - alpha) / a0]));
         sounds.push({ name, peak: peakDb(channels), phonePeak: peakDb(phone) });
     }
-    return { music, sounds };
+    return { music, sounds, fades };
 }
 
 const server = await serve();
@@ -172,7 +189,7 @@ try {
     const page = await browser.newPage();
     page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
     await page.goto(`${server.base}/index.html`);
-    const { music, sounds } = await page.evaluate(measure, tracks);
+    const { music, sounds, fades } = await page.evaluate(measure, [tracks, FADING]);
 
     console.log(`Music (target ${TARGET_LUFS} LUFS)`);
     for (const track of music) {
@@ -182,6 +199,9 @@ try {
         if (hint) problems.push(`${track.id}: ${track.lufs.toFixed(1)} LUFS`);
         if (track.peak > MAX_PEAK_DB) problems.push(`${track.id}: peak ${track.peak.toFixed(1)} dB`);
     }
+    console.log(`  mass_lift          ${fades.start.toFixed(1)} LUFS at first, ${fades.end.toFixed(1)} LUFS in the hush`);
+    if (fades.start < FADING.loud[0] || fades.start > FADING.loud[1]) problems.push(`mass_lift: starts at ${fades.start.toFixed(1)} LUFS`);
+    if (fades.start - fades.end < FADING.silent) problems.push('mass_lift does not get quiet enough');
     console.log(`Feedback sounds (at least ${MIN_PHONE_PEAK_DB} dB on a phone speaker)`);
     for (const sound of sounds) {
         console.log(`  ${sound.name.padEnd(18)} phone ${sound.phonePeak.toFixed(1)} dB, peak ${sound.peak.toFixed(1)} dB`);

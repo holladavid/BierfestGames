@@ -60,6 +60,13 @@ export default class Tournament {
     /** Events that count towards the overall table. */
     get finishedEvents() { return this.history.filter((results) => results.length > 0).length; }
 
+    /** Who has done best in the current event so far: { value, name }, or null. */
+    get leader() {
+        const metric = this.event?.metric;
+        const [first] = [...this.results].sort((a, b) => compareRaw(metric, a.raw_value, b.raw_value));
+        return first ? { value: first.raw_value, name: first.player_name } : null;
+    }
+
     get activePlayer() { return this.players[this.index] || null; }
     get isLastPlayer() { return this.index + 1 >= this.players.length; }
     get isEventOver() { return this.index >= this.players.length; }

@@ -18,7 +18,7 @@ const INTRO_LOCK = 0.3;      // the press that started the turn must not skip th
 const COUNTDOWN_TIME = 2.4;
 const COUNT_FROM = 0.3;      // the tent counts in: "Oans, zwoa, drei", and off we go
 const COUNT_STEP = 0.7;
-const CARD_AFTER = 2.55;     // the finish has the stage to itself first
+const CARD_AFTER = 2.55;     // the finish has the stage to itself first, or for as long as run.finale says
 const NEXT_LOCK = 2.65;
 const RECORD_LOCK = 1.5;     // the toast for a world record must not be tapped away
 const AFTER_RECORD = 0.4;    // nor the result card by the same double tap
@@ -55,8 +55,9 @@ export default class DisciplineRunner {
      * @param {object} discipline an entry of the registry
      * @param {object} player whose turn it is
      * @param {number} eventNumber position of the event in the tournament, from 1
+     * @param {{value: number, name: string}|null} best the best result of this event so far
      */
-    start(discipline, player, eventNumber = 1) {
+    start(discipline, player, eventNumber = 1, best = null) {
         this.leave();
         this.musicPlayer?.stop();
         this.discipline = discipline;
@@ -84,7 +85,9 @@ export default class DisciplineRunner {
             renderer: this.renderer,
             say: (text, seconds) => this.say(text, seconds),
             isMobile: this.isMobile,
-            musicPlayer: this.musicPlayer
+            musicPlayer: this.musicPlayer,
+            best,
+            record: this.target?.value ?? null
         });
         this.active = true;
     }
@@ -94,7 +97,13 @@ export default class DisciplineRunner {
         if (!this.active) return;
         this.active = false;
         this.run.destroy();
-        if (this.partyTrack && this.musicPlayer?.currentTrackId === this.partyTrack.id) this.musicPlayer.stop();
+        const party = this.partySong();
+        if (party && this.musicPlayer?.currentTrackId === party.id) this.musicPlayer.stop();
+    }
+
+    /** What the band plays to a good turn: the event's own song, or the one for all of them. */
+    partySong() {
+        return this.musicPlayer?.getTrack?.(this.discipline.party) ?? this.partyTrack;
     }
 
     enter(phase) {
@@ -136,7 +145,7 @@ export default class DisciplineRunner {
     afterRun(dt, input) {
         this.run.celebrate(dt, this.phaseTimer);
         if (this.card) this.cardTimer += dt;
-        else if (this.phaseTimer >= CARD_AFTER) {
+        else if (this.phaseTimer >= (this.run.finale ?? CARD_AFTER)) {
             if (this.newRecord) this.openRecordCard();
             else this.openResultCard();
         }
@@ -163,8 +172,9 @@ export default class DisciplineRunner {
     openResultCard() {
         this.card = 'result';
         this.cardTimer = 0;
-        if (this.partyTrack && !this.newRecord && this.result.calculated_score >= PARTY_FROM) {
-            this.musicPlayer?.playTrack({ ...this.partyTrack, gain: (this.partyTrack.gain ?? 1) * 0.7 }, 0);
+        const party = this.partySong();
+        if (party && !this.newRecord && this.result.calculated_score >= PARTY_FROM) {
+            this.musicPlayer?.playTrack({ ...party, gain: (party.gain ?? 1) * 0.7 }, 0);
         }
         if (this.halved()) playClang(this.synth, 0.2); // the iron liver lands on it
     }
@@ -211,7 +221,8 @@ export default class DisciplineRunner {
         const perk = PERKS[id];
         if (!perk) return null;
         const everywhere = !perk.onPlay && (perk.judges || perk.promille);
-        return everywhere || this.discipline.tricks?.[id] ? perk : null;
+        if (!everywhere && !this.discipline.tricks?.[id]) return null;
+        return { ...perk, ...this.discipline.trickTexts?.[id] };
     }
 
     /** True if the player's liver takes less than the event pours in. */
@@ -225,7 +236,7 @@ export default class DisciplineRunner {
         const perk = perkIdOf(player);
         const promille = discipline.promille * (PERKS[perk]?.promille ?? 1);
         this.enter(PHASE.FINISHED);
-        this.actionLock = NEXT_LOCK;
+        this.actionLock = this.run.finale ? this.run.finale + NEXT_LOCK - CARD_AFTER : NEXT_LOCK;
         this.say('', 0);
         this.rating = outcome.rating;
         this.details = outcome.details;
@@ -292,7 +303,7 @@ export default class DisciplineRunner {
                 time: this.totalTimer
             });
         } else if (this.phase === PHASE.COUNTDOWN) {
-            if (this.countStep() >= 0) drawCountdown(ctx, this.countStep());
+            if (this.countStep() >= 0) drawCountdown(ctx, this.countStep(), this.run.signY);
         } else if (this.card === 'record') {
             drawRecordCard(ctx, {
                 ...this.newRecord,

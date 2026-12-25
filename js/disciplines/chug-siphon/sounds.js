@@ -1,4 +1,5 @@
 // Everything Chug Siphon makes you hear, synthesised on the spot.
+export { playHeartbeat } from '../../shared/bodySounds.js';
 
 const hertz = (midi) => 440 * 2 ** ((midi - 69) / 12);
 
@@ -72,18 +73,6 @@ export function playBubble(synth) {
     synth.playTone(250, now, 0.06, 0.20, 0, 'marimba');
     synth.playTone(360, now + 0.07, 0.06, 0.22, 0, 'marimba');
     synth.playTone(490, now + 0.14, 0.08, 0.24, 0, 'marimba');
-}
-
-export function playHeartbeat(synth, vol = 0.12) {
-    if (!synth) return;
-    synth.resume();
-    if (!synth.ctx) return;
-    const now = synth.ctx.currentTime;
-    // Phone speakers drop the kick, so each beat also gets a mid-range knock.
-    [[0, 95, 0.09, vol], [0.14, 85, 0.07, vol * 0.65]].forEach(([delay, freq, length, level]) => {
-        synth.playDrum(freq, now + delay, length, level * 1.8, null, 'kick');
-        synth.playNoise(now + delay, 0.04, level * 2.2, null, 750, 'bandpass', 2);
-    });
 }
 
 export function playChoke(synth) {

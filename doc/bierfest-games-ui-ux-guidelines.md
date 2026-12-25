@@ -84,6 +84,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 | **`PLAYING` (`INTRO`/`FINISHED`)** | `'start'` | *(hidden)* | **`START` / `NEXT`** | *(hidden)* | Anywhere starts/continues |
 | **`PLAYING` (`COUNTDOWN`, count-in after pause)** | `'split'` | `WAIT` *(dim)* | *(hidden)* | `WAIT` *(dim)* | Ignored |
 | **`PLAYING` (active *Chug Siphon*)** | `'split'` | **`A`** | *(hidden)* | **`B`** | Left half = `A`, right half = `B` |
+| **`PLAYING` (active *Mass Lift*)** | `'split'` | **`LIFT`** (hold) | *(hidden)* | **`BREATHE`** / `WAIT` *(dim)* | Left half held = lift, right half = breathe |
 | **`JUDGES_SCORING`** | `'start'` | *(hidden)* | **`REVEAL` / `NEXT`** | *(hidden)* | Fast-forwards reveal / continues |
 | **`SUMMARY`** | `'start'` | **`REMATCH`** | **`PODIUM`** (with several events also `TOTALS` / `NEXT`) | **`LOBBY`** | `REMATCH` / `LOBBY` buttons in the picture; anywhere else continues |
 | **`PODIUM`** | `'start'` | **`REMATCH`** | **`LOBBY`** | *(hidden)* | `REMATCH` button in the picture; anywhere else returns to the lobby |
@@ -126,7 +127,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 
 ## 7. Checklist for Every New Screen or Discipline
 
-Before merging a new discipline (e.g., Masskrug-Stemmen):
+Before merging a new discipline (e.g., Kronkorken-Flippen):
 
 - [ ] Built as described in [`ADDING_A_DISCIPLINE.md`](./ADDING_A_DISCIPLINE.md): a run class extending `DisciplineRun`, listed in `registry.js`.
 - [ ] Playable using **only `BUTTON_A`, `BUTTON_B`, and `START`** across Keyboard, Mouse, Touch, and Gamepad.

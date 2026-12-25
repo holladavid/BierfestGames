@@ -47,13 +47,15 @@ bierfest-games/
 │   │   ├── registry.js          # Liste aller Disziplinen in Spielreihenfolge
 │   │   ├── DisciplineRunner.js  # Regelkarte, Anzählen, Ergebniskarte für jede Disziplin
 │   │   ├── DisciplineRun.js     # Basisklasse für den Durchgang eines Spielers
-│   │   └── chug-siphon/         # Disziplin: Trichter-Exen (ein Ordner je Disziplin)
+│   │   ├── chug-siphon/         # Disziplin: Trichter-Exen (ein Ordner je Disziplin)
+│   │   └── mass-lift/           # Disziplin: Masskrug-Stemmen (Arm.js = Kräftemodell, visitors.js = wer dabei stört)
 │   ├── input/
 │   │   └── UnifiedInput.js      # Tastatur-, Touchscreen-Zweizonen- & HTML5-Gamepad-Mapper
 │   ├── render/
 │   │   ├── AtariRenderer.js     # Canvas-Renderer mit Scanline-Rasterung & Palette-Splits
 │   │   ├── PixelFont.js         # Eigene Bitmap-Schrift (Zeichen in glyphs.js)
 │   │   ├── painted.js           # Einmal gemalte, danach nur noch kopierte Bilder
+│   │   ├── spun.js              # Gedrehte Bilder in ganzen Pixeln
 │   │   └── Transition.js        # Jalousie-Übergang zwischen den Bildschirmen
 │   ├── shared/                  # Von allen Disziplinen genutzt: HUD, Karten, Flaggen, Figuren
 │   │   ├── tent/                # Das Festzelt: Gäste, Blaskapelle, Stimmen (Festzelt.js = Bühne der Disziplinen)

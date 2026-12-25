@@ -200,6 +200,74 @@ async function playTurn(page, { pauseOnce = false, shots = false } = {}) {
     await tapStart(page); // next
 }
 
+/** Holds the Mass with thumbs on the real touch buttons, and lets go after `seconds`. */
+async function startHoldBot(page, seconds) {
+    await page.evaluate((until) => {
+        const send = (id, type) => document.getElementById(id)
+            .dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 43, pointerType: 'touch' }));
+        let down = false;
+        const tick = () => {
+            const { run, phase } = window.app.runner;
+            if (window.app.stateMachine.currentState !== 'PLAYING' || phase === 'FINISHED') {
+                if (down) send('btn-touch-a', 'pointerup');
+                return;
+            }
+            const busy = phase === 'PLAYING' && !window.app.menu.isOpen && window.app.resumeTimer <= 0;
+            const lift = busy && run.elapsed < until && run.arm.height + run.arm.speed * 0.15 < 0;
+            if (lift !== down) {
+                send('btn-touch-a', lift ? 'pointerdown' : 'pointerup');
+                down = lift;
+            }
+            if (busy && run.cooldown <= 0 && run.arm.steady && run.elapsed > 3) {
+                send('btn-touch-b', 'pointerdown');
+                setTimeout(() => send('btn-touch-b', 'pointerup'), 40);
+            }
+            requestAnimationFrame(tick);
+        };
+        tick();
+    }, seconds);
+}
+
+/** One turn of Mass Lift, from the rules card to the judges. */
+async function holdTurn(page, seconds, { shots = false } = {}) {
+    await inState(page, 'PLAYING');
+    await turnPhase(page, 'INTRO');
+    await sleep(400);
+    if (shots) await shot(page, '50_lift_rules');
+    await tapStart(page);
+    await startHoldBot(page, seconds);
+    await turnPhase(page, 'PLAYING');
+    await sleep(2500);
+    await assertPictureFree(page, 'while lifting');
+    assert.equal(await song(page), 'mass_lift', 'no song while the Mass is up');
+    if (shots) {
+        await shot(page, '51_lifting');
+        await tapButton(page, 'btn-pause');
+        await sleep(500);
+        assert.equal(await song(page), null, 'the song goes on while paused');
+        await tapStart(page); // RESUME is preselected
+        await page.waitForFunction(() => window.app.resumeTimer <= 0 && !window.app.menu.isOpen);
+        await sleep(400);
+        assert.equal(await song(page), 'mass_lift', 'the song does not come back');
+    }
+    await turnPhase(page, 'FINISHED', 60000);
+    if (shots) {
+        await sleep(2200);
+        await shot(page, '52_um');
+    }
+    await toResultCard(page);
+    const { value, breaths } = await page.evaluate(() => ({ value: window.app.runner.result.raw_value, breaths: window.app.runner.run.breaths }));
+    assert.ok(value >= seconds && value < seconds + 6, `held ${value} s instead of ${seconds}`);
+    assert.ok(breaths > 0, 'the B button does not breathe');
+    await tapStart(page);
+    await inState(page, 'JUDGES_SCORING');
+    await sleep(500);
+    await tapStart(page);
+    await sleep(450);
+    await tapStart(page);
+    return value;
+}
+
 // --- 1. phone, landscape, touch only ---------------------------------------
 async function landscapeTournament(browser, base) {
     console.log(`Phone landscape, touch only, ${PLAYERS} players`);
@@ -323,9 +391,29 @@ async function landscapeTournament(browser, base) {
 
     // A tap on the left half used to start a rematch and wipe the table
     await tapCanvas(page, 40, 100);
+    await inState(page, 'PLAYING');
+    assert.deepEqual(await page.evaluate(() => [window.app.tournament.eventNumber, window.app.tournament.history[0].length]), [2, PLAYERS]);
+    log('tap on the table goes on to the next event, results kept');
+
+    const held = [];
+    for (let turn = 0; turn < PLAYERS; turn++) {
+        // everybody a little longer than the one before, so there is always somebody to beat
+        const rival = await page.evaluate(() => window.app.tournament.leader?.value ?? null);
+        assert.equal(rival, held.length ? Math.max(...held) : null);
+        held.push(await holdTurn(page, 4.5 + turn * 0.5, { shots: turn === 0 }));
+        log(`Mass Lift ${turn + 1}/${PLAYERS}: ${held.at(-1)} s`);
+    }
+    await inState(page, 'SUMMARY');
+    await sleep(900);
+    await shot(page, '53_lift_table');
+    await tapCanvas(page, 40, 100); // the overall table
+    await page.waitForFunction(() => window.app.standingsPage === 'overall');
+    await sleep(1000);
+    await shot(page, '54_overall');
+    await tapCanvas(page, 40, 100);
     await inState(page, 'PODIUM');
-    assert.equal(await page.evaluate(() => window.app.tournament.results.length), PLAYERS);
-    log('tap on the table goes on to the ceremony, results kept');
+    assert.equal(await page.evaluate(() => window.app.tournament.finishedEvents), 2);
+    log('two events, the overall table and the ceremony');
     await sleep(1500);
     await shot(page, '13_podium_hoist');
     await sleep(4500);
@@ -501,7 +589,8 @@ async function twoEvents(browser, base) {
 
     await page.evaluate(async () => {
         const { DISCIPLINES } = await import('/js/disciplines/registry.js');
-        DISCIPLINES.push((await import('/tests/fixtures/tap-sprint.js')).default);
+        // Mass Lift had its turn above; this one is about any second event
+        DISCIPLINES.splice(1, DISCIPLINES.length, (await import('/tests/fixtures/tap-sprint.js')).default);
         const app = window.app;
         app.stateMachine.transitionTo('LOBBY');
         app.lobby.players = ['ANNA', 'BEN'].map((name, i) =>

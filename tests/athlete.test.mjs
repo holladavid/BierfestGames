@@ -106,8 +106,11 @@ test('everybody carries what their story is about, in every mood', () => {
 test('no trademark is in the way of the hose', () => {
     for (const look of LOOKS) {
         const ctx = recorder();
-        const at = { look, hx: 151, hy: 106, ty: 124, time: 0.4, tilt: 0, lift: 0, hands: true, rest: false };
-        for (const layer of ['body', 'front']) QUIRKS[look.id][layer]?.(ctx, at);
+        const at = {
+            look, hx: 151, hy: 106, ty: 124, time: 0.4, tilt: 0, lift: 0, hands: true, rest: false,
+            left: { x: 0, y: 0 }, knees: [0, 0], crouch: 0, bloom: 0
+        };
+        for (const layer of ['legs', 'body', 'front']) QUIRKS[look.id][layer]?.(ctx, at);
         for (const { x, y, w } of ctx.boxes) {
             assert.ok(x + w <= 173 || y > 130, `${look.id}: something at ${x},${y} covers the hose`);
         }

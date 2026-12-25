@@ -8,20 +8,12 @@ import DisciplineRunner from '../js/disciplines/DisciplineRunner.js';
 import chugSiphon from '../js/disciplines/chug-siphon/index.js';
 import ScoringScreen from '../js/ui/ScoringScreen.js';
 import { MEN } from '../js/shared/athlete/looks.js';
+import { seeded } from './bots.mjs';
 
 const synth = new Proxy({}, { get: (_, key) => (key === 'ctx' ? null : () => {}) });
 const RUNS = 150;
 // seconds to react to the green bar, chance per gulp to tap too early
 const LEVELS = { pro: [0.05, 0], good: [0.1, 0.03], average: [0.15, 0.07], casual: [0.22, 0.13] };
-
-function seeded(seed) {
-    return () => {
-        seed = (seed + 0x6D2B79F5) | 0;
-        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-}
 
 /** A whole turn of one bot; returns the judges' final score. */
 function turn(look, [reaction, clumsy], seed) {

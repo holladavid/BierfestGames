@@ -36,7 +36,9 @@ export const ACTS = [
     'lean',   // drawn towards the middle
     'duck',   // under the table
     'pogo',   // jumping
-    'jolt'    // one bump goes through all benches
+    'jolt',   // one bump goes through all benches
+    'breath', // nobody dares to breathe; the longer, the redder
+    'count'   // all together, a finger up
 ];
 
 const MUSICIANS = [
@@ -99,6 +101,7 @@ export default class Festzelt {
         this.random = random;
         this.time = 0;
         this.heat = 0;
+        this.gloom = 0;        // how far the lamps are down, 0..1
         this.act = null;
         this.actAge = 0;
         this.actFor = 0;
@@ -137,13 +140,16 @@ export default class Festzelt {
         this.time += dt;
         this.pulseAge += dt;
         this.heat += (heat - this.heat) * Math.min(1, dt * 5);
+        // the lamps go down while everybody holds their breath
+        const still = this.heat < 0.3 && (this.act === 'breath' || this.act === 'count');
+        this.gloom += ((still ? 0.26 : 0) - this.gloom) * Math.min(1, dt * 3);
         if (this.act) {
             this.actAge += dt;
             if (this.actAge >= this.actFor) this.act = null;
         }
         if (this.shouted && this.time > this.shouted.until) this.shouted = null;
         this.band.update(dt, { notes, beat });
-        const loud = { party: this.musicBeat === null ? 1 : 0.4, polite: 0.35, hush: 0.02, gasp: 0.06, groan: 0.2 }[this.act] ?? 0.12 + this.heat * 0.6;
+        const loud = { party: this.musicBeat === null ? 1 : 0.4, polite: 0.35, hush: 0.02, gasp: 0.06, groan: 0.2, breath: 0.005, count: 0.03 }[this.act] ?? 0.12 + this.heat * 0.6;
         this.hum.setHeat(loud);
     }
 
@@ -178,7 +184,10 @@ export default class Festzelt {
         if (doing === 'swoon') this.drawFainted(ctx);
         if (this.shouted) this.drawCall(ctx);
         if (doing === 'hush') this.dim(ctx);
-        else this.drawSpotlight(ctx, doing);
+        else {
+            if (this.gloom > 0.02) this.dim(ctx, this.gloom);
+            this.drawSpotlight(ctx, doing);
+        }
     }
 
     bump() {
@@ -269,6 +278,8 @@ export default class Festzelt {
         case 'lean': return { eyes: 'wide', mouth: 'o', dx: 2 + Math.floor(time * 16 + i) % 2 };
         case 'duck': return { eyes: 'wide', dy: 9 + side };
         case 'jolt': return { eyes: 'wide', dy: -this.bump() };
+        case 'breath': return { eyes: 'wide', cheeks: Math.min(1, actAge / 6 + (i % 3) * 0.1), dx: actAge > 3 ? Math.floor(time * 13 + i) % 2 : 0 };
+        case 'count': return { mouth: 'open', dy: -2, toast: i % 2 ? standing() : null };
         case 'chant': return i % 3 === beats % 3
             ? { toast: standing(), mouth: onPulse ? 'open' : null, dy: onPulse ? -1 : 0 }
             : { hands: 'clap', together: onPulse, mouth: onPulse ? 'open' : null };
@@ -338,8 +349,8 @@ export default class Festzelt {
         }
     }
 
-    dim(ctx) {
-        ctx.fillStyle = 'rgba(0, 0, 40, 0.45)';
+    dim(ctx, by = 0.45) {
+        ctx.fillStyle = `rgba(0, 0, 40, ${by.toFixed(2)})`;
         ctx.fillRect(0, 24, 320, 176);
     }
 
@@ -361,6 +372,8 @@ export default class Festzelt {
             else if (doing === 'clap' || doing === 'polite') arms = 'clap';
             else if (doing === 'groan') arms = 'head';
             else if (doing === 'duck') y = 193;
+            else if (doing === 'breath') y = 186;
+            else if (doing === 'count') arms = i % 2 ? 'mug' : 'up';
             else if (doing === 'jolt') y -= this.bump();
             else if (doing === 'nose') y = 187;
             drawFromBehind(ctx, { ...back, x: back.x + lean }, y, arms, { side, together: pulseAge < 0.14 || (doing === 'polite' && Math.floor(time * 5 + i) % 2 === 0) });
@@ -397,12 +410,20 @@ function drawHands(ctx, { headX, headY, bodyX, bodyY, colours }, { hands, togeth
     });
 }
 
-function drawFace(ctx, { headX, headY, head }, { eyes, mouth, green }, time) {
+function drawFace(ctx, { headX, headY, head }, { eyes, mouth, green, cheeks }, time) {
     const face = FACES[head];
     const [mx, my] = [headX + face.mouth[0], headY + face.mouth[1]];
     if (green) {
         ctx.fillStyle = 'rgba(90, 200, 40, 0.45)';
         ctx.fillRect(headX + 2, headY + face.eyes[0][1] - 1, 6, 4);
+    }
+    if (cheeks !== undefined) { // full of air, and turning red
+        ctx.fillStyle = rgb([7, 3 - Math.round(cheeks * 2), 2 + Math.round(cheeks * 2)]);
+        ctx.fillRect(mx - 3, my - 2, 2, 3);
+        ctx.fillRect(mx + 3, my - 2, 2, 3);
+        if (cheeks > 0.5) ctx.fillRect(mx - 2, my - 4, 6, 1);
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(mx, my, 2, 1);
     }
     if (eyes) {
         for (const [dx, dy] of face.eyes) {

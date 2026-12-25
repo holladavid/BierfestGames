@@ -12,8 +12,9 @@ only has to implement the game itself. Everything around it already exists:
 | Promille bookkeeping, turn order, ranking | `Tournament` |
 | Judges panel, event table, overall table, podium | `ScoringScreen`, `Standings`, `VictoryPodium` |
 
-The smallest complete example is `tests/fixtures/tap-sprint.js`. The full one is
-`js/disciplines/chug-siphon/`.
+The smallest complete example is `tests/fixtures/tap-sprint.js`. The full ones are
+`js/disciplines/chug-siphon/` (rhythm, one button after the other) and
+`js/disciplines/mass-lift/` (balance, a button that is held).
 
 ## 1. Files
 
@@ -29,9 +30,10 @@ Then register it, and nothing else needs to change:
 ```js
 // js/disciplines/registry.js
 import chugSiphon from './chug-siphon/index.js';
-import masskrug from './masskrug/index.js';
+import massLift from './mass-lift/index.js';
+import bottlecap from './bottlecap/index.js';
 
-export const DISCIPLINES = [chugSiphon, masskrug];
+export const DISCIPLINES = [chugSiphon, massLift, bottlecap];
 ```
 
 ## 2. The description (`index.js`)
@@ -43,17 +45,19 @@ export default {
     short: 'LIFT',               // column in the overall table, up to 5 characters
     title: 'MASSKRUG LIFT',      // rules card
     rules: [                     // 1 to 4 lines
-        { text: '1. [A] RAISES, [B] LOWERS', color: '#CCCCCC' }  // fits up to 186px (about 46 characters)
+        { text: '1. HOLD [A] = LIFT, LET GO = SINK', color: '#CCCCCC' }  // fits up to 186px (about 46 characters)
     ],
     metric: { label: 'HOLD', unit: 's', decimals: 1, better: 'higher' },
-    record: 30,                  // world record to beat until a player does better, in the metric's unit
+    record: 32,                  // world record to beat until a player does better, in the metric's unit
     mistakes: 'SPILLS',          // what the judges call them
     judgeLines: {                // optional: what only makes sense here, up to 14 characters a line
         clara: { wild: ['STEADY HANDS!'], awful: ['WEAK WRISTS.'] } // wild, happy, fair, poor, awful
     },
     promille: 0.1,               // added to the player's BAC after each run
+    party: 'bier_her',           // optional: the song for a good result, instead of the waltz
     tricks: {},                  // optional: what the figures' tricks do here (section 7)
-    createRun: (context) => new MasskrugRun(context)
+    trickTexts: {},              // optional: { fart: { pro: '...', con: '...' } } for the rules card
+    createRun: (context) => new MassLiftRun(context)
 };
 ```
 
@@ -67,7 +71,9 @@ is compared with the record, and only a strictly better result, as displayed wit
 
 ## 3. One turn (`DisciplineRun`)
 
-The constructor receives `{ player, synth, renderer, say, isMobile, musicPlayer }`.
+The constructor receives `{ player, synth, renderer, say, isMobile, musicPlayer, best, record }`.
+`best` is the longest or fastest of this event so far, `{ value, name }` or `null`, and `record`
+the world record: something to chase while the clock runs.
 `player.promille` is the value **before** this run, so use it to make things harder.
 `say(text, seconds)` puts a short message under the header.
 
@@ -82,6 +88,8 @@ The constructor receives `{ player, synth, renderer, say, isMobile, musicPlayer 
 | `render(ctx)` | every frame | **required**, draw scene and readouts |
 | `controls()` | while playing | labels of the touch buttons |
 | `alarmed` (getter) | while playing | `true` turns the status line red |
+| `finale` (getter) | after the run | seconds until the first card opens, if 2.55 are not enough |
+| `signY` (getter) | count-in | where the sign with the number hangs, if 72 is in the way |
 | `onPause()` | pause menu opens | |
 | `destroy()` | the turn ends: finished, skipped or aborted | stop loops and timers you started |
 
@@ -172,7 +180,7 @@ destroy() { this.tent.hum.stop(); }
 
 *   `tent.pulse()`: something was done well. They clap, nod and chant on it.
 *   `tent.react(act, seconds, 'WHOA!!')`: something happened. `ACTS` lists what they can do, from
-    `toast` to `duck`; the text is optional. The matching voices are in `tentSounds.js`.
+    `toast` to `count`; the text is optional. The matching voices are in `tentSounds.js`.
 *   `notes` is what the band plays: `{ melody, second, low, drum }`, as `MusicPlayer.getNotes()`
     returns it. With `beat` as well, everybody sways to the song.
 
@@ -197,6 +205,13 @@ The figure is about 80px tall, `x` is its middle and `groundY` the line it stand
 `x + 4`, `groundY - 56`: draw the hose or the mug between the two. Further settings: `bob`, `belly`, `puff`, `swallowing`, `gulp`, `lift`, `tilt`,
 `time` and `sweat` (see the file).
 
+With `arms: 'stretch'` the right arm goes straight out to the side, `angle` up or down; `free`
+puts the left hand anywhere, `eyes`, `brows` and `mouth` replace the figure's own (`effort.js` has
+the strained ones), and `crouch`, `knees`, `sway`, `air` and `neck` move the rest.
+`drawFrontFigure` returns where head, mouth, fist, hand and belt have ended up, so that whatever
+you draw on top stays with the figure. `mass-lift/figure.js` turns the state of a run into such a
+pose, and that is all there is to its animations.
+
 For a figure seen from the side (running, striking, cheering), `athleteSheet(look)` from
 `sheet.js` returns a 12-pose sprite sheet for `render/AthleteAnimator.js`. For a list,
 `drawPortrait(ctx, look, x, y)` draws a 9 × 9 head.
@@ -220,20 +235,21 @@ the event implements it. The description lists those under `tricks`, keyed by th
 id, and the run reads its own with `perkIdOf(this.player)`:
 
 ```js
-// masskrug/index.js
-tricks: {
-    turbo: { grip: 1.2 },   // whatever this event means by it
-    fart: { push: 3 }
-},
+// mass-lift/tricks.js
+export const TRICKS = {
+    turbo: { at: 11, sip: 0.07, hiccups: 5, shake: 1.5 },   // whatever this event means by it
+    fart: { at: [11, 20.5], push: 0.4, light: 1.6 }
+    // ...
+};
 ```
 
 `outcome().tricks` says what actually happened (`{ fart: 2 }`), so that Clara only holds
 her nose if there was something to smell. The rules card announces a trick only where it
-does something, so check its `pro` and `con` texts still fit the event: they are written
-about drinking. Chug Siphon's side is `chug-siphon/tricks.js` (numbers) and
-`ChugSiphonRun.js`; `tests/tricks.test.mjs` checks each trick, and `tests/balance.test.mjs`
-lets bots of four skill levels play with and without it, so that none becomes the obvious
-choice.
+does something. The texts in `perks.js` are written about drinking; `trickTexts` of the
+description replaces them where they do not fit. Chug Siphon's side is `chug-siphon/tricks.js` (numbers) and
+`ChugSiphonRun.js`; `tests/tricks.test.mjs` checks each trick, and `tests/balance.test.mjs` and
+`tests/mass-balance.test.mjs` let bots of four skill levels play with and without it, so that
+none becomes the obvious choice. `tests/bots.mjs` has the dice and the hands for that.
 
 Every trick should be seen and heard when it acts, and a trick that only counts at the
 judges' desk gets a moment of its own during the turn (`flourish()` in `ChugSiphonRun.js`:
@@ -260,9 +276,3 @@ how loud they are.
 *   `npm run test:e2e` clicks through the whole game in a browser. It plays each turn with
     the steps written for Chug Siphon, so a new event needs its own steps in
     `tests/e2e/smoke.mjs`.
-
-## Not there yet
-
-*   The judges' comments are the same for every event.
-*   The front view has no animation of its own for lifting; an event poses it with `lift`,
-    `tilt` and `bob`.

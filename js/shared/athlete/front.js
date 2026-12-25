@@ -1,6 +1,9 @@
 import { rgb } from '../../render/palette.js';
 import { BLACK, CX, FEET, WHITE, ball, box, isPale, rect, shift } from './frontPixels.js';
 import { QUIRKS, clover } from './quirks.js';
+import {
+    EFFORT_EYES, EFFORT_MOUTHS, LIFTS_MOUSTACHE, drawBrows, drawFreeArm, drawStretchedArm, fistAt
+} from './effort.js';
 
 // The front view: a figure standing on the ground, about 80 px tall, as the
 // disciplines and the lobby show it.
@@ -10,7 +13,7 @@ import { QUIRKS, clover } from './quirks.js';
 
 // --- Legs and clothes --------------------------------------------------------
 
-function drawTrachtenLegs(ctx, look) {
+function drawTrachtenLegs(ctx, look, knees) {
     // Leather boots
     rect(ctx, BLACK, CX - 12, 166, 9, 6);
     rect(ctx, BLACK, CX - 13, 168, 2, 4);
@@ -20,7 +23,8 @@ function drawTrachtenLegs(ctx, look) {
     rect(ctx, rgb([4, 2, 0]), CX + 6, 167, 5, 2);
 
     // Loferl socks & bare knees
-    [CX - 9, CX + 5].forEach((x) => {
+    [CX - 9, CX + 5].forEach((straight, i) => {
+        const x = straight + knees[i];
         rect(ctx, BLACK, x - 1, 149, 7, 17);
         rect(ctx, rgb(look.skin.base), x, 149, 5, 5);
         rect(ctx, rgb(look.skin.shade), x + 4, 149, 1, 5);
@@ -83,9 +87,10 @@ function drawSuspenders(ctx, look, ty, belly) {
     rect(ctx, rgb([4, 2, 0]), CX, ty + 6, 1, 1);
 }
 
-function drawDirndlLegs(ctx, look) {
+function drawDirndlLegs(ctx, look, knees) {
     const stocking = rgb(look.socks);
-    [CX - 8, CX + 4].forEach((x) => {
+    [CX - 8, CX + 4].forEach((straight, i) => {
+        const x = straight + knees[i];
         box(ctx, stocking, x, 156, 5, 11);
         rect(ctx, rgb(shift(look.socks, -2)), x + 4, 156, 1, 11);
     });
@@ -184,8 +189,10 @@ function drawArms(ctx, look, pose, ty) {
             rect(ctx, skin, at(-17 - more, 4 + more), ty + 7, 4 + more, 5);
             rect(ctx, skin, at(-15, 4), ty + 12, 4, 3);
         };
-        onHip(-1);
-        if (pose.arms === 'hold') { // the right hand reaches up to what is at the mouth
+        if (!pose.free) onHip(-1);
+        if (pose.arms === 'stretch') {
+            drawStretchedArm(ctx, look, ty, belly, pose);
+        } else if (pose.arms === 'hold') { // the right hand reaches up to what is at the mouth
             rect(ctx, BLACK, CX + 12, ty, 6, 7);
             rect(ctx, BLACK, CX + 15, 112 + bob, 6, ty - (112 + bob) + 5);
             rect(ctx, sleeve, CX + 12, ty + 1, 5, 5);
@@ -395,7 +402,7 @@ function drawHead(ctx, look, pose, hx, hy, puff) {
     const skin = {
         choking: look.skin.choke,
         burpSwell: look.skin.hot
-    }[mood] || (pose.swallowing ? look.skin.flush : look.skin.base);
+    }[mood] || (pose.swallowing ? look.skin.flush : [look.skin.base, look.skin.flush, look.skin.hot, look.skin.choke][pose.flush]);
 
     HAIR_BEHIND[look.style]?.(ctx, hair, hx, hy, shade);
 
@@ -601,10 +608,15 @@ function drawFace(ctx, look, pose, hx, hy, puff) {
         rect(ctx, BLACK, hx + 4, hy + 8, 7, 3);
         rect(ctx, '#FFFFFF', hx + 5, hy + 8, 5, 1);
     } else {
-        rect(ctx, brow, hx + 3, hy + 2, 3, 1);
-        rect(ctx, brow, hx + 9, hy + 2, 3, 1);
-        EYES[look.eyes](ctx, look, hx, hy);
-        if (dirndl && look.eyes === 'open') { // lashes
+        if (pose.brows) drawBrows(ctx, brow, hx, hy, pose.brows);
+        else {
+            rect(ctx, brow, hx + 3, hy + 2, 3, 1);
+            rect(ctx, brow, hx + 9, hy + 2, 3, 1);
+        }
+        const effort = EFFORT_EYES[pose.eyes];
+        if (effort) effort(ctx, hx, hy, pose.time);
+        else EYES[pose.eyes ?? look.eyes](ctx, look, hx, hy);
+        if (dirndl && !pose.eyes && look.eyes === 'open') { // lashes
             rect(ctx, BLACK, hx + 3, hy + 3, 3, 1);
             rect(ctx, BLACK, hx + 9, hy + 3, 3, 1);
         }
@@ -617,19 +629,23 @@ function drawFace(ctx, look, pose, hx, hy, puff) {
             rect(ctx, BLACK, hx + 8, hy + 8, 6, 4);
             rect(ctx, rgb(look.skin.shade), hx + 8, hy + 9, 4, 2);
             rect(ctx, rgb([7, 6, 1]), hx + 12, hy + 9, 2, 2);
+        } else if (EFFORT_MOUTHS[pose.mouth]) {
+            EFFORT_MOUTHS[pose.mouth](ctx, hx, hy, pose.time);
         } else {
-            MOUTHS[look.mouth](ctx, dirndl ? lips : BLACK, hx, hy, pose.time);
+            MOUTHS[pose.mouth ?? look.mouth](ctx, dirndl ? lips : BLACK, hx, hy, pose.time);
         }
     }
-    if (look.beard === 'moustache') drawMoustache(ctx, look, hx, hy);
-    if (look.glasses) GLASSES[look.glasses](ctx, hx, hy);
+    if (look.beard === 'moustache') drawMoustache(ctx, look, hx, hy - (LIFTS_MOUSTACHE.has(pose.mouth) ? 2 : 0));
+    if (look.glasses) GLASSES[look.glasses](ctx, hx, hy + pose.slip);
 }
 
 // --- The whole figure ------------------------------------------------------------
 
 const STANDING = {
     mood: 'normal', arms: 'rest', bob: 0, belly: 0, lift: 0, tilt: 0,
-    time: 0, swallowing: false, puff: 0, gulp: null, sweat: false
+    time: 0, swallowing: false, puff: 0, gulp: null, sweat: false,
+    angle: 0, red: 0, flex: 0, free: null, crouch: 0, knees: [0, 0], air: 0, sway: 0,
+    neck: null, eyes: null, brows: null, mouth: null, flush: 0, slip: 0, bloom: 0, shadow: true
 };
 
 /**
@@ -643,6 +659,16 @@ const STANDING = {
  *   bob (px), belly (px on each side), puff (cheeks), swallowing,
  *   gulp {at: 0..1, hold: true}, lift and tilt (the hat leaving the head),
  *   time (s, for trembling), sweat
+ * and for whoever holds something heavy (effort.js):
+ *   arms 'stretch': the right arm straight out to the side, at `angle` (rad, up is positive),
+ *     `red` 0..1 how much it hurts, `flex` 0..1 the biceps
+ *   free {x, y}: where the left hand is, from the middle of the shoulders; null: on the hip
+ *   crouch (px down in the knees), knees [px, px] sideways, air (px off the ground), sway (px
+ *     sideways, everything above the knees), neck {x, y} how far the head has left the shoulders
+ *   eyes, brows, mouth: instead of the figure's own; flush 0..3, slip (px, glasses)
+ *   bloom 0..1: how far Gertrud has grown (quirks.js)
+ * @returns {{head: {x, y}, mouth: {x, y}, fist: {x, y}, hand: {x, y}|null, belt: {x, y}}} where
+ *   these are on the screen: the top left of the face, the middle of the others
  */
 export function drawFrontFigure(ctx, look, x, y, state = {}) {
     const pose = { ...STANDING, ...state };
@@ -651,29 +677,44 @@ export function drawFrontFigure(ctx, look, x, y, state = {}) {
     const waist = Math.round(belly * 0.85);
     const dirndl = look.body === 'dirndl';
     const ty = 124 + bob;
+    const [left, top] = [Math.round(x) - CX, Math.round(y) - FEET];
 
     ctx.save();
-    ctx.translate(Math.round(x) - CX, Math.round(y) - FEET);
+    ctx.translate(left, top);
 
-    // Ground shadow widens subtly with the belly
-    rect(ctx, rgb([2, 1, 0]), CX - 14 - Math.floor(belly / 2), 171, 30 + belly, 3);
-    rect(ctx, rgb([2, 1, 0]), CX - 10, 170, 22, 1);
+    if (pose.shadow) { // on the ground; it widens subtly with the belly
+        rect(ctx, rgb([2, 1, 0]), CX - 14 - Math.floor(belly / 2), 171, 30 + belly, 3);
+        rect(ctx, rgb([2, 1, 0]), CX - 10, 170, 22, 1);
+    }
 
     const at = {
         look, ty, hx: CX - 7, hy: 106 + bob - (mood === 'burpBlast' ? 2 : 0), time: pose.time, tilt: pose.tilt, lift: pose.lift,
         hands: mood === 'normal' || mood === 'asleep',
-        rest: mood === 'normal' && pose.arms !== 'hold'
+        rest: mood === 'normal' && pose.arms === 'rest',
+        chewing: mood === 'normal' && pose.arms !== 'hold' && !pose.mouth,
+        crouch: pose.crouch, knees: pose.knees, bloom: pose.bloom, left: { x: 0, y: 0 }
     };
+    if (pose.neck) {
+        at.hx += Math.round(pose.neck.x);
+        at.hy += Math.round(pose.neck.y);
+    }
     const quirk = QUIRKS[look.id] || {};
+    ctx.translate(0, -pose.air);
+    ctx.save();
+    ctx.translate(pose.sway, pose.crouch);
     quirk.behind?.(ctx, at);
+    ctx.restore();
 
+    if (dirndl) drawDirndlLegs(ctx, look, pose.knees);
+    else drawTrachtenLegs(ctx, look, pose.knees);
+    quirk.legs?.(ctx, at);
+
+    ctx.translate(pose.sway, pose.crouch);
     if (dirndl) {
-        drawDirndlLegs(ctx, look);
         drawDirndlSkirt(ctx, look, waist);
         drawDirndlTop(ctx, look, ty, belly, waist);
         drawPuffSleeves(ctx, look, ty);
     } else {
-        drawTrachtenLegs(ctx, look);
         drawLederhosen(ctx, look, waist);
         drawShirt(ctx, look, ty, belly, waist);
         drawSuspenders(ctx, look, ty, belly);
@@ -687,9 +728,15 @@ export function drawFrontFigure(ctx, look, x, y, state = {}) {
     rect(ctx, rgb(look.skin.shade), CX - 3, 118 + bob, 7, 6);
     rect(ctx, pose.gulp?.hold ? rgb([0, 7, 2]) : rgb(look.skin.base), CX - 2, gulpY, 5, 2);
 
+    if (pose.free) { // the free hand, and whatever it carries
+        const hand = drawFreeArm(ctx, look, ty, belly, { x: CX + pose.free.x, y: ty + pose.free.y });
+        at.left = { x: hand.x - (CX - 13), y: hand.y - (ty + 13) };
+        at.hand = hand;
+    }
     drawArms(ctx, look, pose, ty);
 
     const { hx, hy } = at;
+    if (pose.neck) drawNeck(ctx, look, ty, hx, hy);
     drawHead(ctx, look, pose, hx, hy, puff);
     if (look.hat) HATS[look.hat](ctx, look, hx + pose.tilt, hy + pose.lift);
     drawFace(ctx, look, pose, hx, hy, puff);
@@ -702,4 +749,29 @@ export function drawFrontFigure(ctx, look, x, y, state = {}) {
     if (pose.sweat) rect(ctx, rgb([3, 6, 7]), hx - 4, hy + 1, 2, 2);
 
     ctx.restore();
+
+    const [dx, dy] = [left + pose.sway, top + pose.crouch - pose.air];
+    const fist = fistAt(look, ty, belly, pose.angle);
+    return {
+        head: { x: hx + dx, y: hy + dy },
+        mouth: { x: hx + 7 + dx, y: hy + 10 + dy },
+        fist: { x: fist.x + dx, y: fist.y + dy },
+        hand: at.hand ? { x: at.hand.x + dx, y: at.hand.y + dy } : null,
+        belt: { x: CX + dx, y: 142 + dy }
+    };
+}
+
+/** A neck that follows a head on its way: from the collar in a bow to the chin. */
+function drawNeck(ctx, look, ty, hx, hy) {
+    const from = { x: CX, y: ty - 1 };
+    const to = { x: hx + 7, y: hy + 9 };
+    const steps = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y)) + 1;
+    const rise = Math.min(14, Math.abs(to.x - from.x) * 0.5);
+    const point = (i) => {
+        const t = i / steps;
+        return [Math.round(from.x + (to.x - from.x) * t), Math.round(from.y + (to.y - from.y) * t - Math.sin(t * Math.PI) * rise)];
+    };
+    for (let i = 0; i <= steps; i++) { const [px, py] = point(i); rect(ctx, BLACK, px - 4, py - 3, 9, 7); }
+    for (let i = 0; i <= steps; i++) { const [px, py] = point(i); rect(ctx, rgb(look.skin.base), px - 3, py - 2, 7, 5); }
+    for (let i = 2; i <= steps; i += 3) { const [px, py] = point(i); rect(ctx, rgb(look.skin.shade), px - 1, py + 1, 3, 1); }
 }
