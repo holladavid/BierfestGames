@@ -137,6 +137,28 @@ async function startBot(page) {
 const turnPhase = (page, phase, timeout = 40000) =>
     page.waitForFunction((p) => window.app.runner.phase === p, phase, { timeout });
 
+/** After a run: the toast if it was a world record, then the result card, ready to be left. */
+async function toResultCard(page, { shots = false } = {}) {
+    const cardReady = () => page.waitForFunction(
+        () => window.app.runner.card && window.app.runner.actionLock <= 0, null, { timeout: 15000 });
+    await cardReady();
+    if (await page.evaluate(() => window.app.runner.card === 'record')) {
+        assert.ok(await page.evaluate(() => window.app.musicPlayer.isPlaying &&
+            window.app.musicPlayer.currentTrackId === 'ein_prosit'), 'no song for the record');
+        await assertPictureFree(page, 'world record');
+        if (shots) await shot(page, '10_record');
+        await tapStart(page);
+        await cardReady();
+    }
+    assert.equal(await page.evaluate(() => window.app.runner.card), 'result');
+}
+
+/** The best time of the event, and what the browser has kept as the record. */
+const recordKept = (page) => page.evaluate(() => ({
+    best: Math.min(...window.app.tournament.results.map((r) => r.raw_value)),
+    stored: JSON.parse(localStorage.getItem('drinking-games.records') ?? '{}').trichter_exen ?? null
+}));
+
 async function playTurn(page, { pauseOnce = false, shots = false } = {}) {
     await inState(page, 'PLAYING');
     await turnPhase(page, 'INTRO');
@@ -165,7 +187,7 @@ async function playTurn(page, { pauseOnce = false, shots = false } = {}) {
         await sleep(700);
         await shot(page, '09_burp');
     }
-    await sleep(shots ? 2200 : 2900);
+    await toResultCard(page, { shots });
     if (shots) await shot(page, '10_finished');
     await tapStart(page);
     await inState(page, 'JUDGES_SCORING');
@@ -281,6 +303,10 @@ async function landscapeTournament(browser, base) {
     await assertPictureFree(page, 'standings');
     await shot(page, '12_standings');
     assert.equal(await page.evaluate(() => window.app.tournament.results.length), PLAYERS);
+    const { best, stored } = await recordKept(page);
+    if (best < 4.5) assert.deepEqual([stored?.value, typeof stored?.player_name], [best, 'string']);
+    else assert.equal(stored, null);
+    log(stored ? `world record ${stored.value} s by ${stored.player_name}` : 'world record not beaten');
 
     // A tap on the left half used to start a rematch and wipe the table
     await tapCanvas(page, 40, 100);
@@ -334,6 +360,12 @@ async function landscapeTournament(browser, base) {
     await inState(page, 'START_SCREEN');
     log('lobby has a way back to the title');
     assert.equal(await page.locator('#error-banner').count(), 0, 'error banner is showing');
+
+    const kept = await page.evaluate(() => window.app.records.entries);
+    await page.reload();
+    await page.waitForFunction(() => window.app?.isLoaded, null, { timeout: 15000 });
+    assert.deepEqual(await page.evaluate(() => window.app.records.entries), kept);
+    log('world records are still there after a reload');
     await page.context().close();
 }
 
@@ -420,7 +452,7 @@ async function tapTurn(page, taps) {
     await turnPhase(page, 'PLAYING');
     for (let i = 0; i < taps; i++) await tapButton(page, 'btn-touch-a');
     await turnPhase(page, 'FINISHED');
-    await sleep(2900);
+    await toResultCard(page);
     await tapStart(page);
     await inState(page, 'JUDGES_SCORING');
     await sleep(500);

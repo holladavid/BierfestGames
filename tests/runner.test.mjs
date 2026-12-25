@@ -106,6 +106,7 @@ test('every registered discipline describes itself completely', () => {
         assert.ok(['lower', 'higher'].includes(discipline.metric.better), `${discipline.id}.metric.better`);
         assert.equal(typeof discipline.metric.label, 'string');
         assert.ok(discipline.promille >= 0);
+        assert.ok(Number.isFinite(discipline.record) && discipline.record > 0, `${discipline.id}.record`);
         assert.equal(typeof discipline.createRun, 'function');
         assert.ok(!ids.has(discipline.id), `${discipline.id} is taken`);
         ids.add(discipline.id);

@@ -15,7 +15,7 @@ A turn-based retro party game inspired by the golden era of Epyx classics like *
   * Groove engine with per-song swing, accents that follow the meter (2/4, 3/4, 4/4, 6/8), Chorus energy boosts, **1-channel chip arpeggios**, and an in-note **drunken "Lall-Effekt"**.
   * One output stage for loudness (make-up gain into a soft clipper) and a `gain` per track file, so all tracks play equally loud (`-19.5 LUFS`); the sounds you play by are tuned for phone speakers.
   * Built-in `AnalyserNode` (live FFT spectrum + time-domain oscilloscope waveform) and a global **Mute toggle** for music and effects (`M` key or the top-right `SOUND: ON` button — safe while typing player names!).
-* **Ten Well-Known Old Tunes (public domain, our own chiptune arrangements):** each sponsor has a sing-along chorus that the lobby preview starts with.
+* **Eleven Well-Known Old Tunes (public domain, our own chiptune arrangements):** each sponsor has a sing-along chorus that the lobby preview starts with.
   * **Grinness:** *The Wild Rover* (`whistle`, claps on "No, nay, never", bagpipe drone)
   * **Heineklon:** *Al die willen te kap'ren varen* (`accordion` shanty in 6/8)
   * **Jagerkleister:** *Ein Jäger aus Kurpfalz* (hunting `horn`s)
@@ -24,9 +24,10 @@ A turn-based retro party game inspired by the golden era of Epyx classics like *
   * **Budweicher:** *When the Saints Go Marching In* (stadium brass)
   * **Schmirnoffski:** *Kalinka* (tremolo `balalaika`, faster every time round)
   * **Tyger Brew:** *Rasa Sayang* (`erhu`, `marimba`, lion-dance **`gong`**)
-  * **Title:** *Trink, trink, Brüderlein trink* (Wilhelm Lindemann) as a Schunkelwalzer; *Drunken Sailor* is the tenth track in the jukebox.
+  * **Title:** *Trink, trink, Brüderlein trink* (Wilhelm Lindemann) as a Schunkelwalzer; *Drunken Sailor* is in the jukebox.
+  * **New world record:** *Ein Prosit der Gemütlichkeit* (Georg Kunoth), drum roll first.
   * Composers, years and why each tune is free: [`doc/drinking-games-sponsors-audio.md`](./doc/drinking-games-sponsors-audio.md#5-the-tunes-and-their-rights).
-* **YM2149 Jukebox (`J` key or button on Title Screen):** Browse all 10 tracks (8 anthems + title waltz + *Drunken Sailor*) with a live green CRT oscilloscope, 16-band FFT spectrum, waving flags, live `VERSE`/`CHORUS` tags, **`BAC 0.0–3.0`** Lall-Mode toggle, and 6 clickable/tappable SFX pads (`1–6`).
+* **YM2149 Jukebox (`J` key or button on Title Screen):** Browse all 11 tracks (8 anthems, title waltz, *Drunken Sailor* and *Ein Prosit*) with a live green CRT oscilloscope, 16-band FFT spectrum, waving flags, live `VERSE`/`CHORUS` tags, **`BAC 0.0–3.0`** Lall-Mode toggle, and 6 clickable/tappable SFX pads (`1–6`).
 * **Mobile-First Touch & Desktop Mouse Support:** Dedicated retro `A / START / B` buttons on touch devices (dynamic labels incl. `HOLD` during Chug Siphon swallowing), landscape layout with the buttons in the side margins (never on the picture), a "turn your phone" notice in portrait, native mobile keyboard bar (`font-size: 16px`, no iOS zoom), multi-touch 1-frame tap latch, direct WebAudio unlock, and full desktop left-click mouse support.
 * **Interactive Bierzelt Opening Ceremony:** Schunkelwalzer, the 12-pose Lederhosen athlete, Dirndl cheerleader tracking him left-to-right, timing-bar keg tap, pouring Masskrug, Tusch fanfare, chasing rafter lights, dithered spotlights, crowd mugs, and beer-vs-Dirndl finale gag.
 * **Boot & Demoscene Title Screen:** Centered TOS-style boot loader (`v0.4.0`) with checks & 20-block bar; title screen (the waltz plays on from the intro) with parallax starfield, stepped copperbars, metallic 5x7 bitmap logo, beer mugs, clickable **`JUKEBOX [J]`** pill, and scrolltext.
@@ -36,6 +37,7 @@ A turn-based retro party game inspired by the golden era of Epyx classics like *
   * Progressive curve from `0%` to `100%` (variable swallow times, heartbeat kick, 2 telegraphed **`BUBBLE!`** traps in the final 30%, subtle player `BAC` jitter).
   * Multi-harmonic sloshing **beer waves** + splash droplets, seamless steel/brass funnel-to-hose clamp collar, **progressively swelling beer belly**, and a guttural WebAudio **Elk-Roar MEGA BURP** + relieved C-major victory jingle (`2.55s` pause before the score card!).
   * **Score:** `10.0` up to 4.0 s, then `-0.6` per second (minimum `1.0`). A flawless rhythm takes about 3.4 s.
+* **World Records:** every discipline has one; Chug Siphon's starts at `4.50 s`. A run that beats it is saved at once with name, figure, result, date and time, and gets a card of its own while *Ein Prosit* plays. The record to beat is on the rules card and in a corner during play. Records are kept in the browser of the device (`localStorage`, key `drinking-games.records`); clearing the site's data resets them.
 * **Pause, Skip, Abort:** `Esc` / `P` / the `PAUSE` button (or switching away from the game) stops the clock. From there: resume (with a short count-in), skip the player, or abort the event. Skip, abort and rematch ask first.
 * **Tournament & Promille:** everyone starts a tournament (`START!` in the lobby) at `0.0‰` and plays every registered discipline in turn. Each run adds the discipline's promille (Chug Siphon: `0.4‰`, half of it with an iron liver), a rematch carries it on, and going back to the lobby ends the tournament.
 * **Overall Table:** with two or more disciplines, each event's table is followed by the standings (judges' scores added up, a tie goes to whoever won more events), and the podium honours the overall ranking.
@@ -87,7 +89,7 @@ There is nothing to build: copy the repository folder to any static web host. It
 
 ```bash
 npm run lint       # ESLint
-npm test           # judges and their poses, lobby and keyboard, time curve, simulated runs, discipline runner, tournament rules, music data, figures, trick balance
+npm test           # judges and their poses, lobby and keyboard, time curve, simulated runs, discipline runner, tournament rules, world records, music data, figures, trick balance
 npm run test:e2e   # plays a whole tournament in Chromium and checks audio levels (once before: npx playwright install chromium)
 ```
 
@@ -102,7 +104,7 @@ CI (`.github/workflows/ci.yml`) runs all three on every push.
 ## Regenerating the Music
 
 ```bash
-node tools/generate_music.mjs           # the ten tracks in data/music/
+node tools/generate_music.mjs           # the eleven tracks in data/music/
 ```
 
 Every tune is written out in that file, bar by bar, with its chords. Change notes there, not in the JSON files.
@@ -131,12 +133,13 @@ drinking-games/
 │   └── music/
 │       ├── title_waltz.json          # Opening ceremony and title screen
 │       ├── intro_theme.json          # Drunken Sailor (jukebox, fallback)
+│       ├── ein_prosit.json           # New world record
 │       └── anthems/                  # 8 sponsor anthems, verse and chorus
 ├── assets/gfx/                       # Backgrounds & I8 spritesheets + Aseprite JSONs
 ├── tools/                            # Zero-dependency Node generators: music, spritesheets, icons
 ├── js/
 │   ├── audio/                        # ChiptuneSynth.js, MusicPlayer.js
-│   ├── core/                         # App, Tournament, StateMachine, GameLoop, AssetLoader, ErrorBanner
+│   ├── core/                         # App, Tournament, Records, StateMachine, GameLoop, AssetLoader, ErrorBanner
 │   ├── disciplines/                  # registry, DisciplineRunner, DisciplineRun, one folder per event
 │   ├── input/                        # UnifiedInput.js
 │   ├── render/                       # AtariRenderer, PixelFont + glyphs, Transition, palette, AthleteAnimator

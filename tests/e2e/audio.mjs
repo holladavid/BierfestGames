@@ -22,6 +22,7 @@ const { sponsors } = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/sponsors.j
 const tracks = [
     'data/music/title_waltz.json',
     'data/music/intro_theme.json',
+    'data/music/ein_prosit.json',
     ...sponsors.map((sponsor) => sponsor.anthem_file.replace(/^\.\//, ''))
 ];
 

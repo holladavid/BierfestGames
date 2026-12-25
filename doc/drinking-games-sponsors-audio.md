@@ -297,6 +297,7 @@ The tracks in `data/music/` are written by `tools/generate_music.mjs`. They are 
 | :--- | :--- | :--- | :--- |
 | Title waltz | *Trink, trink, Brüderlein trink* | Wilhelm Lindemann (1882-1941), words and music; free in the EU since 2012 | a MIDI file from liederkiste.com (melody and chords only) |
 | Jukebox | *Drunken Sailor* | traditional sea shanty | thesession.org |
+| New world record | *Ein Prosit der Gemütlichkeit* | Georg Kunoth (1863-1927), words and music; free in the EU since 1998 | a MIDI file supplied with the project (melody and words only; chords are ours) |
 | Grinness | *The Wild Rover* | traditional folk song | thesession.org |
 | Heineklon | *Al die willen te kap'ren varen* | Flemish sea song, printed 1856 | folktunefinder.com, German Wikipedia |
 | Jagerkleister | *Ein Jäger aus Kurpfalz* | German hunting song, traditional | Essen Folksong Collection |
@@ -305,6 +306,8 @@ The tracks in `data/music/` are written by `tools/generate_music.mjs`. They are 
 | Budweicher | *When the Saints Go Marching In* | American spiritual | German Wikibooks |
 | Schmirnoffski | *Kalinka* | Ivan Larionov (died 1889), 1860 | folktunefinder.com |
 | Tyger Brew | *Rasa Sayang* | Malay folk song (see below) | pitches: a kalimba tab; chords: a ukulele chart; the rhythm is our reconstruction |
+
+*Ein Prosit* is often credited to Bernhard Dietrich (1840-1902). The German Wikipedia article on him says an authorised print of the sheet music gives words and music to Kunoth. It is free either way.
 
 *Rasa Sayang* is passed down as a folk song in Malaysia, Singapore and Indonesia. Some Indonesian sources credit Paulus Pea (born 1907) with the Ambonese version *Rasa Sayange*; that is disputed. Swap the tune if the game is ever published commercially and nobody can settle it.
 

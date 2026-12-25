@@ -6,6 +6,7 @@ only has to implement the game itself. Everything around it already exists:
 | You get for free | From |
 | :--- | :--- |
 | Rules card, countdown, result card, status header, toast line, name plate | `DisciplineRunner` |
+| World record: shown before and during the turn, saved and celebrated when beaten | `DisciplineRunner`, `core/Records.js` |
 | Pause menu, skip and abort, "get ready" after a pause | `App` |
 | The player's chosen figure: on the rules card, in the tables, above the judges, on the podium | `shared/athlete/` |
 | Promille bookkeeping, turn order, ranking | `Tournament` |
@@ -45,6 +46,7 @@ export default {
         { text: '1. [A] RAISES, [B] LOWERS', color: '#CCCCCC' }  // fits up to 186px (about 46 characters)
     ],
     metric: { label: 'HOLD', unit: 's', decimals: 1, better: 'higher' },
+    record: 30,                  // world record to beat until a player does better, in the metric's unit
     mistakes: 'SPILLS',          // what the judges call them
     promille: 0.1,               // added to the player's BAC after each run
     tricks: {},                  // optional: what the figures' tricks do here (section 7)
@@ -52,7 +54,13 @@ export default {
 };
 ```
 
-`metric.better` decides who wins when two judges' scores are equal.
+`metric.better` decides who wins when two judges' scores are equal, and what counts as a
+better result for the world record.
+
+Pick `record` so that a good run beats it and an average one does not; bots like the ones in
+`tests/chug.test.mjs` tell you what is possible. The runner does the rest: `outcome().value`
+is compared with the record, and only a strictly better result, as displayed with
+`metric.decimals`, replaces it. Keep the `id` once players have records under it.
 
 ## 3. One turn (`DisciplineRun`)
 

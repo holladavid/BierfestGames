@@ -15,6 +15,7 @@ export default {
         { text: '4. WATCH FOR AIR BUBBLES AT 70%+!', color: rgb([7, 6, 1]) }
     ],
     metric: { label: 'TIME', unit: 's', decimals: 2, better: 'lower' },
+    record: 4.5,   // world record to beat, in the metric's unit, until a player does better
     mistakes: 'CHOKES',
     promille: 0.4,
     tricks: TRICKS,

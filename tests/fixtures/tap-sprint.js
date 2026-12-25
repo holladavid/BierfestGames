@@ -51,6 +51,7 @@ export default {
     title: 'TAP SPRINT (3 s)',
     rules: [{ text: 'HIT [A] AS OFTEN AS YOU CAN', color: '#CCCCCC' }],
     metric: { label: 'TAPS', unit: '', decimals: 0, better: 'higher' },
+    record: 12,
     mistakes: 'FAULTS',
     promille: 0.2,
     createRun: (context) => new TapSprintRun(context)

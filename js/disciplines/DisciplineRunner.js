@@ -1,4 +1,6 @@
 import { drawRulesCard, drawCountdown, drawResultCard } from '../shared/Overlays.js';
+import { drawRecordPlate, drawRecordTag, drawRecordCard } from '../shared/RecordViews.js';
+import Particles from '../shared/Particles.js';
 import { drawToast, drawNamePlate } from '../shared/Hud.js';
 import { playCountdownBeep } from '../shared/sounds.js';
 import { formatValue } from '../shared/metrics.js';
@@ -16,16 +18,26 @@ const INTRO_LOCK = 0.3;      // the press that started the turn must not skip th
 const COUNTDOWN_TIME = 2.4;
 const CARD_AFTER = 2.55;     // the finish has the stage to itself first
 const NEXT_LOCK = 2.65;
+const RECORD_LOCK = 1.5;     // the toast for a world record must not be tapped away
+const AFTER_RECORD = 0.4;    // nor the result card by the same double tap
+const RECORD_BPM = 132;      // of the toast, if the track is missing
 
 /**
- * Runs one turn of any discipline: rules card, countdown, play, result card.
+ * Runs one turn of any discipline: rules card, countdown, play, result card. A turn that
+ * beats the world record gets a toast before the result card.
  * The disciplines themselves are listed in registry.js.
  */
 export default class DisciplineRunner {
-    constructor({ renderer, synth, musicPlayer = null, isMobile = () => false }) {
+    /**
+     * @param {object} [options.records] core/Records.js; without it there are no world records
+     * @param {object} [options.recordTrack] the song for a new record
+     */
+    constructor({ renderer, synth, musicPlayer = null, records = null, recordTrack = null, isMobile = () => false }) {
         this.renderer = renderer;
         this.synth = synth;
         this.musicPlayer = musicPlayer;
+        this.records = records;
+        this.recordTrack = recordTrack;
         this.isMobile = isMobile;
         this.discipline = null;
         this.run = null;
@@ -55,7 +67,11 @@ export default class DisciplineRunner {
         this.rating = '';
         this.details = '';
         this.done = false;
-        this.cardOpen = false;
+        this.card = null;        // open after the run: 'record', then 'result'
+        this.cardTimer = 0;
+        this.target = this.records?.get(discipline) ?? null; // the record to beat
+        this.newRecord = null;   // { record, previous } once this turn has beaten it
+        this.confetti = new Particles();
 
         this.run = discipline.createRun({
             player,
@@ -105,16 +121,55 @@ export default class DisciplineRunner {
         } else if (this.phase === PHASE.PLAYING) {
             if (this.run.play(dt, input)) this.finish();
         } else {
-            this.run.celebrate(dt, this.phaseTimer);
-            if (!this.cardOpen && this.phaseTimer >= CARD_AFTER) {
-                this.cardOpen = true;
-                if (this.halved()) playClang(this.synth, 0.2); // the iron liver lands on it
-            }
-            if (this.confirmed(input)) {
-                this.synth.playConfirmSFX();
-                this.done = true;
-            }
+            this.afterRun(dt, input);
         }
+    }
+
+    /** The finish plays out, then the cards: the toast for a record first. */
+    afterRun(dt, input) {
+        this.run.celebrate(dt, this.phaseTimer);
+        if (this.card) this.cardTimer += dt;
+        else if (this.phaseTimer >= CARD_AFTER) {
+            if (this.newRecord) this.openRecordCard();
+            else this.openResultCard();
+        }
+        if (this.card === 'record') this.rainConfetti(dt);
+
+        if (!this.confirmed(input)) return;
+        this.synth.playConfirmSFX();
+        if (this.card === 'record') {
+            this.openResultCard();
+            this.actionLock = AFTER_RECORD;
+        } else {
+            this.done = true;
+        }
+    }
+
+    openRecordCard() {
+        this.card = 'record';
+        this.cardTimer = 0;
+        this.actionLock = RECORD_LOCK;
+        this.nextBurst = 3; // beats: confetti on "Ein", then every other bar
+        if (this.recordTrack) this.musicPlayer?.playTrack(this.recordTrack, 0, { loop: false });
+    }
+
+    openResultCard() {
+        this.card = 'result';
+        this.cardTimer = 0;
+        if (this.halved()) playClang(this.synth, 0.2); // the iron liver lands on it
+    }
+
+    /** Beats of the record song since its card opened. */
+    recordBeat() {
+        return (this.cardTimer * (this.recordTrack?.tempo_bpm ?? RECORD_BPM)) / 60;
+    }
+
+    rainConfetti(dt) {
+        if (this.recordBeat() >= this.nextBurst && this.nextBurst < 48) {
+            this.nextBurst += 8;
+            this.confetti.confetti(28);
+        }
+        this.confetti.update(dt);
     }
 
     confirmed(input) {
@@ -158,6 +213,12 @@ export default class DisciplineRunner {
         this.say('', 0);
         this.rating = outcome.rating;
         this.details = outcome.details;
+        // Saved the moment it happens: whatever becomes of the tournament, the run was made
+        this.newRecord = this.records?.submit(discipline, {
+            value: outcome.value,
+            player_name: player.name,
+            look: player.look ?? null
+        }) ?? null;
         this.result = {
             discipline_id: discipline.id,
             player_id: player.id,
@@ -194,7 +255,13 @@ export default class DisciplineRunner {
         this.run.render(ctx);
         this.renderer.renderStatusHeader(discipline.name, `${player.name.slice(0, 10)}`);
         // While playing, the bottom strip belongs to the event's own controls
-        if (this.phase !== PHASE.PLAYING) drawNamePlate(ctx, player);
+        if (this.phase === PHASE.PLAYING) {
+            if (this.target) drawRecordTag(ctx, this.target, discipline.metric);
+        } else if (this.target && this.phase !== PHASE.FINISHED) {
+            drawRecordPlate(ctx, this.target, discipline.metric);
+        } else {
+            drawNamePlate(ctx, player);
+        }
         if (this.message && this.phase !== PHASE.FINISHED) drawToast(ctx, this.message, this.run.alarmed);
 
         if (this.phase === PHASE.INTRO) {
@@ -209,15 +276,27 @@ export default class DisciplineRunner {
             });
         } else if (this.phase === PHASE.COUNTDOWN) {
             drawCountdown(ctx, Math.max(1, Math.ceil(COUNTDOWN_TIME - this.phaseTimer)));
-        } else if (this.phase === PHASE.FINISHED && this.phaseTimer >= CARD_AFTER) {
+        } else if (this.card === 'record') {
+            drawRecordCard(ctx, {
+                ...this.newRecord,
+                metric: discipline.metric,
+                event: discipline.name,
+                player,
+                beat: this.recordBeat(),
+                mobile: this.isMobile(),
+                blink: blink && this.actionLock <= 0
+            });
+            this.confetti.draw(ctx);
+        } else if (this.card === 'result') {
             drawResultCard(ctx, {
                 name: player.name,
                 value: formatValue(discipline.metric, this.result.raw_value, { gap: true }),
                 score: this.result.calculated_score,
                 detail: `${this.rating}  |  ${this.details}`,
                 promille: this.result.promille_added,
+                record: Boolean(this.newRecord),
                 halved: this.halved(),
-                age: this.phaseTimer - CARD_AFTER,
+                age: this.cardTimer,
                 mobile: this.isMobile(),
                 blink
             });

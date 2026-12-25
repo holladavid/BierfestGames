@@ -1,5 +1,6 @@
 /**
- * Writes the game's music: the title waltz, the sea shanty and the eight sponsor anthems.
+ * Writes the game's music: the title waltz, the sea shanty, the toast for a new world
+ * record and the eight sponsor anthems.
  * The JSON files in data/music/ are its output, so change a note here and run it again.
  *
  * Usage: node tools/generate_music.mjs
@@ -40,6 +41,8 @@ const SCALES = {
 const COMPING = {
     '2/4': [[0, 0.5, 'root'], [0.5, 0.5, 'chord'], [1, 0.5, 'fifth'], [1.5, 0.5, 'chord']],
     '4/4': [[0, 1, 'root'], [1, 0.5, 'chord'], [2, 1, 'fifth'], [3, 0.5, 'chord']],
+    none: [],
+    final: [[0, 1, 'root'], [0, 1, 'chord']],
     '3/4': [[0, 1, 'root'], [1, 0.5, 'chord'], [2, 0.5, 'chord']],
     '6/8': [
         [0, 0.5, 'root'], [0.5, 0.5, 'chord'], [1, 0.5, 'chord'],
@@ -70,6 +73,9 @@ const DRUMS = {
     // "No, nay, never": clap, clap, clap - clap
     nayNever: [[0, 'kick'], [1, 'clap'], [1.5, 'clap'], [2, 'clap']],
     nayNever4: [[0, 'clap'], [1, 'rim'], [2, 'rim']],
+    // a roll to get everybody's attention, then one beat on the pickup note
+    roll: [...hits(0.25, ...Array(12).fill('snare')), [3, 'kick']],
+    thump: [[0, 'kick']],
     // 4/4
     march: hits(1, 'kick', 'snare', 'kick', 'snare'),
     marchRoll: [[0, 'kick'], [1, 'snare'], [2, 'kick'], [2.5, 'snare'], [3, 'snare'], [3.5, 'snare']],
@@ -115,6 +121,18 @@ const TRINK_MEIDE = [ // "Meide den Kummer und meide den Schmerz"
     ['C7', 'Bb4 Bb4 Bb4'], ['C7', 'Bb4 A4 G4'], ['F', 'C5:3'], ['F', '~ R:2'],
     ['Bb', 'D5:1.5 D5:.5 D5:1'], ['Bb', 'D5 D5 D5'], ['F', 'C5:1.5 C5:.5 C5:1'], ['F', 'C5:2 R:1'],
     ['C7', 'Bb4 Bb4 Bb4'], ['C7', 'Bb4 A4 G4'], ['F', 'F4:3'], ['F', '~ R C4']
+];
+
+// "Ein Prosit der Gemütlichkeit", Georg Kunoth (1863-1927), words and music.
+// Melody as in a MIDI file supplied with the project; chords and arrangement are ours.
+const PROSIT = [
+    ['D', 'F#4:2 D4:1 D4'], ['G Em', 'D4:2 B3:1 E4:.75 E4:.25'], // "Pro-sit, ein Pro-sit der Ge-"
+    ['G A7', 'D4:2 E4'], ['D', 'F#4:3 A3:1'], // "-müt-lich-keit, ein"
+    ['D', 'F#4:2 D4:1 D4'], ['G A7', 'D4:1 G4 F#4 E4:.75 E4:.25'],
+    ['A7', 'A4:2 C#4'], ['D A7', 'D4:1 R E4 R'] // "-müt-lich-keit! Schenkt"
+];
+const TRINKT_AUS = [ // "ein, trinkt aus, schenkt ein, trinkt aus!"
+    ['D', 'F#4:1 R A4 R'], ['D A7', 'F#4:1 R E4 R'], ['D A7', 'F#4:1 R A4 R'], ['D', 'D5:4']
 ];
 
 // "Drunken Sailor", sea shanty
@@ -231,6 +249,16 @@ const SONGS = [
             { section: 'CHORUS', lead: 'trumpet', drums: 'waltz', harmony: true, bars: TRINK_REFRAIN },
             { section: 'CHORUS', lead: 'trumpet', drums: 'waltzClap', harmony: true, bars: TRINK_MEIDE },
             { section: 'VERSE', lead: 'accordion', drums: 'waltz', bars: TRINK_VERSE }
+        ]
+    },
+    {
+        file: 'data/music/ein_prosit.json', id: 'ein_prosit', title: 'Ein Prosit', loop: false,
+        meter: '4/4', bpm: 132, gain: 1.21, scale: 'D', chords: 'brass', harmony: 'horn',
+        parts: [
+            { section: 'CHORUS', lead: 'trumpet', comping: 'none', drums: 'roll', bars: [['A7', 'R:3 A3:1']] },
+            { section: 'CHORUS', lead: 'trumpet', drums: 'march', harmony: true, bars: PROSIT },
+            { section: 'CHORUS', lead: 'trumpet', drums: 'stomp', harmony: true, bars: TRINKT_AUS },
+            { section: 'CHORUS', lead: 'trumpet', comping: 'final', drums: 'thump', bars: [['D', '~:1 R:3']] }
         ]
     },
     {
@@ -498,7 +526,7 @@ function build(song) {
         tempo_bpm: song.bpm,
         meter: song.meter,
         swing: song.swing || 0,
-        loop: true,
+        loop: song.loop ?? true,
         loop_start_beat: onceBeats,
         total_beats: bars * barBeats,
         gain: song.gain,

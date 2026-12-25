@@ -94,17 +94,20 @@ export function drawGetReady(ctx, number) {
 /**
  * What the turn brought, before the judges have their say.
  * `halved`: an iron liver at work, which drops onto the card `age` seconds after it opened.
+ * `record`: the turn set a new world record.
  */
-export function drawResultCard(ctx, { name, value, score, detail, promille, halved = false, age = 0, mobile, blink }) {
+export function drawResultCard(ctx, {
+    name, value, score, detail, promille, record = false, halved = false, age = 0, mobile, blink
+}) {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.90)';
     ctx.fillRect(42, 46, 236, 114);
     ctx.strokeStyle = '#00FF00';
     ctx.strokeRect(42, 46, 236, 114);
 
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#00FF00';
+    ctx.fillStyle = record ? rgb([7, 6, 1]) : '#00FF00';
     ctx.font = 'bold 9px monospace';
-    drawText(ctx, `${name} FINISHED!`, 160, 62);
+    drawText(ctx, record ? `${name}: WORLD RECORD!` : `${name} FINISHED!`, 160, 62, 230);
 
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 12px monospace';

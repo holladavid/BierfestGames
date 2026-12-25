@@ -14,6 +14,7 @@ const { sponsors } = read('data/sponsors.json');
 const tracks = [
     'data/music/intro_theme.json',
     'data/music/title_waltz.json',
+    'data/music/ein_prosit.json',
     ...sponsors.map((s) => s.anthem_file)
 ];
 

@@ -17,6 +17,8 @@ import JukeboxScreen from '../ui/JukeboxScreen.js';
 import OverlayMenu from '../ui/OverlayMenu.js';
 import { summaryButtons, PODIUM_BUTTONS, hitFooterButton } from '../ui/FooterButtons.js';
 import Tournament from './Tournament.js';
+import Records from './Records.js';
+import { drawMug } from '../shared/Mug.js';
 import { reportError } from './ErrorBanner.js';
 import { drawText, textWidth } from '../render/PixelFont.js';
 import Transition from '../render/Transition.js';
@@ -33,6 +35,15 @@ const TITLE_FONT_5X7 = {
     R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
     S: ['01111', '10000', '10000', '01110', '00001', '00001', '11110']
 };
+
+/** localStorage, or null where the browser refuses it (private mode, blocked site data). */
+function browserStorage() {
+    try {
+        return window.localStorage;
+    } catch (_) {
+        return null;
+    }
+}
 
 /**
  * Main Application Controller
@@ -55,6 +66,7 @@ class App {
             if (next !== STATES.INTRO) this.transition.start(); // the intro has blinds of its own
         };
         this.tournament = new Tournament();
+        this.records = new Records(browserStorage());
         this.menu = new OverlayMenu(this.renderer, this.synth, this.input);
         this.resumeTimer = 0; // short "get ready" after closing the pause menu
 
@@ -243,6 +255,8 @@ render: () => {
             renderer: this.renderer,
             synth: this.synth,
             musicPlayer: this.musicPlayer,
+            records: this.records,
+            recordTrack: this.musicAssets.ein_prosit,
             isMobile: () => this.input.isMobileMode()
         });
         this.scoringScreen = new ScoringScreen(this.renderer, this.synth, this.input);
@@ -472,7 +486,8 @@ render: () => {
     async loadMusicAssets() {
         const tracks = {
             intro_theme: './data/music/intro_theme.json',
-            title_waltz: './data/music/title_waltz.json'
+            title_waltz: './data/music/title_waltz.json',
+            ein_prosit: './data/music/ein_prosit.json'
         };
 
         await Promise.all(
@@ -526,6 +541,7 @@ render: () => {
         // and the title waltz should not keep playing from a pocket.
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) this.pauseIfRunning();
+            if (document.hidden && this.musicPlayer.currentTrackId === 'ein_prosit') this.musicPlayer.stop();
             if (this.stateMachine.currentState !== STATES.START_SCREEN) return;
             if (document.hidden) this.musicPlayer.stop();
             else this.playTitleMusic();
@@ -756,8 +772,8 @@ renderStartScreen() {
 
         // 5. Flanking cheering pixel beer mugs beside "GAMES"
         const mugBob = Math.round(Math.sin(t * 3.8) * 2);
-        this.drawTitleMug(ctx, 64, 78 + mugBob, false);
-        this.drawTitleMug(ctx, 238, 78 - mugBob, true);
+        drawMug(ctx, 64, 78 + mugBob, false);
+        drawMug(ctx, 238, 78 - mugBob, true);
 
         // 6. Centered subtitle badge (high contrast against copperbars)
         ctx.fillStyle = 'rgba(0, 0, 0, 0.82)';
@@ -870,38 +886,6 @@ renderStartScreen() {
                 }
             }
         }
-    }
-
-    drawTitleMug(ctx, x, y, mirrorHandle) {
-        // Dark outline
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(x - 1, y - 3, 18, 22);
-        // Handle (left or right side)
-        const hx = mirrorHandle ? x + 16 : x - 5;
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(hx, y + 3, 5, 11);
-        ctx.fillStyle = this.renderer.atari9BitToRgb([5, 5, 5]);
-        ctx.fillRect(mirrorHandle ? hx : hx + 1, y + 4, 3, 2);
-        ctx.fillRect(mirrorHandle ? hx + 2 : hx + 1, y + 4, 2, 9);
-        ctx.fillRect(mirrorHandle ? hx : hx + 1, y + 11, 3, 2);
-
-        // Beer body + amber shade + glass glint
-        ctx.fillStyle = this.renderer.atari9BitToRgb([7, 6, 1]);
-        ctx.fillRect(x, y + 2, 16, 14);
-        ctx.fillStyle = this.renderer.atari9BitToRgb([6, 4, 0]);
-        ctx.fillRect(x + 12, y + 2, 4, 14);
-        ctx.fillStyle = this.renderer.atari9BitToRgb([7, 7, 5]);
-        ctx.fillRect(x + 2, y + 4, 2, 10);
-        // Bottom rim
-        ctx.fillStyle = this.renderer.atari9BitToRgb([5, 5, 5]);
-        ctx.fillRect(x, y + 16, 16, 2);
-        // Overhanging foam crown
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(x - 2, y - 2, 20, 5);
-        ctx.fillRect(x + 2, y - 4, 5, 2);
-        ctx.fillRect(x + 10, y - 4, 4, 2);
-        ctx.fillStyle = this.renderer.atari9BitToRgb([7, 6, 4]);
-        ctx.fillRect(x, y + 2, 16, 1);
     }
 
     renderStandings() {

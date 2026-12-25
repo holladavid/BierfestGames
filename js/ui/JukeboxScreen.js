@@ -4,10 +4,17 @@ import { drawText } from '../render/PixelFont.js';
 /**
  * Atari ST Sound Monitor / Jukebox Screen (v0.3 Tier 3)
  * - Live CRT oscilloscope waveform + 16-band FFT spectrum analyzer
- * - Browse all 8 sponsor anthems + title waltz + Drunken Sailor
+ * - Browse all 8 sponsor anthems + title waltz, Drunken Sailor and Ein Prosit
  * - Live Lall-Mode BAC cycling (0.0 -> 3.0) + 6 interactive SFX pads
  * - Full keyboard, mouse, touch & gamepad support
  */
+// The tracks that belong to no sponsor: [id in the music assets, name, style]
+const BONUS_TRACKS = [
+    ['title_waltz', 'TITLE WALTZ', 'SCHUNKEL 3/4'],
+    ['intro_theme', 'DRUNKEN SAILOR', 'SEA SHANTY'],
+    ['ein_prosit', 'EIN PROSIT', 'WORLD RECORD']
+];
+
 const SFX_PADS = [
     { label: 'POP',   key: '1', fn: (s) => s.playCorkPopFizzSFX() },
     { label: 'CHEER', key: '2', fn: (s) => s.playCrowdCheerSFX(0.9) },
@@ -58,29 +65,18 @@ export default class JukeboxScreen {
             });
         });
 
-        // Bonus Opening & Classic Tracks
-        if (this.musicAssets?.title_waltz) {
+        for (const [id, name, style] of BONUS_TRACKS) {
+            const data = this.musicAssets?.[id];
+            if (!data) continue;
             list.push({
                 kind: 'asset',
-                id: 'title_waltz',
-                name: 'TITLE WALTZ',
-                title: this.musicAssets.title_waltz.title || 'Schunkelwalzer',
-                style: 'SCHUNKEL 3/4',
-                data: this.musicAssets.title_waltz,
-                bpm: this.musicAssets.title_waltz.tempo_bpm,
-                totalBeats: this.musicAssets.title_waltz.total_beats
-            });
-        }
-        if (this.musicAssets?.intro_theme) {
-            list.push({
-                kind: 'asset',
-                id: 'intro_theme',
-                name: 'DRUNKEN SAILOR',
-                title: this.musicAssets.intro_theme.title || 'Demoscene Mix',
-                style: 'SEA SHANTY',
-                data: this.musicAssets.intro_theme,
-                bpm: this.musicAssets.intro_theme.tempo_bpm || 140,
-                totalBeats: this.musicAssets.intro_theme.total_beats || 32
+                id,
+                name,
+                title: data.title,
+                style,
+                data,
+                bpm: data.tempo_bpm,
+                totalBeats: data.total_beats
             });
         }
 
