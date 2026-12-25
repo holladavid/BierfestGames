@@ -5,6 +5,8 @@ import { drawText } from '../render/PixelFont.js';
 import BeerTent from '../shared/tent/BeerTent.js';
 import BrassBand from '../shared/tent/BrassBand.js';
 import SchunkelCrowd, { swayOffset } from '../shared/tent/SchunkelCrowd.js';
+import { bayShifts, drawBays } from '../shared/tent/bays.js';
+import { view } from '../render/view.js';
 
 const INTRO_STATES = {
     OPENING: 'OPENING',
@@ -23,6 +25,7 @@ const INTRO_STATES = {
  * the keg, where he stands for the rest of its bar.
  */
 const ENTRANCE = { OPENING: 3, RUN_IN: 3.75, CLIMB: 2, STAGE_WALK: 3.25 };
+const PACE = 136 / ENTRANCE.RUN_IN; // pixels per second on the way to the stairs
 const LAST_CHORD = 1;
 const MARCH_PACE = 0.4; // of the running animation: a step on every beat
 
@@ -356,6 +359,9 @@ export default class IntroAnimation {
 
         switch (this.subState) {
             case INTRO_STATES.OPENING:
+                // On a wide screen he is in the picture long before he gets to the painted tent.
+                this.runnerX = this.layout.startX - PACE * (ENTRANCE.OPENING - this.stateTimer);
+                if (this.runnerX > view.left - 20) this.updateDustSpawner(dt, this.runnerX - 6, this.runnerY - 1);
                 if (this.stateTimer >= ENTRANCE.OPENING) {
                     this.synth?.playCrowdCheerSFX?.(1.6);
                     this.enterState(INTRO_STATES.RUN_IN);
@@ -438,7 +444,7 @@ case INTRO_STATES.RUN_IN: {
         }
 
         if (this.animator) {
-            const marching = [INTRO_STATES.RUN_IN, INTRO_STATES.CLIMB, INTRO_STATES.STAGE_WALK].includes(this.subState);
+            const marching = [INTRO_STATES.OPENING, INTRO_STATES.RUN_IN, INTRO_STATES.CLIMB, INTRO_STATES.STAGE_WALK].includes(this.subState);
             this.animator.update(marching ? dt * MARCH_PACE : dt);
         }
 
@@ -698,10 +704,10 @@ case INTRO_STATES.RUN_IN: {
 
     spawnConfettiBurst() {
         const confettiColors = [[7, 7, 7], [2, 5, 7], [7, 6, 1]];
-        for (let i = 0; i < 22; i++) {
+        for (let i = 0; i < 22 + view.wing / 4; i++) {
             if (this.particles.length >= 90) break;
             this.particles.push({
-                x: 40 + Math.random() * 240,
+                x: view.left + 40 + Math.random() * (view.width - 80),
                 y: 26 + Math.random() * 24,
                 vx: (Math.random() - 0.5) * 32,
                 vy: 14 + Math.random() * 22,
@@ -757,6 +763,7 @@ case INTRO_STATES.RUN_IN: {
         // 2. Crowd: beer mugs on the painted guests, then the guests at the front tables,
         // who sway and toast once the keg is tapped
         this.renderCrowdCheers(ctx, beat, beatPulse);
+        drawBays(ctx, bgImg, shakeX, shakeY);
         this.crowd.draw(ctx, {
             beat: this.waltz().beat ?? null,
             betweenRows: () => this.tent.drawWaitress(ctx, this.totalTimer)
@@ -792,7 +799,7 @@ case INTRO_STATES.RUN_IN: {
         // 6. Impact Flash Overlay
         if (this.flashAlpha > 0) {
             ctx.fillStyle = `rgba(255, 250, 210, ${this.flashAlpha.toFixed(2)})`;
-            ctx.fillRect(0, 0, 320, 200);
+            ctx.fillRect(view.left, 0, view.width, 200);
         }
 
         // 7. Crisp UI Overlays (never shake)
@@ -809,7 +816,7 @@ renderSpotlights(ctx, beat) {
         // Subtle tent dimming during the dramatic drum roll before tapping
         if (isTap) {
             ctx.fillStyle = 'rgba(0, 0, 12, 0.24)';
-            ctx.fillRect(0, 0, 320, 200);
+            ctx.fillRect(view.left, 0, view.width, 200);
         }
 
         const drawCone = (topX, topW, botX, botW, botY, pattern) => {
@@ -884,7 +891,10 @@ renderSpotlights(ctx, beat) {
         });
 
         // 2. Left chandelier candles (gentle organic flicker)
-        this.chandelierLights.forEach(l => {
+        const chandeliers = [0, ...bayShifts()].flatMap((shift) => this.chandelierLights
+            .filter(({ x }) => !shift || (x < 93 && x + shift > view.left && x + shift < view.right))
+            .map((l) => ({ ...l, x: l.x + shift })));
+        chandeliers.forEach(l => {
             const flick = Math.sin(this.totalTimer * 7.5 + l.phase) > 0.25;
             ctx.fillStyle = flick ? warmHalo : dimHalo;
             ctx.fillRect(l.x - 1, l.y, 3, 1);
@@ -1071,9 +1081,9 @@ renderSpotlights(ctx, beat) {
     renderUI(ctx) {
         // Top header strip
         ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
-        ctx.fillRect(0, 0, 320, 22);
+        ctx.fillRect(view.left, 0, view.width, 22);
         ctx.fillStyle = this.renderer.atari9BitToRgb([7, 5, 0]);
-        ctx.fillRect(0, 22, 320, 1);
+        ctx.fillRect(view.left, 22, view.width, 1);
 
         const mobile = Boolean(window.app?.input?.isMobileMode());
 
@@ -1088,7 +1098,7 @@ renderSpotlights(ctx, beat) {
         // Interactive Timing Bar during TAP_CHALLENGE
         if (this.subState === INTRO_STATES.TAP_CHALLENGE) {
             this.renderTimingBar(ctx);
-            this.renderBottomBanner(ctx, mobile ? 'TAP HIT! TO SWING MALLET!' : 'SPACE: SWING MALLET!', '#00ff00');
+            this.renderBottomBanner(ctx, mobile ? 'TAP TO SWING THE MALLET!' : 'SPACE: SWING MALLET!', '#00ff00');
             return;
         }
 
@@ -1101,7 +1111,7 @@ renderSpotlights(ctx, beat) {
             this.drawCenteredText(ctx, this.ratingText, 37, '#ffffff', 'bold 8px monospace');
             this.renderBottomBanner(
                 ctx,
-                mobile ? 'TAP ENTER TO CONTINUE' : 'PRESS SPACE / START TO ENTER',
+                mobile ? 'TAP TO CONTINUE' : 'PRESS SPACE / START TO ENTER',
                 Math.floor(this.totalTimer * 3) % 2 === 0 ? '#00ff00' : '#009224'
             );
             return;
@@ -1189,7 +1199,7 @@ renderSpotlights(ctx, beat) {
         ctx.fillStyle = '#000000';
         const cover = Math.ceil(bandH * ratio);
         for (let y = 0; y < 200; y += bandH) {
-            ctx.fillRect(0, y, 320, cover);
+            ctx.fillRect(view.left, y, view.width, cover);
         }
     }
 

@@ -64,6 +64,8 @@ bierfest-games/
 │   │   └── judges/              # Die drei Schiedsrichter: im Code gezeichnet, Regie, Sprüche, Töne, ihr Stand im Zelt
 │   └── ui/
 │       ├── FullScreenButton.js  # Knopf neben SOUND, Taste F, „TURN IT FOR ME“
+│       ├── wings.js             # Neben der Bühne: das Team, Lautsprecher, der Beste und die Rote Laterne
+│       ├── fairground.js        # Riesenrad und Kettenkarussell hinter der Siegerehrung
 │       ├── fullScreenHelp.js    # Hinweis beim Start & iPhone-Karte „Zum Home-Bildschirm“
 │       ├── LobbyManager.js      # Spieler-Registrierung, Sponsoren-Auswahl & sample-Trigger
 │       ├── nameKeyboard.js      # QWERTZ-Bildschirmtastatur: Tasten, Cursor, erlaubte Zeichen

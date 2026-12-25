@@ -20,11 +20,6 @@ export default class Transition {
         return this.left > 0;
     }
 
-    /** Is the old picture still to be seen? Until then nothing about the canvas may change. */
-    get isClosing() {
-        return this.isRunning && 1 - this.left / this.duration < this.closing;
-    }
-
     /** Call before the new screen draws: keeps what is on the game canvas right now. */
     start() {
         const { offscreen } = this.renderer;
@@ -45,7 +40,7 @@ export default class Transition {
         if (!this.isRunning) return;
         const { ctx, height } = this.renderer;
         const elapsed = 1 - this.left / this.duration;
-        const { isClosing } = this;
+        const isClosing = elapsed < this.closing;
         if (isClosing) ctx.drawImage(this.snapshot, -this.wing, 0);
 
         const shut = isClosing ? elapsed / this.closing : (1 - elapsed) / (1 - this.closing);

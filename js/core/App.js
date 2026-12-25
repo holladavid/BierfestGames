@@ -22,12 +22,10 @@ import Records from './Records.js';
 import { reportError } from './ErrorBanner.js';
 import { drawText } from '../render/PixelFont.js';
 import Transition from '../render/Transition.js';
+import { view } from '../render/view.js';
 import FullScreen from './FullScreen.js';
 import FullScreenButton from '../ui/FullScreenButton.js';
 import { drawFullScreenTip, homeScreenCard } from '../ui/fullScreenHelp.js';
-
-/** Screens that take place in the tent and go on beside the stage (render/view.js). */
-const WIDE_SCENES = new Set([STATES.PLAYING, STATES.JUDGES_SCORING]);
 
 /** localStorage, or null where the browser refuses it (private mode, blocked site data). */
 function browserStorage() {
@@ -130,8 +128,8 @@ render: () => {
 
                 // Subtle top & bottom Atari ST bezel rules
                 ctx.fillStyle = amber;
-                ctx.fillRect(20, 18, 280, 1);
-                ctx.fillRect(20, 170, 280, 1);
+                ctx.fillRect(view.left + 20, 18, view.width - 40, 1);
+                ctx.fillRect(view.left + 20, 170, view.width - 40, 1);
 
                 // Centered title & revision
                 ctx.save();
@@ -191,7 +189,7 @@ render: () => {
                     ctx.font = 'bold 8px monospace';
                     drawText(ctx,
                         this.input.isMobileMode()
-                            ? 'TAP SCREEN OR START TO BEGIN'
+                            ? 'TAP THE SCREEN TO BEGIN'
                             : 'PRESS SPACE / START TO BEGIN',
                         160,
                         146
@@ -523,8 +521,6 @@ render: () => {
     }
 
     render() {
-        // the canvas changes its shape behind closed blinds
-        if (!this.transition.isClosing) this.renderer.setWide(WIDE_SCENES.has(this.stateMachine.currentState));
         this.stateMachine.render();
         this.transition.render();
         if (this.resumeTimer > 0) this.renderResumeCountdown();
@@ -583,6 +579,7 @@ render: () => {
         if (!this.btnPause) return;
         const hidden = !this.canPause() || this.menu.isOpen;
         if (this.btnPause.hidden !== hidden) this.btnPause.hidden = hidden;
+        this.renderer.setPausable(this.canPause());
     }
 
     openPauseMenu() {
@@ -753,7 +750,7 @@ render: () => {
     }
 
     renderStandings() {
-        const view = {
+        const page = {
             time: this.summaryTimer || 0,
             mobile: this.input.isMobileMode(),
             next: this.afterStandings
@@ -761,14 +758,14 @@ render: () => {
         const { tournament } = this;
         if (this.standingsPage === 'event') {
             drawEventTable(this.renderer, {
-                ...view,
+                ...page,
                 discipline: tournament.event,
                 results: tournament.results,
                 players: tournament.players
             });
         } else {
             drawOverallTable(this.renderer, {
-                ...view,
+                ...page,
                 events: tournament.events,
                 rows: tournament.standings(),
                 played: tournament.finishedEvents

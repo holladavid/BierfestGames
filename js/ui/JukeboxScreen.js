@@ -1,5 +1,7 @@
 import { drawWavingFlag } from '../shared/Flags.js';
 import { drawText } from '../render/PixelFont.js';
+import { view } from '../render/view.js';
+import { drawSpeakers } from './wings.js';
 
 /**
  * Atari ST Sound Monitor / Jukebox Screen (v0.3 Tier 3)
@@ -237,6 +239,8 @@ export default class JukeboxScreen {
             `TRACK ${this.trackIndex + 1}/${Math.max(1, this.tracks.length)}`
         );
 
+        drawSpeakers(ctx, this.levels(), accent);
+
         // 1. Live CRT Oscilloscope & 16-Band FFT Spectrum Box
         this.renderScopeBox(ctx, accent, isChorus, section);
 
@@ -251,9 +255,9 @@ export default class JukeboxScreen {
 
         // 5. Footer hint
         ctx.fillStyle = '#000000';
-        ctx.fillRect(0, 179, 320, 21);
+        ctx.fillRect(view.left, 179, view.width, 21);
         ctx.fillStyle = this.rgb([0, 6, 1]);
-        ctx.fillRect(0, 179, 320, 1);
+        ctx.fillRect(view.left, 179, view.width, 1);
         ctx.textAlign = 'center';
         ctx.font = 'bold 6px monospace';
         ctx.fillStyle = '#00FF00';
@@ -266,6 +270,14 @@ export default class JukeboxScreen {
             192
         );
         ctx.textAlign = 'left';
+    }
+
+    /** How hard treble, middle and bass push the speakers beside the stage. */
+    levels() {
+        const data = this.musicPlayer?.isPlaying ? this.synth?.getFrequencyData?.() : null;
+        if (!data) return [0, 0, 0];
+        const loudest = (from, to) => Math.max(...data.slice(from, to)) / 255;
+        return [loudest(16, 32), loudest(4, 14), loudest(0, 3)].map((level) => Math.max(0, level * 1.6 - 0.6));
     }
 
     renderScopeBox(ctx, accent, isChorus, section) {

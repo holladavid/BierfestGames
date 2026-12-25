@@ -12,8 +12,9 @@ const BUTTON_ROOM = 28;        // from the edge to the middle of a barrel, capti
 export const view = {
     wing: 0,
     edge: 0,        // pixels at either side that a camera or a round corner may hide
-    thumbs: false,  // the barrels in the picture are the touch buttons
+    thumbs: false,  // a phone held sideways: everything is pressed in the picture itself
     title: 8,       // where the headline starts: right of the PAUSE button, if that is in the way
+    info: 320,      // where the right part of the header has to end: left of SOUND, the same way
     get left() { return 0 - this.wing; },
     get right() { return STAGE.width + this.wing; },
     get width() { return STAGE.width + 2 * this.wing; },

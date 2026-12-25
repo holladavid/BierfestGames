@@ -125,8 +125,8 @@ Keep the score curve a `static` function of the run class so that it can be test
 ```
 
 `mode: 'split'` maps the two halves of the picture to A and B, `mode: 'start'` makes any tap
-on the picture START. A label of `—` hides that button. On a phone in landscape the labels are not
-to be seen: there the barrels of `drawActionButtons` are the buttons, so draw them, with a caption.
+on the picture START. A label of `—` hides that button. On a phone in landscape there are no
+buttons with labels: there the barrels of `drawActionButtons` are the buttons, so draw them, with a caption.
 
 ## 5. Drawing
 

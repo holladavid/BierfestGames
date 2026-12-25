@@ -7,6 +7,8 @@ import { STORIES } from '../shared/athlete/stories.js';
 import { drawPortrait } from '../shared/athlete/portrait.js';
 import { drawText, textWidth } from '../render/PixelFont.js';
 import { painted } from '../render/painted.js';
+import { view } from '../render/view.js';
+import { drawTeam, seatAt } from './wings.js';
 import { KEYS, OK_KEY, centreOf, cleanName, keyAt, stepKey, stepRow } from './nameKeyboard.js';
 
 // The figure picker: a row of men and a row of women, indexes as in LOOKS.
@@ -29,6 +31,8 @@ const RENAME_AREA = { right: 170, top: 88, bottom: 108 };
 // The sponsor card: left of ARROW_LEFT a tap goes back one sponsor, the text stands right of the flag
 const ARROW_LEFT = 44;
 const SPONSOR_TEXT = 134;
+// On a phone held sideways there are no buttons beside the picture, so PICK is in it
+const PICK_PILL = { x: 264, y: 181, w: 52, h: 16 };
 
 /**
  * Pass-and-Play Lobby Registration Manager (1 to 8 Players)
@@ -351,12 +355,22 @@ export default class LobbyManager {
         }
     }
 
+    showsPick() {
+        return view.thumbs && (this.mode === 'FIGURE' || this.mode === 'SPONSOR');
+    }
+
     handleCanvasTap(vx, vy) {
         if (!this.isActive || this.actionLock > 0) return true;
 
         // "< BACK" pill, bottom left
         if (vx <= 58 && vy >= 178) {
             this.goBack();
+            return true;
+        }
+
+        if (this.showsPick() && vx >= PICK_PILL.x - 4 && vy >= 178) {
+            if (this.mode === 'FIGURE') this.confirmLook();
+            else this.confirmPlayer();
             return true;
         }
 
@@ -425,12 +439,13 @@ export default class LobbyManager {
 
         if (this.mode === 'DELETE') {
             // Direct tap on any player in the top 2x4 roster (1st tap selects, 2nd tap deletes!)
+            const seat = seatAt(vx, vy); // or on the figure beside the stage
             for (let slot = 0; slot < this.players.length; slot++) {
                 const col = slot < 4 ? 0 : 1;
                 const row = slot % 4;
                 const px = col === 0 ? 14 : 164;
                 const py = 47 + row * 10;
-                if (vx >= px - 2 && vx <= px + 142 && vy >= py - 8 && vy <= py + 2) {
+                if (slot === seat || (vx >= px - 2 && vx <= px + 142 && vy >= py - 8 && vy <= py + 2)) {
                     if (this.deleteIndex === slot) {
                         const [removed] = this.players.splice(slot, 1);
                         this.synth.playErrorSFX();
@@ -451,7 +466,7 @@ export default class LobbyManager {
                 }
             }
             // Tap lower card to cancel
-            if (vy >= 94 && vy <= 170) {
+            if (seat < 0 && vy >= 94 && vy <= 170) {
                 this.synth.playSelectSFX();
                 this.mode = 'NEXT';
                 this.nextChoice = 1;
@@ -724,6 +739,14 @@ export default class LobbyManager {
         // 1. Live sponsor-themed background + stepped Copperbars
         this.renderer.clear(sponsor?.theme_color || '#050508');
         this.renderer.updateAndRenderCopperbars();
+
+        drawTeam(ctx, {
+            players: this.players,
+            bust: (player) => bustOf(getLook(player.look)),
+            beat: Math.floor(this.beat),
+            time: this.timer,
+            marked: this.mode === 'DELETE' ? this.deleteIndex : -1
+        });
 
         // 2. Figure picker and keyboard need the whole screen
         if (this.mode === 'FIGURE' || this.mode === 'NAME') {
@@ -1086,7 +1109,7 @@ export default class LobbyManager {
             drawText(ctx, '<  CANCEL (KEEP ALL)  >', 160, 128);
             ctx.fillStyle = '#AAAAAA';
             ctx.font = '7px monospace';
-            drawText(ctx, this.input?.isMobileMode() ? 'TAP OK TO RETURN' : 'PRESS SPACE TO RETURN', 160, 149);
+            drawText(ctx, this.input?.isMobileMode() ? (view.thumbs ? 'TAP HERE TO RETURN' : 'TAP OK TO RETURN') : 'PRESS SPACE TO RETURN', 160, 149);
         } else if (target) {
             ctx.fillStyle = '#FFFFFF';
             ctx.font = 'bold 9px monospace';
@@ -1096,7 +1119,8 @@ export default class LobbyManager {
             drawText(ctx, `(${target.sponsor?.name?.toUpperCase() || ''})`, 160, 141);
             ctx.fillStyle = '#FF4949';
             const mobile = Boolean(this.input?.isMobileMode());
-            drawText(ctx, mobile ? 'TAP OK TO DELETE | PICK CANCEL' : 'SPACE: DELETE | ESC: CANCEL', 160, 158);
+            const touch = view.thumbs ? 'TAP THE NAME AGAIN: DELETE  |  TAP HERE: KEEP' : 'TAP OK TO DELETE | PICK CANCEL';
+            drawText(ctx, mobile ? touch : 'SPACE: DELETE | ESC: CANCEL', 160, 158);
         }
         ctx.textAlign = 'left';
     }
@@ -1105,7 +1129,7 @@ export default class LobbyManager {
         const mobile = Boolean(this.input?.isMobileMode());
 
         ctx.fillStyle = 'rgba(0, 0, 0, 0.90)';
-        ctx.fillRect(0, 178, 320, 22);
+        ctx.fillRect(view.left, 178, view.width, 22);
         ctx.textAlign = 'center';
 
         // Back pill (hitbox in handleCanvasTap)
@@ -1119,14 +1143,24 @@ export default class LobbyManager {
 
         const hints = {
             NAME: mobile ? 'TAP LETTERS OR TYPE, THEN OK' : 'TYPE + ENTER  |  ARROWS + SPACE  |  ESC: BACK',
-            FIGURE: mobile ? 'TAP A FIGURE, THEN AGAIN OR PICK' : 'ARROWS: CHOOSE  |  SPACE: OK  |  ESC: BACK',
-            SPONSOR: mobile ? 'TAP < > TO BROWSE, PICK TO LOCK IN' : 'LEFT/RIGHT: SPONSOR | UP: RENAME | SPACE: OK | ESC: BACK',
+            FIGURE: mobile ? 'TAP A FIGURE, THEN PICK' : 'ARROWS: CHOOSE  |  SPACE: OK  |  ESC: BACK',
+            SPONSOR: mobile ? 'TAP < > TO BROWSE, THEN PICK' : 'LEFT/RIGHT: SPONSOR | UP: RENAME | SPACE: OK | ESC: BACK',
             DELETE: mobile ? 'TAP A NAME TWICE TO DELETE IT' : 'LEFT/RIGHT: PICK  |  SPACE: OK  |  ESC: BACK',
-            NEXT: mobile ? 'TAP A BUTTON OR USE < OK >' : 'LEFT/RIGHT: SELECT  |  SPACE: OK  |  ESC: BACK'
+            NEXT: mobile ? (view.thumbs ? 'ROOM FOR UP TO 8 AT THE TABLE' : 'TAP A BUTTON OR USE < OK >') : 'LEFT/RIGHT: SELECT  |  SPACE: OK  |  ESC: BACK'
         };
+        const pick = this.showsPick();
+        if (pick) {
+            const { x, y, w, h } = PICK_PILL;
+            ctx.fillStyle = '#002400';
+            ctx.fillRect(x, y, w, h);
+            ctx.strokeStyle = '#00DB24';
+            ctx.strokeRect(x, y, w, h);
+            ctx.fillStyle = '#00FF00';
+            drawText(ctx, 'PICK >', x + w / 2, y + 11);
+        }
         ctx.fillStyle = '#00FF00';
         ctx.font = '7px monospace';
-        drawText(ctx, hints[this.mode] || '', 188, 192);
+        drawText(ctx, hints[this.mode] || '', pick ? 160 : 188, 192);
         ctx.textAlign = 'left';
     }
 }

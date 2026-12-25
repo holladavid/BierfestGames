@@ -7,6 +7,7 @@
 import { rgb } from '../../render/palette.js';
 import { drawText } from '../../render/PixelFont.js';
 import { coloursOf, stamp } from './pixelMaps.js';
+import { STAGE, view } from '../../render/view.js';
 import { HEADS, BODIES, ARM_REST, ARM_RAISED, ARM_CHEST, MUG, SPARK } from './schunkelSprites.js';
 
 const BEATS_PER_BAR = 3; // waltz
@@ -54,6 +55,27 @@ export const GUESTS = [
     { row: 'front', x: 67, seat: TABLE_Y, look: 'alois' },
     { row: 'front', x: 83, seat: TABLE_Y, look: 'wastl' }
 ];
+
+// Beside the stage, from there outwards. The seats at the painted tables come again with the tent
+// (bays.js), the front table simply goes on.
+const BENCH = 16;   // from one guest to the next
+const BODY = 14;    // as wide as they are, arms on the table and all
+const BESIDE = {
+    left: { front: ['kathi', 'gustl', 'rosi', 'sigi', 'burgl', 'hansi'], mid: [[77, 121, 'xaver'], [63, 122, 'kathi'], [25, 126, 'gustl'], [10, 123, 'rosi']], shift: -108 },
+    right: { front: ['burgl', 'hansi', 'leni', 'gustl', 'kathi', 'franz'], mid: [[10, 123, 'sigi'], [25, 126, 'resi'], [63, 121, 'hansi'], [77, 122, 'burgl']], shift: 335 }
+};
+
+/** Whoever has a whole seat in a wing of that width. */
+export function guestsBeside(wing) {
+    const fits = (x) => x > -wing && x + BODY < STAGE.width + wing;
+    return ['left', 'right'].flatMap((side) => {
+        const { front, mid, shift } = BESIDE[side];
+        return [
+            ...mid.map(([x, seat, look]) => ({ row: 'mid', x: x + shift, seat, look })),
+            ...front.map((look, n) => ({ row: 'front', x: side === 'left' ? -13 - n * BENCH : 340 + n * BENCH, seat: TABLE_Y, look }))
+        ].filter(({ x }) => fits(x));
+    });
+}
 
 /** Size of a guest by row, and how far the row leans while swaying. */
 const ROWS = {
@@ -150,15 +172,25 @@ export default class SchunkelCrowd {
 
     reset() {
         this.party = false;
-        this.toasts = GUESTS.map(() => null);
+        this.seat();
+        this.toasts = this.guests.map(() => null);
         this.lastBar = null;
+    }
+
+    /** Fills the seats that can be seen; those of the 4:3 picture always come first. */
+    seat() {
+        if (this.wing === view.wing) return;
+        this.wing = view.wing;
+        this.guests = [...GUESTS, ...guestsBeside(view.wing)];
+        this.toasts = this.guests.map((_, i) => this.toasts?.[i] ?? null);
+        this.maxStanding = Math.round((MAX_STANDING * this.guests.length) / GUESTS.length);
     }
 
     /** O'zapft is: everybody up, mugs high. */
     cheer() {
         this.party = true;
         this.lastBar = null;
-        this.toasts = GUESTS.map((guest) => ({
+        this.toasts = this.guests.map((guest) => ({
             age: -this.random() * 0.8, length: CHEER_BEATS, side: this.pickSide(guest)
         }));
     }
@@ -168,6 +200,7 @@ export default class SchunkelCrowd {
      * New toasts only start on a downbeat.
      */
     update(dt, { beat = null, bpm = 170 } = {}) {
+        this.seat();
         if (!this.party) return;
         this.toasts = this.toasts.map((toast) => {
             if (!toast) return null;
@@ -183,7 +216,7 @@ export default class SchunkelCrowd {
         if (firstBar) return; // they are still up from the Tusch
 
         if (bar % PHRASE_BARS === 0) {
-            for (let i = 0; i < MAX_STANDING; i++) this.startToast();
+            for (let i = 0; i < this.maxStanding; i++) this.startToast();
         } else if (this.random() < 0.5) {
             if (this.random() < 0.3) this.startClink();
             else this.startToast();
@@ -196,8 +229,9 @@ export default class SchunkelCrowd {
 
     /** The guests next to this one on the same bench. */
     neighbours(i) {
-        const { row, x } = GUESTS[i];
-        return GUESTS.map((g, j) => j).filter((j) => j !== i && GUESTS[j].row === row && Math.abs(GUESTS[j].x - x) <= 17);
+        const { guests } = this;
+        const { row, x } = guests[i];
+        return guests.map((g, j) => j).filter((j) => j !== i && guests[j].row === row && Math.abs(guests[j].x - x) <= 17);
     }
 
     /** Sitting, and nobody right beside them is up: a toast has room. */
@@ -209,27 +243,28 @@ export default class SchunkelCrowd {
         return list[Math.floor(this.random() * list.length)];
     }
 
-    /** Which hand goes up: 1 right, -1 left. At the edge of the picture only the right one. */
+    /** Which hand goes up: 1 right, -1 left. At the edge of the picture only the inner one. */
     pickSide(guest) {
-        return guest.x < 8 || this.random() < 0.5 ? 1 : -1;
+        if (guest.x + BODY > view.right - 8) return -1;
+        return guest.x < view.left + 8 || this.random() < 0.5 ? 1 : -1;
     }
 
     startToast() {
-        const free = GUESTS.map((g, i) => i).filter((i) => this.isFree(i));
-        if (this.standing() >= MAX_STANDING || !free.length) return;
+        const free = this.guests.map((g, i) => i).filter((i) => this.isFree(i));
+        if (this.standing() >= this.maxStanding || !free.length) return;
         const i = this.pick(free);
-        this.toasts[i] = { age: 0, length: TOAST_BEATS, side: this.pickSide(GUESTS[i]), shout: this.random() < 0.4 };
+        this.toasts[i] = { age: 0, length: TOAST_BEATS, side: this.pickSide(this.guests[i]), shout: this.random() < 0.4 };
     }
 
     /** Two neighbours get up together and clink. */
     startClink() {
         const pairs = [];
-        GUESTS.forEach((g, i) => {
+        this.guests.forEach((g, i) => {
             for (const j of this.neighbours(i)) {
-                if (GUESTS[j].x > g.x && this.isFree(i) && this.isFree(j)) pairs.push([i, j]);
+                if (this.guests[j].x > g.x && this.isFree(i) && this.isFree(j)) pairs.push([i, j]);
             }
         });
-        if (this.standing() > MAX_STANDING - 2 || !pairs.length) return;
+        if (this.standing() > this.maxStanding - 2 || !pairs.length) return;
         const [left, right] = this.pick(pairs);
         this.toasts[left] = { age: 0, length: TOAST_BEATS, side: 1, clink: true, shout: true };
         this.toasts[right] = { age: 0, length: TOAST_BEATS, side: -1, clink: true };
@@ -240,21 +275,22 @@ export default class SchunkelCrowd {
      * betweenRows() draws whoever walks behind the front table.
      */
     draw(ctx, { beat = null, betweenRows = null } = {}) {
+        this.seat();
         const dancing = this.party && beat !== null;
         const shouts = [];
         const sparks = [];
 
-        GUESTS.forEach((guest, i) => {
+        this.guests.forEach((guest, i) => {
             if (guest.row !== 'mid') return;
             ctx.save();
             ctx.beginPath();
-            ctx.rect(0, 0, 320, guest.seat); // the painted table hides the rest of them
+            ctx.rect(view.left, 0, view.width, guest.seat); // the painted table hides the rest of them
             ctx.clip();
             drawGuest(ctx, guest, this.toasts[i], dancing ? beat : null, shouts, sparks);
             ctx.restore();
         });
         betweenRows?.();
-        GUESTS.forEach((guest, i) => {
+        this.guests.forEach((guest, i) => {
             if (guest.row === 'front') {
                 drawGuest(ctx, guest, this.toasts[i], dancing ? beat : null, shouts, sparks);
             }
@@ -266,18 +302,24 @@ export default class SchunkelCrowd {
     }
 
     drawTable(ctx) {
-        ctx.fillStyle = rgb([1, 0, 0]);
-        ctx.fillRect(0, TABLE_Y - 1, 100, 7);
-        ctx.fillStyle = rgb([4, 2, 0]);
-        ctx.fillRect(0, TABLE_Y, 99, 3);
-        ctx.fillStyle = rgb([6, 4, 1]);
-        ctx.fillRect(0, TABLE_Y, 99, 1);
-        ctx.fillStyle = rgb([2, 1, 0]);
-        ctx.fillRect(0, TABLE_Y + 3, 99, 2);
-        for (const x of [6, 48, 90]) ctx.fillRect(x, TABLE_Y + 6, 3, 12);
+        const table = (from, to, legs) => {
+            const box = (colour, y, h) => {
+                ctx.fillStyle = rgb(colour);
+                ctx.fillRect(from, TABLE_Y + y, to - from - 1, h);
+            };
+            ctx.fillStyle = rgb([1, 0, 0]);
+            ctx.fillRect(from, TABLE_Y - 1, to - from, 7);
+            box([4, 2, 0], 0, 3);
+            box([6, 4, 1], 0, 1);
+            box([2, 1, 0], 3, 2);
+            for (const x of legs) ctx.fillRect(x, TABLE_Y + 6, 3, 12);
+        };
+        const steps = (from, to) => Array.from({ length: Math.max(0, Math.ceil((to - from) / 42)) }, (_, n) => from + n * 42);
+        table(view.left, 100, [...steps(-120, 0).filter((x) => x > view.left), 6, 48, 90]);
+        if (view.wing > 34) table(336, view.right, steps(344, view.right - 3));
 
         // A mug on the table in front of everybody who is not holding theirs up.
-        GUESTS.forEach((guest, i) => {
+        this.guests.forEach((guest, i) => {
             const pose = this.toasts[i] ? toastPose(this.toasts[i].age, this.toasts[i].length) : null;
             if (guest.row === 'front' && !pose) {
                 stamp(ctx, MUG.small, guest.x + 5, TABLE_Y - MUG.small.length + 2, PLAIN);
@@ -287,7 +329,8 @@ export default class SchunkelCrowd {
 
     /** A small speech bubble above the mug. */
     drawShout(ctx, { x, y }) {
-        const left = Math.max(1, Math.min(72, x - 13));
+        const [first, last] = x > STAGE.width ? [STAGE.width, view.right - 28] : [view.left + 1, 72];
+        const left = Math.max(first, Math.min(last, x - 13));
         ctx.fillStyle = '#000000';
         ctx.fillRect(left, y - 8, 27, 11);
         ctx.fillRect(x - 1, y + 3, 3, 2);

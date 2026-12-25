@@ -5,6 +5,8 @@ import { drawPortrait } from '../shared/athlete/portrait.js';
 import { formatValue } from '../shared/metrics.js';
 import { drawFooterButtons, summaryButtons } from './FooterButtons.js';
 import { drawText } from '../render/PixelFont.js';
+import { view } from '../render/view.js';
+import { drawBestAndLast } from './wings.js';
 
 // The two tables between the turns: one event, and the whole tournament.
 
@@ -16,7 +18,7 @@ const ROW_TOP = 53;
 const ROW_STEP = 12;
 
 /** Backdrop, header, confetti and the framed board with its title row. */
-function drawBoard(renderer, { title, info, time: t, columns }) {
+function drawBoard(renderer, { title, info, time: t, columns, looks }) {
     const ctx = renderer.ctx;
     const gold = GOLD;
     const amber = AMBER;
@@ -26,8 +28,9 @@ function drawBoard(renderer, { title, info, time: t, columns }) {
 
     // Subtle falling celebratory confetti behind scoreboard
     const confColors = [gold, '#FFFFFF', rgb([2, 5, 7])];
-    for (let i = 0; i < 18; i++) {
-        const cx = Math.floor((i * 23 + Math.sin(t * 2 + i) * 6 + 320) % 320);
+    const pieces = Math.round((18 * view.width) / 320);
+    for (let i = 0; i < pieces; i++) {
+        const cx = Math.floor((i * 23 + Math.sin(t * 2 + i) * 6 + view.width) % view.width) + view.left;
         const cy = Math.floor((i * 19 + t * (16 + (i % 3) * 8)) % 176) + 22;
         ctx.fillStyle = confColors[i % confColors.length];
         ctx.fillRect(cx, cy, 2, 2);
@@ -36,7 +39,7 @@ function drawBoard(renderer, { title, info, time: t, columns }) {
     renderer.renderStatusHeader(title, info);
 
     // Festive Bavarian blue-white mini pennants across top
-    for (let x = 0; x < 320; x += 16) {
+    for (let x = Math.floor(view.left / 16) * 16; x < view.right; x += 16) {
         ctx.fillStyle = (x / 16) % 2 === 0
             ? rgb([1, 4, 7])
             : '#FFFFFF';
@@ -44,6 +47,8 @@ function drawBoard(renderer, { title, info, time: t, columns }) {
         ctx.fillRect(x + 3, 26, 10, 2);
         ctx.fillRect(x + 6, 28, 4, 2);
     }
+
+    if (looks.length) drawBestAndLast(ctx, { best: looks[0], last: looks.length > 1 ? looks.at(-1) : null, time: t });
 
     // Framed scoreboard bezel with brass corner rivets
     ctx.fillStyle = 'rgba(0, 0, 0, 0.92)';
@@ -151,9 +156,9 @@ function drawLeader(ctx, { name, line, note, points }) {
 
 function drawFooter(ctx, { next, mobile, time }) {
     ctx.fillStyle = '#000000';
-    ctx.fillRect(0, 178, 320, 22);
+    ctx.fillRect(view.left, 178, view.width, 22);
     ctx.fillStyle = AMBER;
-    ctx.fillRect(0, 178, 320, 1);
+    ctx.fillRect(view.left, 178, view.width, 1);
     drawFooterButtons(ctx, summaryButtons(next), { mobile, blink: Math.floor(time * 3) % 2 === 0 });
 }
 
@@ -173,6 +178,7 @@ export function drawEventTable(renderer, { discipline, results, players, time, m
         title: `${discipline.name} RESULTS`,
         info: `${count} ${count === 1 ? 'PLAYER' : 'PLAYERS'}`,
         time,
+        looks: results.map((r) => getLook(r.look)),
         columns: [
             [discipline.metric.label, col.valueRight], ['SCORE', col.scoreRight],
             ['BAC', col.bacRight], ['ERR', col.errRight]
@@ -239,6 +245,7 @@ export function drawOverallTable(renderer, { events, rows, played, time, mobile,
         title: 'OVERALL STANDINGS',
         info: played < events.length ? `AFTER ${played} OF ${events.length}` : 'FINAL',
         time,
+        looks: rows.map((row) => getLook(row.player.look)),
         columns: [
             ...events.map((event, i) => [event.short, eventRight(i)]),
             ['TOTAL', totalRight], ['BAC', bacRight]

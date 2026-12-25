@@ -7,6 +7,9 @@ import { PODIUM_BUTTONS, drawFooterButtons } from './FooterButtons.js';
 import GoldenBeer from './GoldenBeer.js';
 import { AWARD_AT, FALL, drawMedal, medalHeight } from './medals.js';
 import { drawText } from '../render/PixelFont.js';
+import { STAGE, view } from '../render/view.js';
+import { drawFerrisWheel, drawSwings } from './fairground.js';
+import { placesFor } from './wings.js';
 
 // Where things go: on the painted stage (assets/gfx/background/podium_scene.png) or, if
 // that image is missing, around the blocks drawn in code. spots are first, second, third.
@@ -240,7 +243,8 @@ export default class VictoryPodium {
             const interval = this.musicPlayer?.isChorus?.() ? 0.65 : 1.15;
             if (this.fireworkTimer >= interval) {
                 this.fireworkTimer = 0;
-                this.spawnFirework(36 + Math.random() * 190, 38 + Math.random() * 44);
+                const left = view.left + 36;
+                this.spawnFirework(left + Math.random() * (226 + view.wing - left), 38 + Math.random() * 44);
             }
         }
 
@@ -330,7 +334,7 @@ export default class VictoryPodium {
 
         this.nextFlashIn = 0.5 + Math.random() * 1.1;
         this.flash = {
-            x: 20 + Math.floor(Math.random() * 280),
+            x: view.left + 20 + Math.floor(Math.random() * (view.width - 40)),
             y: this.layout.crowdTop + 2 + Math.floor(Math.random() * 8),
             life: 0.08
         };
@@ -379,11 +383,12 @@ export default class VictoryPodium {
             { y: 70, h: 22, c: [1, 1, 3] },
             { y: 92, h: 20, c: [2, 1, 3] },
             { y: 112, h: 22, c: [3, 2, 2] },
-            { y: 134, h: 28, c: [2, 1, 1] }
+            { y: 134, h: 28, c: [2, 1, 1] },
+            { y: 162, h: 17, c: [0, 1, 1] } // the meadow
         ];
         skyBands.forEach(b => {
             ctx.fillStyle = this.rgb(b.c);
-            ctx.fillRect(0, b.y, 320, b.h);
+            ctx.fillRect(view.left, b.y, view.width, b.h);
         });
 
         // Subtle real-time bass/kick pulse along the festival horizon!
@@ -394,7 +399,7 @@ export default class VictoryPodium {
                 const glowH = Math.floor((bass - 0.3) * 26);
                 const alpha = Math.min(0.28, (bass - 0.3) * 0.45).toFixed(2);
                 ctx.fillStyle = `rgba(255, 219, 80, ${alpha})`;
-                ctx.fillRect(0, 124 - glowH, 320, glowH);
+                ctx.fillRect(view.left, 124 - glowH, view.width, glowH);
             }
         }
 
@@ -402,7 +407,9 @@ export default class VictoryPodium {
         this.stars.forEach(s => {
             const twinkle = Math.sin(this.timer * 3.5 + s.phase) > 0.3;
             ctx.fillStyle = twinkle ? '#FFFFFF' : this.rgb([5, 5, 6]);
-            ctx.fillRect(s.x, s.y, 1, 1);
+            for (const x of [s.x - STAGE.width, s.x, s.x + STAGE.width]) {
+                if (x >= view.left && x < view.right) ctx.fillRect(x, s.y, 1, 1);
+            }
         });
         const { x: moonX, y: moonY } = this.layout.moon;
         ctx.fillStyle = this.rgb([7, 7, 5]);
@@ -413,11 +420,12 @@ export default class VictoryPodium {
 
         // 3. Distant stadium/festival tent silhouettes along horizon
         ctx.fillStyle = this.rgb([1, 1, 2]);
-        for (let x = 0; x < 320; x += 36) {
+        for (let x = Math.floor(view.left / 36) * 36; x < view.right; x += 36) {
             ctx.fillRect(x, 124, 34, 38);
             ctx.fillRect(x + 6, 118, 22, 6);
             ctx.fillRect(x + 12, 113, 10, 5);
         }
+        placesFor(54).forEach(({ x, side }) => (side < 0 ? drawFerrisWheel : drawSwings)(ctx, x, 162, this.timer));
 
         // 4. Fireworks & confetti behind podium athletes
         this.particles.forEach(p => {
@@ -457,7 +465,7 @@ export default class VictoryPodium {
             const ratio = Math.max(0, 1 - this.phaseTimer / 0.65);
             const cover = Math.ceil(10 * ratio);
             ctx.fillStyle = '#000000';
-            for (let y = 0; y < 200; y += 10) ctx.fillRect(0, y, 320, cover);
+            for (let y = 0; y < 200; y += 10) ctx.fillRect(view.left, y, view.width, cover);
         }
     }
 
@@ -607,9 +615,9 @@ export default class VictoryPodium {
         const top = this.layout.crowdTop;
         if (!this.stage) {
             ctx.fillStyle = '#000000';
-            ctx.fillRect(0, top, 320, 180 - top);
+            ctx.fillRect(view.left, top, view.width, 180 - top);
         }
-        for (let x = 4; x < 320; x += 14) {
+        for (let x = 4 - Math.floor((view.wing + 3) / 14) * 14; x + 10 <= Math.max(view.right, STAGE.width + 4); x += 14) {
             const bounce = Math.floor(Math.abs(Math.sin(this.timer * 7 + x * 0.2)) * (this.phase === 'CELEBRATE' ? 3 : 1));
             ctx.fillStyle = this.rgb([1, 1, 2]);
             if (!this.stage) {
@@ -720,9 +728,9 @@ export default class VictoryPodium {
 
     renderFooter(ctx) {
         ctx.fillStyle = '#000000';
-        ctx.fillRect(0, 179, 320, 21);
+        ctx.fillRect(view.left, 179, view.width, 21);
         ctx.fillStyle = this.rgb([7, 5, 0]);
-        ctx.fillRect(0, 178, 320, 1);
+        ctx.fillRect(view.left, 178, view.width, 1);
         drawFooterButtons(ctx, PODIUM_BUTTONS, {
             mobile: Boolean(this.input?.isMobileMode()),
             blink: Math.floor(this.timer * 3) % 2 === 0

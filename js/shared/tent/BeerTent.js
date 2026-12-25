@@ -6,6 +6,7 @@
 import { rgb } from '../../render/palette.js';
 import { HEADS, BODIES, MUG } from './schunkelSprites.js';
 import { coloursOf, stamp } from './pixelMaps.js';
+import { view } from '../../render/view.js';
 
 // The waitress from the neck down, with either foot in front, and one of her arms
 const STRIDES = ['..kk..lk..', '..kl..kk..'].map((feet) => {
@@ -17,19 +18,25 @@ const WAITRESS = coloursOf({
     h: [6, 3, 0], H: [7, 4, 0], b: [7, 7, 6], v: [0, 3, 1], a: [6, 6, 5], l: [7, 7, 7]
 });
 const TABLE_X = 82;   // how far she walks
-const TOUR = { in: 7, serve: 2, out: 6, away: 5 }; // seconds
+const TOUR = { in: 7, serve: 2, out: 6, away: 5 }; // seconds, if the picture begins at 0
 
-const HEART = [
+export const HEART = [
     '.kkk.kkk.', 'kbbbkbbbk', 'kbwbbbwbk', 'kbbrbrbbk', 'kbbrrrbbk', '.kbbrbbk.', '..kbwbk..', '...kbk...', '....k....'
 ];
-const HEART_COLOURS = { k: '#000000', b: rgb([4, 2, 0]), w: rgb([7, 7, 7]), r: rgb([7, 1, 3]) };
+export const HEART_COLOURS = { k: '#000000', b: rgb([4, 2, 0]), w: rgb([7, 7, 7]), r: rgb([7, 1, 3]) };
 
-/** Where the waitress is after `time` seconds: { x, left: walking back, mugs } or null when away. */
-export function waitressAt(time) {
-    const { in: come, serve, out, away } = TOUR;
+/**
+ * Where the waitress is after `time` seconds: { x, left: walking back, mugs } or null when away.
+ * `edge` is where the picture begins: from further out she walks longer, not faster.
+ */
+export function waitressAt(time, edge = 0) {
+    const from = edge - 20;
+    const span = TABLE_X - from;
+    const longer = span / (TABLE_X + 20);
+    const { serve, away } = TOUR;
+    const [come, out] = [TOUR.in * longer, TOUR.out * longer];
     const t = time % (come + serve + out + away);
-    const span = TABLE_X + 20;
-    if (t < come) return { x: -20 + (span * t) / come, left: false, mugs: true, walking: true };
+    if (t < come) return { x: from + (span * t) / come, left: false, mugs: true, walking: true };
     if (t < come + serve) return { x: TABLE_X, left: false, mugs: t < come + serve / 2, walking: false };
     if (t < come + serve + out) {
         return { x: TABLE_X - (span * (t - come - serve)) / out, left: true, mugs: false, walking: true };
@@ -142,7 +149,7 @@ export default class BeerTent {
 
     /** She walks behind the front table, brings the mugs and goes for more. */
     drawWaitress(ctx, time) {
-        const walk = waitressAt(time);
+        const walk = waitressAt(time, view.left);
         if (!walk) return;
         const step = walk.walking ? Math.floor(time * 5) % 2 : 0;
         const x = Math.round(walk.x);

@@ -228,6 +228,7 @@ export default class UnifiedInput {
             e.preventDefault();
             if (!isMouse) {
                 this.markTouchActive(); // Never show mobile bar for desktop mouse!
+                if (view.thumbs) this.hapticTap(); // the picture is what is pressed: no other buttons there
             }
             this.triggerGesture();
 
