@@ -288,7 +288,8 @@ render: () => {
             onEnter: () => {
                 this.intro.reset(
                     this.titleTrack(),
-                    this.assetLoader.getJson('dirndl_json')
+                    this.assetLoader.getJson('dirndl_json'),
+                    this.musicAssets.einzug
                 );
             },
             update: (dt, input) => {
@@ -486,6 +487,7 @@ render: () => {
     async loadMusicAssets() {
         const tracks = {
             intro_theme: './data/music/intro_theme.json',
+            einzug: './data/music/einzug.json',
             title_waltz: './data/music/title_waltz.json',
             ein_prosit: './data/music/ein_prosit.json'
         };

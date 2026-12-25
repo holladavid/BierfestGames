@@ -1,5 +1,5 @@
 /**
- * Writes the game's music: the title waltz, the sea shanty, the toast for a new world
+ * Writes the game's music: the entrance fanfare, the title waltz, the sea shanty, the toast for a new world
  * record and the eight sponsor anthems.
  * The JSON files in data/music/ are its output, so change a note here and run it again.
  *
@@ -76,6 +76,9 @@ const DRUMS = {
     // a roll to get everybody's attention, then one beat on the pickup note
     roll: [...hits(0.25, ...Array(12).fill('snare')), [3, 'kick']],
     thump: [[0, 'kick']],
+    timpani: [[0, 'snare'], [0.5, 'snare'], [0.75, 'snare'], [1, 'kick'], [1.5, 'kick']],
+    galop: [[0, 'kick'], [0.5, 'snare'], [1, 'kick'], [1.5, 'snare'], [1.75, 'snare']],
+    stinger: [[0, 'kick'], [0.5, 'snare'], [0.75, 'snare'], [1, 'gong']],
     // 4/4
     march: hits(1, 'kick', 'snare', 'kick', 'snare'),
     marchRoll: [[0, 'kick'], [1, 'snare'], [2, 'kick'], [2.5, 'snare'], [3, 'snare'], [3.5, 'snare']],
@@ -233,6 +236,20 @@ const rasaSayang = (lastBar) => [
     ['F', 'C5:.5 C5 D5 C5'], ['C', 'A4:.5 G4 E4 G4'], ['G7', 'A4:.5 C5 E5 D5'], ['C', lastBar]
 ];
 
+// The master of ceremonies walks in: a fanfare and a circus galop, written for this game.
+const FANFARE = [
+    ['F', 'F4:.5 F4:.25 F4 A4:1'], ['F', 'A4:.5 A4:.25 A4 C5:1'],
+    ['C7', 'C5:.25 C5 C5 C5 D5:.5 E5'], ['F', 'F5:1.5 R:.5']
+];
+const GALOP = [
+    ['F', 'A4:.25 G#4 A4 F4 C4:.5 C4'], ['F', 'A4:.25 C5 F5 C5 A4:.5 A4'],
+    ['C7', 'Bb4:.25 A4 Bb4 G4 E4:.5 E4'], ['C7', 'C4:.25 E4 G4 Bb4 C5:.5 C5']
+];
+const GALOP_HIGH = [
+    ['F', 'A5:.25 G#5 A5 F5 C5:.5 C5'], ['Bb', 'D5:.25 F5 Bb5 F5 D5:.5 D5'],
+    ['F C7', 'C5:.25 F5 A5 F5 G5 E5 D5 E5']
+];
+
 /** Swaps the drums of single bars: withDrums(bars, { 0: 'gong' }) */
 const withDrums = (bars, drums) => bars.map((bar, i) => (drums[i] ? [bar[0], bar[1], drums[i]] : bar));
 
@@ -241,6 +258,19 @@ const withDrums = (bars, drums) => bars.map((bar, i) => (drums[i] ? [bar[0], bar
 // "pickup" is how many beats before its first bar line the chorus starts.
 // ---------------------------------------------------------------------------
 const SONGS = [
+    {
+        file: 'data/music/einzug.json', id: 'einzug', title: 'Einzug ins Festzelt', loop: false,
+        meter: '2/4', bpm: 160, gain: 0.74, scale: 'F', flats: true, chords: 'brass', harmony: 'horn',
+        parts: [
+            { section: 'VERSE', lead: 'trumpet', comping: 'final', drums: 'timpani', harmony: true, bars: FANFARE },
+            { section: 'CHORUS', lead: 'trumpet', drums: 'galop', harmony: true, bars: GALOP },
+            { section: 'CHORUS', lead: 'whistle', drums: 'galop', harmony: true, bars: GALOP_HIGH },
+            {
+                section: 'CHORUS', lead: 'trumpet', comping: 'final', drums: 'stinger', harmony: true,
+                bars: [['F', 'F5:.5 C5:.25 C5 F5:.75 R:.25']]
+            }
+        ]
+    },
     {
         file: 'data/music/title_waltz.json', id: 'title_waltz', title: 'Trink, Brüderlein, trink',
         meter: '3/4', bpm: 170, gain: 0.88, scale: 'F', flats: true, chords: 'brass', harmony: 'accordion',

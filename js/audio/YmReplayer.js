@@ -122,6 +122,27 @@ export default class YmReplayer {
         return (round.startBeat + seconds / round.secPerBeat) % this.totalBeats;
     }
 
+    /**
+     * What each voice plays at a sample position, for whoever shows the musicians:
+     * { melody, second, low, drum }, each { inst, role, midi, age in s } or null.
+     */
+    notesAt(sample) {
+        let round = this.rounds[0];
+        for (const next of this.rounds) if (sample >= next.startSample) round = next;
+        const t = (sample - round.startSample) / this.sampleRate;
+        const sounding = (events, ring = 0) => {
+            let event = null;
+            for (const next of events) {
+                if (next.start > t) break;
+                event = next;
+            }
+            if (!event || t >= (ring ? event.start + ring : event.end)) return null;
+            return { inst: event.inst, role: event.role, midi: event.midi, age: t - event.start };
+        };
+        const [melody, second, low] = round.voices.map((events) => sounding(events));
+        return { melody, second, low, drum: sounding(round.drums, 0.25) };
+    }
+
     get done() {
         return !this.looping
             && this.position >= this.round.startSample + this.round.samples + TAIL * this.sampleRate;

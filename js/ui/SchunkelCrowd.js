@@ -6,6 +6,7 @@
  */
 import { rgb } from '../render/palette.js';
 import { drawText } from '../render/PixelFont.js';
+import { coloursOf, stamp } from './pixelMaps.js';
 import { HEADS, BODIES, ARM_REST, ARM_RAISED, ARM_CHEST, MUG, SPARK } from './schunkelSprites.js';
 
 const BEATS_PER_BAR = 3; // waltz
@@ -275,33 +276,4 @@ export default class SchunkelCrowd {
         drawText(ctx, 'PROST!', left + 14, y);
         ctx.restore();
     }
-}
-
-/** Common colours plus the outfit's own, darker for the bench further away. */
-function coloursOf(look, dim) {
-    const shade = (c) => rgb(c.map((v) => Math.max(0, v - dim)));
-    const colours = {
-        k: '#000000',
-        f: shade([6, 4, 2]), F: shade([5, 3, 1]), e: shade([1, 0, 0]), m: shade([4, 1, 1]),
-        w: shade([7, 7, 6]), c: shade([6, 0, 1]), p: shade([7, 7, 7]),
-        y: shade([7, 6, 1]), Y: shade([7, 4, 0]), g: shade([5, 5, 6])
-    };
-    for (const [key, value] of Object.entries(look)) {
-        if (Array.isArray(value)) colours[key] = shade(value);
-    }
-    colours.s ??= colours.b; // a Dirndl has blouse sleeves
-    return colours;
-}
-
-/** Draws a pixel map with its top left corner at (x, y); '.' is transparent. */
-function stamp(ctx, rows, x, y, colours, flip = false) {
-    rows.forEach((row, j) => {
-        const width = row.length;
-        for (let i = 0; i < width; i++) {
-            const key = row[flip ? width - 1 - i : i];
-            if (key === '.') continue;
-            ctx.fillStyle = colours[key];
-            ctx.fillRect(x + i, y + j, 1, 1);
-        }
-    });
 }

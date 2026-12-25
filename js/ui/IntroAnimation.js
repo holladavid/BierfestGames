@@ -2,6 +2,8 @@ import AthleteAnimator from '../render/AthleteAnimator.js';
 import { DEFAULT_LOOK } from '../shared/athlete/looks.js';
 import { athleteSheet } from '../shared/athlete/sheet.js';
 import { drawText } from '../render/PixelFont.js';
+import BeerTent from './BeerTent.js';
+import BrassBand from './BrassBand.js';
 import SchunkelCrowd, { swayOffset } from './SchunkelCrowd.js';
 
 const INTRO_STATES = {
@@ -14,6 +16,12 @@ const INTRO_STATES = {
     FINALE: 'FINALE',
     TRANSITION: 'TRANSITION'
 };
+
+/**
+ * The entrance in seconds, cut to data/music/einzug.json: four bars of fanfare while the
+ * tent is on show, then the galop until its last chord finds him at the keg.
+ */
+const ENTRANCE = { OPENING: 3.0, RUN_IN: 2.5, CLIMB: 1.6, STAGE_WALK: 1.9 };
 
 export default class IntroAnimation {
     constructor(renderer, synth, musicPlayer, assetLoader) {
@@ -136,9 +144,13 @@ export default class IntroAnimation {
 
         this.dirndlAnimator = null;
         this.crowd = new SchunkelCrowd();
+        this.band = new BrassBand();
+        this.tent = new BeerTent();
+        this.entranceTrack = null;
     }
 
-    reset(introMusicAsset, dirndlJson = null) {
+    /** introMusicAsset plays once the keg is tapped, entranceTrack before that. */
+    reset(introMusicAsset, dirndlJson = null, entranceTrack = null) {
         this.stopAudio();
 
         this.isFinished = false;
@@ -175,6 +187,8 @@ export default class IntroAnimation {
 
         this.activeMusicAsset = introMusicAsset;
         this.crowd.reset();
+        this.band.reset();
+        this.entranceTrack = entranceTrack;
 
         const athlete = athleteSheet(DEFAULT_LOOK);
         this.animator = new AthleteAnimator(this.renderer.ctx, athlete.image, athlete.data);
@@ -189,9 +203,10 @@ export default class IntroAnimation {
         } else {
             this.dirndlAnimator = null;
         }
-        if (this.musicPlayer && introMusicAsset) {
-            this.musicPlayer.playTrack(introMusicAsset, 0.0);
+        if (this.musicPlayer && entranceTrack) {
+            this.musicPlayer.playTrack(entranceTrack, 0.0, { loop: false });
         }
+        this.trackNodes(this.tent.startMurmur(this.synth));
     }
 
     enterState(newState) {
@@ -226,6 +241,7 @@ export default class IntroAnimation {
             this.spawnConfettiBurst();
             this.playBierzeltTusch();
             this.crowd.cheer();
+            this.band.tusch();
             this.synth?.playCrowdCheerSFX?.(1.4);
         } else if (newState === INTRO_STATES.FINALE) {
             this.finaleLockTimer = 0.55;
@@ -312,14 +328,15 @@ export default class IntroAnimation {
 
         switch (this.subState) {
             case INTRO_STATES.OPENING:
-                if (this.stateTimer >= 0.85) {
+                if (this.stateTimer >= ENTRANCE.OPENING) {
+                    this.synth?.playCrowdCheerSFX?.(1.6);
                     this.enterState(INTRO_STATES.RUN_IN);
                 }
                 break;
 
 case INTRO_STATES.RUN_IN: {
                 this.animator.setAnimation('run');
-                const p = Math.min(1, this.stateTimer / 1.75);
+                const p = Math.min(1, this.stateTimer / ENTRANCE.RUN_IN);
                 this.runnerX = this.layout.startX + p * (this.layout.stairStartX - this.layout.startX);
                 this.runnerY = this.layout.floorY;
                 this.updateDustSpawner(dt, this.runnerX - 6, this.runnerY - 1);
@@ -330,7 +347,7 @@ case INTRO_STATES.RUN_IN: {
             case INTRO_STATES.CLIMB: {
                 this.animator.setAnimation('climb');
                 const totalSteps = this.stairSteps.length - 1;
-                const climbDur = 1.25;
+                const climbDur = ENTRANCE.CLIMB;
                 const raw = Math.min(1, this.stateTimer / climbDur) * totalSteps;
                 const idx = Math.min(totalSteps - 1, Math.floor(raw));
                 const sub = raw - idx;
@@ -347,7 +364,7 @@ case INTRO_STATES.RUN_IN: {
 
             case INTRO_STATES.STAGE_WALK: {
                 this.animator.setAnimation('run');
-                const p = Math.min(1, this.stateTimer / 1.15);
+                const p = Math.min(1, this.stateTimer / ENTRANCE.STAGE_WALK);
                 this.runnerX = this.layout.stairEndX + p * (this.layout.standX - this.layout.stairEndX);
                 this.runnerY = this.layout.stageStartY + p * (this.layout.stageY - this.layout.stageStartY);
                 this.updateDustSpawner(dt, this.runnerX - 6, this.runnerY - 1);
@@ -429,6 +446,8 @@ case INTRO_STATES.RUN_IN: {
         }
 
         this.crowd.update(dt, this.waltz());
+        this.band.update(dt, { notes: this.musicPlayer?.getNotes?.(), beat: this.score().beat });
+        if (this.subState !== INTRO_STATES.TRANSITION) this.trackNodes(this.tent.updateSounds(dt, this.synth));
         this.updateParticles(dt);
     }
 
@@ -442,6 +461,16 @@ case INTRO_STATES.RUN_IN: {
         }
         // No sound yet (nobody has touched anything): they dance to the same tempo anyway.
         return { beat: (this.totalTimer * bpm) / 60, bpm };
+    }
+
+    /** What the conductor has in front of him: beat (null in silence) and meter. */
+    score() {
+        const waltz = this.waltz();
+        if (waltz.beat !== undefined) return { beat: waltz.beat, meter: this.activeMusicAsset?.meter };
+        if (this.musicPlayer?.isPlaying) {
+            return { beat: this.musicPlayer.getCurrentBeat(), meter: this.entranceTrack?.meter };
+        }
+        return { beat: null };
     }
 
     updateTapChallenge(dt, anyAction) {
@@ -540,6 +569,7 @@ case INTRO_STATES.RUN_IN: {
 
     // --- Sound Effects (all tracked for instant stop) ---
     playSnareTick() {
+        this.band.roll();
         if (!this.synth) return;
         this.synth.resume();
         if (!this.synth.ctx) return;
@@ -711,6 +741,15 @@ case INTRO_STATES.RUN_IN: {
         } else {
             this.renderer.clear('#181008');
         }
+
+        this.tent.drawLight(ctx, this.totalTimer, this.crowd.party);
+        this.tent.drawDecoration(ctx);
+        this.band.draw(ctx, {
+            ...this.score(),
+            swaying: this.waltz().beat !== undefined,
+            ready: this.subState === INTRO_STATES.TAP_CHALLENGE
+        });
+        this.tent.drawWaitress(ctx, this.totalTimer);
 
         // 2. Crowd: beer mugs on the painted guests, then the guests at the front tables,
         // who sway and toast once the keg is tapped

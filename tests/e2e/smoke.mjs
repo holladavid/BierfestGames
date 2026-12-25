@@ -209,6 +209,8 @@ async function landscapeTournament(browser, base) {
 
     await tapStart(page);
     await inState(page, 'INTRO');
+    await sleep(600);
+    assert.equal(await page.evaluate(() => window.app.musicPlayer.currentTrackId), 'einzug', 'wrong entrance music');
     for (let i = 0; i < 20 && (await state(page)) === 'INTRO'; i++) {
         if ((await page.evaluate(() => window.app.intro.subState)) === 'FINALE') {
             assert.ok(await page.evaluate(() => window.app.intro.crowd.party), 'no Schunkeln after the tap');

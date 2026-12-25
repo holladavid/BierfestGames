@@ -79,6 +79,13 @@ export default class MusicPlayer {
         return this.replayer.beatAt(currentTime * sampleRate - this.startFrame);
     }
 
+    /** The notes that sound right now (see YmReplayer.notesAt), or null while nothing plays. */
+    getNotes() {
+        if (!this.isPlaying || !this.synth?.ctx || !this.replayer) return null;
+        const { currentTime, sampleRate } = this.synth.ctx;
+        return this.replayer.notesAt(currentTime * sampleRate - this.startFrame);
+    }
+
     getSectionAtBeat(beat) {
         if (this.sections.length === 0) return null;
         let active = this.sections[0]?.name || null;

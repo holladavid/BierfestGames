@@ -20,6 +20,7 @@ const MIN_PHONE_PEAK_DB = -20; // feedback sounds above 500 Hz, about what a pho
 
 const { sponsors } = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/sponsors.json'), 'utf8'));
 const tracks = [
+    'data/music/einzug.json',
     'data/music/title_waltz.json',
     'data/music/intro_theme.json',
     'data/music/ein_prosit.json',
