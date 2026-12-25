@@ -1,5 +1,5 @@
 /**
- * Writes the game's music: the entrance fanfare, the title waltz, the sea shanty, the toast for a new world
+ * Writes the game's music: the entrance march, the title waltz, the sea shanty, the toast for a new world
  * record and the eight sponsor anthems.
  * The JSON files in data/music/ are its output, so change a note here and run it again.
  *
@@ -77,6 +77,7 @@ const DRUMS = {
     roll: [...hits(0.25, ...Array(12).fill('snare')), [3, 'kick']],
     thump: [[0, 'kick']],
     timpani: [[0, 'snare'], [0.5, 'snare'], [0.75, 'snare'], [1, 'kick'], [1.5, 'kick']],
+    snares: hits(0.25, ...Array(8).fill('snare')),
     galop: [[0, 'kick'], [0.5, 'snare'], [1, 'kick'], [1.5, 'snare'], [1.75, 'snare']],
     stinger: [[0, 'kick'], [0.5, 'snare'], [0.75, 'snare'], [1, 'gong']],
     // 4/4
@@ -236,18 +237,20 @@ const rasaSayang = (lastBar) => [
     ['F', 'C5:.5 C5 D5 C5'], ['C', 'A4:.5 G4 E4 G4'], ['G7', 'A4:.5 C5 E5 D5'], ['C', lastBar]
 ];
 
-// The master of ceremonies walks in: a fanfare and a circus galop, written for this game.
-const FANFARE = [
-    ['F', 'F4:.5 F4:.25 F4 A4:1'], ['F', 'A4:.5 A4:.25 A4 C5:1'],
-    ['C7', 'C5:.25 C5 C5 C5 D5:.5 E5'], ['F', 'F5:1.5 R:.5']
+// "Einzug der Gladiatoren" (Entry of the Gladiators), Julius Fucik (1872-1916), op. 68: the end
+// of the introduction and the first eight bars of the march. Melody and chords as in the MIDI
+// file supplied with the project, written in 2/4 with halved values; the arrangement is ours.
+const GLADIATORS_CALL = [['G7', 'G4:1.5 G4:.25 G4']];
+const GLADIATORS_RUN = [
+    ['G7', 'G3:.25 G#3 A3 Bb3 B3 C4 C#4 D4'], ['G7', 'D#4:.25 E4 F4 F#4 G4 G#4 A4 B4']
 ];
-const GALOP = [
-    ['F', 'A4:.25 G#4 A4 F4 C4:.5 C4'], ['F', 'A4:.25 C5 F5 C5 A4:.5 A4'],
-    ['C7', 'Bb4:.25 A4 Bb4 G4 E4:.5 E4'], ['C7', 'C4:.25 E4 G4 Bb4 C5:.5 C5']
+const GLADIATORS = [ // an octave lower than written, for the trumpets
+    ['C', 'C5:.25 R B4 R Bb4 B4 Bb4 A4'], ['C', 'G#4:.25 R G4 R F#4:.5 G4'],
+    ['C', 'A4:.25 R G#4 R G4 G#4 G4 F#4'], ['C', 'F4:.25 R E4 R D#4:.5 E4']
 ];
-const GALOP_HIGH = [
-    ['F', 'A5:.25 G#5 A5 F5 C5:.5 C5'], ['Bb', 'D5:.25 F5 Bb5 F5 D5:.5 D5'],
-    ['F C7', 'C5:.25 F5 A5 F5 G5 E5 D5 E5']
+const GLADIATORS_HIGH = [ // and the piccolo answers where it is written
+    ['G7', 'G5:.25 R F5 F5 C#5:.5 D5'], ['G7', 'G5:.25 R F5 F5 C#5:.5 D5'],
+    ['G7', 'B4:.25 C5 C#5 D5 D#5 E5 F5 F#5'], ['G7', 'G5:.25 G#5 A5 B5 A5:.5 G5']
 ];
 
 /** Swaps the drums of single bars: withDrums(bars, { 0: 'gong' }) */
@@ -259,15 +262,16 @@ const withDrums = (bars, drums) => bars.map((bar, i) => (drums[i] ? [bar[0], bar
 // ---------------------------------------------------------------------------
 const SONGS = [
     {
-        file: 'data/music/einzug.json', id: 'einzug', title: 'Einzug ins Festzelt', loop: false,
-        meter: '2/4', bpm: 160, gain: 0.74, scale: 'F', flats: true, chords: 'brass', harmony: 'horn',
+        file: 'data/music/einzug.json', id: 'einzug', title: 'Einzug der Gladiatoren', loop: false,
+        meter: '2/4', bpm: 120, gain: 0.74, scale: 'C', chords: 'brass', harmony: 'horn',
         parts: [
-            { section: 'VERSE', lead: 'trumpet', comping: 'final', drums: 'timpani', harmony: true, bars: FANFARE },
-            { section: 'CHORUS', lead: 'trumpet', drums: 'galop', harmony: true, bars: GALOP },
-            { section: 'CHORUS', lead: 'whistle', drums: 'galop', harmony: true, bars: GALOP_HIGH },
+            { section: 'VERSE', lead: 'trumpet', comping: 'final', drums: 'timpani', harmony: true, bars: GLADIATORS_CALL },
+            { section: 'VERSE', lead: 'trumpet', comping: 'final', drums: 'snares', bars: GLADIATORS_RUN },
+            { section: 'CHORUS', lead: 'trumpet', drums: 'galop', harmony: true, bars: GLADIATORS },
+            { section: 'CHORUS', lead: 'whistle', drums: 'galop', harmony: true, bars: GLADIATORS_HIGH },
             {
                 section: 'CHORUS', lead: 'trumpet', comping: 'final', drums: 'stinger', harmony: true,
-                bars: [['F', 'F5:.5 C5:.25 C5 F5:.75 R:.25']]
+                bars: [['C', 'C5:.5 C5:.25 C5 C5:.75 R:.25']]
             }
         ]
     },

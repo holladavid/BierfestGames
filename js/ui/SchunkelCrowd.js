@@ -32,7 +32,7 @@ const LOOKS = {
 
 /**
  * x is the left edge of the body, seat the table line that hides the legs. The mid row sits
- * at the painted tables (their tops are copied back over the guests), drawn first.
+ * at the painted tables and is cut off at their tops; it is drawn first.
  */
 export const GUESTS = [
     { row: 'mid', x: 10, seat: 123, look: 'wastl' },
@@ -163,22 +163,23 @@ export default class SchunkelCrowd {
 
     /**
      * beat: the waltz while the guests sway, null while they sit still.
-     * background: the painted tent, whose tables hide the legs of the mid row.
+     * betweenRows() draws whoever walks behind the front table.
      */
-    draw(ctx, { beat = null, background = null } = {}) {
+    draw(ctx, { beat = null, betweenRows = null } = {}) {
         const dancing = this.party && beat !== null;
         const shouts = [];
         const sparks = [];
 
         GUESTS.forEach((guest, i) => {
             if (guest.row !== 'mid') return;
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, 0, 320, guest.seat); // the painted table hides the rest of them
+            ctx.clip();
             this.drawGuest(ctx, guest, this.toasts[i], dancing ? beat : null, shouts, sparks);
-            if (background) {
-                // The painted table in front of this guest goes back on top.
-                const x = Math.max(0, guest.x - 7);
-                ctx.drawImage(background, x, guest.seat, 24, 14, x, guest.seat, 24, 14);
-            }
+            ctx.restore();
         });
+        betweenRows?.();
         GUESTS.forEach((guest, i) => {
             if (guest.row === 'front') {
                 this.drawGuest(ctx, guest, this.toasts[i], dancing ? beat : null, shouts, sparks);

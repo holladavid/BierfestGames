@@ -168,11 +168,11 @@ Both happen in `YmReplayer.js`, so every voice is drunk in its own way.
 
 ## 5. The Tunes and Their Rights
 
-The tracks in `data/music/` are written by `tools/generate_music.mjs`. Except for the entrance fanfare, which was written for this game, they are our own chiptune arrangements of old melodies; no lyrics are used.
+The tracks in `data/music/` are written by `tools/generate_music.mjs`. They are our own chiptune arrangements of old melodies; no lyrics are used.
 
 | Track | Tune | Origin | Notes checked against |
 | :--- | :--- | :--- | :--- |
-| Entrance | *Einzug ins Festzelt* | original, written for this game | - |
+| Entrance | *Einzug der Gladiatoren* (*Entry of the Gladiators*, op. 68) | Julius Fučík (1872-1916), 1897, no words; free in the EU since 1987 | a MIDI file supplied with the project (melody and chords only; the file itself carries a notice by its maker, R. S. Ritchie, 2000, so nothing else was taken from it) |
 | Title waltz | *Trink, trink, Brüderlein trink* | Wilhelm Lindemann (1882-1941), words and music; free in the EU since 2012 | a MIDI file from liederkiste.com (melody and chords only) |
 | Jukebox | *Drunken Sailor* | traditional sea shanty | thesession.org |
 | New world record | *Ein Prosit der Gemütlichkeit* | Georg Kunoth (1863-1927), words and music; free in the EU since 1998 | a MIDI file supplied with the project (melody and words only; chords are ours) |

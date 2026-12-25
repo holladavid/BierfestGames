@@ -30,7 +30,7 @@ function recorder() {
         },
         get fillStyle() { return fill; },
         fillRect: (x, y, w, h) => ops.push(`${fill} ${x},${y},${w},${h}`),
-        save() {}, restore() {}, drawImage() {},
+        save() {}, restore() {}, beginPath() {}, rect() {}, clip() {},
         font: '', textAlign: 'left'
     };
 }

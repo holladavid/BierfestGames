@@ -8,6 +8,8 @@ import fs from 'node:fs';
 import YmReplayer from '../js/audio/YmReplayer.js';
 import BrassBand, { noteFor, strokeAt } from '../js/ui/BrassBand.js';
 import { waitressAt } from '../js/ui/BeerTent.js';
+import { GLANCES, glanceAt } from '../js/ui/IntroAnimation.js';
+import SchunkelCrowd from '../js/ui/SchunkelCrowd.js';
 
 const read = (name) => JSON.parse(fs.readFileSync(new URL(`../data/music/${name}.json`, import.meta.url), 'utf8'));
 const RATE = 8000;
@@ -40,7 +42,7 @@ test('the entrance music lasts exactly as long as the walk to the keg', () => {
 test('the conductor is down on one and up on the last beat', () => {
     for (const perBar of [2, 3, 4]) {
         assert.ok(strokeAt(0.9, perBar)[1] > 0, `${perBar}: down on one`);
-        assert.ok(strokeAt(perBar - 0.1, perBar)[1] < -8, `${perBar}: up at the end`);
+        assert.ok(strokeAt(perBar - 0.1, perBar)[1] < -6, `${perBar}: up at the end`);
         assert.deepEqual(strokeAt(0.9, perBar), strokeAt(perBar + 0.9, perBar));
     }
 });
@@ -81,4 +83,26 @@ test('the waitress brings full mugs and leaves without them', () => {
     assert.equal(waitressAt(10).mugs, false);
     assert.equal(waitressAt(10).left, true);
     assert.equal(waitressAt(17), null);
+});
+
+test('the waitress walks in front of the painted tables and behind the front one', () => {
+    const order = [];
+    const ctx = {
+        fillStyle: '', save() {}, restore() {}, beginPath() {}, clip() {},
+        rect: (x, y, w, h) => order.push(`cut ${h}`),
+        fillRect() { if (order.at(-1) !== 'pixels') order.push('pixels'); },
+        drawImage() { assert.fail('a copied table would cover her head'); }
+    };
+    new SchunkelCrowd().draw(ctx, { betweenRows: () => order.push('waitress') });
+    const at = order.indexOf('waitress');
+    assert.ok(order.slice(0, at).some((step) => step.startsWith('cut')), 'mid row first');
+    assert.ok(!order.slice(at).some((step) => step.startsWith('cut')) && order.length > at + 1, 'front row last');
+});
+
+test('in the finale he looks at her for longer than at anything else', () => {
+    const total = (atHer) => GLANCES.filter((g) => g[1] === atHer).reduce((sum, [s]) => sum + s, 0);
+    assert.ok(total(true) > total(false));
+    assert.deepEqual(glanceAt(0), { atHer: false, emote: null });
+    assert.deepEqual(glanceAt(3), { atHer: true, emote: 'heart_red' });
+    assert.deepEqual(glanceAt(3 + total(true) + total(false)), { atHer: true, emote: 'heart_red' });
 });

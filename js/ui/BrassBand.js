@@ -87,21 +87,29 @@ const TRUMPET_UP = [
 ];
 
 const CONDUCTOR = {
-    colours: coloursOf({ h: [6, 6, 6], j: [5, 0, 1], J: [3, 0, 0], l: [2, 1, 0], r: [6, 0, 1] }),
-    back: ['..kkkk..', '.khhhhk.', 'khhffhhk', 'khffffhk', 'khhffhhk', 'fhhhhhhf', '.khhhhk.', '..kffk..'],
-    face: ['..kkkk..', '.kffffk.', 'khffffhk', 'khefefhk', 'fhffffhf', '.hhhhhh.', '.kfmmfk.', '..kffk..'],
+    colours: coloursOf({ h: [6, 6, 6], j: [5, 0, 1], J: [3, 0, 0], l: [1, 1, 2], d: [3, 2, 0] }),
+    back: [
+        '..kkkkkk..', '.khhhhhhk.', 'khhhffhhhk', 'khhffffhhk', 'khhffffhhk',
+        'khhhffhhhk', 'fhhhhhhhhf', 'khhhhhhhhk', '.khhhhhhk.', '..kffffk..'
+    ],
+    face: [
+        '..kkkkkk..', '.kffffffk.', 'khffffffhk', 'khffffffhk', 'khfeffefhk',
+        'fhffFFffhf', 'khhhhhhhhk', '.kffmmffk.', '.kffffffk.', '..kffffk..'
+    ],
     coat: [
-        '.kkkkkkkk.', 'kjjjjjjjjk', 'kjjjjjjjjk', 'kjjjjjjjjk', 'kjjjyyjjjk', '.kjjJJjjk.', '.kjjJJjjk.',
-        '.kjjJJjjk.', '.kjjkkjjk.', '.kjk..kjk.', '.klk..klk.', '.kkk..kkk.'
+        '..kkkkkkkk..', '.kjjjjjjjjk.', 'kjjjjjjjjjjk', 'kjjjjjjjjjjk', 'kjjjjjjjjjjk', 'kjjjjyyjjjjk',
+        '.kjjjJJjjjk.', '.kjjjJJjjjk.', '.kjjjJJjjjk.', '.kjjjJJjjjk.', '.kjjjkkjjjk.', '.kjjkllkjjk.',
+        '.kllkkkkllk.', '.kllk..kllk.', '.kllk..kllk.', '.kllk..kllk.', '.kkkk..kkkk.'
     ],
     shirt: [
-        '.kkkkkkkk.', 'kjjjrrjjjk', 'kjjwwwwjjk', 'kjjjwwjjjk', 'kjjjyyjjjk', '.kjjjjjjk.', '.kjjkkjjk.',
-        '.kllkkllk.', '.klk..klk.', '.klk..klk.', '.klk..klk.', '.kkk..kkk.'
+        '..kkkkkkkk..', '.kjjwkkwjjk.', 'kjjjwwwwjjjk', 'kjjjjwwjjjjk', 'kjjjjyyjjjjk', 'kjjjjwwjjjjk',
+        '.kjjjyyjjjk.', '.kjjjjjjjjk.', '.kjjkkkkjjk.', '.kjkllllkjk.', '.kkllllllkk.', '.kllkkkkllk.',
+        '.kllk..kllk.', '.kllk..kllk.', '.kllk..kllk.', '.kllk..kllk.', '.kkkk..kkkk.'
     ]
 };
 
 /** Where the right hand is on each beat, from the shoulder: down, (out,) up. */
-const STROKES = { 2: [[4, 6], [7, -10]], 3: [[3, 6], [12, -3], [6, -11]], 4: [[3, 6], [-2, -2], [12, -3], [6, -11]] };
+const STROKES = { 2: [[3, 6], [5, -8]], 3: [[3, 6], [8, -1], [5, -8]], 4: [[3, 6], [1, 2], [8, -1], [5, -8]] };
 
 /** The conducting hand at a beat: it snaps to each point and rests there. */
 export function strokeAt(beat, beatsPerBar) {
@@ -320,7 +328,7 @@ export default class BrassBand {
 
     drawConductor(ctx, { beat, perBar, ready }) {
         const x = 217;
-        const y = 96;
+        const y = 90;
         const { colours, back, face, coat, shirt } = CONDUCTOR;
         const px = (key, left, top, width = 1, height = 1) => {
             ctx.fillStyle = colours[key];
@@ -329,23 +337,23 @@ export default class BrassBand {
         // now and then he turns round and conducts the tent instead
         const turned = beat !== null && Math.floor(beat / perBar) % 16 >= 12;
 
-        let hand = [3, 8];
-        if (this.tuschAge < TUSCH_END) hand = this.cued() ? [9, 2] : [8, -11];
+        let hand = [1, 8];
+        if (this.tuschAge < TUSCH_END) hand = this.cued() ? [7, 1] : [6, -8];
         else if (beat !== null) hand = strokeAt(beat, perBar);
-        else if (ready) hand = [8, -9 + (Math.floor(this.time * 14) % 2)];
+        else if (ready) hand = [6, -7 + (Math.floor(this.time * 14) % 2)];
         const nod = beat !== null && beat % perBar < 0.3 ? 1 : 0;
 
-        px('k', x - 3, y + 19, 16, 5); // his box
-        px('l', x - 2, y + 20, 14, 3);
-        stamp(ctx, turned ? shirt : coat, x, y + 7, colours);
+        px('k', x - 2, y + 25, 16, 4); // his box
+        px('d', x - 1, y + 26, 14, 2);
+        stamp(ctx, turned ? shirt : coat, x, y + 9, colours);
         stamp(ctx, turned ? face : back, x + 1, y + nod, colours);
 
         for (const side of [1, -1]) {
-            const shoulder = [side > 0 ? x + 8 : x, y + 9];
+            const shoulder = [side > 0 ? x + 9 : x + 1, y + 11];
             const reach = [shoulder[0] + side * hand[0], shoulder[1] + hand[1]];
             for (const [key, size] of [['k', 4], ['j', 2]]) {
                 for (let i = 0; i <= 10; i++) {
-                    const bend = Math.sin((i / 10) * Math.PI) * 2; // the elbow
+                    const bend = Math.sin((i / 10) * Math.PI) * 1.5; // the elbow
                     px(key,
                         shoulder[0] + ((reach[0] - shoulder[0]) * i) / 10 + side * bend - (size - 2) / 2,
                         shoulder[1] + ((reach[1] - shoulder[1]) * i) / 10 + bend - (size - 2) / 2,

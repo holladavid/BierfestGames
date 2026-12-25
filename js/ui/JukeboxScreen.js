@@ -10,7 +10,7 @@ import { drawText } from '../render/PixelFont.js';
  */
 // The tracks that belong to no sponsor: [id in the music assets, name, style]
 const BONUS_TRACKS = [
-    ['einzug', 'EINZUG', 'CIRCUS FANFARE'],
+    ['einzug', 'GLADIATORS', 'CIRCUS MARCH'],
     ['title_waltz', 'TITLE WALTZ', 'SCHUNKEL 3/4'],
     ['intro_theme', 'DRUNKEN SAILOR', 'SEA SHANTY'],
     ['ein_prosit', 'EIN PROSIT', 'WORLD RECORD']
