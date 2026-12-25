@@ -320,15 +320,23 @@ body.mobile-active.name-entry-active #mobile-controls {
     }
 }
 
-#btn-mute {
+/* Top right: full screen, sound. The row lies above the picture or in its black header. */
+#corner {
     position: fixed;
     top: max(8px, env(safe-area-inset-top));
     right: max(8px, env(safe-area-inset-right));
     z-index: 40;
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    pointer-events: none;
+}
+
+#corner button {
+    pointer-events: auto;
     padding: 5px 9px;
     background: rgba(0, 0, 0, 0.85);
-    color: #00ff00;
-    border: 2px solid #00b624;
+    border: 2px solid;
     border-radius: 4px;
     font-family: 'Courier New', Courier, monospace;
     font-size: 11px;
@@ -337,7 +345,52 @@ body.mobile-active.name-entry-active #mobile-controls {
     touch-action: manipulation;
 }
 
-#btn-mute.is-muted {
+#corner #btn-mute {
+    color: #00ff00;
+    border-color: #00b624;
+}
+
+#corner #btn-full {
+    display: flex;
+    align-items: center;
+    padding: 0 7px;
+    color: #92dbff;
+    border-color: #6db6ff;
+    -webkit-touch-callout: none;
+}
+
+#corner #btn-full[hidden] {
+    display: none;
+}
+
+#btn-full svg {
+    width: 14px;
+    height: 14px;
+    fill: currentColor;
+}
+
+#btn-full .shrink,
+#btn-full.is-on .grow {
+    display: none;
+}
+
+#btn-full.is-on .shrink {
+    display: inline;
+}
+
+/* Beside a picture that ends at the stage there is a narrow column: one below the other */
+@media (orientation: landscape) and (max-height: 520px) {
+    body:not(.wide-scene) #corner {
+        flex-direction: column-reverse;
+        align-items: flex-end;
+    }
+
+    body:not(.wide-scene) #btn-full {
+        height: 30px;
+    }
+}
+
+#corner #btn-mute.is-muted {
     color: #ff4949;
     border-color: #ff4949;
 }
@@ -365,13 +418,13 @@ body.mobile-active.name-entry-active #mobile-controls {
 
 /* Very small phones: the side columns are narrow, so are the corner buttons */
 @media (orientation: landscape) and (max-width: 600px) {
-    #btn-mute,
+    #corner button,
     #btn-pause {
         font-size: 9px;
         padding: 4px;
     }
 
-    #btn-mute { right: max(4px, env(safe-area-inset-right)); }
+    #corner { right: max(4px, env(safe-area-inset-right)); }
     #btn-pause { left: max(4px, env(safe-area-inset-left)); }
 }
 
@@ -402,7 +455,12 @@ body.mobile-active.name-entry-active #mobile-controls {
 #rotate-hint .touch-btn {
     flex: 0 0 auto;
     min-height: 52px;
+    min-width: 180px;
     padding: 0 20px;
+}
+
+#rotate-hint .touch-btn[hidden] {
+    display: none;
 }
 
 @media (orientation: portrait) and (max-width: 520px) and (pointer: coarse) {

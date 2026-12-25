@@ -22,6 +22,9 @@ import Records from './Records.js';
 import { reportError } from './ErrorBanner.js';
 import { drawText } from '../render/PixelFont.js';
 import Transition from '../render/Transition.js';
+import FullScreen from './FullScreen.js';
+import FullScreenButton from '../ui/FullScreenButton.js';
+import { drawFullScreenTip, homeScreenCard } from '../ui/fullScreenHelp.js';
 
 /** Screens that take place in the tent and go on beside the stage (render/view.js). */
 const WIDE_SCENES = new Set([STATES.PLAYING, STATES.JUDGES_SCORING]);
@@ -76,6 +79,12 @@ class App {
         this.initMuteControl();
         this.btnPause = document.getElementById('btn-pause');
         this.initPauseControls();
+        this.fullScreen = new FullScreen();
+        this.fullScreenButton = new FullScreenButton(this.fullScreen, {
+            isTyping: () => this.input.textEntryMode,
+            explain: () => { if (!this.menu.isOpen) this.menu.open(homeScreenCard(navigator.language)); },
+            onChange: () => this.pauseIfDrinking() // the picture has just changed its size
+        });
 
         this.input.onCanvasTap = (vx, vy) => {
             if (this.menu.isOpen) return this.menu.handleCanvasTap(vx, vy);
@@ -187,6 +196,7 @@ render: () => {
                         160,
                         146
                     );
+                    drawFullScreenTip(ctx, this.fullScreen, this.input.isMobileMode(), 161);
                 }
 
                 ctx.fillStyle = '#777777';
@@ -508,6 +518,8 @@ render: () => {
         }
         this.updateMobileControls();
         this.updatePauseButton();
+        const state = this.stateMachine.currentState;
+        this.fullScreenButton.update(state === STATES.BOOT || state === STATES.START_SCREEN);
     }
 
     render() {
@@ -559,6 +571,12 @@ render: () => {
 
     pauseIfRunning() {
         if (this.canPause() && !this.menu.isOpen) this.openPauseMenu();
+    }
+
+    /** Only while the clock runs or is about to: on a rules card a change of the picture disturbs nobody. */
+    pauseIfDrinking() {
+        const running = this.stateMachine.currentState === STATES.PLAYING && ['COUNTDOWN', 'PLAYING'].includes(this.runner.phase);
+        if (running) this.pauseIfRunning();
     }
 
     updatePauseButton() {
@@ -789,7 +807,8 @@ render: () => {
         };
 
         if (this.menu.isOpen) {
-            set('start', { a: '<', start: 'OK', b: '>' });
+            const choice = this.menu.menu.options.length > 1;
+            set('start', { a: choice ? '<' : '—', start: 'OK', b: choice ? '>' : '—' });
         } else if (this.resumeTimer > 0) {
             set('split', { a: 'WAIT', start: '—', b: 'WAIT', aDim: true, startDim: true, bDim: true });
         } else if (s === STATES.BOOT) {

@@ -13,6 +13,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 * **A Title Screen Inside a Masskrug:** liquid gold from edge to edge with foam and bubbles, the logo in Bavarian lozenges, and guests who sway to the waltz together with it.
 * **Atari ST Style Engine (`320x200`):** Double-buffered HTML5 Canvas, 9-bit RGB palette helpers, stepped horizontal raster copperbars, checkerboard dither spotlights, own `3x5` and `5x7` bitmap fonts, CRT scanlines drawn after upscaling at the screen's own resolution, and venetian-blind transitions between screens.
 * **A Tent as Wide as Your Screen:** the stage is always 320x200, but during the events and the judging a wider screen shows more of the tent beside it: more guests at the tables, gingerbread hearts and pretzels under the roof. On a phone in landscape the picture fills the whole screen (`js/render/view.js`).
+* **Full Screen:** a button beside `SOUND` (or `F`) hides the browser and turns an Android phone to landscape, even if its rotation is locked. iPhones do not let a page do that; there the button explains how to put the game on the home screen, where it runs without bars.
 * **A YM2149 in software, played like an Atari ST demo:**
   * Every song is rendered by an emulated sound chip: **three voices**, one noise generator, one envelope generator, the logarithmic DAC, and the demo scene's timer tricks, **SID voice** and **digidrums**.
   * A 50 Hz replayer sorts the arrangement onto the voices: **A** melody (scoops, vibrato, SID sweep in the chorus), **B** the second voice or a shimmering chord arpeggio, **C** buzz bass, offbeat chords and drums on one channel. An echo of the melody, a snare roll into each chorus, stereo.
@@ -75,6 +76,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 | Back (Lobby / Jukebox) | `Esc` | `< TITLE`, `< BACK` / `EXIT` | `< TITLE`, `< BACK` / `EXIT` | — |
 | Open Jukebox (Title Screen) | `J` | Click `JUKEBOX [J]` | Tap `JUKEBOX / SFX` | — |
 | Sound on / off | `M` | `SOUND: ON` | `SOUND: ON` | — |
+| Full screen | `F` | Button left of `SOUND` | Button beside or below `SOUND`; on an iPhone it shows the way to the home screen | — |
 | Jukebox SFX Pads | `1`–`6` | Click pad | Tap pad | — |
 
 See [`doc/bierfest-games-ui-ux-guidelines.md`](./doc/bierfest-games-ui-ux-guidelines.md) for the full control matrix.
@@ -103,11 +105,11 @@ There is nothing to build: copy the repository folder to any static web host. It
 
 ```bash
 npm run lint       # ESLint
-npm test           # wide screens, judges, lobby and keyboard, simulated runs, the tent and its band, discipline runner, tournament rules, world records, sound chip and music data, figures, flags, trick balance
+npm test           # wide and full screen, judges, lobby and keyboard, simulated runs, the tent and its band, discipline runner, tournament rules, world records, sound chip and music data, figures, flags, trick balance
 npm run test:e2e   # plays a whole tournament in Chromium and checks audio levels (once before: npx playwright install chromium)
 ```
 
-The browser test plays with 8 players on a phone screen in landscape, then looks at eight shapes of screen from tablet to 21:9. `PLAYERS=2` shortens it, `ONLY=screens` does the last part alone, `SHOTS=<folder>` keeps screenshots.
+The browser test plays with 8 players on a phone screen in landscape, then looks at eight shapes of screen from tablet to 21:9 and tries the full screen. `PLAYERS=2` shortens it, `ONLY=screens` does the last part alone, `SHOTS=<folder>` keeps screenshots.
 
 `node tests/e2e/audio.mjs` renders every track and feedback sound and prints how loud it is. After adding or changing music, run it: if a track is off, it suggests the `"gain"` to set for that track in `tools/generate_music.mjs`.
 
@@ -157,7 +159,7 @@ bierfest-games/
 ├── tools/                            # Zero-dependency Node generators: music, spritesheets, icons
 ├── js/
 │   ├── audio/                        # Ym2149, YmReplayer + instruments (music), MusicPlayer, ChiptuneSynth (effects)
-│   ├── core/                         # App, Tournament, Records, StateMachine, GameLoop, AssetLoader, ErrorBanner
+│   ├── core/                         # App, Tournament, Records, StateMachine, GameLoop, AssetLoader, FullScreen, ErrorBanner
 │   ├── disciplines/                  # registry, DisciplineRunner, DisciplineRun, one folder per event
 │   ├── input/                        # UnifiedInput.js
 │   ├── render/                       # AtariRenderer, view (wide screens), PixelFont + glyphs, Picture + painted, Transition, palette, AthleteAnimator

@@ -10,8 +10,9 @@
  * 4. Two events (the second one only exists for the tests): tables, totals,
  *    ceremony and rematch of the whole tournament.
  * 5. Every shape of screen: how much of the tent it shows, and whether the barrels work.
+ * 6. Full screen: the button on Android, the card on an iPhone, the key on a computer.
  *
- * Env: PLAYERS=2 for a quick run, ONLY=screens for part 5 alone, SHOTS=<dir> to keep screenshots,
+ * Env: PLAYERS=2 for a quick run, ONLY=screens for parts 5 and 6 alone, SHOTS=<dir> to keep screenshots,
  *      ALLOW_MISSING_IMAGES=1 if the binary art is not checked out.
  */
 import assert from 'node:assert/strict';
@@ -103,12 +104,12 @@ async function tapCanvas(page, vx, vy) {
     await sleep(150);
 }
 
-/** Visible controls must never cover the stage. Beside it, in the wings, they may. */
+/** Visible controls must never cover the stage. In the wings and in the black header they may. */
 async function assertPictureFree(page, where) {
     const { box, px, wing } = await pictureOf(page);
-    const stage = { left: box.x + wing * px, right: box.x + box.width - wing * px, top: box.y, bottom: box.y + box.height };
+    const stage = { left: box.x + wing * px, right: box.x + box.width - wing * px, top: box.y + (wing ? 24 * px : 0), bottom: box.y + box.height };
     const covering = await page.evaluate((picture) => {
-        return ['btn-touch-a', 'btn-touch-start', 'btn-touch-b', 'btn-mute', 'btn-pause'].filter((id) => {
+        return ['btn-touch-a', 'btn-touch-start', 'btn-touch-b', 'btn-mute', 'btn-full', 'btn-pause'].filter((id) => {
             const el = document.getElementById(id);
             const style = getComputedStyle(el);
             if (el.hidden || style.visibility === 'hidden' || style.display === 'none' || style.opacity === '0') return false;
@@ -697,14 +698,14 @@ async function everyScreen(browser, base) {
         }
         assert.ok(Math.abs(wide.box.width / wide.box.height - wide.width / 200) < 0.02, `${name}: the picture is stretched`);
         // headline and name are between the two buttons in the corners
-        const [pause, sound] = await page.evaluate(() => ['btn-pause', 'btn-mute'].map((id) => {
+        const [pause, corner] = await page.evaluate(() => ['btn-pause', 'corner'].map((id) => {
             const r = document.getElementById(id).getBoundingClientRect();
             return { left: r.left, right: r.right, bottom: r.bottom };
         }));
         const x = (vx) => wide.box.x + (vx - wide.left) * wide.px;
         const headline = wide.box.y + 7 * wide.px; // its top
         assert.ok(pause.right <= x(wide.title) + 1 || pause.bottom <= headline, `${name}: PAUSE covers the headline`);
-        assert.ok(sound.left >= x(250) || sound.bottom <= headline, `${name}: SOUND covers the name`);
+        assert.ok(corner.left >= x(256) || corner.bottom <= headline, `${name}: SOUND and full screen cover the name`);
 
         if (touch) { // the barrels are where they are drawn, and they work
             await tapCanvas(page, 160, 60);
@@ -732,10 +733,112 @@ async function everyScreen(browser, base) {
         await page.waitForFunction(() => !window.app.transition.isRunning);
         await sleep(100);
         assert.equal((await pictureOf(page)).wing, 0, `${name}: wings in the lobby`);
-        if (wide.thumbs) await assertPictureFree(page, `${name}, lobby`); // on a tablet they are below it
+        if (wide.thumbs) { // on a tablet they are below it
+            await assertPictureFree(page, `${name}, lobby`);
+            const [full, start] = await Promise.all(['btn-full', 'btn-touch-start'].map((id) => page.locator(`#${id}`).boundingBox()));
+            assert.ok(full.y + full.height <= start.y, `${name}: START lies on the full screen button`);
+        }
         await page.context().close();
         log(`${name}: ${wide.wing} px beside the stage`);
     }
+}
+
+// --- 6. full screen ------------------------------------------------------------
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
+
+async function fullScreen(browser, base) {
+    console.log('Full screen');
+    const phone = { hasTouch: true, isMobile: true, deviceScaleFactor: 2 };
+    const isOn = (page) => page.evaluate(() => Boolean(document.fullscreenElement));
+    const becomes = (page, on) => page.waitForFunction((want) => Boolean(document.fullscreenElement) === want, on, { timeout: 3000 });
+    const menuOpen = (page) => page.evaluate(() => window.app.menu.isOpen);
+    const play = async (page) => {
+        await page.evaluate(async () => {
+            const { DISCIPLINES } = await import('/js/disciplines/registry.js');
+            const { app } = window;
+            app.lobby.players = [{ id: 'p0', name: 'ANNA', sponsor: app.sponsors[0], look: 'gretl', promille: 0 }];
+            app.tournament.begin(app.lobby.players, DISCIPLINES.slice(1));
+            app.stateMachine.transitionTo('PLAYING');
+        });
+        await sleep(600);
+    };
+
+    // Android: the button, and a pause when the picture changes under a running clock
+    let page = await openPage(browser, base, { ...phone, viewport: { width: 844, height: 390 } });
+    await page.locator('#btn-full').tap();
+    await becomes(page, true);
+    assert.equal(await state(page), 'BOOT', 'the tap also started the game');
+    await play(page);
+    await page.locator('#btn-full').tap();
+    await becomes(page, false);
+    await sleep(100);
+    assert.equal(await menuOpen(page), false, 'a pause menu over the rules card');
+    await tapCanvas(page, 160, 60);
+    await turnPhase(page, 'PLAYING');
+    await page.locator('#btn-full').tap();
+    await becomes(page, true);
+    await page.waitForFunction(() => window.app.menu.isOpen);
+    await assertPictureFree(page, 'full screen, paused');
+    await page.context().close();
+    log('Android: in, out, and the clock stops when it happens during a run');
+
+    // upright: the notice offers to turn the picture
+    page = await openPage(browser, base, { ...phone, viewport: { width: 390, height: 844 } });
+    await page.evaluate(() => {
+        window.turned = [];
+        screen.orientation.lock = async (way) => { window.turned.push(way); };
+    });
+    await page.locator('#btn-rotate-full').tap();
+    await becomes(page, true);
+    await sleep(100);
+    assert.deepEqual(await page.evaluate(() => window.turned), ['landscape']);
+    await page.context().close();
+    log('upright: TURN IT FOR ME');
+
+    // iPhone: no way to fill the screen, so the button explains the home screen, before the game only
+    const context = await browser.newContext({ ...phone, viewport: { width: 844, height: 390 }, userAgent: IPHONE, locale: 'de-DE' });
+    page = await context.newPage();
+    page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
+    await page.addInitScript(() => {
+        Object.defineProperty(Document.prototype, 'fullscreenEnabled', { get: () => undefined });
+        Object.defineProperty(Document.prototype, 'webkitFullscreenEnabled', { get: () => undefined });
+        delete Element.prototype.requestFullscreen;
+        delete Element.prototype.webkitRequestFullscreen;
+    });
+    await page.goto(`${base}/index.html`);
+    await page.waitForFunction(() => window.app?.isLoaded);
+    await sleep(100);
+    await page.locator('#btn-full').tap();
+    await sleep(400);
+    assert.equal(await menuOpen(page), true, 'no card about the home screen');
+    await shot(page, '70_iphone_card');
+    await tapCanvas(page, 160, 6); // anywhere
+    await sleep(100);
+    assert.deepEqual([await menuOpen(page), await state(page)], [false, 'BOOT'], 'the card does not close, or takes the game with it');
+    await play(page);
+    assert.ok(await page.locator('#btn-full').isHidden(), 'sent to the home screen in the middle of a game');
+    await context.close();
+    log('iPhone: the card about the home screen');
+
+    // a computer: [F], and SPACE stays with the game after a click on the button
+    page = await openPage(browser, base, { viewport: { width: 1280, height: 720 } });
+    await page.keyboard.press('f');
+    await becomes(page, true);
+    await page.locator('#btn-full').click();
+    await becomes(page, false);
+    await page.keyboard.press('Space', { delay: 50 });
+    await inState(page, 'INTRO');
+    assert.equal(await isOn(page), false, 'SPACE pressed the button again');
+    await page.evaluate(() => {
+        window.app.stateMachine.transitionTo('LOBBY');
+        window.app.lobby.mode = 'NAME';
+        window.app.input.setTextEntryMode(true);
+    });
+    await page.keyboard.press('f');
+    await sleep(200);
+    assert.equal(await isOn(page), false, 'a name with an F fills the screen');
+    await page.context().close();
+    log('computer: [F] and the button');
 }
 
 const server = await serve();
@@ -750,6 +853,7 @@ try {
         await twoEvents(browser, base);
     }
     await everyScreen(browser, base);
+    await fullScreen(browser, base);
 } catch (error) {
     problems.push(error.stack || String(error));
 } finally {

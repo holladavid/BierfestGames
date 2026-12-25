@@ -1,6 +1,6 @@
 /**
- * Generates crisp Atari ST pixel-art beer mug app icons for iOS, Android,
- * Windows tiles, and browser favicons (zero dependencies, RGB PNG).
+ * Generates the app icon, a Masskrug in front of Bavarian lozenges, for iOS, Android,
+ * Windows tiles, and browser favicons (zero dependencies, RGB PNG without alpha, as iOS wants it).
  *
  * Usage: node tools/generate_app_icons.mjs
  */
@@ -8,102 +8,65 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 
-const GRID_SIZE = 16;
+const ART = 32; // the grid the mug is drawn on; the lozenges go on beyond it
 
-// 16x16 crisp Atari ST pixel beer mug icon (full-bleed safe colors, no alpha for iOS!)
-const ICON_GRID = [
-    '................',
-    '...kkk..kkkk....',
-    '..kwwwkkwwwwk...',
-    '.kwwwwwwwwwwwk..',
-    '.kwcwwcwwcwwck..',
-    '..kgggggggaak...',
-    '..kgwgggggaakkk.',
-    '..kgwgggggaaksk.',
-    '..kgwgggggaaksk.',
-    '..kgwgggggaaksk.',
-    '..kgwgggggaakkk.',
-    '..kgggggggaak...',
-    '..ksssssssssk...',
-    '...kkkkkkkkk....',
-    '................',
-    '................'
+const MUG = [
+    '....kkkk..kkkk........',
+    '..kkwwwwkkwwwwkk......',
+    '.kwwwwwwwwwwwwwwk.....',
+    '.kwwwwwwwwwwwwwwwk....',
+    'kwwwwwwwwwwwwwwwwk....',
+    'kwwcwwwwwcwwwwcwwk....',
+    'kwcccwwwcccwwcccwk....',
+    '.kkyccwccyyccyakk.....',
+    '..khyycyygyygga.kkkk..',
+    '..khyggggggggaakssssk.',
+    '..khgllygllygaakskkssk',
+    '..khgllogllogaakk..ksk',
+    '..khggooggoogaak...ksk',
+    '..khgggggggggaak...ksk',
+    '..khgllygllygaak...ksk',
+    '..khgllogllogaak...ksk',
+    '..khggooggoogaakk..ksk',
+    '..khgggggggggaakskkssk',
+    '..khggggggggaaakssssk.',
+    '..kggggggaaaaaokkkkk..',
+    '..kssssssssssssk......',
+    '...kkkkkkkkkkkk.......'
 ];
 
 const COLORS = {
-    '.': [0, 36, 73],     // Bavarian night blue (#002449)
-    'k': [0, 0, 0],       // Crisp ink outline
-    'w': [255, 255, 255], // White foam crown & shine
-    'c': [255, 219, 146], // Cream foam shadow
-    'g': [255, 219, 36],  // Golden beer
-    'a': [255, 146, 0],   // Amber beer shade
-    's': [182, 182, 182]  // Glass handle & base rim
+    k: [0, 0, 0],         // ink
+    w: [255, 255, 255],   // foam
+    c: [255, 219, 146],   // its shadow
+    y: [255, 255, 109],   // beer in the light
+    l: [255, 255, 182],   // the dimples of a Masskrug
+    g: [255, 219, 36],    // beer
+    a: [255, 146, 0],     // beer in the shade
+    o: [219, 109, 0],     // below the dimples
+    h: [255, 255, 255],   // light on the glass
+    s: [182, 219, 219]    // glass
+};
+const SKY = [0, 73, 182];
+const CLOUD = [36, 109, 219];
+
+/** Lozenges as on the Bavarian flag, but blue on blue, so that the mug stands out. */
+const lozenge = (x, y) => {
+    const [dx, dy] = [(((x % 8) + 8) % 8) - 4, (((y % 12) + 12) % 12) - 6];
+    return Math.abs(dx) / 4 + Math.abs(dy) / 6 < 1;
 };
 
-const BG = [0, 36, 73];       // #002449
-const BORDER = [0, 73, 182];  // #0049B6 Bavarian royal blue accent frame
-const GOLD = [255, 219, 36];  // #FFDB24 corner glint
-
-function renderIconRgb(size, scale, addFrame = true) {
+function renderIconRgb(size, scale = Math.floor(size / ART)) {
     const rgb = new Uint8Array(size * size * 3);
-    const artSize = GRID_SIZE * scale;
-    const offsetX = Math.floor((size - artSize) / 2);
-    const offsetY = Math.floor((size - artSize) / 2) + (addFrame ? Math.floor(scale * 0.5) : 0);
-
-    const setPx = (x, y, col) => {
-        if (x < 0 || x >= size || y < 0 || y >= size) return;
-        const idx = (y * size + x) * 3;
-        rgb[idx] = col[0];
-        rgb[idx + 1] = col[1];
-        rgb[idx + 2] = col[2];
-    };
-
-    // Base fill
+    const margin = Math.floor((size - ART * scale) / 2);
+    const [left, top] = [Math.floor((ART - 20) / 2), Math.floor((ART - MUG.length) / 2)];
     for (let y = 0; y < size; y++) {
         for (let x = 0; x < size; x++) {
-            setPx(x, y, BG);
+            const [gx, gy] = [Math.floor((x - margin) / scale), Math.floor((y - margin) / scale)];
+            const colour = COLORS[MUG[gy - top]?.[gx - left]] ?? (lozenge(gx, gy) ? CLOUD : SKY);
+            rgb.set(colour, (y * size + x) * 3);
         }
     }
-
-    // Crisp retro Atari frame + gold corner rivets on larger icons
-    if (addFrame) {
-        const pad = Math.max(2, Math.floor(size * 0.04));
-        const thick = Math.max(2, Math.floor(size * 0.03));
-        for (let y = pad; y < size - pad; y++) {
-            for (let x = pad; x < size - pad; x++) {
-                const onEdge =
-                    x < pad + thick || x >= size - pad - thick ||
-                    y < pad + thick || y >= size - pad - thick;
-                if (onEdge) setPx(x, y, BORDER);
-            }
-        }
-        // Corner gold pixels
-        const cs = thick;
-        for (let dy = 0; dy < cs; dy++) {
-            for (let dx = 0; dx < cs; dx++) {
-                setPx(pad + dx, pad + dy, GOLD);
-                setPx(size - pad - 1 - dx, pad + dy, GOLD);
-                setPx(pad + dx, size - pad - 1 - dy, GOLD);
-                setPx(size - pad - 1 - dx, size - pad - 1 - dy, GOLD);
-            }
-        }
-    }
-
-    // Blit pixel mug (nearest-neighbor exact integer blocks)
-    for (let gy = 0; gy < GRID_SIZE; gy++) {
-        const row = ICON_GRID[gy];
-        for (let gx = 0; gx < GRID_SIZE; gx++) {
-            const ch = row[gx];
-            if (ch === '.') continue;
-            const col = COLORS[ch] || BG;
-            for (let sy = 0; sy < scale; sy++) {
-                for (let sx = 0; sx < scale; sx++) {
-                    setPx(offsetX + gx * scale + sx, offsetY + gy * scale + sy, col);
-                }
-            }
-        }
-    }
-
     return rgb;
 }
 
@@ -157,15 +120,16 @@ const outDir = path.resolve('assets/icons');
 fs.mkdirSync(outDir, { recursive: true });
 
 const targets = [
-    { file: 'favicon-32.png',       size: 32,  scale: 2,  frame: false },
-    { file: 'apple-touch-icon.png', size: 180, scale: 9,  frame: true  },
-    { file: 'icon-192.png',         size: 192, scale: 10, frame: true  },
-    { file: 'icon-512.png',         size: 512, scale: 26, frame: true  }
+    { file: 'favicon-32.png', size: 32 },
+    { file: 'apple-touch-icon.png', size: 180 },
+    { file: 'icon-192.png', size: 192 },
+    { file: 'icon-512.png', size: 512 },
+    // Android cuts this one to a circle or whatever the phone likes: only the middle 80 % are safe
+    { file: 'icon-maskable-512.png', size: 512, scale: 13 }
 ];
 
-targets.forEach(t => {
-    const rgb = renderIconRgb(t.size, t.scale, t.frame);
-    const outPath = path.join(outDir, t.file);
-    fs.writeFileSync(outPath, encodeRgbPng(t.size, t.scale ? t.size : t.size, rgb));
-    console.log(`Generated ${outPath} (${t.size}x${t.size})`);
+targets.forEach(({ file, size, scale }) => {
+    const outPath = path.join(outDir, file);
+    fs.writeFileSync(outPath, encodeRgbPng(size, size, renderIconRgb(size, scale)));
+    console.log(`Generated ${outPath} (${size}x${size})`);
 });

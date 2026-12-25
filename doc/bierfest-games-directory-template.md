@@ -42,6 +42,7 @@ bierfest-games/
 │   │   ├── App.js               # Einstiegspunkt & Initialisierung (bootstrap)
 │   │   ├── AssetLoader.js       # Asynchroner Preloader für Grafiken und Fonts
 │   │   ├── GameLoop.js          # Präzises Delta-Time-Timing (Atari ST 50Hz/60Hz V-Sync)
+│   │   ├── FullScreen.js        # Vollbild: was der Browser kann, hinein, hinaus, Querformat
 │   │   └── StateMachine.js      # Globaler Zustands-Manager (Lobby -> Spieldurchlauf)
 │   ├── disciplines/             # siehe doc/ADDING_A_DISCIPLINE.md
 │   │   ├── registry.js          # Liste aller Disziplinen in Spielreihenfolge
@@ -62,6 +63,8 @@ bierfest-games/
 │   │   ├── tent/                # Das Festzelt: Gäste, Blaskapelle, Stimmen (Festzelt.js = Bühne der Disziplinen)
 │   │   └── judges/              # Die drei Schiedsrichter: im Code gezeichnet, Regie, Sprüche, Töne, ihr Stand im Zelt
 │   └── ui/
+│       ├── FullScreenButton.js  # Knopf neben SOUND, Taste F, „TURN IT FOR ME“
+│       ├── fullScreenHelp.js    # Hinweis beim Start & iPhone-Karte „Zum Home-Bildschirm“
 │       ├── LobbyManager.js      # Spieler-Registrierung, Sponsoren-Auswahl & sample-Trigger
 │       ├── nameKeyboard.js      # QWERTZ-Bildschirmtastatur: Tasten, Cursor, erlaubte Zeichen
 │       ├── ScoringScreen.js     # Visualisierung der Schiedsrichter-Noten & Animationen

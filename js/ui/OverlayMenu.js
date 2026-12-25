@@ -5,8 +5,9 @@ import { view } from '../render/view.js';
  * Modal dialog on top of the current screen: pause menu and confirmations.
  * A / B move, START picks, Esc cancels, or tap an option directly.
  */
-const BOX = { x: 20, y: 58, w: 280, h: 84 };
-const BUTTON = { y: 97, h: 22, gap: 6, pad: 8 };
+const BOX = { x: 20, w: 280, h: 84 };
+const BUTTON = { y: 39, h: 22, gap: 6, pad: 8 }; // y from the top of the box
+const NOTE = 10; // what a line below the title takes; a body without one moves up into it
 
 export default class OverlayMenu {
     constructor(renderer, synth, input) {
@@ -25,10 +26,12 @@ export default class OverlayMenu {
      * @param {string} menu.title
      * @param {string} [menu.note] one line below the title
      * @param {{label: string, run: Function}[]} menu.options first one is preselected
+     * @param {{h: number, draw: Function}} [menu.body] more than one line: `draw(ctx, x, y)` has the
+     *     width of the box and `h` pixels, and the box grows by them
      * @param {Function} [menu.onCancel]
      */
-    open({ title, note = '', options, onCancel = null }) {
-        this.menu = { title, note, options, onCancel };
+    open({ title, note = '', options, body = null, onCancel = null }) {
+        this.menu = { title, note, options, body, onCancel };
         this.index = 0;
         this.lock = 0.25; // the press that opened the menu must not pick an option
     }
@@ -74,10 +77,24 @@ export default class OverlayMenu {
         }
     }
 
+    /** What the body adds to the height. */
+    get more() {
+        const { body, note } = this.menu;
+        return body ? body.h - (note ? 0 : NOTE) : 0;
+    }
+
+    /** In the middle of the picture, whatever its height. */
+    get box() {
+        const h = BOX.h + this.more;
+        return { ...BOX, y: Math.round((200 - h) / 2), h };
+    }
+
     buttonRect(index) {
+        const { x, y } = this.box;
         const count = this.menu.options.length;
         const w = Math.floor((BOX.w - 2 * BUTTON.pad - (count - 1) * BUTTON.gap) / count);
-        return { x: BOX.x + BUTTON.pad + index * (w + BUTTON.gap), y: BUTTON.y, w, h: BUTTON.h };
+        const top = y + BUTTON.y + this.more;
+        return { x: x + BUTTON.pad + index * (w + BUTTON.gap), y: top, w, h: BUTTON.h };
     }
 
     /** Swallows every tap while open. */
@@ -89,6 +106,7 @@ export default class OverlayMenu {
                 return vx >= r.x && vx <= r.x + r.w && vy >= r.y - 4 && vy <= r.y + r.h + 4;
             });
             if (hit >= 0) this.select(hit);
+            else if (this.menu.options.length === 1) this.select(0); // nothing to choose: any tap will do
         }
         return true;
     }
@@ -97,22 +115,29 @@ export default class OverlayMenu {
         if (!this.menu) return;
         const ctx = this.renderer.ctx;
         const gold = this.renderer.atari9BitToRgb([7, 6, 1]);
+        const { box } = this;
+        const { note, body } = this.menu;
 
         ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
         ctx.fillRect(view.left, 0, view.width, 200);
         ctx.fillStyle = '#000000';
-        ctx.fillRect(BOX.x, BOX.y, BOX.w, BOX.h);
+        ctx.fillRect(box.x, box.y, box.w, box.h);
         ctx.strokeStyle = gold;
-        ctx.strokeRect(BOX.x, BOX.y, BOX.w, BOX.h);
+        ctx.strokeRect(box.x, box.y, box.w, box.h);
 
         ctx.save();
         ctx.textAlign = 'center';
         ctx.fillStyle = gold;
         ctx.font = 'bold 10px monospace';
-        drawText(ctx, this.menu.title, 160, BOX.y + 15);
+        drawText(ctx, this.menu.title, 160, box.y + 15);
         ctx.fillStyle = '#CCCCCC';
         ctx.font = '7px monospace';
-        drawText(ctx, this.menu.note, 160, BOX.y + 29);
+        if (note) drawText(ctx, note, 160, box.y + 29);
+        if (body) {
+            ctx.save();
+            body.draw(ctx, box.x, box.y + 34 - (note ? 0 : NOTE));
+            ctx.restore();
+        }
 
         this.menu.options.forEach((option, i) => {
             const r = this.buttonRect(i);
@@ -130,10 +155,10 @@ export default class OverlayMenu {
         ctx.font = '7px monospace';
         drawText(ctx,
             this.input?.isMobileMode()
-                ? (view.thumbs ? 'TAP A CHOICE' : 'TAP A CHOICE OR USE < OK >')
+                ? (this.menu.options.length === 1 ? 'TAP ANYWHERE' : view.thumbs ? 'TAP A CHOICE' : 'TAP A CHOICE OR USE < OK >')
                 : 'LEFT/RIGHT + SPACE  |  ESC: BACK',
             160,
-            BOX.y + BOX.h - 8
+            box.y + box.h - 8
         );
         ctx.restore();
     }

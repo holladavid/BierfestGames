@@ -52,7 +52,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 * **`#mobile-controls`:** 3 chunky retro Atari-styled buttons (`min-height: 68px`) placed directly in the black space below the canvas — never covering the pixel art.
 * **`#mobile-name-bar`:** Replaces `#mobile-controls` while renaming a player (lobby mode `NAME`, `body.name-entry-active`). Uses **`font-size: 16px`** on `<input>` to prevent iOS Safari auto-zoom on focus.
 * `touch-action: manipulation` / `none`, `user-select: none`, and `overscroll-behavior: none` prevent accidental pinch-zoom, double-tap zoom, text selection, and pull-to-refresh.
-* **`#rotate-hint`:** Portrait phones (`max-width: 520px`, coarse pointer) see "Turn your phone sideways" once. `PLAY UPRIGHT` dismisses it. Turning upright during a run pauses the game.
+* **`#rotate-hint`:** Portrait phones (`max-width: 520px`, coarse pointer) see "Turn your phone sideways" once. `PLAY UPRIGHT` dismisses it; `TURN IT FOR ME` (where the browser can) goes to the full screen and locks it to landscape, which also helps people whose rotation is locked. Turning upright during a run pauses the game.
 
 ### C. Mobile Landscape (`orientation: landscape` and `max-height: 520px`)
 * **Events and judging** (`body.wide-scene`): the picture fills the screen from edge to edge. The barrels `A` and `B` in the picture are the buttons; they stand out at the edges, under the thumbs, but clear of the camera (`env(safe-area-inset-*)`). Every tap in the left or right half counts as well, so nobody has to aim. The DOM buttons are invisible there.
@@ -60,13 +60,27 @@ All physical input devices map onto four virtual actions with edge detection (`i
 * There the canvas keeps `16:10` and gives up width so that both side columns (`--side`) stay free. The container has `pointer-events: none`.
 * A button with nothing to do (label `—`) is invisible (`.is-off`) but keeps its place.
 * `#mobile-name-bar` docks at the **top**: the native keyboard takes the bottom half, and the lobby's back button and hints live there.
-* `SOUND` sits top right, `PAUSE` top left. On the wide picture they lie in the black header; if `PAUSE` would touch the headline, the headline moves right (`view.title`).
+* `SOUND` and full screen sit top right (`#corner`: side by side in the header of a wide picture, one below the other in a side column), `PAUSE` top left. On the wide picture they lie in the black header; if `PAUSE` would touch the headline, the headline moves right (`view.title`).
 
 ### D. Wide Pictures (`js/render/view.js`)
 * The stage is always `320x200`. What a screen has to spare beyond `16:10` becomes two equal **wings** of up to `110` pixels: more tables, more guests, hearts and pretzels. Beyond that the margins are black.
 * Only `PLAYING` and `JUDGES_SCORING` are wide (`WIDE_SCENES` in `App.js`). The picture changes its shape while the blinds between two screens are shut; turning the phone or resizing the window takes effect at once.
 * Nobody and nothing in the wings may be cut in two by the edge: `neighbours()` in `Festzelt.js` seats only as many guests as fit whole.
 * On a monitor the barrels stay near the stage, because there they are signals and not buttons.
+
+### E. Full Screen (`js/core/FullScreen.js`, `js/ui/FullScreenButton.js`)
+
+| Device | `way` | What the button does |
+| :--- | :--- | :--- |
+| Android, iPad, computers | `button` | Fills the screen and leaves it again (`F` on a keyboard). Phones and tablets are turned to landscape, unless the player chose `PLAY UPRIGHT`. |
+| iPhone in a browser | `home` | Opens a card with the three steps to the home screen, the entries named as on the phone (`fullScreenHelp.js`: English, German). Only while booting and on the title screen: world records stay in the browser, so nobody is sent away in the middle of a tournament. |
+| Installed, or no way to do it | `none` | There is no button. |
+
+* The browser decides by what it offers, never by its name; only the iPhone's card looks at the name.
+* It has to happen in a `click` or `keydown`: a `pointerdown` of a finger does not count for browsers. The button must not keep the focus, or `SPACE` would press it again.
+* If the picture changes its size while the clock runs or counts in, the game pauses. That also covers `Esc` and the back gesture, which end the full screen without asking the game.
+* One line on the boot screen points to the button. It never opens anything by itself.
+* Installed (`manifest.webmanifest`) the game starts in the full screen and in landscape on Android. iPhones ignore both and open it without browser bars.
 
 ---
 
