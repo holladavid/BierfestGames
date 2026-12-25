@@ -108,7 +108,7 @@ test('no trademark is in the way of the hose', () => {
         const ctx = recorder();
         const at = {
             look, hx: 151, hy: 106, ty: 124, time: 0.4, tilt: 0, lift: 0, hands: true, rest: false,
-            left: { x: 0, y: 0 }, knees: [0, 0], crouch: 0, bloom: 0
+            left: { x: 0, y: 0 }, knees: [0, 0], feet: [0, 0], crouch: 0, bloom: 0, act: {}
         };
         for (const layer of ['legs', 'body', 'front']) QUIRKS[look.id][layer]?.(ctx, at);
         for (const { x, y, w } of ctx.boxes) {

@@ -217,7 +217,17 @@ export function drawFunnelAndHose(ctx, run) {
     ctx.fillRect(cx - 3, 87, 2, 2);
 }
 
+const STAND = 158;      // under the hose
+const ASIDE = 138;      // there is more room for a ritual
+const WALK = 0.35;      // s
+
 export function drawChugger(ctx, run) {
+    if (run.warmUp?.acting) return run.warmUp.drawFigure(ctx, ASIDE, 172);
+    const walked = run.tookHold === null ? 1 : Math.min(1, (run.time - run.tookHold) / WALK);
+    if (walked < 1) {
+        const step = Math.floor(run.time * 9) % 2;
+        return drawFrontFigure(ctx, getLook(run.player?.look), Math.round(ASIDE + (STAND - ASIDE) * walked), 172, { time: run.time, bob: step, feet: step ? [3, 0] : [0, 3] });
+    }
     const choking = run.chokeTimer > 0;
     const done = run.finishedFor !== null;
     const burpSwell = done && run.finishedFor < 0.35;
@@ -254,7 +264,7 @@ export function drawChugger(ctx, run) {
 
     const swallow = run.swallowTimer > 0 ? run.getSwallowProgress() : -1;
     const hop = run.effect === 'fart' && run.effectTimer > 0.55 ? -3 : 0; // the recoil
-    drawFrontFigure(ctx, getLook(run.player?.look), 158, 172, {
+    return drawFrontFigure(ctx, getLook(run.player?.look), STAND, 172, {
         mood,
         arms: 'hold',
         belly,

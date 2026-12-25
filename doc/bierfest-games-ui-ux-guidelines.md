@@ -113,6 +113,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 | **`LOBBY` (`NEXT`)** | `'split'` | **`<`** | **`OK`** | **`>`** | Tap `+ ADD P<n>`, `DEL PLAYER`, or `START!` directly |
 | **`LOBBY` (`DELETE`)** | `'split'` | **`<`** | **`OK`** | **`>`** | 1st tap highlights player, 2nd tap deletes; lower card cancels |
 | **`PLAYING` (`INTRO`/`FINISHED`)** | `'start'` | *(hidden)* | **`START` / `NEXT`** | *(hidden)* | Anywhere starts/continues |
+| **`PLAYING` (`WARMUP`)** | `'start'` | *(hidden)* | **`SKIP`** | *(hidden)* | Anywhere goes on to the countdown |
 | **`PLAYING` (`COUNTDOWN`, count-in after pause)** | `'split'` | `WAIT` *(dim)* | *(hidden)* | `WAIT` *(dim)* | Ignored |
 | **`PLAYING` (active *Chug Siphon*)** | `'split'` | **`A`** | *(hidden)* | **`B`** | Left half = `A`, right half = `B` |
 | **`PLAYING` (active *Mass Lift*)** | `'split'` | **`LIFT`** (hold) | *(hidden)* | **`BREATHE`** / `WAIT` *(dim)* | Left half held = lift, right half = breathe |

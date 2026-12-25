@@ -19,5 +19,6 @@ export default {
     mistakes: 'CHOKES',
     promille: 0.4,
     tricks: TRICKS,
+    grip: { kind: 'hose', after: 0.4 }, // the close-up of the hand, once they have walked up to it
     createRun: (context) => new ChugSiphonRun(context)
 };

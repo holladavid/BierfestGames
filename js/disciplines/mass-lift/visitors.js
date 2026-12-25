@@ -41,7 +41,7 @@ function waitressOf(run) {
         };
     }
     if (run.served === null) return null;
-    const age = run.time - run.served + 0.3; // she sets off with the countdown
+    const age = run.time - run.served + 0.3; // she sets off when the hand is free
     if (age > 2.4) return null;
     const go = ease((age - 1.3) / 0.9);
     return { x: far - (far - AT_STAGE) * (ease(age / 0.8) - go), walking: age < 0.8 || age > 1.3, brings: age < 1.0, reach: ease((age - 0.4) / 0.4) * ease((1.4 - age) / 0.2) };

@@ -570,7 +570,7 @@ render: () => {
 
     /** Only while the clock runs or is about to: on a rules card a change of the picture disturbs nobody. */
     pauseIfDrinking() {
-        const running = this.stateMachine.currentState === STATES.PLAYING && ['COUNTDOWN', 'PLAYING'].includes(this.runner.phase);
+        const running = this.stateMachine.currentState === STATES.PLAYING && ['WARMUP', 'COUNTDOWN', 'PLAYING'].includes(this.runner.phase);
         if (running) this.pauseIfRunning();
     }
 

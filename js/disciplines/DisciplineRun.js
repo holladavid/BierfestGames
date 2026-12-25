@@ -3,7 +3,7 @@ import Particles from '../shared/Particles.js';
 /**
  * One player's turn at one event.
  *
- * DisciplineRunner handles what every event has (rules card, countdown, result card),
+ * DisciplineRunner handles what every event has (rules card, warm-up, countdown, result card),
  * a run only handles the game itself. See doc/ADDING_A_DISCIPLINE.md.
  */
 export default class DisciplineRun {
@@ -27,12 +27,22 @@ export default class DisciplineRun {
         this.musicPlayer = musicPlayer;
         this.particles = new Particles();
         this.shakeTimer = 0;
+        /** shared/WarmUp.js while it goes on: as long as `acting`, its drawFigure() is the contestant. */
+        this.warmUp = null;
     }
 
     /** Every frame from the rules card to the end: timers and things that move by themselves. */
     animate(dt) {
         if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
         this.particles.update(dt);
+    }
+
+    /** The ritual is over or was skipped: the contestant takes hold of what the event is about. */
+    takeHold() {}
+
+    /** Where on the screen the hand is that does so, for the close-up; null: it is not said. */
+    get hold() {
+        return null;
     }
 
     /** The count-in, step 0 to 2: "Oans, zwoa, drei". */

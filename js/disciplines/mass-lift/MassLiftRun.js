@@ -9,6 +9,7 @@ import { BITE, CLINK_KICK, REFILL, WASP, nuisance } from './nuisances.js';
 import { FINALE } from './timing.js';
 import { LINES, TRICKS } from './tricks.js';
 import { drawTrickEffects } from './effects.js';
+import { hasMass } from './figure.js';
 import { drawFigureAndMass, drawFinale, drawLevelPost, drawSet } from './scene.js';
 import { drawDog, drawNeighbour, drawReferee, drawWaitress, drawWasp } from './visitors.js';
 import { drawSausage, drawTelemetry } from './hud.js';
@@ -36,7 +37,9 @@ export default class MassLiftRun extends DisciplineRun {
         this.random = context.random ?? Math.random;
         this.time = 0;          // since the rules card: drives the animations
         this.started = false;
-        this.served = null;     // when the countdown began: here comes the waitress
+        this.served = null;     // when the waitress set off with the Mass
+        this.handed = false;    // it is in the hand
+        this.raised = null;     // when the arm began to come up
         this.finishedFor = null;
         this.elapsed = 0;
         this.tent = new Festzelt({ player: this.player });
@@ -115,6 +118,11 @@ export default class MassLiftRun extends DisciplineRun {
         const stir = Math.min(1.6, 0.12 + Math.abs(arm.speed) * 0.5 + arm.tremor * 0.07);
         mass.wave += (stir - mass.wave) * Math.min(1, dt * 6);
         mass.phase += dt * (5 + mass.wave * 5);
+        if (!this.handed && hasMass(this)) {
+            this.handed = true;
+            sounds.playClunk(this.synth);
+            mass.wave = 1.2;
+        }
         mass.foam = Math.max(0, mass.foam - dt * 0.7);
         mass.heart = Math.max(0, mass.heart - dt);
 
@@ -162,16 +170,28 @@ export default class MassLiftRun extends DisciplineRun {
 
     countIn(step) {
         this.tent.pulse();
-        if (step === 0) this.served = this.time;
-        else if (step === 1) {
-            sounds.playClunk(this.synth);
-            this.mass.wave = 1.2;
-        } else sounds.playCreak(this.synth);
+        if (step === 0) this.serve();
+        else if (step === 2) {
+            this.raised = this.time;
+            sounds.playCreak(this.synth);
+        }
     }
+
+    /** Here comes the waitress, unless she has been here already. */
+    serve() { this.served ??= this.time; }
+
+    takeHold() {
+        this.serve();
+        this.tent.react('toast', 1.2);
+        voices.playOvation(this.synth, 0.25);
+    }
+
+    get hold() { return this.anchors?.fist ?? null; }
 
     begin() {
         this.started = true;
         this.served ??= this.time - 1;
+        this.raised ??= this.time - 1;
         this.mass.wave = 1;
         this.say('HOLD IT!', 0.9);
         this.lineUntil = this.time + 0.9;
@@ -641,6 +661,7 @@ export default class MassLiftRun extends DisciplineRun {
         });
 
         drawTelemetry(ctx, this);
+        if (this.warmUp) return; // nothing to press yet
         const mobile = this.isMobile();
         drawActionButtons(ctx, {
             lit: {

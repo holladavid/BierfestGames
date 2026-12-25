@@ -44,6 +44,8 @@ async function measure([files, fading]) {
     const trick = await import('/js/shared/trickSounds.js');
     const jury = await import('/js/shared/judges/sounds.js');
     const mass = await import('/js/disciplines/mass-lift/sounds.js');
+    const { RITUALS } = await import('/js/shared/athlete/rituals/index.js');
+    const hand = await import('/js/shared/athlete/rituals/sounds.js');
     const { default: Intro } = await import('/js/ui/IntroAnimation.js');
 
     // `lead` seconds of silence first: at the very start the compressor is not up yet, and a
@@ -167,7 +169,14 @@ async function measure([files, fading]) {
         'lift heart, fresh': (s) => mass.playHeart(s, 0.075),
         'lift heart, empty': (s) => mass.playHeart(s, 0.15),
         ...Object.fromEntries(Object.entries(mass).filter(([name]) => name.startsWith('play') && name !== 'playHeart')
-            .map(([name, play]) => [`lift ${name.slice(4).toLowerCase()}`, (s) => play(s, name === 'playBuzz' ? 1 : undefined)]))
+            .map(([name, play]) => [`lift ${name.slice(4).toLowerCase()}`, (s) => play(s, name === 'playBuzz' ? 1 : undefined)])),
+        // before a turn: what each of the sixteen does, and the hand from close up
+        ...Object.fromEntries(Object.entries(RITUALS).flatMap(([id, { cues }]) => cues.map(([at, play]) => [`${id} at ${at.toFixed(2)}`, play]))),
+        ...Object.fromEntries([0, 1, 2, 3].flatMap((i) => [
+            [`finger ${i} on glass`, hand.tap('handle', i)], [`finger ${i} on rubber`, hand.tap('hose', i)], [`finger ${i} closes`, hand.clasp(i)]
+        ])),
+        'a firm grip': hand.squeeze,
+        'into the hands': hand.spit
     };
     const sounds = [];
     for (const [name, play] of Object.entries(feedback)) {

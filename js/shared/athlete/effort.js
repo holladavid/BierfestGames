@@ -72,8 +72,13 @@ export function drawGrip(ctx, look, { x, y }, red = 0) {
     });
 }
 
-/** The left arm to wherever the hand has to be; it bends outwards. Hand in front.js coordinates. */
-export function drawFreeArm(ctx, look, ty, belly, hand) {
+/**
+ * The left arm to wherever the hand has to be; it bends outwards. Hand in front.js coordinates.
+ * `mirrored`: the right arm.
+ */
+export function drawFreeArm(ctx, look, ty, belly, hand, mirrored = false) {
+    if (mirrored) hand = { x: 2 * CX - hand.x, y: hand.y };
+    const side = (x, w) => (mirrored ? 2 * CX + 1 - x - w : x);
     const from = { x: CX - 14 - Math.floor(belly * 0.6), y: ty + 2 };
     const [dx, dy] = [hand.x - from.x, hand.y - from.y];
     const span = Math.max(1, Math.hypot(dx, dy));
@@ -92,7 +97,7 @@ export function drawFreeArm(ctx, look, ty, belly, hand) {
         const steps = Math.ceil(Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y), 1));
         ctx.fillStyle = color;
         for (let i = 0; i <= steps; i++) {
-            ctx.fillRect(Math.round(a.x + ((b.x - a.x) * i) / steps) - grow, Math.round(a.y + ((b.y - a.y) * i) / steps) - grow, size + grow * 2, size + grow * 2);
+            ctx.fillRect(side(Math.round(a.x + ((b.x - a.x) * i) / steps) - grow, size + grow * 2), Math.round(a.y + ((b.y - a.y) * i) / steps) - grow, size + grow * 2, size + grow * 2);
         }
     };
     const skin = rgb(look.skin.base);
@@ -102,12 +107,12 @@ export function drawFreeArm(ctx, look, ty, belly, hand) {
     limb(from, elbow, skin, 0);
     const cuff = { x: from.x + (elbow.x - from.x) * 0.6, y: from.y + (elbow.y - from.y) * 0.6 };
     limb(from, cuff, sleeveOf(look), 0);
-    box(ctx, skin, Math.round(end.x) - 1, Math.round(end.y) - 1, 6, 6);
+    box(ctx, skin, side(Math.round(end.x) - 1, 6), Math.round(end.y) - 1, 6, 6);
     if (look.body === 'dirndl') {
         const more = look.strong ? 2 : 0;
-        box(ctx, WHITE, CX - 15 - more, ty - more / 2, 5 + more, 6 + more);
+        box(ctx, WHITE, side(CX - 15 - more, 5 + more), ty - more / 2, 5 + more, 6 + more);
     }
-    return { x: Math.round(end.x) + 2, y: Math.round(end.y) + 2 };
+    return { x: side(Math.round(end.x) + 2, 1), y: Math.round(end.y) + 2 };
 }
 
 // --- Faces -----------------------------------------------------------------------

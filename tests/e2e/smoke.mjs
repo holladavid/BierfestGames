@@ -200,12 +200,31 @@ const recordKept = (page) => page.evaluate(() => ({
     stored: JSON.parse(localStorage.getItem('bierfest-games.records') ?? '{}').trichter_exen ?? null
 }));
 
+/** What the figure does before the countdown: photographed and seen to the end, or skipped with a tap. */
+async function warmUp(page, name = null) {
+    await turnPhase(page, 'WARMUP');
+    if (!name) {
+        await sleep(500);
+        await tapStart(page);
+        assert.notEqual(await page.evaluate(() => window.app.runner.phase), 'WARMUP', 'a tap does not skip the warm-up');
+        return;
+    }
+    await sleep(1500);
+    await assertPictureFree(page, 'ritual');
+    await shot(page, `${name}_ritual`);
+    await page.waitForFunction(() => window.app.runner.warmUp.age > window.app.runner.warmUp.opens + 1);
+    await assertPictureFree(page, 'close-up of the hand');
+    await shot(page, `${name}_grip`);
+    await turnPhase(page, 'COUNTDOWN');
+}
+
 async function playTurn(page, { pauseOnce = false, shots = false } = {}) {
     await inState(page, 'PLAYING');
     await turnPhase(page, 'INTRO');
     await sleep(400);
     if (shots) await shot(page, '05_turn_intro');
     await tapStart(page);
+    await warmUp(page, shots ? '05' : null);
     await startBot(page);
     await turnPhase(page, 'PLAYING');
     await sleep(900);
@@ -274,6 +293,7 @@ async function holdTurn(page, seconds, { shots = false } = {}) {
     await sleep(400);
     if (shots) await shot(page, '50_lift_rules');
     await tapStart(page);
+    await warmUp(page, shots ? '50' : null);
     await startHoldBot(page, seconds);
     await turnPhase(page, 'PLAYING');
     await sleep(2500);

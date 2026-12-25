@@ -14,9 +14,11 @@ import { BLACK, CX, WHITE, ball, box, rect, stick } from './frontPixels.js';
 // at: { hx, hy } top left of the 15 x 12 face, ty top of the shirt, time in seconds, look,
 //     hands: false while the arms are thrown up or clutch the belly
 //     rest: both arms down, nothing at the mouth; chewing: nothing at the mouth
-//     left: how far the left hand is from the hip { x, y }
+//     left, right: how far each hand is from the hip { x, y }
 //     knees [px, px]: how far each knee is pushed sideways; crouch: px the body is lower
 //     tilt, lift: how far the hat has left the head
+//     feet [px, px]: how far each foot is off the ground
+//     act: what a ritual (rituals/) does with the trademark; {} most of the time
 
 const WOOD = [rgb([5, 3, 1]), rgb([3, 1, 0])];
 const GOLD = rgb([7, 6, 1]);
@@ -54,7 +56,7 @@ export const QUIRKS = {
         }
     },
     vroni: {
-        front(ctx, { hx, hy, ty, hands, rest, left }) {
+        front(ctx, { hx, hy, ty, hands, rest, left, right }) {
             stick(ctx, GOLD, hx - 5, hy - 1, hx - 1, hy + 4); // pencil behind the ear
             rect(ctx, rgb([7, 2, 3]), hx - 5, hy - 1, 1, 1);
             [[2, 6], [4, 7], [11, 6], [13, 7]].forEach(([dx, dy]) => rect(ctx, rgb([5, 2, 0]), hx + dx, hy + dy, 1, 1));
@@ -62,12 +64,13 @@ export const QUIRKS = {
             for (const side of rest ? [-1, 1] : [-1]) {
                 const at = (dx) => (side < 0 ? CX - dx : CX + dx - 4);
                 [[22, 5], [28, 5], [31, 12], [25, 12], [19, 12]].forEach(([dx, dy]) =>
-                    mug(ctx, at(dx) + (side < 0 ? left.x : 0), ty + dy + (side < 0 ? left.y : 0)));
+                    mug(ctx, at(dx) + (side < 0 ? left : right).x, ty + dy + (side < 0 ? left : right).y));
             }
         }
     },
     xaver: {
-        behind(ctx, { ty }) { // the last sword, across his back
+        behind(ctx, { ty, act }) { // the last sword, across his back
+            if (act.drawn) return;
             stick(ctx, STEEL[0], CX - 13, ty - 5, CX + 21, ty + 33, 3);
             for (let i = 0; i < 34; i++) rect(ctx, STEEL[1], CX - 12 + i, ty - 3 + Math.round(i * 1.1), 1, 1);
             stick(ctx, GOLD, CX - 19, ty + 1, CX - 10, ty - 9, 2);
@@ -116,7 +119,7 @@ export const QUIRKS = {
         }
     },
     zenzi: {
-        front(ctx, { hx, hy, time, tilt, lift, bloom }) { // Gertrud, who can grow if she likes somebody
+        front(ctx, { hx, hy, time, tilt, lift, bloom, act }) { // Gertrud, who can grow if she likes somebody
             const root = { x: hx + 3 + tilt, y: hy - 6 + lift };
             const x = root.x + Math.round(Math.sin(time * 1.6) + bloom * 40);
             const y = root.y - 3 - Math.round(Math.sin(bloom * Math.PI) * 14 - bloom * 7);
@@ -131,19 +134,22 @@ export const QUIRKS = {
                 const [lx, ly] = stem[12];
                 box(ctx, LEAF, lx - 2, ly - 5, 5, 3);
             }
-            ball(ctx, rgb([7, 6, 0]), x, y, 4);
-            [[-6, 0], [6, 0], [0, -6], [-4, -4], [4, -4], [-4, 4], [4, 4]].forEach(([dx, dy]) => box(ctx, rgb([7, 5, 0]), x + dx - 1, y + dy - 1, 2, 2));
-            ball(ctx, rgb([7, 6, 0]), x, y, 4);
-            rect(ctx, rgb([4, 2, 0]), x - 3, y - 2, 7, 5);
-            rect(ctx, WHITE, x - 2, y - 1, 1, 1);
-            rect(ctx, WHITE, x + 2, y - 1, 1, 1);
-            rect(ctx, rgb([7, 2, 2]), x - 1, y + 1, 3, Math.floor(time * 3) % 3 ? 1 : 2);
+            const full = Math.round(act.grown ?? 0); // px she has put on since the last watering
+            ball(ctx, rgb([7, 6, 0]), x, y, 4 + full);
+            [[-6, 0], [6, 0], [0, -6], [-4, -4], [4, -4], [-4, 4], [4, 4]].forEach(([dx, dy]) =>
+                box(ctx, rgb([7, 5, 0]), x + dx + Math.sign(dx) * full - 1, y + dy + Math.sign(dy) * full - 1, 2 + (full >> 1), 2 + (full >> 1)));
+            ball(ctx, rgb([7, 6, 0]), x, y, 4 + full);
+            rect(ctx, rgb([4, 2, 0]), x - 3 - (full >> 1), y - 2 - (full >> 1), 7 + (full >> 1) * 2, 5 + (full >> 1) * 2);
+            const eye = full > 2 ? 2 : 1;
+            rect(ctx, WHITE, x - 1 - eye, y - eye, eye, eye);
+            rect(ctx, WHITE, x + 2, y - eye, eye, eye);
+            rect(ctx, rgb([7, 2, 2]), x - eye, y + eye, eye * 2 + 1, Math.floor(time * 3) % 3 ? 1 : 2);
         }
     },
     hias: {
-        front(ctx, { hx, hy, time, chewing }) {
+        front(ctx, { hx, hy, time, chewing, act }) {
             if (chewing) stick(ctx, rgb([7, 6, 3]), hx - 6, hy + 13, hx + 3, hy + 10); // a straw
-            for (const [n, speed] of [[0, 2.3], [1, -1.7]]) { // his flies
+            for (const [n, speed] of act.noFlies ? [] : [[0, 2.3], [1, -1.7]]) { // his flies
                 const angle = time * speed + n * 2.5;
                 const x = Math.round(hx + 7 + Math.cos(angle) * 14);
                 const y = Math.round(hy - 5 + Math.sin(angle * 1.3) * 6);
@@ -161,15 +167,16 @@ export const QUIRKS = {
                 rect(ctx, rgb([0, 3, 5]), x + 1, ty - 4, 2, 2);
             }
         },
-        legs(ctx, { knees }) { // leg warmers
-            [CX - 8, CX + 4].forEach((x, side) => [159, 161, 163, 165].forEach((y, i) =>
-                rect(ctx, i % 2 ? rgb([7, 2, 5]) : rgb([0, 6, 7]), x + knees[side], y, 5, 2)));
+        legs(ctx, { knees, feet }) { // leg warmers
+            [CX - 8, CX + 4].forEach((x, side) => [159, 161, 163, 165].forEach((y, i) => {
+                if (y - feet[side] > 155) rect(ctx, i % 2 ? rgb([7, 2, 5]) : rgb([0, 6, 7]), x + knees[side], y - feet[side], 5, 2);
+            }));
         }
     },
     wastl: {
-        legs(ctx, { knees }) { // rainbow socks
+        legs(ctx, { knees, feet }) { // rainbow socks
             [CX - 9, CX + 5].forEach((x, side) => [[7, 0, 0], [7, 4, 0], [7, 7, 0], [0, 6, 1], [1, 4, 7], [5, 1, 6]]
-                .forEach((c, i) => rect(ctx, rgb(c), x + knees[side], 154 + i * 2, 5, 2)));
+                .forEach((c, i) => { if (i * 2 < 12 - feet[side]) rect(ctx, rgb(c), x + knees[side], 154 + i * 2, 5, 2); }));
         },
         body(ctx, { ty }) { // the medallion of peace
             stick(ctx, GOLD, CX - 5, ty, CX - 1, ty + 5);
@@ -213,7 +220,7 @@ export const QUIRKS = {
         }
     },
     mitzi: {
-        front(ctx, { hx, hy }) { // snow on the summit, goggles, and the flag of the Alpine Club
+        front(ctx, { hx, hy, act }) { // snow on the summit, goggles, and the flag of the Alpine Club
             const top = hy - 10;
             [5, 7, 9, 10, 11].forEach((half, i) => rect(ctx, WHITE, hx + 7 - half, top + i, half * 2 + 1, 1));
             [[-3, 3], [1, 2], [5, 4], [9, 2], [13, 4], [16, 2]].forEach(([dx, h]) => rect(ctx, WHITE, hx + dx, top + 5, 2, h));
@@ -221,11 +228,13 @@ export const QUIRKS = {
             stick(ctx, WOOD[0], hx + 7, top - 7, hx + 7, top);
             box(ctx, RED, hx + 1, top - 8, 6, 4);
             rect(ctx, WHITE, hx + 1, top - 6, 6, 1);
-            box(ctx, rgb([1, 1, 2]), hx - 1, hy - 2, 17, 4);
-            rect(ctx, rgb([7, 4, 0]), hx + 1, hy - 1, 6, 2);
-            rect(ctx, rgb([7, 4, 0]), hx + 8, hy - 1, 6, 2);
-            rect(ctx, rgb([7, 7, 4]), hx + 2, hy - 1, 2, 1);
-            rect(ctx, rgb([7, 7, 4]), hx + 9, hy - 1, 2, 1);
+            const down = Math.round(act.goggles ?? 0); // px, and higher glasses once they are on
+            const tall = down > 3 ? 1 : 0;
+            box(ctx, rgb([1, 1, 2]), hx - 1, hy - 2 + down, 17, 4 + tall);
+            rect(ctx, rgb([7, 4, 0]), hx + 1, hy - 1 + down, 6, 2 + tall);
+            rect(ctx, rgb([7, 4, 0]), hx + 8, hy - 1 + down, 6, 2 + tall);
+            rect(ctx, rgb([7, 7, 4]), hx + 2, hy - 1 + down, 2, 1);
+            rect(ctx, rgb([7, 7, 4]), hx + 9, hy - 1 + down, 2, 1);
         }
     },
     girgl: {
@@ -238,17 +247,18 @@ export const QUIRKS = {
             }
             ball(ctx, rgb([2, 2, 2]), x, y, 3);
         },
-        front(ctx, { hx, hy }) { // red neckerchief, and soot
+        front(ctx, { hx, hy, act }) { // red neckerchief, and soot
             box(ctx, RED, CX - 5, hy + 13, 11, 3);
             box(ctx, RED, CX - 2, hy + 17, 4, 3);
             const soot = rgb([2, 1, 1]);
+            if (act.clean) return; // for once
             [[1, 6, 3, 2], [2, 8, 2, 1], [10, 1, 3, 1], [12, 8, 2, 2], [7, 6, 2, 1]].forEach(([dx, dy, w, h]) => rect(ctx, soot, hx + dx, hy + dy, w, h));
         }
     },
     liesl: {
-        front(ctx, { hx, hy, ty, time, tilt, lift }) { // Gustl looks over her shoulder and chews a ticket
-            const chew = Math.floor(time * 4) % 2;
-            const [x, y] = [CX - 23, ty - 15];
+        front(ctx, { hx, hy, ty, time, tilt, lift, act }) { // Gustl looks over her shoulder and chews a ticket
+            const chew = act.gape ? 2 : Math.floor(time * (act.munches ? 9 : 4)) % 2;
+            const [x, y] = [CX - 23 + (act.reach ?? 0), ty - 15];
             const [coat, shade] = [rgb([7, 7, 6]), rgb([5, 5, 5])];
             stick(ctx, WOOD[0], x + 2, y - 5, x + 3, y - 1);
             stick(ctx, WOOD[0], x + 8, y - 5, x + 7, y - 1);
@@ -261,7 +271,7 @@ export const QUIRKS = {
             rect(ctx, BLACK, x + 4, y + 8, 1, 1);
             rect(ctx, BLACK, x + 6, y + 8, 1, 1);
             box(ctx, shade, x + 4, y + 13 + chew, 3, 4); // beard
-            box(ctx, rgb([7, 3, 5]), x - 3, y + 9 + chew, 5, 3);
+            if (!act.gape) box(ctx, act.munches === 'gold' ? GOLD : rgb([7, 3, 5]), x - 3, y + 9 + chew, 5, 3);
             box(ctx, WHITE, hx + 10 + tilt, hy - 9 + lift, 4, 7); // her lucky ticket, tucked into the scarf
             rect(ctx, RED, hx + 11 + tilt, hy - 7 + lift, 2, 1);
             rect(ctx, RED, hx + 12 + tilt, hy - 6 + lift, 1, 3);

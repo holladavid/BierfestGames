@@ -1,6 +1,7 @@
-import { drawRulesCard, drawCountdown, drawResultCard } from '../shared/Overlays.js';
+import { drawRulesCard, drawCountdown, drawResultCard, drawWarmUpPlate } from '../shared/Overlays.js';
 import { drawRecordPlate, drawRecordTag, drawRecordCard } from '../shared/RecordViews.js';
 import Particles from '../shared/Particles.js';
+import WarmUp from '../shared/WarmUp.js';
 import { drawToast, drawNamePlate } from '../shared/Hud.js';
 import { playCountIn } from '../shared/tent/tentSounds.js';
 import { formatValue } from '../shared/metrics.js';
@@ -9,12 +10,14 @@ import { playClang } from '../shared/trickSounds.js';
 
 export const PHASE = {
     INTRO: 'INTRO',
+    WARMUP: 'WARMUP',
     COUNTDOWN: 'COUNTDOWN',
     PLAYING: 'PLAYING',
     FINISHED: 'FINISHED'
 };
 
 const INTRO_LOCK = 0.3;      // the press that started the turn must not skip the rules
+const WARMUP_LOCK = 0.4;     // nor may a double tap skip what comes after them
 const COUNTDOWN_TIME = 2.4;
 const COUNT_FROM = 0.3;      // the tent counts in: "Oans, zwoa, drei", and off we go
 const COUNT_STEP = 0.7;
@@ -26,8 +29,9 @@ const PARTY_FROM = 6;        // the score from which the band has something to c
 const RECORD_BPM = 132;      // of the toast, if the track is missing
 
 /**
- * Runs one turn of any discipline: rules card, countdown, play, result card. A turn that
- * beats the world record gets a toast before the result card.
+ * Runs one turn of any discipline: rules card, warm-up, countdown, play, result card. A turn that
+ * beats the world record gets a toast before the result card. The warm-up belongs to the figure
+ * (shared/athlete/rituals/) and is left out where the event has nothing to take hold of, or on a tap.
  * The disciplines themselves are listed in registry.js.
  */
 export default class DisciplineRunner {
@@ -90,6 +94,8 @@ export default class DisciplineRunner {
             record: this.target?.value ?? null
         });
         this.active = true;
+        this.warmUp = player.look && discipline.grip ? new WarmUp({ look: player.look, synth: this.synth, ...discipline.grip }) : null;
+        this.holding = false;
     }
 
     /** The turn is over, played to the end or not: the run stops whatever it still has going. */
@@ -129,9 +135,11 @@ export default class DisciplineRunner {
         if (this.phase === PHASE.INTRO) {
             if (this.confirmed(input)) {
                 this.synth.playSelectSFX();
-                this.enter(PHASE.COUNTDOWN);
-                this.counted = -1;
+                if (this.warmUp) this.startWarmUp();
+                else this.startCountdown();
             }
+        } else if (this.phase === PHASE.WARMUP) {
+            this.keepWarm(dt, input);
         } else if (this.phase === PHASE.COUNTDOWN) {
             this.countDown();
         } else if (this.phase === PHASE.PLAYING) {
@@ -139,6 +147,30 @@ export default class DisciplineRunner {
         } else {
             this.afterRun(dt, input);
         }
+    }
+
+    startWarmUp() {
+        this.enter(PHASE.WARMUP);
+        this.actionLock = WARMUP_LOCK;
+        this.run.warmUp = this.warmUp;
+    }
+
+    /** The figure's own ritual, then the hands take hold. A tap goes straight to the countdown. */
+    keepWarm(dt, input) {
+        this.warmUp.update(dt);
+        const skipped = this.confirmed(input);
+        if (skipped) this.synth.playSelectSFX();
+        if (!this.holding && (skipped || !this.warmUp.acting)) {
+            this.holding = true;
+            this.run.takeHold();
+        }
+        if (skipped || this.warmUp.over) this.startCountdown();
+    }
+
+    startCountdown() {
+        this.run.warmUp = null;
+        this.enter(PHASE.COUNTDOWN);
+        this.counted = -1;
     }
 
     /** The finish plays out, then the cards: the toast for a record first. */
@@ -266,6 +298,9 @@ export default class DisciplineRunner {
         if (this.phase === PHASE.INTRO) {
             return { mode: 'start', labels: { a: '—', start: 'START', b: '—', aDim: true, bDim: true } };
         }
+        if (this.phase === PHASE.WARMUP) {
+            return { mode: 'start', labels: { a: '—', start: 'SKIP', b: '—', aDim: true, bDim: true } };
+        }
         if (this.phase === PHASE.COUNTDOWN) {
             return { mode: 'split', labels: { a: 'WAIT', start: '—', b: 'WAIT', aDim: true, startDim: true, bDim: true } };
         }
@@ -284,6 +319,9 @@ export default class DisciplineRunner {
         // While playing, the bottom strip belongs to the event's own controls
         if (this.phase === PHASE.PLAYING) {
             if (this.target) drawRecordTag(ctx, this.target, discipline.metric);
+        } else if (this.phase === PHASE.WARMUP) {
+            drawWarmUpPlate(ctx, { name: player.name, line: this.warmUp.line, mobile: this.isMobile(), accent: player.sponsor?.ui_accent });
+            this.warmUp.drawCloseUp(ctx, this.run.hold);
         } else if (this.target && this.phase !== PHASE.FINISHED) {
             drawRecordPlate(ctx, this.target, discipline.metric);
         } else {

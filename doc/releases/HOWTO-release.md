@@ -68,6 +68,7 @@ Then by hand what a script cannot judge (sound, real phones), via VS Code Live S
 - [ ] **Intro:** Audio plays cleanly (no overlap), keg tap works, skipping stops audio immediately.
 - [ ] **Title Screen:** `BIERFEST GAMES` sways to the waltz over the beer, foam and bubbles move, scroller text accurate.
 - [ ] **Lobby:** The bossa plays and makes way for the sponsors, typing names with `A`/`D`/`B` works, all 8 sponsors cycle with flags & anthems, return opens `NEXT` (`START!` pre-selected), delete removes the chosen player.
+- [ ] **Warm-Up:** The ritual fits the figure, its noises come on time, the fingers close one after the other, a tap skips it.
 - [ ] **Gameplay (`ChugSiphon` + any new event):** Runs cleanly without ghost pixels, passes results into **Judges**, adds promille (`BAC`).
 - [ ] **Standings & Podium:** Columns aligned, `B` returns to Lobby from Standings, `REMATCH` asks first, a tap elsewhere continues.
 - [ ] **Pause:** `Esc` / `P` / `PAUSE` stops the clock; resume counts in; skip and abort ask first.

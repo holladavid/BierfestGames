@@ -22,6 +22,7 @@ export default class ChugSiphonRun extends DisciplineRun {
         super(context);
         this.time = 0;          // since the rules card: drives the animations
         this.started = false;
+        this.tookHold = null;   // when they walked up to the hose; null: they were there all along
         this.finishedFor = null; // seconds since the funnel ran dry
         this.tent = new Festzelt({ player: this.player });
         this.tent.hum.start(this.synth);
@@ -161,6 +162,15 @@ export default class ChugSiphonRun extends DisciplineRun {
         this.hosePulses.forEach(p => { p.t += dt * (p.isAir ? 2.1 : 3.2); });
         this.hosePulses = this.hosePulses.filter(p => p.t < 1.0);
     }
+
+    /** Up to the hose, and the tent has liked what it saw. */
+    takeHold() {
+        this.tookHold = this.time;
+        this.tent.react('toast', 1.2);
+        voices.playOvation(this.synth, 0.25);
+    }
+
+    get hold() { return { x: 176, y: 111 }; }
 
     /** The tent counts in: "Oans, zwoa, drei" ... */
     countIn(_step) {
@@ -674,11 +684,12 @@ export default class ChugSiphonRun extends DisciplineRun {
             drawChugger(ctx, this);
             this.tent.drawFront(ctx);
             this.particles.draw(ctx);
-            drawTrickEffects(ctx, this);
+            if (!this.warmUp?.acting) drawTrickEffects(ctx, this); // they belong to the place under the hose
         });
 
         drawTelemetry(ctx, this);
 
+        if (this.warmUp) return; // nothing to press yet
         const asleep = this.napTimer > 0;
         const locked = this.isSwallowLocked() || asleep;
         drawActionButtons(ctx, {

@@ -59,6 +59,8 @@ bierfest-games/
 │   │   ├── spun.js              # Gedrehte Bilder in ganzen Pixeln
 │   │   └── Transition.js        # Jalousie-Übergang zwischen den Bildschirmen
 │   ├── shared/                  # Von allen Disziplinen genutzt: HUD, Karten, Flaggen, Figuren
+│   │   ├── WarmUp.js            # Vor dem Start: erst die Macke, dann der Griff in Nahaufnahme
+│   │   ├── athlete/             # Die 16 Figuren: Aussehen, Markenzeichen, Macken (rituals/), Hand (closeUp.js)
 │   │   ├── tent/                # Das Festzelt: Gäste, Blaskapelle, Stimmen (Festzelt.js = Bühne der Disziplinen)
 │   │   └── judges/              # Die drei Schiedsrichter: im Code gezeichnet, Regie, Sprüche, Töne, ihr Stand im Zelt
 │   └── ui/

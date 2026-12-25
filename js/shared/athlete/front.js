@@ -13,24 +13,28 @@ import {
 
 // --- Legs and clothes --------------------------------------------------------
 
-function drawTrachtenLegs(ctx, look, knees) {
+/** A foot that leaves the ground takes the leg above it along. */
+const footAt = (knees, feet, i) => ({ x: feet[i] ? knees[i] : 0, up: feet[i] });
+
+function drawTrachtenLegs(ctx, look, knees, feet) {
     // Leather boots
-    rect(ctx, BLACK, CX - 12, 166, 9, 6);
-    rect(ctx, BLACK, CX - 13, 168, 2, 4);
-    rect(ctx, BLACK, CX + 4, 166, 10, 6);
-    rect(ctx, BLACK, CX + 13, 168, 2, 4);
-    rect(ctx, rgb([4, 2, 0]), CX - 10, 167, 5, 2);
-    rect(ctx, rgb([4, 2, 0]), CX + 6, 167, 5, 2);
+    const [left, right] = [footAt(knees, feet, 0), footAt(knees, feet, 1)];
+    rect(ctx, BLACK, CX - 12 + left.x, 166 - left.up, 9, 6);
+    rect(ctx, BLACK, CX - 13 + left.x, 168 - left.up, 2, 4);
+    rect(ctx, BLACK, CX + 4 + right.x, 166 - right.up, 10, 6);
+    rect(ctx, BLACK, CX + 13 + right.x, 168 - right.up, 2, 4);
+    rect(ctx, rgb([4, 2, 0]), CX - 10 + left.x, 167 - left.up, 5, 2);
+    rect(ctx, rgb([4, 2, 0]), CX + 6 + right.x, 167 - right.up, 5, 2);
 
     // Loferl socks & bare knees
     [CX - 9, CX + 5].forEach((straight, i) => {
         const x = straight + knees[i];
-        rect(ctx, BLACK, x - 1, 149, 7, 17);
+        rect(ctx, BLACK, x - 1, 149, 7, 17 - feet[i]);
         rect(ctx, rgb(look.skin.base), x, 149, 5, 5);
         rect(ctx, rgb(look.skin.shade), x + 4, 149, 1, 5);
-        rect(ctx, rgb(look.socks), x, 154, 5, 12);
-        [156, 159, 162].forEach((y) => rect(ctx, rgb(shift(look.socks, -1)), x, y, 5, 1));
-        rect(ctx, rgb(shift(look.socks, 1)), x + 1, 154, 1, 12);
+        rect(ctx, rgb(look.socks), x, 154, 5, 12 - feet[i]);
+        [156, 159, 162].forEach((y) => { if (y < 166 - feet[i]) rect(ctx, rgb(shift(look.socks, -1)), x, y, 5, 1); });
+        rect(ctx, rgb(shift(look.socks, 1)), x + 1, 154, 1, 12 - feet[i]);
     });
 }
 
@@ -87,17 +91,16 @@ function drawSuspenders(ctx, look, ty, belly) {
     rect(ctx, rgb([4, 2, 0]), CX, ty + 6, 1, 1);
 }
 
-function drawDirndlLegs(ctx, look, knees) {
+function drawDirndlLegs(ctx, look, knees, feet) {
     const stocking = rgb(look.socks);
     [CX - 8, CX + 4].forEach((straight, i) => {
         const x = straight + knees[i];
-        box(ctx, stocking, x, 156, 5, 11);
-        rect(ctx, rgb(shift(look.socks, -2)), x + 4, 156, 1, 11);
+        box(ctx, stocking, x, 156, 5, 11 - feet[i]);
+        rect(ctx, rgb(shift(look.socks, -2)), x + 4, 156, 1, 11 - feet[i]);
+        const foot = footAt(knees, feet, i);
+        box(ctx, BLACK, CX + (i ? 3 : -10) + foot.x, 167 - foot.up, 8, 4);
+        rect(ctx, rgb([3, 1, 0]), CX + (i ? 5 : -8) + foot.x, 168 - foot.up, 4, 1);
     });
-    box(ctx, BLACK, CX - 10, 167, 8, 4);
-    box(ctx, BLACK, CX + 3, 167, 8, 4);
-    rect(ctx, rgb([3, 1, 0]), CX - 8, 168, 4, 1);
-    rect(ctx, rgb([3, 1, 0]), CX + 5, 168, 4, 1);
 }
 
 function drawDirndlSkirt(ctx, look, waist) {
@@ -169,7 +172,7 @@ function drawArms(ctx, look, pose, ty) {
         rect(ctx, BLACK, left + width - 1, ty + 2, 6, 8);
         rect(ctx, skin, left - 2, ty + 9, 7, 4);
         rect(ctx, skin, left + width - 5, ty + 9, 7, 4);
-    } else if (mood === 'done' || mood === 'burpBlast') { // arms up
+    } else if (mood === 'done' || mood === 'burpBlast' || pose.arms === 'up') { // arms up
         rect(ctx, BLACK, CX - 19, ty - 14, 7, 17);
         rect(ctx, BLACK, CX + 13, ty - 14, 7, 17);
         rect(ctx, sleeve, CX - 17, ty - 1, 5, 4);
@@ -197,7 +200,7 @@ function drawArms(ctx, look, pose, ty) {
             rect(ctx, BLACK, CX + 15, 112 + bob, 6, ty - (112 + bob) + 5);
             rect(ctx, sleeve, CX + 12, ty + 1, 5, 5);
             rect(ctx, skin, CX + 16, 113 + bob, 4, ty - (113 + bob) + 4);
-        } else {
+        } else if (!pose.right) {
             onHip(1);
         }
     }
@@ -318,16 +321,23 @@ const HAIR_TOP = {
         rect(ctx, hair, hx, hy + 2, 2, 5);
         rect(ctx, hair, hx + 13, hy + 2, 2, 5);
     },
-    curlers(ctx, hair, hx, hy, shade, accent) {
+    curlers(ctx, hair, hx, hy, shade, accent, { spring = 0 }) {
         box(ctx, hair, hx - 1, hy - 3, 17, 6);
         rect(ctx, hair, hx, hy + 3, 2, 4);
         rect(ctx, hair, hx + 13, hy + 3, 2, 4);
         [[-3, -7], [4, -9], [11, -7], [-6, -1], [16, -1]].forEach(([dx, dy], i) => {
             const [w, h] = i < 3 ? [6, 5] : [4, 7];
-            box(ctx, accent, hx + dx, hy + dy, w, h);
+            // on a spring: after a drop too many they jump off her head
+            const x = hx + dx + Math.round([-0.5, 0, 0.5, -0.9, 0.9][i] * spring);
+            const y = hy + dy - Math.round([0.9, 1.2, 0.9, 0.3, 0.3][i] * spring);
+            for (let k = 1; k < spring; k += 2) {
+                const t = k / spring;
+                rect(ctx, k % 4 === 1 ? BLACK : hair, Math.round(hx + dx + 2 + (x - hx - dx) * t), Math.round(hy + dy + 3 + (y - hy - dy) * t), 3, 1);
+            }
+            box(ctx, accent, x, y, w, h);
             for (let k = 1; k < (i < 3 ? w : h); k += 2) {
-                if (i < 3) rect(ctx, hair, hx + dx + k, hy + dy + 1, 1, h - 2);
-                else rect(ctx, hair, hx + dx + 1, hy + dy + k, w - 2, 1);
+                if (i < 3) rect(ctx, hair, x + k, y + 1, 1, h - 2);
+                else rect(ctx, hair, x + 1, y + k, w - 2, 1);
             }
         });
         rect(ctx, shade, hx + 2, hy + 1, 11, 1);
@@ -417,7 +427,7 @@ function drawHead(ctx, look, pose, hx, hy, puff) {
     rect(ctx, fill, hx - 2, hy + 5, 2, 2);
     rect(ctx, fill, hx + 15, hy + 5, 2, 2);
 
-    HAIR_TOP[look.style](ctx, hair, hx, hy, shade, rgb(look.accent));
+    HAIR_TOP[look.style](ctx, hair, hx, hy, shade, rgb(look.accent), pose.act);
 }
 
 function drawBeard(ctx, look, hx, hy) {
@@ -644,8 +654,8 @@ function drawFace(ctx, look, pose, hx, hy, puff) {
 const STANDING = {
     mood: 'normal', arms: 'rest', bob: 0, belly: 0, lift: 0, tilt: 0,
     time: 0, swallowing: false, puff: 0, gulp: null, sweat: false,
-    angle: 0, red: 0, flex: 0, free: null, crouch: 0, knees: [0, 0], air: 0, sway: 0,
-    neck: null, eyes: null, brows: null, mouth: null, flush: 0, slip: 0, bloom: 0, shadow: true
+    angle: 0, red: 0, flex: 0, free: null, right: null, crouch: 0, knees: [0, 0], feet: [0, 0], air: 0, sway: 0,
+    neck: null, eyes: null, brows: null, mouth: null, flush: 0, slip: 0, bloom: 0, act: {}, shadow: true
 };
 
 /**
@@ -667,7 +677,9 @@ const STANDING = {
  *     sideways, everything above the knees), neck {x, y} how far the head has left the shoulders
  *   eyes, brows, mouth: instead of the figure's own; flush 0..3, slip (px, glasses)
  *   bloom 0..1: how far Gertrud has grown (quirks.js)
- * @returns {{head: {x, y}, mouth: {x, y}, fist: {x, y}, hand: {x, y}|null, belt: {x, y}}} where
+ * and for the rituals before a turn (rituals/):
+ *   right {x, y}: like `free`, for the right hand, arms 'up', feet [px, px] off the ground, act: what the trademark is doing (quirks.js)
+ * @returns {{head: {x, y}, mouth: {x, y}, fist: {x, y}, hand: {x, y}|null, right: {x, y}|null, belt: {x, y}}} where
  *   these are on the screen: the top left of the face, the middle of the others
  */
 export function drawFrontFigure(ctx, look, x, y, state = {}) {
@@ -689,10 +701,11 @@ export function drawFrontFigure(ctx, look, x, y, state = {}) {
 
     const at = {
         look, ty, hx: CX - 7, hy: 106 + bob - (mood === 'burpBlast' ? 2 : 0), time: pose.time, tilt: pose.tilt, lift: pose.lift,
-        hands: mood === 'normal' || mood === 'asleep',
+        hands: (mood === 'normal' || mood === 'asleep') && pose.arms !== 'up',
         rest: mood === 'normal' && pose.arms === 'rest',
         chewing: mood === 'normal' && pose.arms !== 'hold' && !pose.mouth,
-        crouch: pose.crouch, knees: pose.knees, bloom: pose.bloom, left: { x: 0, y: 0 }
+        act: pose.act, feet: pose.feet,
+        crouch: pose.crouch, knees: pose.knees, bloom: pose.bloom, left: { x: 0, y: 0 }, right: { x: 0, y: 0 }
     };
     if (pose.neck) {
         at.hx += Math.round(pose.neck.x);
@@ -705,8 +718,8 @@ export function drawFrontFigure(ctx, look, x, y, state = {}) {
     quirk.behind?.(ctx, at);
     ctx.restore();
 
-    if (dirndl) drawDirndlLegs(ctx, look, pose.knees);
-    else drawTrachtenLegs(ctx, look, pose.knees);
+    if (dirndl) drawDirndlLegs(ctx, look, pose.knees, pose.feet);
+    else drawTrachtenLegs(ctx, look, pose.knees, pose.feet);
     quirk.legs?.(ctx, at);
 
     ctx.translate(pose.sway, pose.crouch);
@@ -733,6 +746,11 @@ export function drawFrontFigure(ctx, look, x, y, state = {}) {
         at.left = { x: hand.x - (CX - 13), y: hand.y - (ty + 13) };
         at.hand = hand;
     }
+    if (pose.right) {
+        const hand = drawFreeArm(ctx, look, ty, belly, { x: CX + pose.right.x, y: ty + pose.right.y }, true);
+        at.right = { x: hand.x - (CX + 13), y: hand.y - (ty + 13) };
+        at.other = hand;
+    }
     drawArms(ctx, look, pose, ty);
 
     const { hx, hy } = at;
@@ -757,6 +775,7 @@ export function drawFrontFigure(ctx, look, x, y, state = {}) {
         mouth: { x: hx + 7 + dx, y: hy + 10 + dy },
         fist: { x: fist.x + dx, y: fist.y + dy },
         hand: at.hand ? { x: at.hand.x + dx, y: at.hand.y + dy } : null,
+        right: at.other ? { x: at.other.x + dx, y: at.other.y + dy } : null,
         belt: { x: CX + dx, y: 142 + dy }
     };
 }

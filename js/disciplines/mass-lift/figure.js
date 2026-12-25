@@ -9,10 +9,10 @@ const beat = (time, pace) => (Math.floor(time * pace) % 2 ? 1 : -1);
 
 export const angleOf = (height) => Math.max(-1.05, Math.min(0.75, height * TURN));
 
-/** From the hand-over to the start signal the arm hangs, then it comes up. */
+/** From the hand-over to "drei" the arm hangs, then it comes up. */
 function servedAngle(run) {
-    const age = run.time - run.served;
-    return -1.05 + ease((age - 1.35) / 0.45) * (1.05 + angleOf(run.arm.height));
+    const age = run.raised === null ? 0 : run.time - run.raised;
+    return -1.05 + ease(age / 0.45) * (1.05 + angleOf(run.arm.height));
 }
 
 export const hasMass = (run) => run.started || (run.served !== null && run.time - run.served > 0.7);

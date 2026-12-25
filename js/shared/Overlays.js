@@ -2,7 +2,7 @@ import { rgb } from '../render/palette.js';
 import { drawMiniFlag } from './Flags.js';
 import { drawFrontFigure } from './athlete/front.js';
 import { getLook } from './athlete/looks.js';
-import { drawText } from '../render/PixelFont.js';
+import { drawText, textWidth } from '../render/PixelFont.js';
 import { board } from './Hud.js';
 import { ironLiver, sparks } from './trickArt.js';
 
@@ -60,6 +60,23 @@ export function drawRulesCard(ctx, { player, eventNumber, title, rules, perk = n
         drawText(ctx, mobile ? 'TAP TO BEGIN!' : 'PRESS SPACE / [A] TO START!', 160, 172);
         ctx.textAlign = 'left';
     }
+}
+
+/** Below the stage during the warm-up: what is going on, and that nobody has to watch it. */
+export function drawWarmUpPlate(ctx, { name, line, mobile, accent = '#FFDB00' }) {
+    board(ctx, 5, 183, 310, 12);
+    ctx.font = 'bold 8px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = accent;
+    drawText(ctx, `${name}:`, 10, 192, 74);
+    const from = 16 + Math.min(74, textWidth(`${name}:`, ctx.font));
+    ctx.fillStyle = '#FFFFFF';
+    drawText(ctx, line, from, 192);
+    ctx.font = '7px monospace';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = rgb([4, 4, 4]);
+    drawText(ctx, mobile ? 'TAP: SKIP' : 'SPACE: SKIP', 310, 191);
+    ctx.textAlign = 'left';
 }
 
 const COUNT = ['OANS!', 'ZWOA!', 'DREI!'];

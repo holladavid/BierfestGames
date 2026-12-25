@@ -5,7 +5,8 @@ only has to implement the game itself. Everything around it already exists:
 
 | You get for free | From |
 | :--- | :--- |
-| Rules card, countdown, result card, status header, toast line, name plate | `DisciplineRunner` |
+| Rules card, warm-up, countdown, result card, status header, toast line, name plate | `DisciplineRunner` |
+| The habit of each figure before it starts, and the close-up of the hand (with `grip` and three lines in the scene, section 3) | `shared/WarmUp.js` |
 | World record: shown before and during the turn, saved and celebrated when beaten | `DisciplineRunner`, `core/Records.js` |
 | Pause menu, skip and abort, "get ready" after a pause | `App` |
 | The player's chosen figure: on the rules card, in the tables, above the judges, on the podium | `shared/athlete/` |
@@ -57,6 +58,7 @@ export default {
     party: 'bier_her',           // optional: the song for a good result, instead of the waltz
     tricks: {},                  // optional: what the figures' tricks do here (section 7)
     trickTexts: {},              // optional: { fart: { pro: '...', con: '...' } } for the rules card
+    grip: { kind: 'handle', after: 0.8 }, // optional: the warm-up (section 3); 'handle' or 'hose'
     createRun: (context) => new MassLiftRun(context)
 };
 ```
@@ -80,6 +82,8 @@ the world record: something to chase while the clock runs.
 | Method | When | Must |
 | :--- | :--- | :--- |
 | `animate(dt)` | every frame, rules card to result | call `super.animate(dt)` if you override it |
+| `takeHold()` | the ritual is over, or was skipped: the hand goes to what it will hold | |
+| `hold` (getter) | during the warm-up | where that hand is on the screen, for the close-up |
 | `countIn(step)` | "Oans" (0), "zwoa" (1), "drei" (2) | |
 | `begin()` | "G'suffa!": the countdown is over | |
 | `play(dt, input)` | every frame of play | **required**, return `true` once the run is over |
@@ -107,6 +111,24 @@ the world record: something to chase while the clock runs.
 ```
 
 Keep the score curve a `static` function of the run class so that it can be tested.
+
+### The warm-up
+
+With `grip` in the description a turn has a warm-up between the rules card and the countdown:
+first the habit of the figure (`shared/athlete/rituals/`), then its hand from close up, which takes
+hold of a `'handle'` or a `'hose'` finger by finger (`shared/athlete/closeUp.js`). `after` is the
+time the event needs in between, for a waitress or a few steps. For another thing to hold add a
+picture to `things` in `closeUp.js`.
+
+While it goes on, `run.warmUp` is there, and as long as it is `acting` it draws the contestant:
+
+```js
+if (run.warmUp?.acting) return run.warmUp.drawFigure(ctx, x, GROUND);
+```
+
+Leave out the buttons while `run.warmUp` is set: the close-up needs the place, and there is nothing
+to press. A tap skips the whole warm-up, so nothing that matters may happen in it: `takeHold()`
+is called in any case, once, before `countIn(0)`.
 
 ## 4. Input
 

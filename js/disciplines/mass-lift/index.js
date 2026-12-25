@@ -32,5 +32,6 @@ export default {
             wild: ['HOLD ME NEXT.'], happy: ['WHAT AN ARM.'], fair: ['MY PURSE WEIGHS MORE'], poor: ['IT DRIPPED ON ME'], awful: ['MY SHOES! WET!']
         }
     },
+    grip: { kind: 'handle', after: 0.8 }, // the close-up of the hand, once the Mass has come
     createRun: (context) => new MassLiftRun(context)
 };

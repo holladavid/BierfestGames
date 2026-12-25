@@ -53,6 +53,31 @@ Behind the figure that is highlighted in the picker stands the place its story t
 | **Liesl** | The tombola | Exactly fourteen toasters, and the boat |
 | **Traudl** | Her parlour | All nine grandchildren, the heart drops on the sideboard |
 
+## What they have to do first
+
+Before a turn each of them goes through a ritual of about four seconds (`js/shared/athlete/rituals/`), and then the hand is seen from close up (`js/shared/athlete/closeUp.js`):
+
+| | The ritual | The fingers |
+| :--- | :--- | :--- |
+| **Sepp** | Plumps up a cushion, sits down on it, and it is not the chair that makes that noise | Drum twice, no hurry |
+| **Xaver** | Has his sword for dessert, and gives it back | Drum; a ring and red hair |
+| **Flori** | The comb, the wink, a scream from the fan club, four roses, one of them between his teeth | The little one stays out |
+| **Hias** | Eats a leaf of his hat, breathes out, and the flies fall down. A new leaf grows | Spits into his hand first |
+| **Wastl** | Hums himself off the ground, falls asleep up there, and down | Thumb and index make a ring |
+| **Korbi** | Three chords on a guitar that comes flying, and the fourth: holladio | Horns |
+| **Girgl** | Sneezes himself clean, is shocked, and sees to it | Spits first; a sooty hand |
+| **Alois** | Looks at his watch. The bus comes, and does not stop | Shaky, until it matters |
+| **Vroni** | Ten mugs, four times, then all of them | Cracks her knuckles; a plaster |
+| **Resi** | Auctions something off in three seconds. What was it? | Four rounds of drumming, very fast |
+| **Zenzi** | Waters Gertrud with wheat beer until she has had enough | A wave |
+| **Gretl** | Stands on one leg, breathes in, and out | A wave; painted nails |
+| **Toni** | Sleeps, cracks her neck on both sides, looks over her shades: name? | Cracks her knuckles |
+| **Mitzi** | Yodels very carefully. It is not careful enough | Shiver with cold |
+| **Liesl** | A blank for Gustl. First prize! Also for Gustl | Crossed |
+| **Traudl** | Three heart drops, and the other forty-seven | The little one stays out |
+
+Rules for a ritual: it comes from the story, it can be understood without a sound and without reading, it does not repeat what the trick does during the turn, and it ends where it began. Everything moves in twelve drawn phases a second. One straight arm stretched up is not allowed, `tests/rituals.test.mjs` sees to that.
+
 ## Where it lives
 
 | File | What |
@@ -61,6 +86,8 @@ Behind the figure that is highlighted in the picker stands the place its story t
 | `js/shared/athlete/stories.js` | job, tale (three lines), reason to enter |
 | `js/shared/athlete/effort.js` | arms that hold and hands that do something, and the faces of people at work |
 | `js/shared/athlete/quirks.js` | trademarks in the front view (lobby, disciplines), and what drifts up beside the figure in the lobby |
+| `js/shared/athlete/rituals/` | what they do before a turn: `men.js`, `women.js`, `props.js` with the things, `sounds.js` |
+| `js/shared/athlete/closeUp.js` | the hand from close up: how the fingers play, nails, rings, plasters |
 | `js/shared/athlete/sideQuirks.js` | trademarks in the side view (intro) |
 | `js/shared/athlete/portrait.js` | the 9 x 9 heads in lists and tables |
 | `js/ui/backdrops/` | the places behind the highlighted figure: `men.js`, `women.js`, and `Scene.js` with the tools to draw them |
@@ -70,7 +97,7 @@ Behind the figure that is highlighted in the picker stands the place its story t
 * It is **mentioned in the story** and can be seen without reading it.
 * In the lobby each head gets 27 x 42 pixels, so something of it has to be on or beside the head.
 * Whatever sticks out does so on the **left**: the hose of Chug Siphon comes down on the right (`tests/athlete.test.mjs` checks this), and at Mass Lift the arm with the mug is there.
-* Whatever is held in the left hand follows it (`left` in `quirks.js`), and what is worn on the legs belongs in the `legs` layer, so that it bends and trembles with them.
+* Whatever is held in a hand follows it (`left` and `right` in `quirks.js`), and what is worn on the legs belongs in the `legs` layer, so that it bends and trembles with them.
 * Sepp also plays the master of ceremonies in the intro. He leaves his chair at the table there.
 * Colours stay inside the 9-bit palette of the Atari ST.
 

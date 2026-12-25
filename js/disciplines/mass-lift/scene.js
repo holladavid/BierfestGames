@@ -77,6 +77,10 @@ export function fistOf(run, angle) {
 }
 
 export function drawFigureAndMass(ctx, run) {
+    if (run.warmUp?.acting) {
+        run.anchors = run.warmUp.drawFigure(ctx, X, GROUND);
+        return;
+    }
     const look = getLook(run.player.look);
     const pose = poseOf(run);
     run.anchors = drawFrontFigure(ctx, look, X, GROUND, pose);
