@@ -1,5 +1,6 @@
 import { rgb } from '../render/palette.js';
 import { drawText, textWidth } from '../render/PixelFont.js';
+import { view } from '../render/view.js';
 import { painted } from '../render/painted.js';
 
 // Parts of the screen every event draws the same way.
@@ -94,8 +95,9 @@ export function drawActionButtons(ctx, {
     };
 
     const [a, b] = subs ?? (mobile ? ['TAP A', 'TAP B'] : ['LEFT / [A]', 'RIGHT / [D]']);
-    draw(50, 'A', a, lit ? lit.a : next === 'BUTTON_A', flashA);
-    draw(270, 'B', b, lit ? lit.b : next === 'BUTTON_B', flashB, waiting);
+    const at = view.buttons; // at the edge of a wide screen: that is where the thumbs are
+    draw(at.a, 'A', a, lit ? lit.a : next === 'BUTTON_A', flashA);
+    draw(at.b, 'B', b, lit ? lit.b : next === 'BUTTON_B', flashB, waiting);
 }
 
 /** The head of a barrel, 41 px across; `lit` turns its hoop green. */

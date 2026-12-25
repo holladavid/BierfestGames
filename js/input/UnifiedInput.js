@@ -1,3 +1,5 @@
+import { view } from '../render/view.js';
+
 /**
  * Unified Input Controller (Desktop Keyboard + Mobile Touch Pad + Gamepad)
  * - Supports dedicated tactile buttons (#btn-touch-a / #btn-touch-start / #btn-touch-b)
@@ -18,7 +20,7 @@ export default class UnifiedInput {
 
         this.prevState = { ...this.state };
 
-        this.onCanvasTap = null; // Optional (vx, vy) => boolean in 320x200 virtual coords
+        this.onCanvasTap = null; // Optional (vx, vy) => boolean, in game pixels of the stage (view.js)
 
         // Raw sources
         this.keysDown = {};
@@ -231,7 +233,7 @@ export default class UnifiedInput {
 
             const rect = this.canvas.getBoundingClientRect();
             // in game coordinates, whatever size the canvas is drawn at
-            const vx = ((e.clientX - rect.left) / rect.width) * 320;
+            const vx = ((e.clientX - rect.left) / rect.width) * view.width + view.left;
             const vy = ((e.clientY - rect.top) / rect.height) * 200;
             if (typeof this.onCanvasTap === 'function' && this.onCanvasTap(vx, vy)) {
                 return;

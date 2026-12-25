@@ -40,14 +40,19 @@ html, body {
     background-color: #000000;
 }
 
-/* Crisp 320x200 Atari ST 16:10 canvas */
+/* The picture: 320x200, crisp. In the tent it gets wider where the screen is (js/render/view.js
+   sets --aspect); everywhere else it is 16:10. */
+:root {
+    --aspect: 1.6;
+}
+
 canvas#atari-canvas {
     display: block;
     width: 100vw;
-    height: calc(100vw * (10 / 16));
+    height: calc(100vw / var(--aspect));
     max-height: 100%;
-    max-width: calc(100dvh * (16 / 10));
-    aspect-ratio: 16 / 10;
+    max-width: calc(100dvh * var(--aspect));
+    aspect-ratio: var(--aspect);
     min-width: 0;
     min-height: 0; /* its pixel count follows the screen and must not stretch the layout */
     touch-action: none;
@@ -80,7 +85,7 @@ canvas#atari-canvas {
 
     canvas#atari-canvas {
         max-height: calc(100dvh - 118px);
-        max-width: calc((100dvh - 118px) * (16 / 10));
+        max-width: calc((100dvh - 118px) * var(--aspect));
     }
 }
 
@@ -90,7 +95,7 @@ body.mobile-active #mobile-controls {
 
 body.mobile-active canvas#atari-canvas {
     max-height: calc(100dvh - 118px);
-    max-width: calc((100dvh - 118px) * (16 / 10));
+    max-width: calc((100dvh - 118px) * var(--aspect));
 }
 
 .touch-btn {
@@ -166,7 +171,7 @@ body.mobile-active canvas#atari-canvas {
 
     canvas#atari-canvas {
         max-height: 100dvh;
-        max-width: calc(100dvh * (16 / 10));
+        max-width: calc(100dvh * var(--aspect));
     }
 
     #mobile-controls {
@@ -223,6 +228,26 @@ body.mobile-active canvas#atari-canvas {
             calc(100dvh * (16 / 10)),
             calc(100vw - 2 * var(--side) - env(safe-area-inset-left) - env(safe-area-inset-right))
         );
+    }
+}
+
+/* In the tent the picture fills the phone from edge to edge. The barrels in it are the buttons:
+   what can be pressed lies over them unseen, and the halves of the picture work as well. */
+@media (orientation: landscape) and (max-height: 520px) {
+    body.wide-scene #game-container {
+        padding: 0;
+    }
+
+    body.wide-scene canvas#atari-canvas,
+    body.wide-scene.mobile-active canvas#atari-canvas {
+        height: auto;
+        max-height: 100dvh;
+        max-width: min(calc(100dvh * var(--aspect)), 100vw);
+        box-shadow: none;
+    }
+
+    body.wide-scene #mobile-controls .touch-btn {
+        opacity: 0;
     }
 }
 
@@ -420,4 +445,13 @@ body.mobile-active.name-entry-active #mobile-controls {
     border-radius: 4px;
     font: inherit;
     cursor: pointer;
+}
+
+/* Tells js/render/AtariRenderer.js how much of the screen a camera or a round corner takes */
+#safe-area-probe {
+    position: fixed;
+    visibility: hidden;
+    pointer-events: none;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
 }

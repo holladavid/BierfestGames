@@ -18,7 +18,7 @@ const PHRASE_BARS = 16; // a few get up together when the tune starts a new phra
 const TABLE_Y = 167; // top of the table the front row sits behind
 
 /** Atari ST colours (0-7 per channel) of each outfit. */
-const LOOKS = {
+export const LOOKS = {
     sepp: { head: 'hat', body: 'leder', t: [0, 3, 1], T: [5, 0, 1], h: [3, 1, 0], s: [6, 6, 5], v: [2, 1, 0], l: [3, 1, 0] },
     resi: { head: 'braids', body: 'dirndl', h: [7, 5, 1], H: [7, 7, 3], b: [6, 6, 5], v: [5, 0, 1], a: [1, 3, 6] },
     xaver: { head: 'short', body: 'jacket', h: [3, 1, 0], s: [1, 2, 4], S: [0, 1, 2], w: [6, 6, 5], v: [2, 1, 0], l: [1, 1, 1] },
@@ -27,7 +27,14 @@ const LOOKS = {
     zenzi: { head: 'bun', body: 'dirndl', h: [6, 3, 0], H: [7, 4, 0], b: [6, 6, 5], v: [1, 2, 5], a: [5, 1, 4] },
     franz: { head: 'short', body: 'leder', h: [1, 0, 0], s: [2, 4, 6], v: [2, 1, 0], l: [3, 1, 0] },
     wastl: { head: 'hat', body: 'check', t: [3, 3, 3], T: [1, 1, 1], h: [2, 1, 0], s: [1, 3, 6], S: [6, 6, 7], v: [2, 1, 0], l: [2, 1, 0] },
-    leni: { head: 'braids', body: 'dirndl', h: [4, 2, 0], H: [6, 3, 0], b: [6, 6, 5], v: [0, 3, 2], a: [6, 0, 2] }
+    leni: { head: 'braids', body: 'dirndl', h: [4, 2, 0], H: [6, 3, 0], b: [6, 6, 5], v: [0, 3, 2], a: [6, 0, 2] },
+    // they have seats beside the stage, where the screen is wide enough
+    gustl: { head: 'bald', body: 'leder', h: [6, 6, 6], s: [7, 5, 0], v: [2, 1, 0], l: [3, 1, 0] },
+    rosi: { head: 'bun', body: 'dirndl', h: [1, 1, 2], H: [2, 2, 4], b: [7, 7, 6], v: [6, 1, 3], a: [7, 6, 2] },
+    hansi: { head: 'hat', body: 'jacket', t: [4, 1, 0], T: [7, 6, 1], h: [6, 3, 0], s: [0, 3, 2], S: [0, 2, 1], w: [7, 7, 6], v: [2, 1, 0], l: [1, 1, 1] },
+    kathi: { head: 'braids', body: 'dirndl', h: [2, 1, 0], H: [4, 2, 1], b: [6, 6, 5], v: [3, 1, 5], a: [2, 5, 6] },
+    sigi: { head: 'short', body: 'check', h: [5, 4, 2], s: [0, 4, 1], S: [6, 7, 5], v: [2, 1, 0], l: [2, 1, 0] },
+    burgl: { head: 'bun', body: 'dirndl', h: [6, 6, 6], H: [7, 7, 7], b: [6, 6, 5], v: [2, 2, 3], a: [7, 3, 1] }
 };
 
 /**

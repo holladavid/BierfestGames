@@ -23,6 +23,9 @@ import { reportError } from './ErrorBanner.js';
 import { drawText } from '../render/PixelFont.js';
 import Transition from '../render/Transition.js';
 
+/** Screens that take place in the tent and go on beside the stage (render/view.js). */
+const WIDE_SCENES = new Set([STATES.PLAYING, STATES.JUDGES_SCORING]);
+
 /** localStorage, or null where the browser refuses it (private mode, blocked site data). */
 function browserStorage() {
     try {
@@ -508,6 +511,8 @@ render: () => {
     }
 
     render() {
+        // the canvas changes its shape behind closed blinds
+        if (!this.transition.isClosing) this.renderer.setWide(WIDE_SCENES.has(this.stateMachine.currentState));
         this.stateMachine.render();
         this.transition.render();
         if (this.resumeTimer > 0) this.renderResumeCountdown();

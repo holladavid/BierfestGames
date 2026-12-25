@@ -1,4 +1,5 @@
 import { rgb } from '../../render/palette.js';
+import { view } from '../../render/view.js';
 import { drawFrontFigure } from '../../shared/athlete/front.js';
 import { getLook } from '../../shared/athlete/looks.js';
 import { mug, sparks } from '../../shared/trickArt.js';
@@ -21,18 +22,21 @@ const WAITRESS = {
     ...getLook('vroni'), id: 'waitress', strong: false, mouth: 'grin', style: 'braids',
     hair: [[4, 1, 0], [2, 1, 0]], top: [[1, 3, 6], [0, 2, 4]], apron: [[7, 7, 7], [5, 5, 6]]
 };
-const AWAY = 340;
 const AT_STAGE = 238;
+
+/** Out of sight, however wide the tent is. */
+const away = () => view.right + 20;
 
 /** Where she is and what she does, or null. */
 function waitressOf(run) {
+    const far = away();
     const refill = run.visitor('refill');
     if (refill) {
         const { age } = refill;
         const come = ease(age / 0.8);
         const go = ease((age - 2.35) / 0.6);
         return {
-            x: AWAY - (AWAY - AT_STAGE) * (come - go), walking: age < 0.8 || age > 2.35,
+            x: far - (far - AT_STAGE) * (come - go), walking: age < 0.8 || age > 2.35,
             jug: true, pours: age > refill.hits && age < refill.hits + 1.2, reach: ease((age - 0.6) / 0.3) * ease((2.4 - age) / 0.2)
         };
     }
@@ -40,12 +44,12 @@ function waitressOf(run) {
     const age = run.time - run.served + 0.3; // she sets off with the countdown
     if (age > 2.4) return null;
     const go = ease((age - 1.3) / 0.9);
-    return { x: AWAY - (AWAY - AT_STAGE) * (ease(age / 0.8) - go), walking: age < 0.8 || age > 1.3, brings: age < 1.0, reach: ease((age - 0.4) / 0.4) * ease((1.4 - age) / 0.2) };
+    return { x: far - (far - AT_STAGE) * (ease(age / 0.8) - go), walking: age < 0.8 || age > 1.3, brings: age < 1.0, reach: ease((age - 0.4) / 0.4) * ease((1.4 - age) / 0.2) };
 }
 
 export function drawWaitress(ctx, run) {
     const her = waitressOf(run);
-    if (!her || her.x > AWAY - 4) return;
+    if (!her || her.x > away() - 4) return;
     const step = her.walking ? (Math.floor(run.time * 9) % 2 ? 1 : 0) : 0;
     const glass = massOf(run);
     const free = her.reach > 0.02
@@ -132,7 +136,7 @@ export function drawWasp(ctx, run) {
     if (!flying) { // blown away, head over heels
         const t = wasp.age - wasp.gone;
         at = { x: at.x + t * 170, y: at.y - t * 60 + t * t * 40 };
-        if (at.x > 330) return;
+        if (at.x > view.right + 10) return;
     } else {
         for (let i = 2; i < 9; i++) { // where it has just been
             const before = waspAt(run, wasp, Math.max(0, wasp.age - i * 0.055));
@@ -192,7 +196,7 @@ export function drawDog(ctx, run) {
         const t = age - dog.gone;
         const from = goal + (start - goal) * (1 - ease(Math.min(1, dog.gone / 1.5)));
         const x = from + t * 130;
-        if (x < 330) waldi(ctx, x, ground - Math.abs(Math.sin(t * 16)) * 5, { flip: true, step: Math.floor(t * 18) % 2, ears: 2 });
+        if (x < view.right + 10) waldi(ctx, x, ground - Math.abs(Math.sin(t * 16)) * 5, { flip: true, step: Math.floor(t * 18) % 2, ears: 2 });
         return;
     }
     if (age < 1.5) {

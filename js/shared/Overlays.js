@@ -57,7 +57,7 @@ export function drawRulesCard(ctx, { player, eventNumber, title, rules, perk = n
         ctx.fillStyle = '#00FF00';
         ctx.font = 'bold 8px monospace';
         ctx.textAlign = 'center';
-        drawText(ctx, mobile ? 'TAP START TO BEGIN!' : 'PRESS SPACE / [A] TO START!', 160, 172);
+        drawText(ctx, mobile ? 'TAP TO BEGIN!' : 'PRESS SPACE / [A] TO START!', 160, 172);
         ctx.textAlign = 'left';
     }
 }
@@ -123,7 +123,7 @@ export function drawResultCard(ctx, {
     if (blink) {
         ctx.fillStyle = '#00FF00';
         ctx.font = 'bold 8px monospace';
-        drawText(ctx, mobile ? 'TAP NEXT FOR JUDGES!' : 'SPACE: JUDGES SCORING', 160, 148);
+        drawText(ctx, mobile ? 'TAP FOR THE JUDGES!' : 'SPACE: JUDGES SCORING', 160, 148);
     }
     ctx.textAlign = 'left';
 

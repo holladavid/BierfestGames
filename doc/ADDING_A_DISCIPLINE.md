@@ -114,8 +114,8 @@ Keep the score curve a `static` function of the run class so that it can be test
 
 | Action | Keyboard | Touch | Gamepad |
 | :--- | :--- | :--- | :--- |
-| `BUTTON_A` | A, ← | left button, left half of the picture | A, d-pad left |
-| `BUTTON_B` | D, B, → | right button, right half of the picture | B, d-pad right |
+| `BUTTON_A` | A, ← | barrel A, left half of the picture | A, d-pad left |
+| `BUTTON_B` | D, B, → | barrel B, right half of the picture | B, d-pad right |
 | `START` | Enter, Space | middle button, both halves at once | Start |
 
 `PAUSE` belongs to the app. `controls()` returns for example:
@@ -125,11 +125,13 @@ Keep the score curve a `static` function of the run class so that it can be test
 ```
 
 `mode: 'split'` maps the two halves of the picture to A and B, `mode: 'start'` makes any tap
-on the picture START. A label of `—` hides that button.
+on the picture START. A label of `—` hides that button. On a phone in landscape the labels are not
+to be seen: there the barrels of `drawActionButtons` are the buttons, so draw them, with a caption.
 
 ## 5. Drawing
 
-The picture is 320 × 200. Use whole pixels.
+The stage is 320 × 200. Use whole pixels. A screen wider than 16:10 shows more of the tent on both
+sides, see [Wide screens](#wide-screens); what you draw stays at x 0 to 319 all the same.
 
 *   **Areas:** y 0–23 is the header, y 26–40 the status line. While playing, the bottom
     strip below y 172 is free for your own controls; otherwise the name plate sits there.
@@ -151,6 +153,21 @@ The picture is 320 × 200. Use whole pixels.
 *   **Many pixels that never change:** `painted(width, height, paint)` from `render/painted.js`
     paints them once.
 *   **Shake:** set `this.shakeTimer` and draw the scene inside `this.withShake(ctx, draw)`.
+
+### Wide screens
+
+`view` from `render/view.js` says how much can be seen: from `view.left` (0, or down to −110) to
+`view.right` (320, or up to 430). The tent, the barrels and the confetti look after themselves.
+For your own parts:
+
+*   Everything the player must see or read stays on the stage, x 0 to 319.
+*   Whatever covers the whole picture (a flash, a dark hall, a beam of light) goes from
+    `view.left` and is `view.width` wide.
+*   Whoever leaves at the side goes on to `view.right + width`, or they vanish in mid-air.
+*   A background of your own: `paintedWide(height, (ctx, from, to) => { ... })` from
+    `render/painted.js` paints it once per width.
+
+Try it with a browser window of 1600 × 640, and with 1000 × 800, where there are no wings.
 
 ### The tent
 

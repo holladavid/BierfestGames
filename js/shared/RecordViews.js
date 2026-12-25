@@ -105,7 +105,7 @@ export function drawRecordCard(ctx, { record, previous, metric, event, player, b
 
     if (blink) {
         ctx.fillStyle = '#00FF00';
-        drawText(ctx, mobile ? 'TAP NEXT TO GO ON' : 'PRESS SPACE TO GO ON', middle, 167, 180);
+        drawText(ctx, mobile ? 'TAP TO GO ON' : 'PRESS SPACE TO GO ON', middle, 167, 180);
     }
     ctx.textAlign = 'left';
 }

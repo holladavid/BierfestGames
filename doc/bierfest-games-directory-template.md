@@ -54,6 +54,7 @@ bierfest-games/
 │   ├── render/
 │   │   ├── AtariRenderer.js     # Canvas-Renderer mit Scanline-Rasterung & Palette-Splits
 │   │   ├── PixelFont.js         # Eigene Bitmap-Schrift (Zeichen in glyphs.js)
+│   │   ├── view.js              # Wie viel vom Zelt ein breiter Schirm neben der Bühne zeigt
 │   │   ├── painted.js           # Einmal gemalte, danach nur noch kopierte Bilder
 │   │   ├── spun.js              # Gedrehte Bilder in ganzen Pixeln
 │   │   └── Transition.js        # Jalousie-Übergang zwischen den Bildschirmen

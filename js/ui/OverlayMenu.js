@@ -1,4 +1,5 @@
 import { drawText } from '../render/PixelFont.js';
+import { view } from '../render/view.js';
 
 /**
  * Modal dialog on top of the current screen: pause menu and confirmations.
@@ -98,7 +99,7 @@ export default class OverlayMenu {
         const gold = this.renderer.atari9BitToRgb([7, 6, 1]);
 
         ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
-        ctx.fillRect(0, 0, 320, 200);
+        ctx.fillRect(view.left, 0, view.width, 200);
         ctx.fillStyle = '#000000';
         ctx.fillRect(BOX.x, BOX.y, BOX.w, BOX.h);
         ctx.strokeStyle = gold;
@@ -129,7 +130,7 @@ export default class OverlayMenu {
         ctx.font = '7px monospace';
         drawText(ctx,
             this.input?.isMobileMode()
-                ? 'TAP A CHOICE OR USE < OK >'
+                ? (view.thumbs ? 'TAP A CHOICE' : 'TAP A CHOICE OR USE < OK >')
                 : 'LEFT/RIGHT + SPACE  |  ESC: BACK',
             160,
             BOX.y + BOX.h - 8

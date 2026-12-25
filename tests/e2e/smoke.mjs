@@ -9,8 +9,9 @@
  * 3. Desktop keyboard: pause, abort and back to the title screen.
  * 4. Two events (the second one only exists for the tests): tables, totals,
  *    ceremony and rematch of the whole tournament.
+ * 5. Every shape of screen: how much of the tent it shows, and whether the barrels work.
  *
- * Env: PLAYERS=2 for a quick run, SHOTS=<dir> to keep screenshots,
+ * Env: PLAYERS=2 for a quick run, ONLY=screens for part 5 alone, SHOTS=<dir> to keep screenshots,
  *      ALLOW_MISSING_IMAGES=1 if the binary art is not checked out.
  */
 import assert from 'node:assert/strict';
@@ -85,26 +86,37 @@ async function tapKeys(page, keys) {
     }
 }
 
-/** Tap a point given in the game's 320x200 coordinates. */
-async function tapCanvas(page, vx, vy) {
+/** Where the picture is on the screen, and how much of the scene it shows (js/render/view.js). */
+async function pictureOf(page) {
+    const view = await page.evaluate(async () => {
+        const { view: v } = await import('/js/render/view.js');
+        return { left: v.left, width: v.width, wing: v.wing, title: v.title, thumbs: v.thumbs, buttons: v.buttons };
+    });
     const box = await page.locator('#atari-canvas').boundingBox();
-    await page.touchscreen.tap(box.x + (vx / 320) * box.width, box.y + (vy / 200) * box.height);
+    return { ...view, box, px: box.width / view.width };
+}
+
+/** Tap a point given in the game's coordinates: the stage is 320x200, wings lie outside. */
+async function tapCanvas(page, vx, vy) {
+    const { box, left, width } = await pictureOf(page);
+    await page.touchscreen.tap(box.x + ((vx - left) / width) * box.width, box.y + (vy / 200) * box.height);
     await sleep(150);
 }
 
-/** Visible controls must never cover the picture. */
+/** Visible controls must never cover the stage. Beside it, in the wings, they may. */
 async function assertPictureFree(page, where) {
-    const covering = await page.evaluate(() => {
-        const picture = document.getElementById('atari-canvas').getBoundingClientRect();
+    const { box, px, wing } = await pictureOf(page);
+    const stage = { left: box.x + wing * px, right: box.x + box.width - wing * px, top: box.y, bottom: box.y + box.height };
+    const covering = await page.evaluate((picture) => {
         return ['btn-touch-a', 'btn-touch-start', 'btn-touch-b', 'btn-mute', 'btn-pause'].filter((id) => {
             const el = document.getElementById(id);
             const style = getComputedStyle(el);
-            if (el.hidden || style.visibility === 'hidden' || style.display === 'none') return false;
+            if (el.hidden || style.visibility === 'hidden' || style.display === 'none' || style.opacity === '0') return false;
             const r = el.getBoundingClientRect();
             return r.left < picture.right - 1 && r.right > picture.left + 1 &&
                 r.top < picture.bottom - 1 && r.bottom > picture.top + 1;
         });
-    });
+    }, stage);
     assert.deepEqual(covering, [], `controls cover the picture (${where})`);
 }
 
@@ -653,15 +665,91 @@ async function twoEvents(browser, base) {
     await page.context().close();
 }
 
+// --- 5. every shape of screen --------------------------------------------------
+const SCREENS = {
+    'phone 19.5:9': { size: [844, 390], touch: true, wing: [50, 60] },
+    'phone 20:9, browser bar': { size: [915, 350], touch: true, wing: [95, 105] },
+    'phone 16:9': { size: [667, 375], touch: true, wing: [14, 20] },
+    'small phone': { size: [568, 320], touch: true, wing: [14, 20] },
+    'tablet': { size: [1024, 768], touch: true, wing: [0, 0] },
+    'monitor 16:9': { size: [1920, 1080], wing: [14, 20] },
+    'monitor 21:9': { size: [2560, 1080], wing: [70, 80] },
+    'laptop 16:10': { size: [1280, 800], wing: [0, 0] }
+};
+
+async function everyScreen(browser, base) {
+    console.log('Every shape of screen');
+    for (const [name, { size: [width, height], touch = false, wing: [least, most] }] of Object.entries(SCREENS)) {
+        const page = await openPage(browser, base, { viewport: { width, height }, hasTouch: touch, isMobile: touch });
+        await page.evaluate(async () => {
+            const { DISCIPLINES } = await import('/js/disciplines/registry.js');
+            const app = window.app;
+            app.lobby.players = [{ id: 'p0', name: 'MAXIMILIAN', sponsor: app.sponsors[0], look: 'gretl', promille: 0 }];
+            app.tournament.begin(app.lobby.players, DISCIPLINES.slice(1));
+            app.stateMachine.transitionTo('PLAYING');
+        });
+        await sleep(700);
+        const wide = await pictureOf(page);
+        assert.ok(wide.wing >= least && wide.wing <= most, `${name}: ${wide.wing} px beside the stage`);
+        if (wide.wing) {
+            const unused = Math.max(width - wide.box.width, 0) * height;
+            assert.ok(unused / (width * height) < 0.02, `${name}: the picture is only ${wide.box.width} wide`);
+        }
+        assert.ok(Math.abs(wide.box.width / wide.box.height - wide.width / 200) < 0.02, `${name}: the picture is stretched`);
+        // headline and name are between the two buttons in the corners
+        const [pause, sound] = await page.evaluate(() => ['btn-pause', 'btn-mute'].map((id) => {
+            const r = document.getElementById(id).getBoundingClientRect();
+            return { left: r.left, right: r.right, bottom: r.bottom };
+        }));
+        const x = (vx) => wide.box.x + (vx - wide.left) * wide.px;
+        const headline = wide.box.y + 7 * wide.px; // its top
+        assert.ok(pause.right <= x(wide.title) + 1 || pause.bottom <= headline, `${name}: PAUSE covers the headline`);
+        assert.ok(sound.left >= x(250) || sound.bottom <= headline, `${name}: SOUND covers the name`);
+
+        if (touch) { // the barrels are where they are drawn, and they work
+            await tapCanvas(page, 160, 60);
+            await turnPhase(page, 'PLAYING');
+            const { buttons } = await pictureOf(page);
+            const finger = async (vx, action) => {
+                const at = await pictureOf(page);
+                await page.evaluate(([cx, cy, type]) => document.elementFromPoint(cx, cy)
+                    .dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch', clientX: cx, clientY: cy })),
+                [at.box.x + (vx - at.left) * at.px, at.box.y + 133 * at.px, action]);
+            };
+            await finger(buttons.a, 'pointerdown');
+            await sleep(120);
+            assert.equal(await page.evaluate(() => window.app.runner.run.lifting), true, `${name}: barrel A does nothing`);
+            await finger(buttons.a, 'pointerup');
+            await page.waitForFunction(() => window.app.runner.run.cooldown <= 0);
+            await finger(buttons.b, 'pointerdown');
+            await sleep(120);
+            await finger(buttons.b, 'pointerup');
+            assert.equal(await page.evaluate(() => window.app.runner.run.breaths), 1, `${name}: barrel B does nothing`);
+            await shot(page, `60_${name.replace(/[^a-z0-9]+/gi, '_')}`);
+        }
+        // the lobby ends where the stage ends, and the buttons beside it are back
+        await page.evaluate(() => window.app.stateMachine.transitionTo('LOBBY'));
+        await page.waitForFunction(() => !window.app.transition.isRunning);
+        await sleep(100);
+        assert.equal((await pictureOf(page)).wing, 0, `${name}: wings in the lobby`);
+        if (wide.thumbs) await assertPictureFree(page, `${name}, lobby`); // on a tablet they are below it
+        await page.context().close();
+        log(`${name}: ${wide.wing} px beside the stage`);
+    }
+}
+
 const server = await serve();
 const { base } = server;
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 try {
-    await landscapeTournament(browser, base);
-    await portraitNotice(browser, base);
-    await desktopKeyboard(browser, base);
-    await twoEvents(browser, base);
+    if (process.env.ONLY !== 'screens') {
+        await landscapeTournament(browser, base);
+        await portraitNotice(browser, base);
+        await desktopKeyboard(browser, base);
+        await twoEvents(browser, base);
+    }
+    await everyScreen(browser, base);
 } catch (error) {
     problems.push(error.stack || String(error));
 } finally {

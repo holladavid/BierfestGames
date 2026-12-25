@@ -1,9 +1,13 @@
 import { rgb } from './palette.js';
 import { drawText } from './PixelFont.js';
+import { STAGE, view, wingFor } from './view.js';
+
+const TOUCH_BAR = 118; // px that the buttons below the picture take (css/retro.css)
+const PHONE = '(orientation: landscape) and (max-height: 520px)';
 
 /**
  * Atari ST Shifter Video Chip Emulator
- * Handles 320x200 low-resolution double-buffering, 9-bit hardware palette conversions,
+ * Handles 320x200 low-resolution double-buffering (wider in a wide scene, see view.js), 9-bit hardware palette conversions,
  * demoscene raster copperbars, and CRT scanline post-processing.
  */
 export default class AtariRenderer {
@@ -12,8 +16,9 @@ export default class AtariRenderer {
         this.targetCtx = this.targetCanvas.getContext('2d');
 
         // Target Canvas Resolution bounds
-        this.width = 320;
-        this.height = 200;
+        this.width = STAGE.width;
+        this.height = STAGE.height;
+        this.wide = false; // does the scene have something to show beside the stage?
 
         // Offscreen Canvas Buffer for flicker-free double buffering
         this.offscreen = document.createElement('canvas');
@@ -35,6 +40,52 @@ export default class AtariRenderer {
         this.ctx.imageSmoothingEnabled = false;
 
         this.watchDisplaySize();
+        this.watchRoom();
+    }
+
+    // --- The wings ----------------------------------------------------------
+
+    /** A scene that goes on beside the stage, or one that ends there. */
+    setWide(wide) {
+        if (wide === this.wide) return;
+        this.wide = wide;
+        document.body.classList.toggle('wide-scene', wide);
+        this.fit();
+    }
+
+    /** Whenever the window changes, so does the room for the wings. */
+    watchRoom() {
+        this.room = document.getElementById('game-container');
+        this.probe = document.createElement('div'); // the browser tells the safe area only to CSS
+        this.probe.id = 'safe-area-probe';
+        document.body.appendChild(this.probe);
+        if (typeof ResizeObserver === 'function' && this.room) new ResizeObserver(() => this.fit()).observe(this.room);
+    }
+
+    fit() {
+        const { width, height } = this.room?.getBoundingClientRect() ?? { width: 0, height: 0 };
+        const phone = window.matchMedia?.(PHONE).matches ?? false;
+        const touch = document.body.classList.contains('mobile-active') || (window.matchMedia?.('(pointer: coarse)').matches ?? false);
+        const free = touch && !phone ? height - TOUCH_BAR : height;
+        const wing = this.wide ? wingFor(width, free) : 0;
+
+        const px = Math.max(1, Math.min(free / STAGE.height, width / STAGE.width)); // screen pixels per game pixel
+        const safe = getComputedStyle(this.probe);
+        const inset = Math.max(parseFloat(safe.paddingLeft) || 0, parseFloat(safe.paddingRight) || 0);
+        view.edge = Math.min(wing, Math.ceil(inset / px));
+        view.thumbs = this.wide && phone && touch;
+
+        // the PAUSE button lies in the corner of the picture: the headline makes way
+        const pause = document.getElementById('btn-pause')?.getBoundingClientRect();
+        if (pause?.width) this.pause = pause; // it has no size while a menu is open
+        const corner = { x: (width - (STAGE.width + 2 * wing) * px) / 2, y: (free - STAGE.height * px) / 2 };
+        const inTheWay = this.wide && this.pause && this.pause.bottom > corner.y + 6 * px;
+        view.title = inTheWay ? Math.max(8, Math.ceil((this.pause.right - corner.x) / px) - wing + 4) : 8;
+
+        if (wing === view.wing) return;
+        view.wing = wing;
+        document.documentElement.style.setProperty('--aspect', String(view.width / STAGE.height));
+        this.resetState();
     }
 
     /**
@@ -67,7 +118,8 @@ export default class AtariRenderer {
 
     /** Drops any canvas state left behind by a frame that threw half-way. */
     resetState() {
-        this.offscreen.width = this.width; // resets transform, clip and save stack
+        this.offscreen.width = view.width; // resets transform, clip and save stack
+        this.ctx.translate(view.wing, 0);  // x = 0 is where the stage begins, whatever is beside it
         this.ctx.imageSmoothingEnabled = false;
     }
 
@@ -87,7 +139,7 @@ export default class AtariRenderer {
      */
     clear(colorCss = '#000000') {
         this.ctx.fillStyle = colorCss;
-        this.ctx.fillRect(0, 0, this.width, this.height);
+        this.ctx.fillRect(view.left, 0, view.width, this.height);
     }
 
     /**
@@ -148,16 +200,16 @@ export default class AtariRenderer {
     renderStatusHeader(titleText, systemText) {
         // Dark top panel
         this.ctx.fillStyle = "#0a0a0a";
-        this.ctx.fillRect(0, 0, this.width, 24);
+        this.ctx.fillRect(view.left, 0, view.width, 24);
 
         // Gold divider line
         this.ctx.fillStyle = this.atari9BitToRgb([7, 5, 0]);
-        this.ctx.fillRect(0, 23, this.width, 1);
+        this.ctx.fillRect(view.left, 23, view.width, 1);
 
         // Header Text
         this.ctx.fillStyle = "#ffffff";
         this.ctx.font = "8px 'Courier New', monospace";
-        drawText(this.ctx, titleText, 8, 14);
+        drawText(this.ctx, titleText, view.title, 14);
 
         this.ctx.fillStyle = this.atari9BitToRgb([0, 7, 2]); // Atari Emerald Green
         drawText(this.ctx, systemText, 190, 14);
@@ -184,7 +236,7 @@ export default class AtariRenderer {
      * Blits offscreen buffer to visible Canvas and applies CRT filter
      */
     present() {
-        // 1. Scale the 320x200 picture up to the canvas, pixel for pixel
+        // 1. Scale the picture up to the canvas, pixel for pixel
         this.targetCtx.imageSmoothingEnabled = false;
         this.targetCtx.drawImage(this.offscreen, 0, 0, this.targetCanvas.width, this.targetCanvas.height);
 

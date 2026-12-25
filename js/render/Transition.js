@@ -1,3 +1,5 @@
+import { view } from './view.js';
+
 /**
  * Venetian blinds between two screens: black slats close over the old picture and open
  * on the new one. The new screen is already running underneath, so no key press or tap
@@ -11,19 +13,25 @@ export default class Transition {
         this.band = band;
         this.left = 0;
         this.snapshot = document.createElement('canvas');
-        this.snapshot.width = renderer.width;
-        this.snapshot.height = renderer.height;
+        this.wing = 0;       // of the old picture
     }
 
     get isRunning() {
         return this.left > 0;
     }
 
+    /** Is the old picture still to be seen? Until then nothing about the canvas may change. */
+    get isClosing() {
+        return this.isRunning && 1 - this.left / this.duration < this.closing;
+    }
+
     /** Call before the new screen draws: keeps what is on the game canvas right now. */
     start() {
-        const ctx = this.snapshot.getContext('2d');
-        ctx.clearRect(0, 0, this.snapshot.width, this.snapshot.height);
-        ctx.drawImage(this.renderer.offscreen, 0, 0);
+        const { offscreen } = this.renderer;
+        this.snapshot.width = offscreen.width; // wipes it, too
+        this.snapshot.height = offscreen.height;
+        this.snapshot.getContext('2d').drawImage(offscreen, 0, 0);
+        this.wing = view.wing;
         this.left = this.duration;
     }
 
@@ -35,16 +43,16 @@ export default class Transition {
     /** Draws the slats, and the old picture behind them while they are closing. */
     render() {
         if (!this.isRunning) return;
-        const { ctx, width, height } = this.renderer;
+        const { ctx, height } = this.renderer;
         const elapsed = 1 - this.left / this.duration;
-        const isClosing = elapsed < this.closing;
-        if (isClosing) ctx.drawImage(this.snapshot, 0, 0);
+        const { isClosing } = this;
+        if (isClosing) ctx.drawImage(this.snapshot, -this.wing, 0);
 
         const shut = isClosing ? elapsed / this.closing : (1 - elapsed) / (1 - this.closing);
         const cover = Math.ceil(this.band * shut);
         ctx.fillStyle = '#000000';
         for (let y = 0; y < height; y += this.band) {
-            ctx.fillRect(0, y, width, cover);
+            ctx.fillRect(view.left, y, view.width, cover);
         }
     }
 }

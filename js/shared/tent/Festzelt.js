@@ -1,7 +1,8 @@
 /**
  * The tent every contest takes place in, seen from the front of the stage: guests at their
  * table on the left, the brass band on the right, the crowd far behind and the first row in
- * front. The middle belongs to the event.
+ * front. The middle belongs to the event. On a wide screen the tent goes on to both sides
+ * (render/view.js): more tables, more people, and they go along with everything.
  *
  * An event tells the tent three things, and everybody in it goes along:
  *   heat          0..1 how exciting it is right now
@@ -10,10 +11,12 @@
  */
 import { rgb } from '../../render/palette.js';
 import { drawText } from '../../render/PixelFont.js';
-import { painted } from '../../render/painted.js';
+import { paintedWide } from '../../render/painted.js';
+import { MAX_WING, STAGE, view } from '../../render/view.js';
 import { drawMiniFlag } from '../Flags.js';
 import { heart } from '../trickArt.js';
 import BrassBand from './BrassBand.js';
+import { drawHangings } from './hangings.js';
 import { boxOn, bunting, canvasRoof, post, stageFloor, tableCloth } from './scenery.js';
 import { drawGuest, swayOffset } from './SchunkelCrowd.js';
 import { TentHum } from './tentSounds.js';
@@ -76,15 +79,74 @@ const BACKS = [
     { x: 307, hair: [6, 4, 1], shirt: [1, 2, 5], hat: [3, 1, 0] }
 ];
 
-const FAR = Array.from({ length: 62 }, (_, i) => ({
-    x: ((i * 53) % 326) - 3, y: 74 + ((i * 7) % 5) * 5, phase: i * 1.7, mug: i % 5 === 0,
+/** `count` silhouettes over `width` pixels from x on. */
+const silhouettes = (count, from, width) => Array.from({ length: count }, (_, i) => ({
+    x: ((i * 53) % width) + from, y: 74 + ((i * 7) % 5) * 5, phase: i * 1.7, mug: i % 5 === 0,
     tone: [[2, 1, 1], [3, 2, 1], [2, 1, 2], [1, 1, 2]][i % 4]
 })).sort((a, b) => a.y - b.y);
+const FAR = [
+    ...silhouettes(62, -3, 326),
+    ...silhouettes(23, -MAX_WING - 5, MAX_WING - 2), ...silhouettes(23, STAGE.width + 4, MAX_WING - 2)
+];
 
-const BULBS = Array.from({ length: 21 }, (_, i) => {
+const BULBS = Array.from({ length: 35 }, (_, n) => {
+    const i = n - 7; // the first seven hang to the left of the stage
     const x = 4 + i * 15.6;
-    return { x: Math.round(x), y: Math.round(47 + 7 * Math.sin(((x % 104) / 104) * Math.PI)), group: i % 3 };
+    return { x: Math.round(x), y: Math.round(47 + 7 * Math.sin((((x + 208) % 104) / 104) * Math.PI)), group: (i + 9) % 3 };
 });
+
+/** Is any of it to be seen, `width` pixels from x on? */
+const inView = (x, width) => x + width > view.left && x < view.right;
+
+// --- Beside the stage --------------------------------------------------------
+
+const SEAT = 19;       // pixels for one guest at a table
+const BODY = 14;       // as wide as they are
+const PLACE = 23;      // for one in the first row
+const POSTS = [-5, 321]; // they carry the roof where the stage ends
+const NEIGHBOURS = {   // from the stage outwards
+    left: { front: ['gustl', 'kathi', 'sigi', 'burgl', 'franz'], rear: ['rosi', 'hansi', 'leni', 'gustl', 'kathi'] },
+    right: { front: ['burgl', 'hansi', 'rosi', 'sigi', 'leni'], rear: ['sigi', 'kathi', 'gustl', 'rosi', 'hansi'] }
+};
+const NEIGHBOURS_BACKS = [
+    { hair: [6, 3, 0], shirt: [6, 6, 6], braids: true }, { hair: [2, 1, 0], shirt: [4, 0, 1], hat: [1, 1, 2] },
+    { hair: [6, 6, 6], shirt: [0, 2, 1] }, { hair: [5, 4, 1], shirt: [2, 3, 5], hat: [0, 3, 1] }
+];
+
+/**
+ * Who sits in wings of that width: as many as fit whole, evenly spread. Nobody is cut in two
+ * by the edge of the screen.
+ */
+export function neighbours(wing) {
+    const room = wing - 8; // a post on one side, a little air on the other
+    const seats = Math.floor(room / SEAT);
+    const guests = [];
+    for (const side of ['left', 'right']) {
+        const at = (offset) => Math.round(side === 'left' ? -6 - offset - BODY : STAGE.width + 6 + offset);
+        for (let n = 0; n < seats; n++) {
+            guests.push({ row: 'front', x: at((n + 0.5) * (room / seats) - BODY / 2), seat: 114, look: NEIGHBOURS[side].front[n % 5] });
+            const step = seats > 1 ? (room - BODY) / (seats - 1) : 0;
+            guests.push({ row: 'rear', x: at(seats > 1 ? n * step : (room - BODY) / 2), seat: 98, look: NEIGHBOURS[side].rear[n % 5] });
+        }
+    }
+    const places = Math.floor(wing / PLACE);
+    const backs = [];
+    for (let n = 0; n < places; n++) {
+        const offset = Math.round((n + 0.5) * (wing / places));
+        backs.push({ x: -offset, ...NEIGHBOURS_BACKS[n % 4] }, { x: STAGE.width + offset, ...NEIGHBOURS_BACKS[(n + 2) % 4] });
+    }
+    return { guests, backs };
+}
+
+let seated = { wing: -1 };
+/** Everybody at the tables and in the first row; those on the stage's own seats come first. */
+function people() {
+    if (seated.wing !== view.wing) {
+        const { guests, backs } = neighbours(view.wing);
+        seated = { wing: view.wing, guests: [...GUESTS, ...guests], backs: [...BACKS, ...backs] };
+    }
+    return seated;
+}
 
 /** Where eyes and mouth are in the heads of schunkelSprites.js. */
 const FACES = {
@@ -164,23 +226,26 @@ export default class Festzelt {
     // --- Behind the event -----------------------------------------------------
 
     drawBack(ctx) {
-        ctx.drawImage(tent(), 0, 0);
+        tent(ctx);
         this.drawBulbs(ctx);
         this.drawFarCrowd(ctx);
+        this.drawHangings(ctx);
         this.drawBanner(ctx);
 
         const { doing } = this;
-        GUESTS.forEach((guest, i) => { if (guest.row === 'rear') this.drawOne(ctx, guest, i, doing); });
+        const { guests } = people();
+        guests.forEach((guest, i) => { if (guest.row === 'rear') this.drawOne(ctx, guest, i, doing); });
         ctx.fillStyle = rgb([3, 1, 0]); // their table
-        ctx.fillRect(0, 98, LEFT, 2);
-        GUESTS.forEach((guest, i) => { if (guest.row === 'front') this.drawOne(ctx, guest, i, doing); });
+        ctx.fillRect(view.left, 98, LEFT + view.wing, 2);
+        ctx.fillRect(STAGE.width, 98, view.wing, 2);
+        guests.forEach((guest, i) => { if (guest.row === 'front') this.drawOne(ctx, guest, i, doing); });
 
         ctx.save();
         if (doing === 'jolt') ctx.translate(0, -this.bump());
         if (doing === 'duck') ctx.translate(1 + (Math.floor(this.time * 20) % 2), 0); // leaning into the storm
         this.band.draw(ctx, { beat: this.musicBeat, swaying: this.musicBeat !== null });
         ctx.restore();
-        ctx.drawImage(panels(), 0, TABLE);
+        panels(ctx, TABLE);
         if (doing === 'swoon') this.drawFainted(ctx);
         if (this.shouted) this.drawCall(ctx);
         if (doing === 'hush') this.dim(ctx);
@@ -200,6 +265,7 @@ export default class Festzelt {
         const step = Math.floor(quick ? time * 8 : this.beats) % 3;
         const green = doing === 'nose' && Math.floor(time * 12) % 2;
         for (const { x, y, group } of BULBS) {
+            if (!inView(x - 1, 3)) continue;
             const lit = doing !== 'hush' && (group === step || (quick && this.beats % 2));
             ctx.fillStyle = rgb(lit ? [6, 3, 0] : [3, 1, 0]);
             ctx.fillRect(x - 1, y, 3, 1);
@@ -211,12 +277,18 @@ export default class Festzelt {
         }
     }
 
+    /** Hearts and pretzels over the tables beside the stage. */
+    drawHangings(ctx) {
+        drawHangings(ctx, this.time, ['party', 'pogo', 'jolt', 'duck'].includes(this.doing));
+    }
+
     /** `up` lifts them, `bottom` is where the furniture in front of them begins. */
     drawFarCrowd(ctx, { up = 0, bottom = 98 } = {}) {
         const { doing, time } = this;
         const wild = ['party', 'pogo', 'chant'].includes(doing);
         const still = ['hush', 'gasp', 'groan'].includes(doing);
         for (const { x, y, phase, mug, tone } of FAR) {
+            if (!inView(x - 2, 12)) continue;
             const hop = still ? 0 : Math.round(Math.abs(Math.sin(time * (wild ? 8 : 2.4) + phase)) * (wild ? 3 : 1));
             const top = y - hop - up;
             ctx.fillStyle = rgb(tone);
@@ -351,14 +423,14 @@ export default class Festzelt {
 
     dim(ctx, by = 0.45) {
         ctx.fillStyle = `rgba(0, 0, 40, ${by.toFixed(2)})`;
-        ctx.fillRect(0, 24, 320, 176);
+        ctx.fillRect(view.left, 24, view.width, 176);
     }
 
     // --- In front of the event -------------------------------------------------
 
     drawFront(ctx) {
         const { doing, time, pulseAge } = this;
-        BACKS.forEach((back, i) => {
+        people().backs.forEach((back, i) => {
             const side = i % 2 ? 1 : -1;
             const lean = doing === 'sway' ? swayOffset(this.musicBeat, 3) : 0;
             const bob = pulseAge < 0.14 ? 2 : 0;
@@ -498,12 +570,12 @@ function drawFromBehind(ctx, { x, hair, shirt, hat, braids }, y, arms, { side, t
 }
 
 /** The tent with the stage: roof, posts, bunting, the wall at the back, the boards. */
-const tent = painted(320, 200, (ctx) => {
+const tent = paintedWide(200, (ctx, from, to) => {
     const box = boxOn(ctx);
-    box([1, 0, 1], 0, 24, 320, 148);
-    canvasRoof(box);
-    [97, 219].forEach((x) => post(box, x, 24, 174));
-    bunting(box);
+    box([1, 0, 1], from, 24, to - from, 148);
+    canvasRoof(box, from, to);
+    [97, 219, ...(from < 0 ? POSTS : [])].forEach((x) => post(box, x, 24, 174));
+    bunting(box, from, to);
     // the wall behind the contestant: dark boards, so that everybody stands out from it
     box([1, 0, 0], 102, 98, 117, 76);
     for (let x = 102; x < 219; x += 13) {
@@ -511,12 +583,12 @@ const tent = painted(320, 200, (ctx) => {
         box([1, 0, 0], x + 12, 100, 1, 72);
     }
     box([4, 2, 0], 102, 98, 117, 2);
-    stageFloor(box, FLOOR);
+    stageFloor(box, FLOOR, from, to);
 });
 
 /** Table cloth on the left, front of the bandstand on the right. */
-const panels = painted(320, FLOOR - TABLE, (ctx) => {
+const panels = paintedWide(FLOOR - TABLE, (ctx, from, to) => {
     const box = boxOn(ctx);
-    tableCloth(box, 0, 0, LEFT, FLOOR - TABLE);
-    tableCloth(box, RIGHT, 0, 320 - RIGHT, FLOOR - TABLE);
+    tableCloth(box, from, 0, LEFT - from, FLOOR - TABLE);
+    tableCloth(box, RIGHT, 0, to - RIGHT, FLOOR - TABLE);
 });

@@ -3,7 +3,7 @@
  * cards, their speech bubbles, and the high striker that shows the total.
  */
 import { rgb } from '../../render/palette.js';
-import { painted } from '../../render/painted.js';
+import { paintedWide } from '../../render/painted.js';
 import { drawText } from '../../render/PixelFont.js';
 import { board } from '../Hud.js';
 import { boxOn, bunting, canvasRoof, post, stageFloor, tableCloth } from '../tent/scenery.js';
@@ -14,26 +14,27 @@ const DESK_FOOT = 142;
 const BUBBLE = { y: 145, h: 13, w: 90 };
 const STRIKER = { x: 58, y: 163, w: 204, h: 15, from: 66, to: 191, bell: 198 };
 
-const backdrop = painted(320, 200, (ctx) => {
+const backdrop = paintedWide(200, (ctx, from, to) => {
     const box = boxOn(ctx);
-    box([1, 0, 1], 0, 24, 320, 148);
-    canvasRoof(box);
-    bunting(box);
+    box([1, 0, 1], from, 24, to - from, 148);
+    canvasRoof(box, from, to);
+    bunting(box, from, to);
     // the lamps are on the judges: roof and crowd stay in the dark behind them
     ctx.fillStyle = 'rgba(10, 4, 40, 0.42)';
-    ctx.fillRect(0, 46, 320, 62);
-    [18, 112, 204, 298].forEach((x) => post(box, x, 24, DESK));
-    stageFloor(box, DESK_FOOT);
+    ctx.fillRect(from, 46, to - from, 62);
+    [-52, 18, 112, 204, 298, 368].forEach((x) => post(box, x, 24, DESK));
+    stageFloor(box, DESK_FOOT, from, to);
 });
 
-const desk = painted(320, DESK_FOOT - DESK, (ctx) => {
+const desk = paintedWide(DESK_FOOT - DESK, (ctx, from, to) => {
     const box = boxOn(ctx);
-    tableCloth(box, 0, 0, 320, DESK_FOOT - DESK);
+    tableCloth(box, from, 0, to - from, DESK_FOOT - DESK);
 });
 
 export function drawBackdrop(ctx, tent) {
-    ctx.drawImage(backdrop(), 0, 0);
+    backdrop(ctx);
     tent.drawFarCrowd(ctx, { up: 8, bottom: DESK });
+    tent.drawHangings(ctx);
     tent.drawBulbs(ctx);
 }
 
@@ -49,7 +50,7 @@ export function drawLamp(ctx, x, strength = 1) {
 }
 
 export function drawDesk(ctx) {
-    ctx.drawImage(desk(), 0, DESK);
+    desk(ctx, DESK);
 }
 
 export const cardColour = (score) => (score >= 8.0 ? [0, 6, 1] : score >= 5.0 ? [7, 4, 0] : [7, 0, 0]);

@@ -9,7 +9,7 @@ This document defines the binding UI/UX and input design standards for *Bierfest
 1. **Two Actions + Start (`BUTTON_A`, `BUTTON_B`, `START`):** Gameplay is always playable with just two action inputs plus a confirm/start action. No complex combos or hidden magic keys. A fourth action, `PAUSE`, is never needed to play.
 2. **Zero Dead Ends:** Every screen must clearly communicate how to proceed, go back, or cancel — regardless of whether the player uses a keyboard, mouse, phone, or controller.
 3. **Never Show Irrelevant Control Hints:** Desktop users see `SPACE` / `ENTER` / `[A]` / `[D]` / `ESC`. Mobile touch users (`input.isMobileMode()`) see `TAP`, `START`, `HIT!`, `PICK`, `OK`, or `< / >` — never keyboard keys that do not exist on a phone.
-4. **Pixel-Crisp Clarity First:** All scenes live inside the `320x200` (`16:10`) Atari ST canvas using integer coordinates (`Math.floor()`). UI elements must never overlap active characters, sprites, or key props.
+4. **Pixel-Crisp Clarity First:** All scenes live on a `320x200` (`16:10`) Atari ST stage using integer coordinates (`Math.floor()`). Events and judging show more of the tent beside it on wider screens (section 3 D), never anything that is needed to play. UI elements must never overlap active characters, sprites, or key props.
 5. **Instant Feedback & Transition Safety:** Every interaction gives immediate visual/audio feedback. Screen changes wipe for `0.25s` (`js/render/Transition.js`) while the new screen already takes input; result screens add a short `actionLock` (`0.16s–0.55s`) so held keys or frantic ending taps never skip them accidentally.
 
 ---
@@ -20,8 +20,8 @@ All physical input devices map onto four virtual actions with edge detection (`i
 
 | Virtual Action | Keyboard | Desktop Mouse | Mobile Touch | Gamepad API |
 | :--- | :--- | :--- | :--- | :--- |
-| **`BUTTON_A`** | `A`, `ArrowLeft` | Left-click left half of canvas (or direct hitbox) | `#btn-touch-a` or tap left half of canvas | D-Pad Left / Button A (`0`) / Left Stick `< -0.5` |
-| **`BUTTON_B`** | `D`, `B`, `ArrowRight` | Left-click right half of canvas (or direct hitbox) | `#btn-touch-b` or tap right half of canvas | D-Pad Right / Button B (`1`) / Left Stick `> +0.5` |
+| **`BUTTON_A`** | `A`, `ArrowLeft` | Left-click left half of canvas (or direct hitbox) | Barrel `A`, `#btn-touch-a` or tap left half of canvas | D-Pad Left / Button A (`0`) / Left Stick `< -0.5` |
+| **`BUTTON_B`** | `D`, `B`, `ArrowRight` | Left-click right half of canvas (or direct hitbox) | Barrel `B`, `#btn-touch-b` or tap right half of canvas | D-Pad Right / Button B (`1`) / Left Stick `> +0.5` |
 | **`START`** | `Space`, `Enter` | Left-click canvas in `canvasMode: 'start'` (or direct hitbox) | `#btn-touch-start` or tap canvas in `canvasMode: 'start'` | Start (`9`) / Button X (`2`) |
 | **`PAUSE`** | `Escape`, `P` | `#btn-pause` | `#btn-pause` | Select / Back (`8`) |
 
@@ -34,14 +34,14 @@ All physical input devices map onto four virtual actions with edge detection (`i
 * **No Stuck Buttons (`releaseAll`):** When the window loses focus or the tab is hidden, every held key and pointer is released, because the matching "up" event may never arrive.
 * **Multi-Touch Pointer Tracking:** Touch buttons track active `pointerId`s in a `Set` with `setPointerCapture()`, enabling true simultaneous two-thumb input without stuck buttons or 300ms click delays.
 * **Text Entry Protection (`textEntryMode`):** While renaming a player in the Lobby, physical keyboard action bindings (`A`, `D`, `B`, `Space`, `Enter`, arrows) are suppressed so names like `ANNA`, `BOB`, or `DAVE` never trigger navigation. Listeners also ignore events whose target is an `<input>` element to avoid double entry.
-* **Direct Canvas Hitboxes (`onCanvasTap(vx, vy)`):** Coordinates are normalized into virtual `320x200` space. If a screen handles the hit directly and returns `true`, `UnifiedInput` suppresses the fallback `BUTTON_A` / `BUTTON_B` / `START` pulse.
+* **Direct Canvas Hitboxes (`onCanvasTap(vx, vy)`):** Coordinates are normalized into the `320x200` space of the stage; in the wings x is below `0` or above `319`. If a screen handles the hit directly and returns `true`, `UnifiedInput` suppresses the fallback `BUTTON_A` / `BUTTON_B` / `START` pulse.
 
 ---
 
 ## 3. Responsive Layout Rules (`index.html`, `css/retro.css`)
 
 ### A. Desktop (`pointer: fine` & `hover: hover`, mouse/keyboard)
-* Centered `16:10` canvas scaled up cleanly with `image-rendering: pixelated`.
+* Centered canvas, `16:10` or as wide as the window during events (section D), scaled up cleanly with `image-rendering: pixelated`.
 * `cursor: pointer` indicates interactive canvas surfaces.
 * `#mobile-controls` and `#mobile-name-bar` stay hidden (`display: none`).
 * Physical keyboard, mouse clicks on canvas, and connected gamepads all work simultaneously.
@@ -55,11 +55,18 @@ All physical input devices map onto four virtual actions with edge detection (`i
 * **`#rotate-hint`:** Portrait phones (`max-width: 520px`, coarse pointer) see "Turn your phone sideways" once. `PLAY UPRIGHT` dismisses it. Turning upright during a run pauses the game.
 
 ### C. Mobile Landscape (`orientation: landscape` and `max-height: 520px`)
-* Buttons live in the side margins and **never cover the picture**: `A` bottom left, `B` bottom right, `START` above `B`.
-* The canvas keeps `16:10` and gives up width so that both side columns (`--side`) stay free. The container has `pointer-events: none`.
+* **Events and judging** (`body.wide-scene`): the picture fills the screen from edge to edge. The barrels `A` and `B` in the picture are the buttons; they stand out at the edges, under the thumbs, but clear of the camera (`env(safe-area-inset-*)`). Every tap in the left or right half counts as well, so nobody has to aim. The DOM buttons are invisible there.
+* **All other screens:** the buttons live in the side margins and **never cover the picture**: `A` bottom left, `B` bottom right, `START` above `B`.
+* There the canvas keeps `16:10` and gives up width so that both side columns (`--side`) stay free. The container has `pointer-events: none`.
 * A button with nothing to do (label `—`) is invisible (`.is-off`) but keeps its place.
 * `#mobile-name-bar` docks at the **top**: the native keyboard takes the bottom half, and the lobby's back button and hints live there.
-* `SOUND` sits top right, `PAUSE` top left.
+* `SOUND` sits top right, `PAUSE` top left. On the wide picture they lie in the black header; if `PAUSE` would touch the headline, the headline moves right (`view.title`).
+
+### D. Wide Pictures (`js/render/view.js`)
+* The stage is always `320x200`. What a screen has to spare beyond `16:10` becomes two equal **wings** of up to `110` pixels: more tables, more guests, hearts and pretzels. Beyond that the margins are black.
+* Only `PLAYING` and `JUDGES_SCORING` are wide (`WIDE_SCENES` in `App.js`). The picture changes its shape while the blinds between two screens are shut; turning the phone or resizing the window takes effect at once.
+* Nobody and nothing in the wings may be cut in two by the edge: `neighbours()` in `Festzelt.js` seats only as many guests as fit whole.
+* On a monitor the barrels stay near the stage, because there they are signals and not buttons.
 
 ---
 

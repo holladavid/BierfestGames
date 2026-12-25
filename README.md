@@ -12,6 +12,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 
 * **A Title Screen Inside a Masskrug:** liquid gold from edge to edge with foam and bubbles, the logo in Bavarian lozenges, and guests who sway to the waltz together with it.
 * **Atari ST Style Engine (`320x200`):** Double-buffered HTML5 Canvas, 9-bit RGB palette helpers, stepped horizontal raster copperbars, checkerboard dither spotlights, own `3x5` and `5x7` bitmap fonts, CRT scanlines drawn after upscaling at the screen's own resolution, and venetian-blind transitions between screens.
+* **A Tent as Wide as Your Screen:** the stage is always 320x200, but during the events and the judging a wider screen shows more of the tent beside it: more guests at the tables, gingerbread hearts and pretzels under the roof. On a phone in landscape the picture fills the whole screen (`js/render/view.js`).
 * **A YM2149 in software, played like an Atari ST demo:**
   * Every song is rendered by an emulated sound chip: **three voices**, one noise generator, one envelope generator, the logarithmic DAC, and the demo scene's timer tricks, **SID voice** and **digidrums**.
   * A 50 Hz replayer sorts the arrangement onto the voices: **A** melody (scoops, vibrato, SID sweep in the chorus), **B** the second voice or a shimmering chord arpeggio, **C** buzz bass, offbeat chords and drums on one channel. An echo of the melody, a snare roll into each chorus, stereo.
@@ -33,7 +34,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
   * **New world record:** *Ein Prosit der Gemütlichkeit* (Georg Kunoth), drum roll first.
   * Composers, years and why each tune is free: [`doc/bierfest-games-sponsors-audio.md`](./doc/bierfest-games-sponsors-audio.md#5-the-tunes-and-their-rights).
 * **YM2149 Jukebox (`J` key or button on Title Screen):** Browse all 14 tracks (8 anthems, *Entry of the Gladiators*, title waltz, *Bossa Noagerl*, *Drunken Sailor*, *Ein Prosit* and *Bier her!*) with a live green CRT oscilloscope, 16-band FFT spectrum, waving flags, live `VERSE`/`CHORUS` tags, **`BAC 0.0–3.0`** Lall-Mode toggle, and 6 clickable/tappable SFX pads (`1–6`).
-* **Mobile-First Touch & Desktop Mouse Support:** Dedicated retro `A / START / B` buttons on touch devices (dynamic labels incl. `HOLD` during Chug Siphon swallowing, `LIFT` and `BREATHE` at Mass Lift), landscape layout with the buttons in the side margins (never on the picture), a "turn your phone" notice in portrait, native mobile keyboard bar (`font-size: 16px`, no iOS zoom), multi-touch 1-frame tap latch, direct WebAudio unlock, and full desktop left-click mouse support.
+* **Mobile-First Touch & Desktop Mouse Support:** Dedicated retro `A / START / B` buttons on touch devices (dynamic labels incl. `HOLD` during Chug Siphon swallowing, `LIFT` and `BREATHE` at Mass Lift), landscape layout in which the two barrels in the picture are the buttons, out at the edges under your thumbs (in lobby and tables the buttons are beside the picture), a "turn your phone" notice in portrait, native mobile keyboard bar (`font-size: 16px`, no iOS zoom), multi-touch 1-frame tap latch, direct WebAudio unlock, and full desktop left-click mouse support.
 * **Interactive Bierzelt Opening Ceremony:** *Entry of the Gladiators* for the march to the keg, the brass band *Die Blechschädel* with its conductor, who play the notes you hear, the hum of the tent, a waitress with full mugs, Schunkelwalzer from the tapped keg on, the 12-pose Lederhosen athlete, Dirndl cheerleader tracking him left-to-right, timing-bar keg tap, pouring Masskrug, Tusch fanfare, chasing rafter lights, dithered spotlights, crowd mugs, and beer-vs-Dirndl finale gag. Once the keg is tapped the whole tent sways to the waltz (Schunkeln), and guests at the front tables stand up on the downbeat to raise their Maßkrug, clink and shout *PROST!*.
 * **Boot Loader:** centered, TOS-style (`SYSTEM REVISION v0.5.0`), with checks and a 20-block bar. The title screen has a clickable **`JUKEBOX [J]`** pill and a scrolltext, and the waltz plays on from the intro.
 * **8-Player Pass-and-Play Lobby:** 2x4 roster with mini flags; the figure brings its name, and `RENAME` opens a German QWERTZ keyboard if wanted (up to 10 characters, umlauts, `ß` and spaces), direct canvas hitboxes, optional `START!` return menu, interactive `DELETE` mode, a way back to the title (`< TITLE` or `Esc`), live 9-bit palette swap, big waving sponsor flags, each crest a joke on the name (a grin, cloned sheep, a glued elk, a soft-boiled egg), Chorus-start looping anthem preview, and a real **8-band FFT equalizer**.
@@ -66,9 +67,9 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 
 | Action | Keyboard | Desktop Mouse | Mobile Touch | Gamepad |
 | :--- | :--- | :--- | :--- | :--- |
-| Button A / Left / Prev / Rematch | `A` or `Left Arrow` | Left half of the picture (in game) / buttons in the picture | `A` button, or left half (in game) | D-Pad Left / Button A |
-| Button B / Right / Next / Lobby | `D`, `B`, or `Right Arrow` | Right half of the picture (in game) / buttons in the picture | `B` button, or right half (in game) | D-Pad Right / Button B |
-| Start / Confirm / Continue | `Space` or `Enter` | Click the picture | `START` button or tap the picture | Start / Button X |
+| Button A / Left / Prev / Rematch | `A` or `Left Arrow` | Left half of the picture (in game) / buttons in the picture | Barrel `A` or anywhere in the left half (in game), `A` button | D-Pad Left / Button A |
+| Button B / Right / Next / Lobby | `D`, `B`, or `Right Arrow` | Right half of the picture (in game) / buttons in the picture | Barrel `B` or anywhere in the right half (in game), `B` button | D-Pad Right / Button B |
+| Start / Confirm / Continue | `Space` or `Enter` | Click the picture | Tap the picture, or `START` button | Start / Button X |
 | Pause (game & judges) | `Esc` or `P` | `PAUSE` | `PAUSE` | Select / Back |
 | Rename (Lobby, sponsor screen) | `Up Arrow` | `RENAME` | `RENAME` | D-Pad Up |
 | Back (Lobby / Jukebox) | `Esc` | `< TITLE`, `< BACK` / `EXIT` | `< TITLE`, `< BACK` / `EXIT` | — |
@@ -102,11 +103,11 @@ There is nothing to build: copy the repository folder to any static web host. It
 
 ```bash
 npm run lint       # ESLint
-npm test           # judges, lobby and keyboard, simulated runs, the tent and its band, discipline runner, tournament rules, world records, sound chip and music data, figures, flags, trick balance
+npm test           # wide screens, judges, lobby and keyboard, simulated runs, the tent and its band, discipline runner, tournament rules, world records, sound chip and music data, figures, flags, trick balance
 npm run test:e2e   # plays a whole tournament in Chromium and checks audio levels (once before: npx playwright install chromium)
 ```
 
-The browser test plays with 8 players on a phone screen in landscape. `PLAYERS=2` shortens it, `SHOTS=<folder>` keeps screenshots.
+The browser test plays with 8 players on a phone screen in landscape, then looks at eight shapes of screen from tablet to 21:9. `PLAYERS=2` shortens it, `ONLY=screens` does the last part alone, `SHOTS=<folder>` keeps screenshots.
 
 `node tests/e2e/audio.mjs` renders every track and feedback sound and prints how loud it is. After adding or changing music, run it: if a track is off, it suggests the `"gain"` to set for that track in `tools/generate_music.mjs`.
 
@@ -142,7 +143,7 @@ The players' figures and the three judges have no image file: they are drawn in 
 ```text
 bierfest-games/
 ├── index.html                        # 320x200 canvas, mute button, mobile touch & name bars
-├── css/retro.css                     # 16:10 pixel-crisp scaling & responsive layouts
+├── css/retro.css                     # pixel-crisp scaling & responsive layouts
 ├── data/
 │   ├── sponsors.json                 # 8 parody sponsors, palettes & anthem_file links
 │   └── music/
@@ -159,7 +160,7 @@ bierfest-games/
 │   ├── core/                         # App, Tournament, Records, StateMachine, GameLoop, AssetLoader, ErrorBanner
 │   ├── disciplines/                  # registry, DisciplineRunner, DisciplineRun, one folder per event
 │   ├── input/                        # UnifiedInput.js
-│   ├── render/                       # AtariRenderer, PixelFont + glyphs, Picture + painted, Transition, palette, AthleteAnimator
+│   ├── render/                       # AtariRenderer, view (wide screens), PixelFont + glyphs, Picture + painted, Transition, palette, AthleteAnimator
 │   ├── shared/                       # what every event draws and plays: athletes, judges, the tent (guests, band, voices), HUD, cards, flags, particles
 │   └── ui/                           # Intro, TitleScreen, Lobby, Jukebox, Scoring, Standings, VictoryPodium, menus & buttons
 ├── tests/                            # node --test unit tests, e2e/ browser run

@@ -302,9 +302,9 @@ export default class ScoringScreen {
 
     prompt() {
         const mobile = Boolean(this.input?.isMobileMode());
-        if (!this.finalRevealed) return mobile ? 'TAP REVEAL TO SHOW SCORES' : 'SPACE: REVEAL ALL SCORES';
-        if (this.isLastPlayer) return mobile ? 'TAP NEXT FOR STANDINGS' : 'SPACE: VIEW STANDINGS';
-        return mobile ? 'TAP NEXT FOR CHALLENGER' : 'SPACE: NEXT CHALLENGER';
+        if (!this.finalRevealed) return mobile ? 'TAP TO SHOW ALL SCORES' : 'SPACE: REVEAL ALL SCORES';
+        if (this.isLastPlayer) return mobile ? 'TAP FOR THE STANDINGS' : 'SPACE: VIEW STANDINGS';
+        return mobile ? 'TAP: NEXT CHALLENGER' : 'SPACE: NEXT CHALLENGER';
     }
 
     /** The lamps search while they think, then stay on whoever holds up a card. */

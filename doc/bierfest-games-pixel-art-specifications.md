@@ -9,7 +9,7 @@ Dieses Dokument definiert die verbindlichen Grafik- und Pixel-Art-Spezifikatione
 Um das authentische visuelle Gefühl der späten 1980er Jahre zu erreichen, muss das Grafikdesign streng innerhalb der Grenzen der originalen Atari ST Hardware arbeiten:
 
 ### 1.1 Auflösung & Aspect Ratio
-*   **Aktives Spielfeld (Low-Res):** **320 x 200 Pixel**. Das Canvas wird im Browser ohne Weichzeichnung (CSS: `image-rendering: pixelated;`) auf ein 16:9- oder 4:3-Verhältnis gestreckt.
+*   **Aktives Spielfeld (Low-Res):** **320 x 200 Pixel**. Das Canvas wird im Browser ohne Weichzeichnung (CSS: `image-rendering: pixelated;`) vergrößert, nie verzerrt. In den Disziplinen und bei der Jury zeigen breitere Schirme links und rechts der Bühne bis zu 110 Pixel mehr vom Zelt (`js/render/view.js`).
 *   **Statusleiste & Menüs (Medium-Res):** **640 x 200 Pixel** (simuliert durch Verdopplung der horizontalen Pixelauflösung). Dies wird für gestochen scharfe Texte verwendet.
 *   **Virtueller Bildwiederholungs-Takt:** Das Rendering is auf **50 Hz (PAL)** synchronisiert, um butterweiches Scrolling und flackerfreie Animationen zu garantieren.
 
