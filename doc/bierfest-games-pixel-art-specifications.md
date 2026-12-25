@@ -69,7 +69,7 @@ Alle Sponsoren-Brands sind als humorvolle Verballhornungen realer Marken angeleg
 *   **Ein Wappen, ein Witz:** Jedes Motiv spielt mit dem Namen und zeigt nichts, was die echte Marke verwendet (keine Harfe, kein Stern, kein Hirsch mit Kreuz, keine Krone, keine Fliege, kein Adler).
 *   **Tuch:** **48 x 24 Pixel**, das Wappen füllt die ganze Höhe und hat einen schwarzen Rand, damit es auf jedem Feld steht. In der Sponsorenwahl wird das Tuch doppelt so groß gezeigt.
 *   **Miniflagge:** **11 x 7 Pixel**, von Hand gezeichnet statt verkleinert: ein Feld und ein Zeichen, mehr erkennt niemand.
-*   **Wehen:** Spaltenweise verschoben, Wappen inklusive; die Wellen laufen vom Mast weg, Licht und Schatten folgen der Steigung.
+*   **Wehen (`js/shared/flagCloth.js`):** Acht vorab gezeichnete Phasen, acht pro Sekunde. Das Tuch hängt in Streifen von 4 Pixeln, höchstens 2 Zeilen höher oder tiefer; die Falten laufen vom Mast weg. Ihr Schatten ist ein dunklerer Palettenton mit harter Kante, nie eine halbdurchsichtige Fläche: **höchstens 16 Farben je Flagge**, alle Phasen zusammen.
 *   **Auf Distanz prüfen:** Kein Motiv darf verkleinert wie ein politisches oder religiöses Zeichen wirken. (Ein weißer Kreis mit dunklem Zeichen auf Rot ist tabu, ebenso Kreuze mit Punkten in den Winkeln.)
 
 ---

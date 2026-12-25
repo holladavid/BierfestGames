@@ -79,7 +79,7 @@ To prevent trademark and copyright violations, the game employs the following pa
 *   **Logo Parody:** A derpy tabby with two eyes and two opinions. No striding tiger, no palm.
 *   **Flag Design:** Navy with a gold hem; on the right he has tried out his claws.
 
-**Drawing a crest:** the flags are painted in `js/shared/flagArt.js`, a cloth of 48 x 24 and a hand-drawn mini of 11 x 7 for each; `flag.logo_symbol` in `data/sponsors.json` names the crest. A sponsor without one gets a plain field in its colours until somebody draws it. Look at every crest from a distance before it goes in: shrunk to a few pixels it must not turn into a political or religious sign.
+**Drawing a crest:** the flags are painted in `js/shared/flagArt.js`, a cloth of 48 x 24 and a hand-drawn mini of 11 x 7 for each; `flag.logo_symbol` in `data/sponsors.json` names the crest. A sponsor without one gets a plain field in its colours until somebody draws it. How the cloth waves is not part of the crest: `js/shared/flagCloth.js` makes the phases of the animation from it. Look at every crest from a distance before it goes in: shrunk to a few pixels it must not turn into a political or religious sign.
 
 ---
 
