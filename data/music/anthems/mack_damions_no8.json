@@ -7,8 +7,9 @@
   "loop": true,
   "loop_start_beat": 0,
   "total_beats": 48,
-  "gain": 1.66,
+  "gain": 0.99,
   "chorus_start_beat": 16,
+  "ym": {"bass":"pluck"},
   "sections": [{"name":"VERSE","startBeat":0},{"name":"CHORUS","startBeat":16}],
   "ym2149_channels": {
     "channel_A": {

@@ -33,8 +33,11 @@ drinking-games/
 │   └── sponsors.json            # Marken-Parodien, 9-Bit-Paletten und Chiptune-Noten-Arrays
 ├── js/                          # JavaScript-Quellcode (ES6 Module)
 │   ├── audio/
-│   │   ├── ChiptuneSynth.js     # Yamaha YM2149 Soundchip-Emulator (Web Audio API)
-│   │   └── MusicPlayer.js       # Sequencer für prozedurale sponsors.json Hymnen & SFX
+│   │   ├── Ym2149.js            # Yamaha-YM2149-Emulator (ohne Web Audio)
+│   │   ├── YmReplayer.js        # Verteilt die Songs auf die 3 Chip-Stimmen (50 Hz)
+│   │   ├── ymInstruments.js     # Klänge und Digidrums
+│   │   ├── MusicPlayer.js       # Streamt die Musik an die Lautsprecher
+│   │   └── ChiptuneSynth.js     # Mischpult & Soundeffekte (Web Audio API)
 │   ├── core/
 │   │   ├── App.js               # Einstiegspunkt & Initialisierung (bootstrap)
 │   │   ├── AssetLoader.js       # Asynchroner Preloader für Grafiken und Fonts

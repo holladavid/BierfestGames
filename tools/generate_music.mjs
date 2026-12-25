@@ -243,7 +243,7 @@ const withDrums = (bars, drums) => bars.map((bar, i) => (drums[i] ? [bar[0], bar
 const SONGS = [
     {
         file: 'data/music/title_waltz.json', id: 'title_waltz', title: 'Trink, Brüderlein, trink',
-        meter: '3/4', bpm: 170, gain: 1.0, scale: 'F', flats: true, chords: 'brass', harmony: 'accordion',
+        meter: '3/4', bpm: 170, gain: 0.88, scale: 'F', flats: true, chords: 'brass', harmony: 'accordion',
         parts: [
             // the refrain first: it is what everybody sings
             { section: 'CHORUS', lead: 'trumpet', drums: 'waltz', harmony: true, bars: TRINK_REFRAIN },
@@ -253,7 +253,8 @@ const SONGS = [
     },
     {
         file: 'data/music/ein_prosit.json', id: 'ein_prosit', title: 'Ein Prosit', loop: false,
-        meter: '4/4', bpm: 132, gain: 1.21, scale: 'D', chords: 'brass', harmony: 'horn',
+        meter: '4/4', bpm: 132, gain: 0.89, scale: 'D', chords: 'brass', harmony: 'horn',
+        ym: { bass: 'tri', pad: false, fills: false, hats: false },
         parts: [
             { section: 'CHORUS', lead: 'trumpet', comping: 'none', drums: 'roll', bars: [['A7', 'R:3 A3:1']] },
             { section: 'CHORUS', lead: 'trumpet', drums: 'march', harmony: true, bars: PROSIT },
@@ -272,6 +273,7 @@ const SONGS = [
     {
         file: 'data/music/anthems/grinness.json', id: 'grinness', title: 'The Wild Rover',
         meter: '3/4', bpm: 176, gain: 0.85, scale: 'G', chords: 'pluck', harmony: 'accordion',
+        ym: { bass: 'tri' },
         pickup: 2, drone: ['G2', 'D3'],
         parts: [
             { once: true, lead: 'whistle', drums: 'waltz', bars: [['G', 'R:2 D5:1']] },
@@ -289,7 +291,8 @@ const SONGS = [
     },
     {
         file: 'data/music/anthems/jaegerkleister.json', id: 'jaegerkleister', title: 'Ein Jäger aus Kurpfalz',
-        meter: '2/4', bpm: 112, gain: 1.0, scale: 'G', chords: 'accordion', harmony: 'horn',
+        meter: '2/4', bpm: 112, gain: 0.86, scale: 'G', chords: 'accordion', harmony: 'horn',
+        ym: { bass: 'tri' },
         pickup: 0.5,
         parts: [
             { once: true, lead: 'horn', drums: 'oompah', bars: [['G', 'R:1.5 D4:.5']] },
@@ -300,7 +303,8 @@ const SONGS = [
     },
     {
         file: 'data/music/anthems/mack_damions_no8.json', id: 'mack_damions_no8', title: 'Little Brown Jug',
-        meter: '2/4', bpm: 116, gain: 1.66, swing: 0.16, scale: 'D', chords: 'pluck', harmony: 'pluck',
+        meter: '2/4', bpm: 116, gain: 0.99, swing: 0.16, scale: 'D', chords: 'pluck', harmony: 'pluck',
+        ym: { bass: 'pluck' },
         parts: [
             { section: 'VERSE', lead: 'banjo', drums: 'shuffle', bars: BROWN_JUG },
             { section: 'CHORUS', lead: 'banjo', drums: 'shuffleClap', harmony: true, bars: BROWN_JUG },
@@ -309,7 +313,8 @@ const SONGS = [
     },
     {
         file: 'data/music/anthems/caronas_extra.json', id: 'caronas_extra', title: 'La Cucaracha',
-        meter: '4/4', bpm: 176, gain: 1.43, scale: 'F', flats: true, transpose: 12,
+        ym: { bass: 'pluck' },
+        meter: '4/4', bpm: 176, gain: 0.91, scale: 'F', flats: true, transpose: 12,
         chords: 'pluck', harmony: 'trumpet', pickup: 2,
         parts: [
             { once: true, lead: 'trumpet', drums: 'fiesta', bars: [['F', 'R:4']] },
@@ -320,7 +325,8 @@ const SONGS = [
     },
     {
         file: 'data/music/anthems/budweicher.json', id: 'budweicher', title: 'When the Saints',
-        meter: '4/4', bpm: 200, gain: 1.19, scale: 'C', transpose: 12, chords: 'banjo', harmony: 'brass',
+        meter: '4/4', bpm: 200, gain: 0.84, scale: 'C', transpose: 12, chords: 'banjo', harmony: 'brass',
+        ym: { bass: 'tri' },
         pickup: 3,
         parts: [
             { once: true, lead: 'trumpet', drums: 'brushes', bars: [['C', 'R:1 C4 E4 F4']] },
@@ -333,7 +339,8 @@ const SONGS = [
     },
     {
         file: 'data/music/anthems/schmirnoffski.json', id: 'schmirnoffski', title: 'Kalinka',
-        meter: '2/4', bpm: 138, gain: 1.86, scale: 'Em', chords: 'accordion', harmony: 'accordion',
+        meter: '2/4', bpm: 138, gain: 0.77, scale: 'Em', chords: 'accordion', harmony: 'accordion',
+        ym: { sid: 'always' },
         pickup: 1, accelerando: { per_loop: 0.09, max: 0.32 },
         parts: [
             { once: true, lead: 'balalaika', drums: 'oompah', bars: [['B7', 'R:1 B4']] },
@@ -344,7 +351,8 @@ const SONGS = [
     },
     {
         file: 'data/music/anthems/tyger_brew.json', id: 'tyger_brew', title: 'Rasa Sayang',
-        meter: '2/4', bpm: 108, gain: 1.25, scale: 'C', chords: 'pluck', harmony: 'marimba',
+        meter: '2/4', bpm: 108, gain: 0.86, scale: 'C', chords: 'pluck', harmony: 'marimba',
+        ym: { bass: 'pluck', echo: 0.34 },
         pickup: 1,
         parts: [
             { once: true, lead: 'marimba', drums: 'blocks', bars: [['C', 'R:1 G4:.5 A4']] },
@@ -533,6 +541,7 @@ function build(song) {
         ...(song.accelerando && { accelerando: song.accelerando }),
         ...(song.drone && { drone: { from_beat: chorus.startBeat, notes: song.drone } }),
         chorus_start_beat: chorus.startBeat - (song.pickup || 0),
+        ...(song.ym && { ym: song.ym }),
         sections
     };
     return {

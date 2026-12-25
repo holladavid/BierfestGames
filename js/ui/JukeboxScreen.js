@@ -321,7 +321,7 @@ export default class JukeboxScreen {
         // Tiny monitor tags
         ctx.font = 'bold 6px monospace';
         ctx.fillStyle = '#00FF49';
-        drawText(ctx, this.synth?.getMuted?.() ? 'MUTED' : 'SCOPE: PULSE+ECHO', bx + 5, by + 8);
+        drawText(ctx, this.synth?.getMuted?.() ? 'MUTED' : 'SCOPE: YM2149', bx + 5, by + 8);
         ctx.textAlign = 'right';
         ctx.fillStyle = isChorus ? '#FFDB24' : '#AAAAAA';
         drawText(ctx, section, bx + bw - 5, by + 8);

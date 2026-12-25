@@ -7,9 +7,10 @@
   "loop": true,
   "loop_start_beat": 2,
   "total_beats": 70,
-  "gain": 1.86,
+  "gain": 0.77,
   "accelerando": {"per_loop":0.09,"max":0.32},
   "chorus_start_beat": 1,
+  "ym": {"sid":"always"},
   "sections": [{"name":"CHORUS","startBeat":2},{"name":"VERSE","startBeat":34}],
   "ym2149_channels": {
     "channel_A": {

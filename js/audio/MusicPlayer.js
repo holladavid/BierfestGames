@@ -1,32 +1,17 @@
 /**
- * Precision Chiptune Tracker Engine (v0.3 Tier 1)
- * - Full looping, startAtBeat/Chorus entry, live section reporting
- * - Groove engine: swing shuffle, accents that follow the meter, Chorus energy boost
- * - Set per track in its JSON file: meter, swing, a lead-in that is skipped when the track
- *   loops, speed-up per loop and a bagpipe drone
- * - Explicit chip arpeggio support + safe octave shimmer on long channel_C notes
- * - Real-time drunken Lall-Effekt (tempo stretch + jitter + in-note pitch bend)
- * - Look-ahead scheduling: notes become audio nodes only shortly before they sound
+ * Plays the music. The notes are turned into sound by YmReplayer (a YM2149 in software); this
+ * class streams what it renders into Web Audio, a small piece at a time and a little ahead of
+ * the speakers.
+ * - Looping with a lead-in, starting at the chorus, speed-up per loop, the drunken slur: all set
+ *   in the track's JSON file and in the replayer
+ * - Reports the current beat and section, for the lights and dancers that move to the music
  */
-const DRUM_INSTRUMENTS = new Set([
-    'drum', 'kick', 'snare', 'hat', 'shaker', 'rim', 'woodblock', 'clap', 'gong'
-]);
+import YmReplayer from './YmReplayer.js';
 
-// Every node that is waiting to sound costs the audio thread time. A whole cycle of the title
-// waltz is more than 3000 of them, which weak devices cannot keep up with: the sound breaks
-// off. So only this much music exists at any time, topped up by a timer.
-const LOOK_AHEAD = 2.0;   // seconds; a hidden tab may run timers only once a second
-const PUMP_MS = 250;
-const TOO_LATE = 0.05;    // after a stall, skip missed notes instead of playing them at once
-
-// Length of a bar in (quarter) beats; a track without "meter" is in 4/4.
-const BAR_BEATS = { '2/4': 2, '4/4': 4, '3/4': 3, '6/8': 3 };
-
-/** True between the beats a listener taps along to (6/8 is counted in dotted quarters). */
-function betweenPulses(beat, meter) {
-    if (meter === '6/8') return beat % 1.5 > 0.06 && beat % 1.5 < 1.44;
-    return beat % 1.0 > 0.25 && beat % 1.0 < 0.75;
-}
+const LOOK_AHEAD = 2.0;    // seconds of sound ready to play: a hidden tab runs timers once a second
+const PUMP_MS = 100;
+const PIECE = 0.1;         // seconds per audio buffer
+const PER_PUMP = 0.4;      // seconds rendered at most in one go, so that the game does not stutter
 
 export default class MusicPlayer {
     constructor(synth) {
@@ -39,11 +24,8 @@ export default class MusicPlayer {
         this.activeNodes = [];
         this.trackCache = {};
 
-        this.cycle = null;      // the time round that is sounding
-        this.nextCycle = null;  // laid out, waiting for its start
-        this.baseSecondsPerBeat = 0.5;
-        this.tempoStretch = 1.0;
-        this.totalLoopBeats = 32;
+        this.replayer = null;
+        this.startFrame = 0;   // the context's sample frame at which the song began
         this.sections = [];
         this.currentTrackId = null;
     }
@@ -92,12 +74,9 @@ export default class MusicPlayer {
     }
 
     getCurrentBeat() {
-        if (!this.isPlaying || !this.synth?.ctx || !this.cycle) return 0;
-        const now = this.synth.ctx.currentTime;
-        const { start, beatOffset, secPerBeat } =
-            this.nextCycle && now >= this.nextCycle.start ? this.nextCycle : this.cycle;
-        const elapsedBeats = Math.max(0, now - start) / secPerBeat;
-        return (beatOffset + elapsedBeats) % this.totalLoopBeats;
+        if (!this.isPlaying || !this.synth?.ctx || !this.replayer) return 0;
+        const { currentTime, sampleRate } = this.synth.ctx;
+        return this.replayer.beatAt(currentTime * sampleRate - this.startFrame);
     }
 
     getSectionAtBeat(beat) {
@@ -118,251 +97,80 @@ export default class MusicPlayer {
         return this.getCurrentSection() === 'CHORUS';
     }
 
-    normalizeChannel(channel, channelIndex) {
-        if (Array.isArray(channel)) {
-            return {
-                instrument: channelIndex === 1 ? 'bass' : 'lead',
-                volume: channelIndex === 0 ? 0.22 : 0.16,
-                arp: null,
-                pan: undefined,
-                echo: undefined,
-                track: channel
-            };
-        }
-        return {
-            instrument: channel?.instrument || 'lead',
-            volume: channel?.volume ?? 0.2,
-            arp: channel?.arp || null,
-            pan: typeof channel?.pan === 'number' ? channel.pan : undefined,
-            echo: typeof channel?.echo === 'number' ? channel.echo : undefined,
-            track: Array.isArray(channel?.track) ? channel.track : []
-        };
-    }
-
-    computeTotalBeats(channels, explicitTotal) {
-        if (explicitTotal && explicitTotal > 0) return explicitTotal;
-        let maxBeats = 0;
-        Object.values(channels).forEach((rawCh, idx) => {
-            const ch = this.normalizeChannel(rawCh, idx);
-            const sum = ch.track.reduce((acc, item) => acc + (item.duration || 0), 0);
-            if (sum > maxBeats) maxBeats = sum;
-        });
-        return Math.max(1, maxBeats);
-    }
-
-    sliceTrackFromBeat(track, startBeat) {
-        if (startBeat <= 0) return track;
-        const sliced = [];
-        let cursor = 0;
-
-        for (let i = 0; i < track.length; i++) {
-            const item = track[i];
-            const dur = item.duration || 0.25;
-            const end = cursor + dur;
-
-            if (end <= startBeat + 0.0001) {
-                cursor = end;
-                continue;
-            }
-            if (cursor < startBeat && end > startBeat) {
-                sliced.push({ ...item, duration: Math.max(0.05, end - startBeat) });
-            } else {
-                sliced.push(item);
-            }
-            cursor = end;
-        }
-        return sliced;
-    }
-
     /**
      * options: loop, startAtBeat, and lookAhead in seconds (Infinity when rendering offline,
-     * where no timer can keep up).
+     * where no timer can keep up: everything up to the end of the song is made at once).
      */
     playTrack(trackData, bac = 0.0, options = {}) {
         this.stop();
         if (!trackData || !trackData.ym2149_channels) return;
 
         this.synth.resume();
-        if (!this.synth.ctx) return;
+        const ctx = this.synth.ctx;
+        if (!ctx) return;
 
         this.isPlaying = true;
         this.isLooping = typeof options.loop === 'boolean'
             ? options.loop
             : Boolean(trackData.loop);
-
         this.currentTrackId = trackData.id || null;
         this.sections = Array.isArray(trackData.sections) ? trackData.sections : [];
 
-        const swing = trackData.swing || 0;
-        const chorusBoost = trackData.chorus_boost || 1.12;
-        const barBeats = BAR_BEATS[trackData.meter] || 4;
-        const { per_loop: speedUp = 0, max: maxSpeedUp = 0 } = trackData.accelerando || {};
-        const drone = trackData.drone;
-
-        const bpm = trackData.tempo_bpm || 140;
-        const drunkenness = Math.min(Math.max(bac, 0) / 3.0, 1.0);
-        const channels = trackData.ym2149_channels;
-
-        this.baseSecondsPerBeat = 60 / bpm;
-        this.tempoStretch = 1.0 + (drunkenness * 0.65);
-        this.totalLoopBeats = this.computeTotalBeats(channels, trackData.total_beats);
-
-        const withinLoop = (beat) => Math.max(0, Math.min(this.totalLoopBeats - 0.5, Number(beat) || 0));
-        const initialBeat = withinLoop(options.startAtBeat);
-        const loopStart = withinLoop(trackData.loop_start_beat);
+        const rate = ctx.sampleRate;
+        const replayer = new YmReplayer(trackData, {
+            sampleRate: rate, bac, startBeat: options.startAtBeat, loop: this.isLooping
+        });
+        this.replayer = replayer;
 
         // "gain" in the track file evens out the differences between the arrangements.
-        const cycleGain = this.synth.ctx.createGain();
-        cycleGain.gain.setValueAtTime(trackData.gain ?? 1.0, this.synth.ctx.currentTime);
-        cycleGain.connect(this.synth.masterInput || this.synth.masterGain);
-
-        const cycleNodes = [];
-        this.trackGain = cycleGain;
-        this.activeNodes = cycleNodes;
-
-        // Track returned nodes helper
-        const registerNodes = (nodes) => {
-            nodes.forEach(node => {
-                cycleNodes.push(node);
-                node.addEventListener('ended', () => {
-                    const idx = cycleNodes.indexOf(node);
-                    if (idx >= 0) cycleNodes.splice(idx, 1);
-                }, { once: true });
-            });
-        };
-
-        // Works out what sounds when, without creating a single audio node yet.
-        const layOutCycle = (scheduledStartTime, startBeatOffset, cycleIndex) => {
-            // Kalinka gets faster every time round; playTrack() starts over at the old speed.
-            const cycleRate = 1.0 + Math.min(maxSpeedUp, cycleIndex * speedUp);
-            const cycleSecPerBeat = (this.baseSecondsPerBeat * this.tempoStretch) / cycleRate;
-
-            const cycleStart = Math.max(scheduledStartTime, this.synth.ctx.currentTime + 0.02);
-            const events = [];
-
-            const expectedBeats = Math.max(0.5, this.totalLoopBeats - startBeatOffset);
-            let maxChannelDuration = expectedBeats * cycleSecPerBeat;
-
-            // Bagpipe drone (Irish fifth) underneath the chorus of The Wild Rover
-            if (drone && typeof this.synth.playDrone === 'function') {
-                const from = Math.max(drone.from_beat || 0, startBeatOffset);
-                const length = this.totalLoopBeats - 0.5 - from;
-                if (length >= 1) {
-                    const tStart = cycleStart + (from - startBeatOffset) * cycleSecPerBeat;
-                    const tDur = length * cycleSecPerBeat;
-                    drone.notes.forEach((note, i) => events.push({
-                        time: tStart,
-                        play: () => this.synth.playDrone(
-                            this.synth.noteToFreq(note), tStart, tDur, i ? 0.032 : 0.042, cycleGain, i ? 0.18 : -0.18
-                        )
-                    }));
-                }
-            }
-
-            Object.entries(channels).forEach(([channelName, rawCh], chIndex) => {
-                const channel = this.normalizeChannel(rawCh, chIndex);
-                const notes = this.sliceTrackFromBeat(channel.track, startBeatOffset);
-                let timeOffset = 0;
-                let beatCursor = startBeatOffset;
-
-                notes.forEach((item, noteIndex) => {
-                    const durBeats = item.duration || 0.25;
-                    const baseDuration = durBeats * this.baseSecondsPerBeat;
-                    const jitter = drunkenness * 0.11 * Math.sin(noteIndex * 1.7);
-                    const actualDuration = Math.max(0.055, ((baseDuration * this.tempoStretch) / cycleRate) + jitter);
-
-                    const frac = beatCursor % 1.0;
-                    const isOffEighth = Math.abs(frac - 0.5) < 0.06;
-                    const swingShift = isOffEighth ? swing * 0.5 * cycleSecPerBeat : 0;
-
-                    const noteTime = cycleStart + timeOffset + swingShift;
-                    const baseFreq = this.synth.noteToFreq(item.note);
-                    const inst = item.inst || channel.instrument || 'lead';
-                    const isChorusNow = this.getSectionAtBeat(beatCursor) === 'CHORUS';
-                    const isDrum = DRUM_INSTRUMENTS.has(inst);
-
-                    let vel = typeof item.vel === 'number' ? item.vel : 1.0;
-                    if (beatCursor % barBeats < 0.06) vel *= 1.08;
-                    else if (betweenPulses(beatCursor, trackData.meter)) vel *= 0.80;
-                    if (isChorusNow) vel *= isDrum ? Math.max(1.15, chorusBoost) : chorusBoost;
-
-                    const finalVol = channel.volume * vel;
-                    const arp = item.arp || channel.arp ||
-                        (channelName === 'channel_C' && !isDrum && durBeats >= 0.75 ? 'oct' : null);
-
-                    const extra = {
-                        pan: typeof item.pan === 'number' ? item.pan : channel.pan,
-                        echo: typeof item.echo === 'number' ? item.echo : channel.echo,
-                        arp,
-                        graceCut: inst === 'whistle' && (beatCursor % 2.0 < 0.06) && durBeats >= 0.45
-                    };
-
-                    if (baseFreq > 0) {
-                        let detuneHz = 0;
-                        if (!isDrum && drunkenness > 0.1) {
-                            const maxDetune = baseFreq * 0.09 * drunkenness;
-                            detuneHz = maxDetune * Math.sin(noteIndex * 2.5);
-                        }
-                        events.push({
-                            time: noteTime,
-                            play: () => (isDrum
-                                ? this.synth.playDrum(
-                                    baseFreq, noteTime, actualDuration, finalVol, cycleGain, inst, extra
-                                )
-                                : this.synth.playTone(
-                                    baseFreq, noteTime, actualDuration, finalVol, detuneHz, inst,
-                                    cycleGain, drunkenness, extra
-                                ))
-                        });
-                    }
-
-                    timeOffset += actualDuration;
-                    beatCursor += durBeats;
-                });
-
-                if (timeOffset > maxChannelDuration) {
-                    maxChannelDuration = timeOffset;
-                }
-            });
-
-            events.sort((a, b) => a.time - b.time);
-            return {
-                events,
-                next: 0,
-                index: cycleIndex,
-                start: cycleStart,
-                end: cycleStart + maxChannelDuration,
-                beatOffset: startBeatOffset,
-                secPerBeat: cycleSecPerBeat
-            };
-        };
+        const trackGain = ctx.createGain();
+        trackGain.gain.setValueAtTime(trackData.gain ?? 1.0, ctx.currentTime);
+        trackGain.connect(this.synth.musicInput || this.synth.masterInput);
+        const nodes = [];
+        this.trackGain = trackGain;
+        this.activeNodes = nodes;
 
         const lookAhead = options.lookAhead ?? LOOK_AHEAD;
-        let queue = layOutCycle(this.synth.ctx.currentTime + 0.05, initialBeat, 0);
-        this.cycle = queue;
-        this.nextCycle = null;
+        const pieceFrames = Math.round(PIECE * rate);
+        this.startFrame = Math.ceil((ctx.currentTime + 0.05) * rate);
+        let frames = 0; // rendered and scheduled so far
+        let lastPump = ctx.currentTime;
 
-        // Turns the notes of the next moments into audio nodes, then sleeps.
         const pump = () => {
-            if (!this.isPlaying || this.trackGain !== cycleGain) return;
-            const now = this.synth.ctx.currentTime;
+            if (!this.isPlaying || this.trackGain !== trackGain) return;
+            const now = ctx.currentTime;
 
-            if (this.nextCycle && now >= this.nextCycle.start) {
-                this.cycle = this.nextCycle;
-                this.nextCycle = null;
-            }
-            const allCreated = queue.next >= queue.events.length;
-            if (this.isLooping && allCreated && queue.end < now + LOOK_AHEAD) {
-                queue = layOutCycle(queue.end, loopStart, queue.index + 1);
-                this.nextCycle = queue;
+            // The timer was held up for longer than the music lasted: carry on from here.
+            if (!replayer.done && this.startFrame + frames < now * rate) {
+                this.startFrame = Math.ceil((now + 0.05) * rate) - frames;
             }
 
-            while (queue.next < queue.events.length && queue.events[queue.next].time < now + lookAhead) {
-                const event = queue.events[queue.next++];
-                if (event.time >= now - TOO_LATE) registerNodes(event.play());
+            // A throttled timer (hidden tab) calls seldom, so then render all that is missing.
+            const budget = now - lastPump > 0.5 || !Number.isFinite(lookAhead) ? Infinity : PER_PUMP * rate;
+            lastPump = now;
+            const horizon = Number.isFinite(lookAhead)
+                ? (now + lookAhead) * rate
+                : this.startFrame + replayer.round.samples + rate;
+
+            let done = 0;
+            while (this.startFrame + frames < horizon && done < budget && !replayer.done) {
+                const buffer = ctx.createBuffer(2, pieceFrames, rate);
+                const got = replayer.render(buffer.getChannelData(0), buffer.getChannelData(1), pieceFrames);
+                const source = ctx.createBufferSource();
+                source.buffer = buffer;
+                source.connect(trackGain);
+                source.start((this.startFrame + frames) / rate);
+                nodes.push(source);
+                source.addEventListener('ended', () => {
+                    const at = nodes.indexOf(source);
+                    if (at >= 0) nodes.splice(at, 1);
+                    source.disconnect();
+                }, { once: true });
+                frames += got;
+                done += got;
             }
 
-            if (!this.isLooping && now >= queue.end) {
+            if (replayer.done && now * rate >= this.startFrame + frames) {
                 this.isPlaying = false;
                 return;
             }

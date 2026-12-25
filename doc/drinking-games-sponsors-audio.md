@@ -127,89 +127,30 @@ To enable seamless extensibility without editing game code, sponsors are loaded 
 
 ## 3. Emulated Atari ST (Yamaha YM2149) Chiptune Sound Engine
 
-This JavaScript class implements native emulation of the Atari ST's YM2149 Programmable Sound Generator (PSG). It generates audio dynamically utilizing the **Web Audio API** [cite: 26, 39].
+Music is not sequenced on Web Audio oscillators. `js/audio/Ym2149.js` models the chip itself and `js/audio/YmReplayer.js` plays it like a demo-scene replay routine; the result is streamed to the speakers by `js/audio/MusicPlayer.js`.
 
-```javascript
-/**
- * Emulates the Yamaha YM2149 sound chip with 3 Square Wave channels
- * and a 4-bit Bitcrusher to simulate the retro DAC output.
- */
-class YM2149SoundEngine {
-    constructor() {
-        this.ctx = null;
-        this.channels = [];
-        this.bitcrusher = null;
-        this.isMuted = false;
-    }
+**The chip:** three square waves, one noise generator (17-bit shift register), one envelope generator shared by the voices, 16 volume steps through the logarithmic DAC, about 3 dB apart. Two effects the ST did with its timers: **SID voice** (a second square wave lowers the volume in its low half, which makes the timbre sweep) and **digidrums** (samples in the 16 volume steps, made in code).
 
-    init() {
-        // Initialize Web Audio Context
-        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-        
-        // Create 3 emulated hardware channels (Square Waves)
-        for (let i = 0; i < 3; i++) {
-            let osc = this.ctx.createOscillator();
-            let gain = this.ctx.createGain();
-            
-            osc.type = 'square'; // YM2149 native voice
-            osc.frequency.setValueAtTime(0, this.ctx.currentTime);
-            gain.gain.setValueAtTime(0, this.ctx.currentTime);
-            
-            osc.connect(gain);
-            osc.start();
-            
-            this.channels.push({ osc, gain });
-        }
+**Who plays what:**
 
-        // Connect channels to a Custom Bitcrusher Node simulating 4-bit amplitude steps (16 volume levels)
-        this.bitcrusher = this.createBitcrusherNode(12500, 4); // 12.5 kHz, 4-bit resolution
-        
-        this.channels.forEach(ch => ch.gain.connect(this.bitcrusher));
-        this.bitcrusher.connect(this.ctx.destination);
-    }
+| Voice | Part | Tricks |
+| :--- | :--- | :--- |
+| A | Melody | scoop or pluck on the attack, delayed vibrato, SID voice in the chorus, echo a dotted eighth later |
+| B | Second voice; where it rests, the chord | arpeggio with a new note every 20 ms; gong |
+| C | Bass, offbeat chords, drums | envelope as oscillator ("buzz bass"), octave ping on the attack, drums on top of whatever sounds |
 
-    /**
-     * Recreates retro hardware limitations using a ScriptProcessorNode (fallback)
-     */
-    createBitcrusherNode(targetSampleRate, bitDepth) {
-        const bufferSize = 4096;
-        const node = this.ctx.createScriptProcessor(bufferSize, 1, 1);
-        const steps = Math.pow(2, bitDepth); // 4-bit = 16 discrete volume steps
-        let lastSample = 0;
-        let phaser = 0;
+A snare roll leads into each chorus, and songs in 4/4 get offbeat hi-hats there.
 
-        node.onaudioprocess = (e) => {
-            const input = e.inputBuffer.getChannelData(0);
-            const output = e.outputBuffer.getChannelData(0);
-            const ratio = this.ctx.sampleRate / targetSampleRate;
+**Per song** (`ym` in `tools/generate_music.mjs`):
 
-            for (let i = 0; i < bufferSize; i++) {
-                phaser += 1;
-                if (phaser >= ratio) {
-                    phaser -= ratio;
-                    // Quantize amplitude to 4-bit
-                    let sample = input[i];
-                    lastSample = Math.round(sample * steps) / steps;
-                }
-                output[i] = lastSample; // Introduces retro hiss and aliasing noise
-            }
-        };
-        return node;
-    }
-
-    /**
-     * Map note names to frequencies
-     */
-    getFreq(note) {
-        const notes = {
-            "C3": 130.81, "D3": 146.83, "E3": 164.81, "F3": 174.61, "G3": 196.00, "A3": 220.00, "B3": 246.94,
-            "C4": 261.63, "D4": 293.66, "E4": 329.63, "F4": 349.23, "G4": 392.00, "A4": 440.00, "B4": 493.88,
-            "C5": 523.25, "D5": 587.33, "E5": 659.25, "F5": 698.46, "G5": 783.99, "A5": 880.00, "B5": 987.77
-        };
-        return notes[note] || 0;
-    }
-}
-```
+| Setting | Values | Default |
+| :--- | :--- | :--- |
+| `bass` | `saw`, `tri`, `pluck` | `saw` |
+| `sid` | `chorus`, `always`, `never` | `chorus` |
+| `pad` | chord arpeggio where voice B rests | `true` |
+| `hats` | offbeat hi-hats in the chorus | `true` in 4/4 |
+| `fills` | snare roll into the chorus | `true` |
+| `echo` | 0 to 1 | `0.24` |
 
 ---
 
@@ -218,74 +159,10 @@ class YM2149SoundEngine {
 When the tournament winner climbs the podium, their sponsor's anthem is played. If their character has a high **Promillewert (BAC)**, the audio engine dynamically distorts the sound in real-time, creating an amusingly "slurred" and "pitch-bended" performance [cite: 349].
 
 The Lall-Effekt acts on two distinct physical vectors [cite: 349]:
-1.  **Pitch Bending (Schwankende Tonhöhe):** A low-frequency oscillator (LFO) alters the base note frequency, simulating a tape-slipping / motor-failing effect.
-2.  **Speed Bending (Lallendes Tempo):** The scheduler intervals are elongated and randomized, simulating a musician losing the rhythm or falling asleep.
+1.  **Pitch Bending (Schwankende Tonhöhe):** every note is detuned a little and slides up, then sags, like a tape slipping.
+2.  **Speed Bending (Lallendes Tempo):** the song is stretched by up to 65 % and its notes wobble in length, like a musician losing the rhythm.
 
-```javascript
-class DrunkenAnthemScheduler {
-    constructor(soundEngine) {
-        this.engine = soundEngine;
-    }
-
-    /**
-     * Plays a sponsor's anthem with real-time drunkenness distortion
-     * @param {Array} notes - Array of Note objects {"note": "C4", "duration": 0.4}
-     * @param {number} bac - Promillewert of the player (e.g. 0.0 to 3.5)
-     */
-    playAnthem(notes, bac) {
-        if (this.engine.ctx.state === 'suspended') {
-            this.engine.ctx.resume();
-        }
-
-        let timeOffset = 0.1;
-        const now = this.engine.ctx.currentTime;
-
-        // Calculate severity of distortion
-        const drunkenness = Math.min(bac / 3.0, 1.0); // Cap at 3.0 Promille
-
-        notes.forEach((item, index) => {
-            // 1. Calculate Speed Bending (Lallendes Tempo)
-            // Drunk players cause notes to lag and drag out irregularly
-            let baseDuration = item.duration;
-            let tempoStretch = 1.0 + (drunkenness * 0.8); // Up to 80% slower
-            let jitter = drunkenness * 0.15 * Math.sin(index * 1.5); // Rhythmic stumbling
-            let duration = (baseDuration * tempoStretch) + jitter;
-
-            // Schedule the note trigger
-            const noteTime = now + timeOffset;
-            const targetFreq = this.engine.getFreq(item.note);
-
-            if (targetFreq > 0) {
-                // Apply note on hardware Channel 0
-                this.engine.channels[0].osc.frequency.setValueAtTime(targetFreq, noteTime);
-                
-                // Set hardware envelope simulation
-                this.engine.channels[0].gain.gain.setValueAtTime(0.3, noteTime);
-                // Sharp decay mimicking retro ADSR envelope
-                this.engine.channels[0].gain.gain.exponentialRampToValueAtTime(0.001, noteTime + duration - 0.05);
-
-                // 2. Calculate Pitch Bending (Lall-Frequenzschwankung)
-                // Modulate frequency via LFO to simulate an uncoordinated slurring tone
-                if (drunkenness > 0.1) {
-                    const lfoSpeed = 3.0; // 3 Hz modulation speed
-                    const maxDetune = targetFreq * 0.12 * drunkenness; // Up to 10% pitch slurring
-                    
-                    // Generate fine pitch wobble curve
-                    let steps = 10;
-                    for (let step = 0; step < steps; step++) {
-                        let stepTime = noteTime + (duration * (step / steps));
-                        let slurredFreq = targetFreq + (maxDetune * Math.sin(step * lfoSpeed));
-                        this.engine.channels[0].osc.frequency.setValueAtTime(slurredFreq, stepTime);
-                    }
-                }
-            }
-
-            // Move pointer forward
-            timeOffset += duration;
-        });
-    }
-}
-```
+Both happen in `YmReplayer.js`, so every voice is drunk in its own way.
 
 ---
 

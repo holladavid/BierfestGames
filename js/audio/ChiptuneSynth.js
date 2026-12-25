@@ -1,21 +1,12 @@
 /**
- * Yamaha YM2149 / C64-SID-Inspired Procedural Audio Engine (v0.3 Tier 1)
+ * The mixing desk of the game and its sound effects, built from Web Audio oscillators.
+ * The music does not come from here: YmReplayer.js renders it and MusicPlayer.js feeds it in.
  * - Exact Fourier PeriodicWave pulse widths (12.5%, 25%, 50%)
  * - Subtle 4-bit stepped warmth WaveShaper + DynamicsCompressor limiter
- * - Stereo panning bus + warm slapback echo send for regional leads
- * - 1-channel chip arpeggios, expressive regional instruments & percussion
- * - Real-time in-note drunken "Lall-Effekt" pitch wobble
- * - Built-in AnalyserNode for future real-time FFT visualizers
+ * - Stereo panning bus + warm slapback echo send
+ * - Expressive instruments & percussion, with a drunken "Lall" pitch wobble
+ * - Built-in AnalyserNode for the FFT and oscilloscope visualizers
  */
-const ARP_PATTERNS = {
-    maj:  [0, 4, 7],
-    min:  [0, 3, 7],
-    '7':  [0, 4, 7, 10],
-    min7: [0, 3, 7, 10],
-    '5':  [0, 7, 12],
-    oct:  [0, 12],
-    pent: [0, 2, 4, 7, 9]
-};
 
 const INST_DEFAULTS = {
     lead:      { pan:  0.00, echo: 0.14 },
@@ -23,11 +14,8 @@ const INST_DEFAULTS = {
     brass:     { pan: -0.18, echo: 0.14 },
     horn:      { pan: -0.18, echo: 0.15 },
     trumpet:   { pan:  0.10, echo: 0.20 },
-    accordion: { pan: -0.22, echo: 0.10 },
     whistle:   { pan:  0.08, echo: 0.22 },
     pluck:     { pan: -0.32, echo: 0.16 },
-    banjo:     { pan:  0.15, echo: 0.12 },
-    balalaika: { pan:  0.12, echo: 0.22 },
     marimba:   { pan: -0.30, echo: 0.24 },
     erhu:      { pan:  0.06, echo: 0.28 },
     kick:      { pan:  0.00, echo: 0.00 },
@@ -63,6 +51,7 @@ export default class ChiptuneSynth {
     constructor() {
         this.ctx = null;
         this.masterInput = null;
+        this.musicInput = null;
         this.echoSendBus = null;
         this.compressor = null;
         this.warmer = null;
@@ -95,7 +84,7 @@ export default class ChiptuneSynth {
         this.warmer.curve = this.createWarmRetroCurve();
         this.warmer.oversample = 'none';
 
-        // Master compressor keeps 4-channel anthems punchy without clipping
+        // Master compressor keeps effects and music punchy without clipping
         this.compressor = this.ctx.createDynamicsCompressor();
         this.compressor.threshold.setValueAtTime(-12, this.ctx.currentTime);
         this.compressor.knee.setValueAtTime(10, this.ctx.currentTime);
@@ -152,6 +141,7 @@ export default class ChiptuneSynth {
         this.outputGain.connect(this.limiter);
         this.limiter.connect(this.ctx.destination);
         this.masterInput = this.warmer;
+        this.musicInput = this.compressor; // the chip has its own grit, no need for the warmer
 
         this.noiseBuffer = this.createNoiseBuffer();
         this.isInitialized = true;
@@ -293,29 +283,9 @@ export default class ChiptuneSynth {
         }
     }
 
-    applyArpeggio(param, baseFreq, startTime, duration, arpSpec, lallIntensity = 0) {
-        const intervals = Array.isArray(arpSpec) ? arpSpec : ARP_PATTERNS[arpSpec];
-        if (!intervals || intervals.length < 2 || duration < 0.12) return false;
-
-        const stepSec = 0.036;
-        let t = startTime;
-        let idx = 0;
-        while (t < startTime + duration - 0.01) {
-            const semi = intervals[idx % intervals.length];
-            let f = baseFreq * Math.pow(2, semi / 12);
-            if (lallIntensity > 0.1) {
-                f *= 1 + Math.sin(idx * 1.9 + startTime * 4) * 0.045 * lallIntensity;
-            }
-            param.setValueAtTime(Math.max(20, f), t);
-            t += stepSec;
-            idx++;
-        }
-        return true;
-    }
-
     /**
      * Plays a YM2149 / SID-style melodic voice (or delegates percussion).
-     * extra: { pan, echo, arp }
+     * extra: { pan, echo }
      */
     playTone(
         freq,
@@ -379,8 +349,6 @@ export default class ChiptuneSynth {
             createdNodes.push(lfo);
         };
 
-        let secondOscFreqParam = null;
-
         if (inst === 'bass') {
             osc.setPeriodicWave(this.waves.pulse50);
             addFilter('lowpass', 880, 0.9);
@@ -410,32 +378,11 @@ export default class ChiptuneSynth {
             bite.start(startTime);
             bite.stop(stopAt);
             createdNodes.push(bite);
-            secondOscFreqParam = bite.frequency;
 
             osc.frequency.setValueAtTime(Math.max(20, baseFreq * 0.96), startTime);
             osc.frequency.linearRampToValueAtTime(baseFreq, startTime + Math.min(0.028, safeDur * 0.25));
             env.gain.setValueAtTime(0.001, startTime);
             env.gain.linearRampToValueAtTime(safeVol, startTime + 0.01);
-            env.gain.exponentialRampToValueAtTime(0.001, startTime + safeDur);
-        } else if (inst === 'accordion') {
-            osc.setPeriodicWave(this.waves.pulse50);
-            addFilter('lowpass', 2400, 0.7);
-            const osc2 = this.ctx.createOscillator();
-            osc2.setPeriodicWave(this.waves.pulse25);
-            osc2.frequency.setValueAtTime(baseFreq + 3.5, startTime);
-            const g2 = this.ctx.createGain();
-            g2.gain.setValueAtTime(0.42, startTime);
-            osc2.connect(g2);
-            g2.connect(env);
-            this.cleanupOnEnd(osc2, [g2]);
-            osc2.start(startTime);
-            osc2.stop(stopAt);
-            createdNodes.push(osc2);
-            secondOscFreqParam = osc2.frequency;
-
-            env.gain.setValueAtTime(0.001, startTime);
-            env.gain.linearRampToValueAtTime(safeVol * 0.85, startTime + 0.015);
-            env.gain.setValueAtTime(safeVol * 0.74, startTime + Math.max(0.02, safeDur * 0.78));
             env.gain.exponentialRampToValueAtTime(0.001, startTime + safeDur);
         } else if (inst === 'whistle') {
             osc.type = 'triangle';
@@ -450,15 +397,6 @@ export default class ChiptuneSynth {
             harm.start(startTime);
             harm.stop(stopAt);
             createdNodes.push(harm);
-            secondOscFreqParam = harm.frequency;
-
-            // Authentic Irish tin-whistle grace-note cut on accented notes
-            if (extra.graceCut && safeDur >= 0.16) {
-                osc.frequency.setValueAtTime(baseFreq * 1.06, startTime);
-                osc.frequency.linearRampToValueAtTime(baseFreq, startTime + 0.022);
-                harm.frequency.setValueAtTime(baseFreq * 1.06, startTime);
-                harm.frequency.linearRampToValueAtTime(baseFreq, startTime + 0.022);
-            }
 
             if (safeDur >= 0.20) {
                 attachVibrato(osc.frequency, 5.8, baseFreq * 0.012);
@@ -467,39 +405,13 @@ export default class ChiptuneSynth {
             env.gain.setValueAtTime(0.001, startTime);
             env.gain.linearRampToValueAtTime(safeVol * 1.18, startTime + 0.012);
             env.gain.exponentialRampToValueAtTime(0.001, startTime + safeDur);
-        } else if (inst === 'pluck' || inst === 'banjo') {
-            // Sharp 12.5% nasal pulse wave = unmistakable banjo/lute twang!
+        } else if (inst === 'pluck') {
+            // Sharp 12.5% nasal pulse wave = unmistakable lute twang!
             osc.setPeriodicWave(this.waves.pulse12);
-            addFilter('highpass', inst === 'banjo' ? 320 : 160, 0.8);
-            if (inst === 'banjo') {
-                osc.frequency.setValueAtTime(Math.max(20, baseFreq * 1.018), startTime);
-                osc.frequency.linearRampToValueAtTime(baseFreq, startTime + 0.018);
-            }
-            const decay = Math.min(safeDur, inst === 'banjo' ? 0.16 : 0.23);
+            addFilter('highpass', 160, 0.8);
+            const decay = Math.min(safeDur, 0.23);
             env.gain.setValueAtTime(safeVol * 1.15, startTime);
             env.gain.exponentialRampToValueAtTime(0.001, startTime + Math.max(0.04, decay));
-        } else if (inst === 'balalaika') {
-            osc.setPeriodicWave(this.waves.pulse12);
-            addFilter('highpass', 260, 0.8);
-            const trem = this.ctx.createOscillator();
-            const tremGain = this.ctx.createGain();
-            const tremBase = this.ctx.createGain();
-            trem.type = 'square';
-            trem.frequency.setValueAtTime(13.0, startTime);
-            tremGain.gain.setValueAtTime(safeVol * 0.42, startTime);
-            tremBase.gain.setValueAtTime(safeVol * 0.72, startTime);
-            trem.connect(tremGain);
-            tremGain.connect(tremBase.gain);
-            this.cleanupOnEnd(trem, [tremGain, tremBase]);
-            trem.start(startTime);
-            trem.stop(stopAt);
-            createdNodes.push(trem);
-
-            env.gain.setValueAtTime(safeVol, startTime);
-            env.gain.exponentialRampToValueAtTime(0.001, startTime + safeDur);
-            voiceOut.connect(tremBase);
-            disconnectList.push(tremBase);
-            voiceOut = tremBase;
         } else if (inst === 'marimba') {
             osc.type = 'triangle';
             addFilter('lowpass', 1850, 1.0);
@@ -524,14 +436,8 @@ export default class ChiptuneSynth {
             env.gain.exponentialRampToValueAtTime(0.001, startTime + safeDur);
         }
 
-        // Apply fast 1-channel chip arpeggio OR live in-note drunken pitch slur
-        const arped = extra.arp
-            ? this.applyArpeggio(osc.frequency, baseFreq, startTime, safeDur, extra.arp, lallIntensity)
-            : false;
-
-        if (arped && secondOscFreqParam) {
-            this.applyArpeggio(secondOscFreqParam, baseFreq + (inst === 'accordion' ? 3.5 : 0), startTime, safeDur, extra.arp, lallIntensity);
-        } else if (!arped && lallIntensity > 0.1 && safeDur >= 0.16) {
+        // drunken pitch slur inside the note
+        if (lallIntensity > 0.1 && safeDur >= 0.16) {
             const slurAmt = baseFreq * 0.055 * lallIntensity;
             const driftDir = Math.sin(startTime * 5.7) >= 0 ? 1 : -1;
             osc.frequency.linearRampToValueAtTime(
@@ -551,40 +457,6 @@ export default class ChiptuneSynth {
         osc.start(startTime);
         osc.stop(stopAt);
         return createdNodes;
-    }
-
-    /**
-     * Warm filtered 12.5% pulse drone (used for Grinness Irish bagpipe fifth in Chorus).
-     */
-    playDrone(freq, startTime, duration, volume = 0.04, outputNode = null, pan = -0.1) {
-        if (!this.isInitialized || !this.ctx || freq <= 0 || duration < 0.3) return [];
-
-        const dest = outputNode || this.masterInput;
-        const osc = this.ctx.createOscillator();
-        osc.setPeriodicWave(this.waves.pulse12);
-        osc.frequency.setValueAtTime(freq, startTime);
-
-        const filter = this.ctx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(760, startTime);
-        filter.Q.setValueAtTime(1.2, startTime);
-
-        const env = this.ctx.createGain();
-        const fade = Math.min(0.28, duration * 0.2);
-        env.gain.setValueAtTime(0.0005, startTime);
-        env.gain.linearRampToValueAtTime(Math.max(0.002, volume), startTime + fade);
-        env.gain.setValueAtTime(Math.max(0.002, volume), startTime + duration - fade);
-        env.gain.exponentialRampToValueAtTime(0.0005, startTime + duration);
-
-        const cleanup = [filter, env];
-        osc.connect(filter);
-        filter.connect(env);
-        this.routeVoice(env, dest, startTime, pan, 0.08, cleanup);
-        this.cleanupOnEnd(osc, cleanup);
-
-        osc.start(startTime);
-        osc.stop(startTime + duration + 0.03);
-        return [osc];
     }
 
     playNoise(

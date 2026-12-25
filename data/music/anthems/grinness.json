@@ -10,6 +10,7 @@
   "gain": 0.85,
   "drone": {"from_beat":30,"notes":["G2","D3"]},
   "chorus_start_beat": 28,
+  "ym": {"bass":"tri"},
   "sections": [{"name":"VERSE","startBeat":3},{"name":"CHORUS","startBeat":30}],
   "ym2149_channels": {
     "channel_A": {

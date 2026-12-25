@@ -9,14 +9,14 @@ A turn-based retro party game inspired by the golden era of Epyx classics like *
 ## What's Working Right Now (`v0.4.0`)
 
 * **Atari ST Style Engine (`320x200`):** Double-buffered HTML5 Canvas, 9-bit RGB palette helpers, stepped horizontal raster copperbars, checkerboard dither spotlights, own `3x5` and `5x7` bitmap fonts, CRT scanlines drawn after upscaling at the screen's own resolution, and venetian-blind transitions between screens.
-* **Upgraded Procedural YM2149 / SID-Inspired Audio:**
-  * Pure WebAudio API synthesis with exact Fourier `PeriodicWave` pulse widths (`12.5%`, `25%`, `50%`), gentle 16-step `WaveShaper` retro warmth, `DynamicsCompressor` limiter, stereo panning, and a warm slapback echo send bus.
-  * Regional instruments (`whistle` with grace cuts, `accordion`, `horn`/`brass`, `trumpet`, `banjo`/`pluck`, tremolo `balalaika`, `marimba`, bowed `erhu`) + percussion (`kick`, `snare`, `hat`, `shaker`, `rim`, `woodblock`, `clap`, shimmering **`gong`**).
-  * Groove engine with per-song swing, accents that follow the meter (2/4, 3/4, 4/4, 6/8), Chorus energy boosts, **1-channel chip arpeggios**, and an in-note **drunken "Lall-Effekt"**.
+* **A YM2149 in software, played like an Atari ST demo:**
+  * Every song is rendered by an emulated sound chip: **three voices**, one noise generator, one envelope generator, the logarithmic DAC, and the demo scene's timer tricks, **SID voice** and **digidrums**.
+  * A 50 Hz replayer sorts the arrangement onto the voices: **A** melody (scoops, vibrato, SID sweep in the chorus), **B** the second voice or a shimmering chord arpeggio, **C** buzz bass, offbeat chords and drums on one channel. An echo of the melody, a snare roll into each chorus, stereo.
+  * Regional patches (`whistle` with grace cuts, `accordion` musette, `horn`/`brass`, `trumpet`, `banjo`/`pluck`, tremolo `balalaika`, `marimba`, sliding `erhu`, lion-dance **`gong`**), swing, accents that follow the meter and an in-note **drunken "Lall-Effekt"**.
   * One output stage for loudness (make-up gain into a soft clipper) and a `gain` per track file, so all tracks play equally loud (`-19.5 LUFS`); the sounds you play by are tuned for phone speakers.
   * Built-in `AnalyserNode` (live FFT spectrum + time-domain oscilloscope waveform) and a global **Mute toggle** for music and effects (`M` key or the top-right `SOUND: ON` button — safe while typing player names!).
 * **Eleven Well-Known Old Tunes (public domain, our own chiptune arrangements):** each sponsor has a sing-along chorus that the lobby preview starts with.
-  * **Grinness:** *The Wild Rover* (`whistle`, claps on "No, nay, never", bagpipe drone)
+  * **Grinness:** *The Wild Rover* (`whistle`, claps on "No, nay, never", pipe fifths)
   * **Heineklon:** *Al die willen te kap'ren varen* (`accordion` shanty in 6/8)
   * **Jagerkleister:** *Ein Jäger aus Kurpfalz* (hunting `horn`s)
   * **Mack Damion's No.8:** *Little Brown Jug* (honky-tonk `banjo` shuffle)
@@ -95,7 +95,7 @@ npm run test:e2e   # plays a whole tournament in Chromium and checks audio level
 
 The browser test plays with 8 players on a phone screen in landscape. `PLAYERS=2` shortens it, `SHOTS=<folder>` keeps screenshots.
 
-`node tests/e2e/audio.mjs` renders every track and feedback sound and prints how loud it is. After adding or changing music, run it: if a track is off, it suggests the `"gain"` for that track's JSON file.
+`node tests/e2e/audio.mjs` renders every track and feedback sound and prints how loud it is. After adding or changing music, run it: if a track is off, it suggests the `"gain"` to set for that track in `tools/generate_music.mjs`.
 
 CI (`.github/workflows/ci.yml`) runs all three on every push.
 
@@ -108,6 +108,8 @@ node tools/generate_music.mjs           # the eleven tracks in data/music/
 ```
 
 Every tune is written out in that file, bar by bar, with its chords. Change notes there, not in the JSON files.
+
+How a song sounds on the chip is decided in `js/audio/YmReplayer.js` (who plays on which voice) and `js/audio/ymInstruments.js` (the patches and drums). A song can set its own style with `ym` in the generator: `bass` (`saw`, `tri` or `pluck`), `sid` (`chorus`, `always`, `never`), `pad`, `hats`, `fills` and `echo`.
 
 ---
 
@@ -138,7 +140,7 @@ drinking-games/
 ├── assets/gfx/                       # Backgrounds & I8 spritesheets + Aseprite JSONs
 ├── tools/                            # Zero-dependency Node generators: music, spritesheets, icons
 ├── js/
-│   ├── audio/                        # ChiptuneSynth.js, MusicPlayer.js
+│   ├── audio/                        # Ym2149, YmReplayer + instruments (music), MusicPlayer, ChiptuneSynth (effects)
 │   ├── core/                         # App, Tournament, Records, StateMachine, GameLoop, AssetLoader, ErrorBanner
 │   ├── disciplines/                  # registry, DisciplineRunner, DisciplineRun, one folder per event
 │   ├── input/                        # UnifiedInput.js

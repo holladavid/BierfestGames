@@ -78,14 +78,14 @@ On physical Atari hardware, shifting palette colors in the middle of a scanline 
 
 ## 4. WebAudio YM2149 Chiptune Sound Synthesis
 
-The game completely avoids external audio files. Instead, it utilizes the browser's native **Web Audio API** to emulate the physical sound registers of the **Yamaha YM2149 sound chip** (used in the Atari ST) [cite: 26, 39, 1457].
+The game completely avoids external audio files. The music comes from a software model of the **Yamaha YM2149** (the sound chip of the Atari ST); the sound effects are built from Web Audio nodes.
 
-### A. Hardware Synthesizer Simulation
-*   **3 Square Wave Channels:** Implemented via parallel WebAudio `OscillatorNode` instances with `type = "square"` to generate the warm, metallic 8-bit sound [cite: 39, 1431].
-*   **Noise Generator:** Synthesized using an audio buffer filled with randomized pseudo-noise to emulate physical drum clicks and beverage fizzing effects [cite: 39].
-*   **4-bit Volume DAC Emulation:** A custom digital-to-analog converter is simulated in a WebAudio processor node, limiting gain output to 16 discrete volume steps and a retro 12.5 kHz sampling rate to introduce authentic aliasing and hiss [cite: 39].
+### A. Chip and Replayer
+*   **`js/audio/Ym2149.js`:** three square-wave voices, one noise generator, one envelope generator, the measured logarithmic DAC, plus "SID voice" (timer-switched volume) and digidrums. It runs 8x oversampled and knows nothing about Web Audio.
+*   **`js/audio/YmReplayer.js`:** reads a track from `data/music/` and writes the chip's registers 50 times a second, the way an ST replay routine does: melody on voice A, second voice or chord arpeggio on B, bass, offbeat chords and drums on C.
+*   **`js/audio/MusicPlayer.js`:** streams the rendered sound in pieces of 0.1 s, two seconds ahead of the speakers. The audio thread only ever plays ready-made buffers, so weak phones keep up.
 
 ### B. Drunken Anthem Engine ("Lall-Effekt")
 During the medal ceremony, the player's customized national chiptune anthem is synthesized [cite: 349]. If the winning player's character has a high **Promillewert (BAC)**, two real-time audio distortions are introduced to simulate a drunken performance [cite: 349]:
-1.  **Pitch Bending (LFO Frequency Drift):** A slow, asymmetric LFO modulates the oscillators' frequencies, creating an amusingly out-of-tune, slurring tone [cite: 349].
-2.  **Speed Bending (Tempo Stumbling):** The scheduler's clock interval is dynamically stretched and slightly randomized, creating a performance that stumbles, hesitates, and drags behind the beat.
+1.  **Pitch Bending:** every note is a little out of tune, slides up and then sags, creating an amusingly slurring tone [cite: 349].
+2.  **Speed Bending (Tempo Stumbling):** the song is stretched and its notes wobble in length, a performance that stumbles, hesitates, and drags behind the beat.

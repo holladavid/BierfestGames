@@ -411,7 +411,7 @@ render: () => {
             const data = await res.json();
             this.sponsors = data.sponsors || [];
 
-            // Preload full 4-channel looping anthems (falls back gracefully to inline chiptune_anthem)
+            // Preload the full looping anthems (falls back gracefully to inline chiptune_anthem)
             await Promise.all(
                 this.sponsors.map(async (sponsor) => {
                     if (!sponsor.anthem_file) return;
