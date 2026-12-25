@@ -1,0 +1,535 @@
+/**
+ * Writes the game's music: the title waltz, the sea shanty and the eight sponsor anthems.
+ * The JSON files in data/music/ are its output, so change a note here and run it again.
+ *
+ * Usage: node tools/generate_music.mjs
+ *
+ * Only tunes that are in the public domain (who wrote what: doc/drinking-games-sponsors-audio.md).
+ *
+ * A bar is [chord, melody] or [chord, melody, drums]. "Am G" changes chord half way through.
+ * A note is "NAME:beats" (beats are quarter notes), a note without ":beats" lasts as long as
+ * the one before it, "R" is a rest and "~" holds the note before it over the bar line.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+const BAR_BEATS = { '2/4': 2, '4/4': 4, '3/4': 3, '6/8': 3 };
+
+// Root (semitones above C) and the arpeggio the synth plays for the chord.
+const CHORDS = {
+    C: [0, 'maj'], C7: [0, '7'], D: [2, 'maj'], D7: [2, '7'], Dm: [2, 'min'],
+    E: [4, 'maj'], Em: [4, 'min'], F: [5, 'maj'], G: [7, 'maj'], G7: [7, '7'],
+    A7: [9, '7'], Am: [9, 'min'], B7: [11, '7']
+};
+const CHORD_TONES = { maj: [0, 4, 7], min: [0, 3, 7], 7: [0, 4, 7, 10] };
+
+const SCALES = {
+    C: [0, 2, 4, 5, 7, 9, 11],
+    D: [2, 4, 6, 7, 9, 11, 1],
+    Dorian: [2, 4, 5, 7, 9, 11, 0],
+    F: [5, 7, 9, 10, 0, 2, 4],
+    G: [7, 9, 11, 0, 2, 4, 6],
+    Am: [9, 11, 0, 2, 4, 5, 7],
+    Em: [4, 6, 7, 9, 11, 0, 2]
+};
+
+// Where bass and chords fall in a bar: [beat, beats, what].
+const COMPING = {
+    '2/4': [[0, 0.5, 'root'], [0.5, 0.5, 'chord'], [1, 0.5, 'fifth'], [1.5, 0.5, 'chord']],
+    '4/4': [[0, 1, 'root'], [1, 0.5, 'chord'], [2, 1, 'fifth'], [3, 0.5, 'chord']],
+    '3/4': [[0, 1, 'root'], [1, 0.5, 'chord'], [2, 0.5, 'chord']],
+    '6/8': [
+        [0, 0.5, 'root'], [0.5, 0.5, 'chord'], [1, 0.5, 'chord'],
+        [1.5, 0.5, 'fifth'], [2, 0.5, 'chord'], [2.5, 0.5, 'chord']
+    ],
+    // four chords to the bar, as a Dixieland banjo does it
+    banjo: [
+        [0, 1, 'root'], [0, 0.5, 'chord'], [1, 0.5, 'chord'],
+        [2, 1, 'fifth'], [2, 0.5, 'chord'], [3, 0.5, 'chord']
+    ]
+};
+
+const hits = (step, ...names) => names.map((name, i) => [i * step, name]).filter(([, name]) => name);
+
+const DRUMS = {
+    none: [],
+    // 2/4
+    oompah: hits(0.5, 'kick', 'rim', 'kick', 'rim'),
+    oompahClap: hits(0.5, 'kick', 'clap', 'kick', 'clap'),
+    shuffle: hits(0.5, 'kick', 'hat', 'rim', 'hat'),
+    shuffleClap: hits(0.5, 'kick', 'hat', 'clap', 'hat'),
+    blocks: hits(0.5, 'woodblock', 'woodblock', 'woodblock', ''),
+    lion: hits(0.5, 'kick', 'woodblock', 'kick', 'woodblock'),
+    gong: hits(0.5, 'gong', 'woodblock', 'kick', 'woodblock'),
+    // 3/4
+    waltz: hits(1, 'kick', 'rim', 'rim'),
+    waltzClap: hits(1, 'kick', 'clap', 'clap'),
+    // "No, nay, never": clap, clap, clap - clap
+    nayNever: [[0, 'kick'], [1, 'clap'], [1.5, 'clap'], [2, 'clap']],
+    nayNever4: [[0, 'clap'], [1, 'rim'], [2, 'rim']],
+    // 4/4
+    march: hits(1, 'kick', 'snare', 'kick', 'snare'),
+    marchRoll: [[0, 'kick'], [1, 'snare'], [2, 'kick'], [2.5, 'snare'], [3, 'snare'], [3.5, 'snare']],
+    brushes: hits(1, 'kick', 'rim', 'kick', 'rim'),
+    stomp: hits(1, 'kick', 'clap', 'kick', 'clap'),
+    fiesta: hits(0.5, 'kick', 'shaker', 'shaker', 'shaker', 'kick', 'shaker', 'shaker', 'shaker'),
+    fiestaClap: hits(0.5, 'kick', 'shaker', 'clap', 'shaker', 'kick', 'shaker', 'clap', 'shaker'),
+    // 6/8
+    jig: hits(0.5, 'kick', 'shaker', 'shaker', 'kick', 'shaker', 'shaker'),
+    jigClap: hits(0.5, 'kick', 'shaker', 'shaker', 'clap', 'shaker', 'shaker')
+};
+
+const DRUM_NOTES = {
+    kick: 'C3', gong: 'C3', snare: 'C4', rim: 'C4', clap: 'C4', woodblock: 'C4', hat: 'C5', shaker: 'C5'
+};
+
+const MIX = { lead: 0.22, bass: 0.2, chords: 0.075, harmony: 0.1, drums: 0.13 };
+
+// ---------------------------------------------------------------------------
+// The tunes
+// ---------------------------------------------------------------------------
+
+// "O du lieber Augustin", Viennese street song (18th/19th century)
+const AUGUSTIN = [
+    ['G', 'D5:1.5 E5:.5 D5 C5'], ['G', 'B4:1 G4 G4'], ['D7', 'A4:1 D4 D4'], ['G', 'B4:1 G4 G4'],
+    ['G', 'D5:1.5 E5:.5 D5 C5'], ['G', 'B4:1 G4 G4'], ['D7', 'A4:1 D4 D4'], ['G', 'G4:1 R:2'],
+    ['D7', 'A4:1 D4 D4'], ['G', 'G4:.5 B4 D5 B4 G4:1'], ['D7', 'A4:1.5 D4:.5 D4 D4'], ['G', 'G4:.5 B4 D5 B4 G4:1'],
+    ['G', 'D5:1.5 E5:.5 D5 C5'], ['G', 'B4:1 G4 G4'], ['D7', 'A4:1 D4 D4'], ['G', 'G4:1 R:2']
+];
+
+// "Du, du liegst mir im Herzen", German folk song (early 19th century), up a tone to G
+const DU_DU = [
+    ['G', 'B4:3'], ['G', 'B4:3'], ['G', 'B4:1 A4 B4'], ['D7', 'D5:2 C5:1'],
+    ['D7', 'A4:3'], ['D7', 'A4:3'], ['D7', 'A4:1 G4 A4'], ['G', 'B4:2 R:1'],
+    ['G', 'B4:3'], ['G', 'B4:3'], ['G', 'B4:1 A4 B4'], ['D7', 'D5:2 C5:1'],
+    ['D7', 'A4:1 B4 C5'], ['D7', 'E5:1 D5 F#4'], ['G', 'G4:3'], ['G', 'R:3']
+];
+const JA_JA = [
+    ['C', 'E5:3'], ['G', 'D5:3'], ['D7', 'F#5:3'], ['G', 'G5:2 R:1'],
+    ['D7', 'A4:1 B4 C5'], ['D7', 'E5:1 D5 F#4'], ['G', 'G4:3'], ['G', 'R:3']
+];
+
+// "Drunken Sailor", sea shanty
+const SAILOR = [
+    ['Dm', 'A4:1 A4:.5 A4 A4:1 A4:.5 A4'], ['Dm', 'A4:1 D4 F4 A4'],
+    ['C', 'G4:1 G4:.5 G4 G4:1 G4:.5 G4'], ['C', 'G4:1 C4 E4 G4'],
+    ['Dm', 'A4:1 A4:.5 A4 A4:1 A4:.5 A4'], ['Dm', 'A4:1 B4 C5 D5'],
+    ['C', 'C5:1 A4 G4 E4'], ['Dm', 'D4:2 D4']
+];
+const HOORAY = [ // "Hoo-ray and up she rises"
+    ['Dm', 'A4:2 A4:1.5 A4:.5'], ['Dm', 'A4:1 D4 F4 A4'],
+    ['C', 'G4:2 G4:1.5 G4:.5'], ['C', 'G4:1 C4 E4 G4'],
+    ['Dm', 'A4:2 A4:1.5 A4:.5'], ['Dm', 'A4:1 B4 C5 D5'],
+    ['C', 'C5:1 A4 G4 E4'], ['Dm', 'D4:2 D4']
+];
+
+// "The Wild Rover", traditional; an octave up, where a tin whistle lives
+const ROVER_VERSE = [
+    ['G', 'G5:1.5 A5:.5 G5:1'], ['G', 'F#5:1 D5 B5'], ['G', 'B5:.5 A5:1.5 B5:1'], ['C', 'C6:3'],
+    ['C', 'C6:2 B5:.5 C6'], ['D', 'D6:1 B5 D6'], ['D', 'C6:.5 A5:1.5 F#5:1'], ['D', 'D5:1 B5 A5'],
+    ['G', 'G5:1 F#5 G5'] // "... beer, and it's"
+];
+const NO_NAY_NEVER = [
+    ['D', 'A5:3'], ['D', 'A5:3'], ['D', 'F#5:1 D5:2'], ['D', '~:3', 'nayNever'],
+    ['G', 'R:1 B5 B5', 'nayNever4'], ['G', 'B5:1 A5 B5'], ['C', 'C6:3'], ['C', '~:1 B5 C6'],
+    ['G', 'D6:3'], ['G', '~:1 B5 G5'], ['C', 'F#5:1 E5:2'], ['C', '~:1 R E5'],
+    ['D', 'D5:1 B5:2'], ['D', '~:2 A5:1'], ['G', 'G5:3'], ['G', 'R:2 D5:1']
+];
+
+// "Al die willen te kap'ren varen", Flemish sea song, printed 1856
+const KAPER_VERSE = [
+    ['Am G', 'A4:1 C5:.5 B4 C5 D5'], ['Am', 'C5:1 B4:.5 A4:1 E4:.5'],
+    ['Am G', 'A4:1 C5:.5 B4 C5 D5'], ['Am', 'C5:1 B4:.5 A4:1.5']
+];
+const JAN_PIER = [ // "Jan, Pier, Tjoris en Corneel"
+    ['C', 'C5:1 D5:.5 E5:1 D5:.5'], ['C E', 'C5:1 D5:.5 E5:1.5'],
+    ['Am G', 'A4:.5 B4 C5 B4:1 B4:.5'], ['G Am', 'B4:.5 C5 D5 C5:1 A4:.5'],
+    ['C', 'C5:1 D5:.5 E5:1 D5:.5'], ['C E', 'C5:1 D5:.5 E5:1.5'],
+    ['Am G', 'A4:.5 B4 C5 B4 C5 D5'], ['Am', 'C5:1 B4:.5 A4:1.5']
+];
+
+// "Ein Jäger aus Kurpfalz", German hunting song
+const JAEGER_VERSE = [
+    ['G', 'G4:.5 B4 B4 B4'], ['G', 'B4:1.5 D5:.5'], ['D7', 'D5:.5 C5 C5 B4'], ['D7', 'B4:.5 A4 A4 G4'],
+    ['D7', 'F#4:.5 A4 A4 A4'], ['D7', 'A4:1.5 D5:.5'], ['G D7', 'B4:.5 B4 A4 A4'], ['G', 'G4:1 R:.5 D5']
+];
+const juja = (lastBar) => [ // "Ju-ja, ju-ja, gar lustig ist die Jägerei"
+    ['D7', 'D5:1.5 C5:.5'], ['G', 'B4:1.5 D5:.5'], ['G', 'G5:.5 D5 D5 B4'], ['D7', 'B4:.5 A4 A4 G4'],
+    ['D7', 'F#4:.5 A4 A4 A4'], ['D7', 'A4:1.5 D5:.5'], ['G D7', 'B4:.5 B4 A4 A4'], ['G', lastBar]
+];
+
+// "Little Brown Jug", J. E. Winner, 1869
+const BROWN_JUG = [
+    ['D', 'F#4:.5 A4 A4:1'], ['G', 'G4:.5 B4 B4:1'], ['A7', 'C#5:.5 C#5:.25 C#5 B4:.5 C#5'], ['D', 'D5:.5 E5 F#5:1'],
+    ['D', 'F#4:.5 A4 A4:1'], ['G', 'G4:.5 B4 B4:1'], ['A7', 'C#5:.5 C#5:.25 C#5 B4:.5 C#5'], ['D', 'E5:.5 D5 D5:1']
+];
+
+// "La Cucaracha", Mexican folk song
+const CUCARACHA_VERSE = [
+    ['F', 'R:.5 C4:1 C4:.5 F4 F4 A4 A4'], ['F', 'C5:1.5 A4 R:1'],
+    ['F', 'R:.5 C5:1 D5:.5 C5 Bb4 A4 C5'], ['C7', 'Bb4:1 G4 R:2'],
+    ['C7', 'R:.5 C4:1 C4:.5 E4 E4 G4 G4'], ['C7', 'Bb4:1.5 G4 R:1'],
+    ['C7', 'R:.5 C5:1 D5:.5 C5 Bb4 A4 G4'], ['F', 'F4:2 R:.5 C4 C4 C4']
+];
+const cucaracha = (lastBar) => [
+    ['F', 'F4:1.5 A4:.5 R C4 C4 C4'], ['F', 'F4:1.5 A4:.5 R:2'],
+    ['F', 'R:.5 F4 F4 F4 E4 E4 D4 D4'], ['C7', 'C4:2 R:.5 C4 C4 C4'],
+    ['C7', 'E4:1.5 G4:.5 R C4 C4 C4'], ['C7', 'E4:1.5 G4:.5 R:2'],
+    ['C7', 'R:.5 C5:1 D5:.5 C5 Bb4 A4 G4'], ['F', lastBar]
+];
+
+// "When the Saints Go Marching In", American spiritual
+const SAINTS_START = [
+    ['C', 'G4:4'], ['C', 'R:1 C4 E4 F4'], ['C', 'G4:4'], ['C', 'R:1 C4 E4 F4'],
+    ['C', 'G4:2 E4'], ['C', 'C4:2 E4'], ['G7', 'D4:4']
+];
+const SAINTS_END = [
+    ['C', 'C4:3 C4:1'], ['C7', 'E4:2 G4:1 G4'], ['F', 'G4:1 F4:3'], ['F', 'R:2 E4:1 F4'],
+    ['C', 'G4:2 E4'], ['C G7', 'C4:2 D4'], ['C', 'C4:4', 'marchRoll'], ['C', 'R:1 C4 E4 F4']
+];
+
+// "Kalinka", Ivan Larionov, 1860
+const kalinka = (lastBar) => [
+    ['B7', 'A4:1 F#4:.5 G4'], ['B7', 'A4:1 F#4:.5 G4'], ['B7', 'A4:1 G4:.5 F#4'], ['Em', 'E4:1 B4:.5 B4'],
+    ['B7', 'A4:.75 G4:.25 F#4:.5 G4'], ['B7', 'A4:1 F#4:.5 G4'], ['B7', 'A4:1 G4:.5 F#4'], ['Em', lastBar]
+];
+const KALINKA_VERSE = [
+    ['Em', 'E5:2'], ['D7', 'D5:2'],
+    ['G D7', 'B4:.5 D5 C5 B4:.25 A4'], ['G', 'G4:1 D4'], ['G D7', 'B4:.5 D5 C5 B4:.25 A4'], ['G', 'G4:1 D4'],
+    ['C', 'E4:1 E4:.5 F#4'], ['A7', 'A4:.5 G4 F#4 E4'], ['D', 'D4:1 D4'], ['D', 'D4:1 D5'],
+    ['G D7', 'B4:.5 D5 A4 B4'], ['G', 'G4:1 D4'], ['G D7', 'B4:.5 D5 A4 B4'], ['G', 'G4:1 D4'],
+    ['C', 'E4:1 E4:.5 F#4'], ['A7', 'A4:.5 G4 F#4 E4'], ['D Am', 'D5:1 C5'], ['B7', 'B4:2']
+];
+
+// "Rasa Sayang", Malay folk song
+const rasaSayang = (lastBar) => [
+    ['C', 'C5:.5 C5 D5 C5'], ['C', 'A4:.5 G4 E4 G4'], ['F', 'A4:.5 C5 C5 D5'], ['C7', 'C5:1 G4:.5 A4'],
+    ['F', 'C5:.5 C5 D5 C5'], ['C', 'A4:.5 G4 E4 G4'], ['G7', 'A4:.5 C5 E5 D5'], ['C', lastBar]
+];
+
+/** Swaps the drums of single bars: withDrums(bars, { 0: 'gong' }) */
+const withDrums = (bars, drums) => bars.map((bar, i) => (drums[i] ? [bar[0], bar[1], drums[i]] : bar));
+
+// ---------------------------------------------------------------------------
+// The arrangements. "once" bars lead in and are skipped when the track loops;
+// "pickup" is how many beats before its first bar line the chorus starts.
+// ---------------------------------------------------------------------------
+const SONGS = [
+    {
+        file: 'data/music/title_waltz.json', id: 'title_waltz', title: 'Augustin-Schunkelwalzer',
+        meter: '3/4', bpm: 174, gain: 1.0, scale: 'G', chords: 'brass', harmony: 'accordion',
+        parts: [
+            { section: 'VERSE', lead: 'accordion', drums: 'waltz', bars: AUGUSTIN },
+            { section: 'CHORUS', lead: 'trumpet', drums: 'waltz', harmony: true, bars: DU_DU },
+            { section: 'CHORUS', lead: 'trumpet', drums: 'waltzClap', harmony: true, bars: JA_JA }
+        ]
+    },
+    {
+        file: 'data/music/intro_theme.json', id: 'intro_theme', title: 'Drunken Sailor',
+        meter: '4/4', bpm: 132, gain: 0.79, swing: 0.08, scale: 'Dorian', chords: 'pluck', harmony: 'whistle',
+        parts: [
+            { section: 'VERSE', lead: 'accordion', drums: 'brushes', bars: SAILOR },
+            { section: 'CHORUS', lead: 'accordion', drums: 'stomp', harmony: true, bars: HOORAY }
+        ]
+    },
+    {
+        file: 'data/music/anthems/grinness.json', id: 'grinness', title: 'The Wild Rover',
+        meter: '3/4', bpm: 176, gain: 0.85, scale: 'G', chords: 'pluck', harmony: 'accordion',
+        pickup: 2, drone: ['G2', 'D3'],
+        parts: [
+            { once: true, lead: 'whistle', drums: 'waltz', bars: [['G', 'R:2 D5:1']] },
+            { section: 'VERSE', lead: 'whistle', drums: 'waltz', bars: ROVER_VERSE },
+            { section: 'CHORUS', lead: 'whistle', drums: 'waltzClap', harmony: true, bars: NO_NAY_NEVER }
+        ]
+    },
+    {
+        file: 'data/music/anthems/heineklon.json', id: 'heineklon', title: 'Al die willen (Kaperfahrt)',
+        meter: '6/8', bpm: 165, gain: 0.84, scale: 'Am', chords: 'pluck', harmony: 'brass',
+        parts: [
+            { section: 'VERSE', lead: 'accordion', drums: 'jig', bars: [...KAPER_VERSE, ...KAPER_VERSE] },
+            { section: 'CHORUS', lead: 'accordion', drums: 'jigClap', harmony: true, bars: JAN_PIER }
+        ]
+    },
+    {
+        file: 'data/music/anthems/jaegerkleister.json', id: 'jaegerkleister', title: 'Ein Jäger aus Kurpfalz',
+        meter: '2/4', bpm: 112, gain: 1.0, scale: 'G', chords: 'accordion', harmony: 'horn',
+        pickup: 0.5,
+        parts: [
+            { once: true, lead: 'horn', drums: 'oompah', bars: [['G', 'R:1.5 D4:.5']] },
+            { section: 'VERSE', lead: 'horn', drums: 'oompah', bars: JAEGER_VERSE },
+            { section: 'CHORUS', lead: 'horn', drums: 'oompahClap', harmony: true, bars: juja('G4:1 R:.5 D5') },
+            { section: 'CHORUS', lead: 'trumpet', drums: 'oompahClap', harmony: true, bars: juja('G4:1 R:.5 D4') }
+        ]
+    },
+    {
+        file: 'data/music/anthems/mack_damions_no8.json', id: 'mack_damions_no8', title: 'Little Brown Jug',
+        meter: '2/4', bpm: 116, gain: 1.66, swing: 0.16, scale: 'D', chords: 'pluck', harmony: 'pluck',
+        parts: [
+            { section: 'VERSE', lead: 'banjo', drums: 'shuffle', bars: BROWN_JUG },
+            { section: 'CHORUS', lead: 'banjo', drums: 'shuffleClap', harmony: true, bars: BROWN_JUG },
+            { section: 'CHORUS', lead: 'trumpet', drums: 'shuffleClap', harmony: true, bars: BROWN_JUG }
+        ]
+    },
+    {
+        file: 'data/music/anthems/caronas_extra.json', id: 'caronas_extra', title: 'La Cucaracha',
+        meter: '4/4', bpm: 176, gain: 1.43, scale: 'F', flats: true, transpose: 12,
+        chords: 'pluck', harmony: 'trumpet', pickup: 2,
+        parts: [
+            { once: true, lead: 'trumpet', drums: 'fiesta', bars: [['F', 'R:4']] },
+            { section: 'VERSE', lead: 'trumpet', drums: 'fiesta', bars: CUCARACHA_VERSE },
+            { section: 'CHORUS', lead: 'trumpet', drums: 'fiestaClap', harmony: true, bars: cucaracha('F4:2 R:.5 C4 C4 C4') },
+            { section: 'CHORUS', lead: 'trumpet', drums: 'fiestaClap', harmony: true, bars: cucaracha('F4:2 R') }
+        ]
+    },
+    {
+        file: 'data/music/anthems/budweicher.json', id: 'budweicher', title: 'When the Saints',
+        meter: '4/4', bpm: 200, gain: 1.19, scale: 'C', transpose: 12, chords: 'banjo', harmony: 'brass',
+        pickup: 3,
+        parts: [
+            { once: true, lead: 'trumpet', drums: 'brushes', bars: [['C', 'R:1 C4 E4 F4']] },
+            { section: 'VERSE', lead: 'trumpet', drums: 'brushes', bars: [...SAINTS_START, ['C', 'R:1 C4 E4 F4']] },
+            {
+                section: 'CHORUS', lead: 'trumpet', drums: 'march', harmony: true, comping: 'banjo',
+                bars: [...SAINTS_START, ['G7', 'R:2 E4:1 D4'], ...SAINTS_END]
+            }
+        ]
+    },
+    {
+        file: 'data/music/anthems/schmirnoffski.json', id: 'schmirnoffski', title: 'Kalinka',
+        meter: '2/4', bpm: 138, gain: 1.86, scale: 'Em', chords: 'accordion', harmony: 'accordion',
+        pickup: 1, accelerando: { per_loop: 0.09, max: 0.32 },
+        parts: [
+            { once: true, lead: 'balalaika', drums: 'oompah', bars: [['B7', 'R:1 B4']] },
+            { section: 'CHORUS', lead: 'balalaika', drums: 'oompahClap', bars: kalinka('E4:1 B4') },
+            { section: 'CHORUS', lead: 'balalaika', drums: 'oompahClap', harmony: true, bars: kalinka('E4:1 R') },
+            { section: 'VERSE', lead: 'balalaika', drums: 'oompah', bars: KALINKA_VERSE }
+        ]
+    },
+    {
+        file: 'data/music/anthems/tyger_brew.json', id: 'tyger_brew', title: 'Rasa Sayang',
+        meter: '2/4', bpm: 108, gain: 1.25, scale: 'C', chords: 'pluck', harmony: 'marimba',
+        pickup: 1,
+        parts: [
+            { once: true, lead: 'marimba', drums: 'blocks', bars: [['C', 'R:1 G4:.5 A4']] },
+            { section: 'VERSE', lead: 'marimba', drums: 'blocks', bars: rasaSayang('C5:1 G4:.5 A4') },
+            {
+                section: 'CHORUS', lead: 'erhu', drums: 'lion', harmony: true,
+                bars: withDrums(rasaSayang('C5:1 G4:.5 A4'), { 0: 'gong' })
+            },
+            {
+                section: 'CHORUS', lead: 'erhu', drums: 'lion', harmony: true,
+                bars: withDrums(rasaSayang('C5:1 G4:.5 A4'), { 0: 'gong' })
+            }
+        ]
+    }
+];
+
+// ---------------------------------------------------------------------------
+// From bars to the track format of js/audio/MusicPlayer.js
+// ---------------------------------------------------------------------------
+const SHARPS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const FLATS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+const pitchClass = (midi) => ((midi % 12) + 12) % 12;
+
+function midiOf(name) {
+    const [, letter, accidental, octave] = name.match(/^([A-G])([#b]?)(\d)$/);
+    const step = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[letter];
+    return (Number(octave) + 1) * 12 + step + (accidental === '#' ? 1 : accidental === 'b' ? -1 : 0);
+}
+
+const nameOf = (midi, flats) => `${(flats ? FLATS : SHARPS)[pitchClass(midi)]}${Math.floor(midi / 12) - 1}`;
+
+function parseBar(text, beats, where) {
+    let length = 1;
+    const notes = text.trim().split(/\s+/).map((token) => {
+        const [name, value] = token.split(':');
+        if (value) length = Number(value);
+        return { name, beats: length };
+    });
+    const sum = notes.reduce((total, note) => total + note.beats, 0);
+    if (Math.abs(sum - beats) > 1e-6) throw new Error(`${where}: "${text}" has ${sum} of ${beats} beats`);
+    return notes;
+}
+
+/** A second voice under the melody: the next note of the chord, else a third down the scale. */
+function below(midi, [root, quality], scale) {
+    const tones = CHORD_TONES[quality].map((step) => pitchClass(root + step));
+    if (tones.includes(pitchClass(midi))) {
+        for (let m = midi - 3; m >= midi - 9; m--) if (tones.includes(pitchClass(m))) return m;
+    }
+    let m = midi;
+    for (let steps = 0; steps < 2;) if (scale.includes(pitchClass(--m))) steps++;
+    return m;
+}
+
+function chordAt(symbols, beat, barBeats, where) {
+    const names = symbols.split(' ');
+    const name = names[beat < barBeats / 2 ? 0 : names.length - 1];
+    if (!CHORDS[name]) throw new Error(`${where}: unknown chord "${name}"`);
+    return CHORDS[name];
+}
+
+/** Bass between E2 and F#3, chords between G3 and F#4. */
+const bassRoot = (root) => (root < 7 ? 48 : 36) + root;
+const bassFifth = (root) => bassRoot(root) + (root < 7 ? -5 : 7);
+const chordRoot = (root) => (root < 7 ? 60 : 48) + root;
+
+/** Puts timed events into one bar of a channel and fills the gaps with rests. */
+function fill(events, barBeats) {
+    const steps = [];
+    let cursor = 0;
+    const rest = (until) => {
+        if (until - cursor > 1e-6) steps.push({ note: 'REST', duration: until - cursor });
+    };
+    for (const { at, beats, ...step } of events) {
+        rest(at);
+        steps.push({ ...step, duration: beats });
+        cursor = at + beats;
+    }
+    rest(barBeats);
+    return steps;
+}
+
+function build(song) {
+    const barBeats = BAR_BEATS[song.meter];
+    const scale = SCALES[song.scale];
+    const transpose = song.transpose || 0;
+    const leadName = song.parts.find((part) => !part.once).lead;
+    const useHarmony = song.parts.some((part) => part.harmony);
+    const channels = { lead: [], bass: [], chords: [], harmony: [], drums: [] };
+    const sections = [];
+    let bars = 0;
+    let onceBeats = 0;
+    let held = null; // the last melody and harmony note, for "~"
+    let lastBass = null;
+
+    for (const part of song.parts) {
+        if (part.section && sections.at(-1)?.name !== part.section) {
+            sections.push({ name: part.section, startBeat: bars * barBeats });
+        }
+        part.bars.forEach(([symbols, melody, drums], index) => {
+            const where = `${song.id}, ${part.section || 'lead-in'} bar ${index + 1}`;
+            const inst = part.lead === leadName ? {} : { inst: part.lead };
+            const lead = [];
+            const second = [];
+            let at = 0;
+            for (const { name, beats } of parseBar(melody, barBeats, where)) {
+                if (name === '~') {
+                    held.lead.duration += beats;
+                    if (held.harmony) held.harmony.duration += beats;
+                    lead.push({ at, beats, tied: true });
+                    second.push({ at, beats, tied: true });
+                } else if (name !== 'R') {
+                    const midi = midiOf(name) + transpose;
+                    lead.push({ at, beats, note: nameOf(midi, song.flats), ...inst });
+                    if (part.harmony) {
+                        const under = below(midi, chordAt(symbols, at, barBeats, where), scale);
+                        second.push({ at, beats, note: nameOf(under, song.flats) });
+                    }
+                }
+                at += beats;
+            }
+
+            // A held note lives in an earlier bar, so this bar of the channel starts later.
+            const emit = (events) => {
+                const tied = events.filter((e) => e.tied).reduce((sum, e) => sum + e.beats, 0);
+                const own = events.filter((e) => !e.tied).map((e) => ({ ...e, at: e.at - tied }));
+                return fill(own, barBeats - tied);
+            };
+            const leadSteps = emit(lead);
+            const tiedBeats = lead.filter((e) => e.tied).reduce((sum, e) => sum + e.beats, 0);
+            let harmonySteps = null;
+            if (useHarmony) {
+                harmonySteps = part.harmony ? emit(second) : fill([], barBeats - tiedBeats);
+                channels.harmony.push(harmonySteps);
+            }
+            channels.lead.push(leadSteps);
+            const lastNote = (steps) => [...(steps || [])].reverse().find((s) => s.note !== 'REST');
+            held = {
+                lead: lastNote(leadSteps) || held?.lead,
+                harmony: lastNote(harmonySteps) || (tiedBeats ? held?.harmony : null)
+            };
+
+            const bass = [];
+            const chords = [];
+            for (const [beat, beats, what] of COMPING[part.comping || song.meter]) {
+                const [root, arp] = chordAt(symbols, beat, barBeats, where);
+                if (what === 'chord') {
+                    chords.push({ at: beat, beats, note: nameOf(chordRoot(root), song.flats), arp });
+                    continue;
+                }
+                // A fifth only alternates with the root of the same chord; in waltz time it
+                // takes every other bar.
+                const sameChord = lastBass === root;
+                const fifth = sameChord && (what === 'fifth' || (song.meter === '3/4' && index % 2 === 1));
+                bass.push({ at: beat, beats, note: nameOf(fifth ? bassFifth(root) : bassRoot(root), song.flats) });
+                lastBass = root;
+            }
+            channels.bass.push(fill(bass, barBeats));
+            channels.chords.push(fill(chords, barBeats));
+
+            const pattern = DRUMS[drums || part.drums];
+            if (!pattern) throw new Error(`${where}: unknown drums "${drums || part.drums}"`);
+            channels.drums.push(fill(pattern.map(([beat, name], i) => ({
+                at: beat,
+                beats: (pattern[i + 1]?.[0] ?? barBeats) - beat,
+                note: DRUM_NOTES[name],
+                inst: name
+            })), barBeats));
+        });
+        bars += part.bars.length;
+        if (part.once) onceBeats += part.bars.length * barBeats;
+    }
+
+    const mix = { ...MIX, ...song.mix };
+    const channel = (instrument, volume, track) => ({ instrument, volume, track });
+    const chorus = sections.find((section) => section.name === 'CHORUS');
+    const header = {
+        id: song.id,
+        title: song.title,
+        tempo_bpm: song.bpm,
+        meter: song.meter,
+        swing: song.swing || 0,
+        loop: true,
+        loop_start_beat: onceBeats,
+        total_beats: bars * barBeats,
+        gain: song.gain,
+        ...(song.accelerando && { accelerando: song.accelerando }),
+        ...(song.drone && { drone: { from_beat: chorus.startBeat, notes: song.drone } }),
+        chorus_start_beat: chorus.startBeat - (song.pickup || 0),
+        sections
+    };
+    return {
+        header,
+        channels: {
+            channel_A: channel(leadName, mix.lead, channels.lead),
+            channel_B: channel('bass', mix.bass, channels.bass),
+            channel_C: channel(song.chords, mix.chords, channels.chords),
+            ...(useHarmony && { channel_D: channel(song.harmony, mix.harmony, channels.harmony) }),
+            noise_drums: channel('shaker', mix.drums, channels.drums)
+        }
+    };
+}
+
+/** One bar per line, so that a diff shows which bar changed. */
+function format({ header, channels }) {
+    const value = (v) => JSON.stringify(v);
+    const step = (s) => `{ ${Object.entries(s).map(([k, v]) => `${value(k)}: ${value(v)}`).join(', ')} }`;
+    const head = Object.entries(header).map(([k, v]) => `  ${value(k)}: ${value(v)}`).join(',\n');
+    const body = Object.entries(channels).map(([name, { instrument, volume, track }]) => {
+        const lines = track.filter((bar) => bar.length).map((bar) => `        ${bar.map(step).join(', ')}`);
+        return `    ${value(name)}: {\n      "instrument": ${value(instrument)},\n      "volume": ${volume},\n`
+            + `      "track": [\n${lines.join(',\n')}\n      ]\n    }`;
+    }).join(',\n');
+    return `{\n${head},\n  "ym2149_channels": {\n${body}\n  }\n}\n`;
+}
+
+for (const song of SONGS) {
+    const track = build(song);
+    fs.writeFileSync(path.join(ROOT, song.file), format(track));
+    const { total_beats: beats, tempo_bpm: bpm } = track.header;
+    console.log(`${song.file.padEnd(44)} ${song.title.padEnd(30)} ${((beats * 60) / bpm).toFixed(1)} s`);
+}

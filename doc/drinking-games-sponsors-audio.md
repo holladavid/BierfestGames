@@ -286,3 +286,27 @@ class DrunkenAnthemScheduler {
     }
 }
 ```
+
+---
+
+## 5. The Tunes and Their Rights
+
+The tracks in `data/music/` are written by `tools/generate_music.mjs`. They are our own chiptune arrangements of old melodies; no lyrics are used.
+
+| Track | Tune | Origin | Notes checked against |
+| :--- | :--- | :--- | :--- |
+| Title waltz | *O du lieber Augustin* | traditional Viennese song | Essen Folksong Collection |
+| Title waltz | *Du, du liegst mir im Herzen* | German folk song, early 19th century | Essen Folksong Collection |
+| Jukebox | *Drunken Sailor* | traditional sea shanty | thesession.org |
+| Grinness | *The Wild Rover* | traditional folk song | thesession.org |
+| Heineklon | *Al die willen te kap'ren varen* | Flemish sea song, printed 1856 | folktunefinder.com, German Wikipedia |
+| Jagerkleister | *Ein Jäger aus Kurpfalz* | German hunting song, traditional | Essen Folksong Collection |
+| Mack Damion's | *Little Brown Jug* | J. E. Winner (died 1918), 1869 | thesession.org |
+| Caronas Extra | *La Cucaracha* | Mexican folk song | Jack Campin's ABC tune collection |
+| Budweicher | *When the Saints Go Marching In* | American spiritual | German Wikibooks |
+| Schmirnoffski | *Kalinka* | Ivan Larionov (died 1889), 1860 | folktunefinder.com |
+| Tyger Brew | *Rasa Sayang* | Malay folk song (see below) | pitches: a kalimba tab; chords: a ukulele chart; the rhythm is our reconstruction |
+
+*Rasa Sayang* is passed down as a folk song in Malaysia, Singapore and Indonesia. Some Indonesian sources credit Paulus Pea (born 1907) with the Ambonese version *Rasa Sayange*; that is disputed. Swap the tune if the game is ever published commercially and nobody can settle it.
+
+**Before adding a tune:** every composer and lyricist must have been dead for more than 70 years (EU rule; for a joint work the last survivor counts), and nobody else's arrangement may be copied. *Böhmischer Traum*, for example, is **not** free: Norbert Gälle (born 1964) wrote it in 1997.

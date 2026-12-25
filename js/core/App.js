@@ -458,10 +458,10 @@ render: () => {
     }
 
     titleTrack() {
-        return this.musicAssets.bierzelt_polka || this.musicAssets.intro_theme;
+        return this.musicAssets.title_waltz || this.musicAssets.intro_theme;
     }
 
-    /** The polka carries on from the intro; coming back from a menu starts it again. */
+    /** The waltz carries on from the intro; coming back from a menu starts it again. */
     playTitleMusic() {
         const track = this.titleTrack();
         if (!track) return;
@@ -472,7 +472,7 @@ render: () => {
     async loadMusicAssets() {
         const tracks = {
             intro_theme: './data/music/intro_theme.json',
-            bierzelt_polka: './data/music/bierzelt_polka.json'
+            title_waltz: './data/music/title_waltz.json'
         };
 
         await Promise.all(
@@ -523,7 +523,7 @@ render: () => {
         });
 
         // Phone locked or app switched: nobody should lose a turn to a notification,
-        // and the title polka should not keep playing from a pocket.
+        // and the title waltz should not keep playing from a pocket.
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) this.pauseIfRunning();
             if (this.stateMachine.currentState !== STATES.START_SCREEN) return;

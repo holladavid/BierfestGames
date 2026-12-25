@@ -1,7 +1,9 @@
 /**
  * Precision Chiptune Tracker Engine (v0.3 Tier 1)
  * - Full looping, startAtBeat/Chorus entry, live section reporting
- * - Groove engine: per-song swing shuffle, beat velocity accents, Chorus energy boost
+ * - Groove engine: swing shuffle, accents that follow the meter, Chorus energy boost
+ * - Set per track in its JSON file: meter, swing, a lead-in that is skipped when the track
+ *   loops, speed-up per loop and a bagpipe drone
  * - Explicit chip arpeggio support + safe octave shimmer on long channel_C notes
  * - Real-time drunken Lall-Effekt (tempo stretch + jitter + in-note pitch bend)
  */
@@ -9,17 +11,14 @@ const DRUM_INSTRUMENTS = new Set([
     'drum', 'kick', 'snare', 'hat', 'shaker', 'rim', 'woodblock', 'clap', 'gong'
 ]);
 
-const TRACK_FEEL = {
-    grinness:         { swing: 0.14, chorusBoost: 1.12 },
-    heineklon:        { swing: 0.02, chorusBoost: 1.14 },
-    jaegerkleister:   { swing: 0.00, chorusBoost: 1.12 },
-    mack_damions_no8: { swing: 0.16, chorusBoost: 1.12 },
-    caronas_extra:    { swing: 0.10, chorusBoost: 1.14 },
-    budweicher:       { swing: 0.00, chorusBoost: 1.14 },
-    schmirnoffski:    { swing: 0.04, chorusBoost: 1.18 },
-    tyger_brew:       { swing: 0.05, chorusBoost: 1.14 },
-    bierzelt_polka:   { swing: 0.03, chorusBoost: 1.12 }
-};
+// Length of a bar in (quarter) beats; a track without "meter" is in 4/4.
+const BAR_BEATS = { '2/4': 2, '4/4': 4, '3/4': 3, '6/8': 3 };
+
+/** True between the beats a listener taps along to (6/8 is counted in dotted quarters). */
+function betweenPulses(beat, meter) {
+    if (meter === '6/8') return beat % 1.5 > 0.06 && beat % 1.5 < 1.44;
+    return beat % 1.0 > 0.25 && beat % 1.0 < 0.75;
+}
 
 export default class MusicPlayer {
     constructor(synth) {
@@ -181,9 +180,11 @@ export default class MusicPlayer {
         this.currentTrackId = trackData.id || null;
         this.sections = Array.isArray(trackData.sections) ? trackData.sections : [];
 
-        const feel = TRACK_FEEL[this.currentTrackId] || {};
-        const swing = typeof trackData.swing === 'number' ? trackData.swing : (feel.swing || 0);
-        const chorusBoost = feel.chorusBoost || 1.12;
+        const swing = trackData.swing || 0;
+        const chorusBoost = trackData.chorus_boost || 1.12;
+        const barBeats = BAR_BEATS[trackData.meter] || 4;
+        const { per_loop: speedUp = 0, max: maxSpeedUp = 0 } = trackData.accelerando || {};
+        const drone = trackData.drone;
 
         const bpm = trackData.tempo_bpm || 140;
         const drunkenness = Math.min(Math.max(bac, 0) / 3.0, 1.0);
@@ -194,10 +195,9 @@ export default class MusicPlayer {
         this.effectiveSecondsPerBeat = this.baseSecondsPerBeat * this.tempoStretch;
         this.totalLoopBeats = this.computeTotalBeats(channels, trackData.total_beats);
 
-        const initialBeat = Math.max(
-            0,
-            Math.min(this.totalLoopBeats - 0.5, Number(options.startAtBeat || 0))
-        );
+        const withinLoop = (beat) => Math.max(0, Math.min(this.totalLoopBeats - 0.5, Number(beat) || 0));
+        const initialBeat = withinLoop(options.startAtBeat);
+        const loopStart = withinLoop(trackData.loop_start_beat);
 
         // "gain" in the track file evens out the differences between the arrangements.
         const cycleGain = this.synth.ctx.createGain();
@@ -211,11 +211,8 @@ export default class MusicPlayer {
         const playCycle = (scheduledStartTime, startBeatOffset, cycleIndex = 0) => {
             if (!this.isPlaying || this.trackGain !== cycleGain) return;
 
-            // Signature Kalinka accelerando! Resets cleanly when playTrack() is called again.
-            const accel = (this.currentTrackId === 'schmirnoffski' && cycleIndex > 0)
-                ? Math.min(0.32, cycleIndex * 0.09)
-                : 0;
-            const cycleRate = 1.0 + accel;
+            // Kalinka gets faster every time round; playTrack() starts over at the old speed.
+            const cycleRate = 1.0 + Math.min(maxSpeedUp, cycleIndex * speedUp);
             const cycleSecPerBeat = (this.baseSecondsPerBeat * this.tempoStretch) / cycleRate;
             this.effectiveSecondsPerBeat = cycleSecPerBeat;
 
@@ -238,19 +235,16 @@ export default class MusicPlayer {
                 });
             };
 
-            // Grinness Irish bagpipe fifth drone (D3 + A3) underneath the CHORUS!
-            if (this.currentTrackId === 'grinness' && typeof this.synth.playDrone === 'function') {
-                const droneBeatStart = 16;
-                const droneBeatEnd = this.totalLoopBeats - 0.5;
-                if (startBeatOffset < droneBeatEnd) {
-                    const localStart = Math.max(0, droneBeatStart - startBeatOffset);
-                    const localDur = Math.max(0, droneBeatEnd - Math.max(startBeatOffset, droneBeatStart));
-                    if (localDur >= 1) {
-                        const tStart = cycleStart + localStart * cycleSecPerBeat;
-                        const tDur = localDur * cycleSecPerBeat;
-                        registerNodes(this.synth.playDrone(146.83, tStart, tDur, 0.042, cycleGain, -0.18)); // D3
-                        registerNodes(this.synth.playDrone(220.00, tStart, tDur, 0.032, cycleGain,  0.18)); // A3
-                    }
+            // Bagpipe drone (Irish fifth) underneath the chorus of The Wild Rover
+            if (drone && typeof this.synth.playDrone === 'function') {
+                const from = Math.max(drone.from_beat || 0, startBeatOffset);
+                const length = this.totalLoopBeats - 0.5 - from;
+                if (length >= 1) {
+                    const tStart = cycleStart + (from - startBeatOffset) * cycleSecPerBeat;
+                    const tDur = length * cycleSecPerBeat;
+                    drone.notes.forEach((note, i) => registerNodes(this.synth.playDrone(
+                        this.synth.noteToFreq(note), tStart, tDur, i ? 0.032 : 0.042, cycleGain, i ? 0.18 : -0.18
+                    )));
                 }
             }
 
@@ -277,8 +271,8 @@ export default class MusicPlayer {
                     const isDrum = DRUM_INSTRUMENTS.has(inst);
 
                     let vel = typeof item.vel === 'number' ? item.vel : 1.0;
-                    if (beatCursor % 4.0 < 0.06) vel *= 1.08;
-                    else if (frac > 0.25 && frac < 0.75) vel *= 0.80;
+                    if (beatCursor % barBeats < 0.06) vel *= 1.08;
+                    else if (betweenPulses(beatCursor, trackData.meter)) vel *= 0.80;
                     if (isChorusNow) vel *= isDrum ? Math.max(1.15, chorusBoost) : chorusBoost;
 
                     const finalVol = channel.volume * vel;
@@ -339,7 +333,7 @@ export default class MusicPlayer {
                 const wakeMs = Math.max(20, (nextStart - this.synth.ctx.currentTime - 0.09) * 1000);
                 const loopTimeout = setTimeout(() => {
                     if (this.isPlaying && this.isLooping && this.trackGain === cycleGain) {
-                        playCycle(nextStart, 0, cycleIndex + 1);
+                        playCycle(nextStart, loopStart, cycleIndex + 1);
                     }
                 }, wakeMs);
                 this.activeTimeouts.push(loopTimeout);

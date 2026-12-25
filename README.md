@@ -12,22 +12,24 @@ A turn-based retro party game inspired by the golden era of Epyx classics like *
 * **Upgraded Procedural YM2149 / SID-Inspired Audio:**
   * Pure WebAudio API synthesis with exact Fourier `PeriodicWave` pulse widths (`12.5%`, `25%`, `50%`), gentle 16-step `WaveShaper` retro warmth, `DynamicsCompressor` limiter, stereo panning, and a warm slapback echo send bus.
   * Regional instruments (`whistle` with grace cuts, `accordion`, `horn`/`brass`, `trumpet`, `banjo`/`pluck`, tremolo `balalaika`, `marimba`, bowed `erhu`) + percussion (`kick`, `snare`, `hat`, `shaker`, `rim`, `woodblock`, `clap`, shimmering **`gong`**).
-  * Groove engine with per-song swing, beat velocity accents, Chorus energy boosts, **1-channel chip arpeggios**, and an in-note **drunken "Lall-Effekt"**.
+  * Groove engine with per-song swing, accents that follow the meter (2/4, 3/4, 4/4, 6/8), Chorus energy boosts, **1-channel chip arpeggios**, and an in-note **drunken "Lall-Effekt"**.
   * One output stage for loudness (make-up gain into a soft clipper) and a `gain` per track file, so all tracks play equally loud (`-19.5 LUFS`); the sounds you play by are tuned for phone speakers.
   * Built-in `AnalyserNode` (live FFT spectrum + time-domain oscilloscope waveform) and a global **Mute toggle** for music and effects (`M` key or the top-right `SOUND: ON` button — safe while typing player names!).
-* **8 Full Looping Sponsor Anthems (100% GEMA-Free):**
-  * **Grinness:** Irish pub reel (`whistle` + lute + bagpipe fifth drone under Chorus)
-  * **Heineklon:** Original Dutch carnival march (`accordion` + brass + claps)
-  * **Jagerkleister:** Original Alpine hunting march + yodel-leap Chorus (`horn` + `woodblock`)
-  * **Mack Damion's No.8:** *Oh! Susanna* (1848 public domain, country `banjo` shuffle)
-  * **Caronas Extra:** *La Cucaracha* (19th-c. traditional, dual mariachi `trumpet` + shakers)
-  * **Budweicher:** *When Johnny Comes Marching Home* (1863 public domain, parade march + fife)
-  * **Schmirnoffski:** *Kalinka* (Larionov, d. 1889, tremolo `balalaika` + accelerating **`accelerando`**!)
-  * **Tyger Brew:** Original Asian pentatonic festival (`erhu` + `marimba` + lion-dance **`gong`**!)
-* **YM2149 Jukebox (`J` key or button on Title Screen):** Browse all 10 tracks (8 anthems + *Bierzelt Polka* + *Drunken Sailor*) with a live green CRT oscilloscope, 16-band FFT spectrum, waving flags, live `VERSE`/`CHORUS` tags, **`BAC 0.0–3.0`** Lall-Mode toggle, and 6 clickable/tappable SFX pads (`1–6`).
+* **Ten Well-Known Old Tunes (public domain, our own chiptune arrangements):** each sponsor has a sing-along chorus that the lobby preview starts with.
+  * **Grinness:** *The Wild Rover* (`whistle`, claps on "No, nay, never", bagpipe drone)
+  * **Heineklon:** *Al die willen te kap'ren varen* (`accordion` shanty in 6/8)
+  * **Jagerkleister:** *Ein Jäger aus Kurpfalz* (hunting `horn`s)
+  * **Mack Damion's No.8:** *Little Brown Jug* (honky-tonk `banjo` shuffle)
+  * **Caronas Extra:** *La Cucaracha* (mariachi `trumpet`s in thirds, shakers)
+  * **Budweicher:** *When the Saints Go Marching In* (stadium brass)
+  * **Schmirnoffski:** *Kalinka* (tremolo `balalaika`, faster every time round)
+  * **Tyger Brew:** *Rasa Sayang* (`erhu`, `marimba`, lion-dance **`gong`**)
+  * **Title:** a Schunkelwalzer of *O du lieber Augustin* and *Du, du liegst mir im Herzen*; *Drunken Sailor* is the tenth track in the jukebox.
+  * Composers, years and why each tune is free: [`doc/drinking-games-sponsors-audio.md`](./doc/drinking-games-sponsors-audio.md#5-the-tunes-and-their-rights).
+* **YM2149 Jukebox (`J` key or button on Title Screen):** Browse all 10 tracks (8 anthems + title waltz + *Drunken Sailor*) with a live green CRT oscilloscope, 16-band FFT spectrum, waving flags, live `VERSE`/`CHORUS` tags, **`BAC 0.0–3.0`** Lall-Mode toggle, and 6 clickable/tappable SFX pads (`1–6`).
 * **Mobile-First Touch & Desktop Mouse Support:** Dedicated retro `A / START / B` buttons on touch devices (dynamic labels incl. `HOLD` during Chug Siphon swallowing), landscape layout with the buttons in the side margins (never on the picture), a "turn your phone" notice in portrait, native mobile keyboard bar (`font-size: 16px`, no iOS zoom), multi-touch 1-frame tap latch, direct WebAudio unlock, and full desktop left-click mouse support.
-* **Interactive Bierzelt Opening Ceremony:** Bavarian march polka, the 12-pose Lederhosen athlete, Dirndl cheerleader tracking him left-to-right, timing-bar keg tap, pouring Masskrug, Tusch fanfare, chasing rafter lights, dithered spotlights, crowd mugs, and beer-vs-Dirndl finale gag.
-* **Boot & Demoscene Title Screen:** Centered TOS-style boot loader (`v0.4.0`) with checks & 20-block bar; title screen (the Bierzelt polka plays on from the intro) with parallax starfield, stepped copperbars, metallic 5x7 bitmap logo, beer mugs, clickable **`JUKEBOX [J]`** pill, and scrolltext.
+* **Interactive Bierzelt Opening Ceremony:** Schunkelwalzer, the 12-pose Lederhosen athlete, Dirndl cheerleader tracking him left-to-right, timing-bar keg tap, pouring Masskrug, Tusch fanfare, chasing rafter lights, dithered spotlights, crowd mugs, and beer-vs-Dirndl finale gag.
+* **Boot & Demoscene Title Screen:** Centered TOS-style boot loader (`v0.4.0`) with checks & 20-block bar; title screen (the waltz plays on from the intro) with parallax starfield, stepped copperbars, metallic 5x7 bitmap logo, beer mugs, clickable **`JUKEBOX [J]`** pill, and scrolltext.
 * **8-Player Pass-and-Play Lobby:** 2x4 roster with mini flags; the figure brings its name, and `RENAME` opens a German QWERTZ keyboard if wanted (up to 10 characters, umlauts, `ß` and spaces), direct canvas hitboxes, optional `START!` return menu, interactive `DELETE` mode, a way back to the title (`< TITLE` or `Esc`), live 9-bit palette swap, waving `48x24` flags + `16x16` parody logos, Chorus-start looping anthem preview, and a real **8-band FFT equalizer**.
 * **Event 1 — Chug Siphon v2.1 (*Trichter-Exen*):**
   * Alternate `A`/`B` around a smooth **Swallow Phase** (red `HOLD` lockout -> green `OK!` boost -> safe open). Pressing ANY button during `HOLD` triggers coughing (`1.25s` penalty).
@@ -97,6 +99,16 @@ CI (`.github/workflows/ci.yml`) runs all three on every push.
 
 ---
 
+## Regenerating the Music
+
+```bash
+node tools/generate_music.mjs           # the ten tracks in data/music/
+```
+
+Every tune is written out in that file, bar by bar, with its chords. Change notes there, not in the JSON files.
+
+---
+
 ## Regenerating Pixel-Art Spritesheets (Zero Dependencies)
 
 ```bash
@@ -117,11 +129,11 @@ drinking-games/
 ├── data/
 │   ├── sponsors.json                 # 8 parody sponsors, palettes & anthem_file links
 │   └── music/
-│       ├── bierzelt_polka.json       # Opening ceremony march polka
-│       ├── intro_theme.json          # Drunken Sailor classic
-│       └── anthems/                  # 8 full 32-beat 4-channel sponsor anthems
+│       ├── title_waltz.json          # Opening ceremony and title screen
+│       ├── intro_theme.json          # Drunken Sailor (jukebox, fallback)
+│       └── anthems/                  # 8 sponsor anthems, verse and chorus
 ├── assets/gfx/                       # Backgrounds & I8 spritesheets + Aseprite JSONs
-├── tools/                            # Zero-dependency Node spritesheet generators
+├── tools/                            # Zero-dependency Node generators: music, spritesheets, icons
 ├── js/
 │   ├── audio/                        # ChiptuneSynth.js, MusicPlayer.js
 │   ├── core/                         # App, Tournament, StateMachine, GameLoop, AssetLoader, ErrorBanner
@@ -164,4 +176,4 @@ drinking-games/
 
 ## License & Parody Note
 
-All sponsor names, logos, and flags are tongue-in-cheek parodies, and all music tracks are either public-domain traditional folklore or original compositions. Licensed under the team's repository terms (see `package.json`).
+All sponsor names, logos, and flags are tongue-in-cheek parodies, and all melodies are in the public domain (see the rights table in the audio spec). Licensed under the team's repository terms (see `package.json`).

@@ -232,7 +232,7 @@ export default class IntroAnimation {
                 this.musicPlayer.playTrack(this.activeMusicAsset, 0.0);
             }
         } else if (newState === INTRO_STATES.TRANSITION) {
-            this.stopAudio({ keepMusic: true }); // the polka plays on into the title screen
+            this.stopAudio({ keepMusic: true }); // the waltz plays on into the title screen
         }
     }
 
