@@ -22,8 +22,7 @@ bierfest-games/
 │   │   └── atari-classic.woff2  # Atari ST Systemfont (8x8 Monospace-Pixel-Schriftart)
 │   └── gfx/                     # Bild-Assets im indizierten Atari ST Farbraum (max. 16 Farben)
 │       ├── background/
-│       │   ├── intro.png        # Startbildschirm (320x200 Pixel)
-│       │   └── podium.png       # Siegerehrungs-Podest (320x200 Pixel)
+│       │   └── intro.png        # Startbildschirm (320x200 Pixel)
 │       └── sprites/
 │           ├── athletes_sheet.png # Spritesheet der Athleten (Animationsphasen)
 │           └── ui_sheet.png     # UI-Elemente, Flaggen-Muster, Ladebalken
@@ -66,7 +65,9 @@ bierfest-games/
 │       ├── FullScreenButton.js  # Knopf neben SOUND, Taste F, „TURN IT FOR ME“
 │       ├── backdrops/           # Woher die Figuren kommen: die Kulissen in der Auswahl
 │       ├── wings.js             # Neben der Bühne: das Team, Lautsprecher, der Beste und die Rote Laterne
-│       ├── fairground.js        # Riesenrad und Kettenkarussell hinter der Siegerehrung
+│       ├── fairground.js        # Rummel der Siegerehrung: Riesenrad, Kettenkarussell, Bierzelt
+│       ├── ceremonyStage.js     # Schauplatz der Siegerehrung: Podest, Kapelle, Zuschauer
+│       ├── GoldenBeer.js        # Die Krüge mit dem flüssigen Gold
 │       ├── fullScreenHelp.js    # Hinweis beim Start & iPhone-Karte „Zum Home-Bildschirm“
 │       ├── LobbyManager.js      # Spieler-Registrierung, Sponsoren-Auswahl & sample-Trigger
 │       ├── nameKeyboard.js      # QWERTZ-Bildschirmtastatur: Tasten, Cursor, erlaubte Zeichen

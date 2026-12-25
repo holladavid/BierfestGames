@@ -73,7 +73,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
   | Jukebox | Loudspeakers that move with treble, middle and bass | `ui/wings.js` |
   | Events, judging | Tables, guests, hearts and pretzels | `shared/tent/Festzelt.js`, `hangings.js` |
   | Tables | The best on a beer crate, the last with the red lantern | `ui/wings.js` |
-  | Ceremony | The fairground: Ferris wheel and swing carousel | `ui/fairground.js` |
+  | Ceremony | The fairground: swing carousel, a beer tent, more lights and onlookers | `ui/fairground.js`, `ui/ceremonyStage.js` |
 * Turning the phone or resizing the window takes effect at once.
 * Nobody and nothing in the wings may be cut in two by the edge: `neighbours()` in `Festzelt.js` seats only as many guests as fit whole, and `placesFor(width)` in `ui/wings.js` gives a place only to what fits.
 * On a monitor the barrels stay near the stage, because there they are signals and not buttons.

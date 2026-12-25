@@ -61,7 +61,7 @@ Behind the figure that is highlighted in the picker stands the place its story t
 | `js/shared/athlete/stories.js` | job, tale (three lines), reason to enter |
 | `js/shared/athlete/effort.js` | arms that hold and hands that do something, and the faces of people at work |
 | `js/shared/athlete/quirks.js` | trademarks in the front view (lobby, disciplines), and what drifts up beside the figure in the lobby |
-| `js/shared/athlete/sideQuirks.js` | trademarks in the side view (intro, podium) |
+| `js/shared/athlete/sideQuirks.js` | trademarks in the side view (intro) |
 | `js/shared/athlete/portrait.js` | the 9 x 9 heads in lists and tables |
 | `js/ui/backdrops/` | the places behind the highlighted figure: `men.js`, `women.js`, and `Scene.js` with the tools to draw them |
 

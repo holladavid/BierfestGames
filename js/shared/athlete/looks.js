@@ -1,5 +1,5 @@
 // The figures players pick from: eight men in Lederhosen, eight women in Dirndl.
-// Data only. sideSheet.js (intro, podium) and front.js (lobby, disciplines) draw it.
+// Data only. sideSheet.js (intro) and front.js (everywhere else) draw it.
 //
 // Telling them apart must not hang on one thing: within each row every figure has
 // its own clothing colour *and* its own head (hair, hat, beard, glasses). On top of that

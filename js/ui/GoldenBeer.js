@@ -1,138 +1,93 @@
 /**
- * The mugs on the painted table of the medal ceremony. The painting shows them in dull brown;
- * here the beer becomes liquid gold: bright and clear, with bubbles, a gleam that runs along
- * the table, and rays behind it, as befits a treasure.
+ * The mugs in front of the band at the medal ceremony. Their beer is liquid gold: bright and
+ * clear, with bubbles, a gleam that runs along the table, and rays behind it, as befits a treasure.
  */
 import { rgb } from '../render/palette.js';
+import { painted } from '../render/painted.js';
 import { drawSparkle } from './medals.js';
 
-// The beer in each painted mug: left, top, width, height on the 320 x 200 screen
-const BEER = [
-    { x: 207, y: 102, w: 8, h: 14 },
-    { x: 219, y: 100, w: 10, h: 18 },
-    { x: 238, y: 97, w: 9, h: 2 },
-    { x: 239, y: 104, w: 9, h: 15 },
-    { x: 253, y: 105, w: 5, h: 10 },
-    { x: 262, y: 99, w: 10, h: 14 }
-];
-const MUGS = { x: 202, y: 89, w: 76, h: 30 }; // all of them together
-const SPARKLES = [[211, 98], [224, 98], [243, 92], [256, 105], [268, 96], [221, 112], [265, 109]];
-const CENTRE = { x: 240, y: 104 };
-const GLOW = { w: 48, up: 34, down: 12 };
+export const MUGS = [216, 240, 264, 288]; // left edge of each
+const TOP = 131;    // of the beer
+export const SIZE = { w: 16, h: 17 };
+export const TABLE = { x: 208, y: 150, w: 108 };
+const HALO = { x: MUGS[0] - 12, y: TOP - 15, w: 118, h: 34 };
 
-const triplet = ([r, g, b]) => [r, g, b].map((v) => Math.round((v / 7) * 255));
-const GOLD = { glint: triplet([7, 7, 4]), bright: triplet([7, 6, 1]), deep: triplet([7, 5, 0]), amber: triplet([7, 3, 0]) };
-const FOAM = triplet([7, 7, 7]);
-const CREAM = triplet([7, 7, 5]);
+const [GLINT, BRIGHT, DEEP, AMBER] = [[7, 7, 4], [7, 6, 1], [7, 5, 0], [6, 3, 0]].map(rgb);
 
-/** The colour of the beer at (i, j) in a glass of w x h: lit from the left, amber at the rim. */
-function goldAt(i, j, w, h) {
-    const across = (i + ((i + j) % 2) * 0.6) / w; // the bands are dithered into each other
-    if (j >= h - 2) return GOLD.deep;
-    if (across >= 0.15 && across < 0.3 && j > 2) return GOLD.glint;
-    if (across < 0.62) return GOLD.bright;
-    return across < 0.92 ? GOLD.deep : GOLD.amber;
+/** The colour of the beer at (i, j) in the glass: lit from the left, amber at the rim. */
+export function goldAt(i, j) {
+    const across = (i + ((i + j) % 2) * 0.6) / SIZE.w; // the bands are dithered into each other
+    if (j >= SIZE.h - 2) return DEEP;
+    if (across >= 0.12 && across < 0.24 && j > 2) return GLINT;
+    if (across < 0.62) return BRIGHT;
+    return across < 0.9 ? DEEP : AMBER;
 }
 
+/** A Mass, larger than those in the tent; the beer begins at (6, 8) of the picture. */
+const mug = painted(30, 30, (ctx) => {
+    const box = (colour, x, y, w, h) => {
+        ctx.fillStyle = colour;
+        ctx.fillRect(x, y, w, h);
+    };
+    const glass = rgb([5, 6, 6]);
+    box('#000000', 21, 9, 8, 14); // the handle
+    box(glass, 22, 10, 6, 12);
+    box('#000000', 23, 12, 3, 8);
+    box('#000000', 4, 5, 20, 24);
+    box(glass, 5, 6, 18, 22);
+    for (let j = 0; j < SIZE.h; j++) for (let i = 0; i < SIZE.w; i++) box(goldAt(i, j), 6 + i, 8 + j, 1, 1);
+    box(rgb([3, 4, 4]), 5, 27, 18, 1);
+    box('#000000', 2, 1, 22, 8); // foam, more than the glass can hold
+    box('#000000', 6, 0, 13, 2);
+    box('#FFFFFF', 3, 2, 20, 5);
+    box('#FFFFFF', 7, 1, 11, 2);
+    box(rgb([7, 7, 5]), 4, 6, 17, 2);
+    box('#FFFFFF', 5, 8, 4, 3);
+    box(rgb([7, 7, 5]), 5, 10, 3, 1);
+});
+
+/** The halo in two sizes, a checkerboard as the ST would do it: dense near the glass, then thin. */
+const halos = [3, 5].map((reach) => painted(HALO.w, HALO.h, (ctx) => {
+    ctx.fillStyle = rgb([7, 5, 0]);
+    for (let y = 0; y < HALO.h; y++) {
+        for (let x = 0; x < HALO.w; x++) {
+            const far = Math.min(...MUGS.map((left) => {
+                const dx = Math.max(left - 4 - (HALO.x + x), HALO.x + x - (left + SIZE.w + 5), 0);
+                return Math.hypot(dx, Math.max(TOP - 8 - (HALO.y + y), 0));
+            }));
+            const lit = far < reach - 2 ? (x + y) % 2 === 0 : far < reach && x % 2 === 0 && (x / 2 + y) % 2 === 0;
+            if (lit) ctx.fillRect(x, y, 1, 1);
+        }
+    }
+}));
+
 export default class GoldenBeer {
-    constructor() {
-        this.pixels = []; // of the beer: [x, y]
-        this.columns = []; // per mug, for the bubbles: [x, top, bottom]
-        this.glow = null; // the halo, painted anew ten times a second
-        this.glowStep = -1;
+    /** Around the mugs: a halo that swells on the beat. pulse (0..1) follows the music. */
+    drawGlow(ctx, pulse = 0) {
+        const wide = pulse > 0.4 ? 1 : 0;
+        ctx.drawImage(halos[wide](), HALO.x, HALO.y);
     }
 
-    /** Repaints the mugs in the pixels of the stage (rgba, `width` wide). */
-    gild(rgba, width) {
-        this.pixels = [];
-        this.columns = [];
-        const put = (at, colour) => colour.forEach((v, c) => { rgba[at + c] = v; });
-        const beer = new Set();
-
-        for (const { x, y, w, h } of BEER) {
-            for (let i = 0; i < w; i++) {
-                let top = null;
-                let bottom = null;
-                for (let j = 0; j < h; j++) {
-                    const at = ((y + j) * width + x + i) * 4;
-                    // brown is beer; grey is glass, light is foam, black is an outline
-                    if (rgba[at + 3] === 0 || rgba[at] - rgba[at + 2] < 18) continue;
-                    put(at, goldAt(i, j, w, h));
-                    this.pixels.push([x + i, y + j]);
-                    beer.add(at);
-                    top ??= y + j;
-                    bottom = y + j;
-                }
-                if (bottom - top > 6) this.columns.push([x + i, top, bottom]);
-            }
-        }
-
-        // whiter foam and clearer glass
-        for (let y = MUGS.y; y < MUGS.y + MUGS.h; y++) {
-            for (let x = MUGS.x; x < MUGS.x + MUGS.w; x++) {
-                const at = (y * width + x) * 4;
-                if (rgba[at + 3] === 0 || beer.has(at)) continue;
-                const r = rgba[at];
-                if (Math.abs(r - rgba[at + 2]) > 20) continue;
-                if (r > 205) put(at, FOAM);
-                else if (r > 170) put(at, CREAM);
-            }
-        }
-    }
-
-    /** Behind the stage: a halo and slowly turning rays. pulse (0..1) follows the music. */
-    drawGlow(ctx, time, pulse = 0) {
-        const step = Math.floor(time * 10);
-        if (!this.glow) {
-            this.glow = document.createElement('canvas');
-            this.glow.width = 2 * GLOW.w + 1;
-            this.glow.height = GLOW.up + GLOW.down + 1;
-        }
-        if (step !== this.glowStep) {
-            this.glowStep = step;
-            this.paintGlow(this.glow.getContext('2d'), time, pulse);
-        }
-        ctx.drawImage(this.glow, CENTRE.x - GLOW.w, CENTRE.y - GLOW.up);
-    }
-
-    paintGlow(ctx, time, pulse) {
-        ctx.clearRect(0, 0, 2 * GLOW.w + 1, GLOW.up + GLOW.down + 1);
-        const [halo, rays] = [rgb([6, 4, 0]), rgb([5, 3, 0])];
-        const reach = 31 + Math.round(pulse * 3);
-        for (let y = -GLOW.up; y <= GLOW.down; y++) {
-            for (let x = -GLOW.w; x <= GLOW.w; x++) {
-                if ((x + y) & 1) continue; // checkerboard, as the ST would do it
-                const far = Math.hypot(x * 0.72, y);
-                if (far > reach) continue;
-                const ray = Math.sin(Math.atan2(y, x * 0.72) * 9 + time * 0.5) > 0.25;
-                if (!ray && far > 21) continue;
-                ctx.fillStyle = far < 21 ? halo : rays;
-                ctx.fillRect(GLOW.w + x, GLOW.up + y, 1, 1);
-            }
-        }
-    }
-
-    /** In front of the stage: bubbles, the gleam, sparkles. */
+    /** The mugs with bubbles, the gleam and sparkles. */
     draw(ctx, time) {
-        ctx.fillStyle = rgb([7, 7, 6]);
-        this.columns.forEach(([x, top, bottom], n) => {
-            if (n % 2) return;
-            const height = bottom - top;
-            const rise = (time * (5 + (n % 5)) + n * 7.3) % (height * 1.6); // with a pause in between
-            if (rise < height) ctx.fillRect(x, Math.round(bottom - rise), 1, 1);
-        });
-
-        const gleam = MUGS.x - 12 + ((time * 60) % 210); // once every three and a half seconds
-        ctx.fillStyle = '#FFFFFF';
-        if (gleam < MUGS.x + MUGS.w + 16) {
-            for (const [x, y] of this.pixels) {
-                const from = x + (y - MUGS.y) * 0.5 - gleam;
-                if (from >= 0 && from < 3) ctx.fillRect(x, y, 1, 1);
+        const step = Math.floor(time * 12) / 12;
+        const gleam = MUGS[0] - 20 + ((step * 60) % 260); // once every four seconds
+        MUGS.forEach((x, n) => {
+            ctx.drawImage(mug(), x - 6, TOP - 8);
+            ctx.fillStyle = rgb([7, 7, 6]);
+            for (let i = 0; i < 5; i++) {
+                const rise = (step * (6 + ((i + n) % 4) * 2) + i * 5.3 + n * 3.1) % (SIZE.h * 1.5); // with a pause in between
+                if (rise < SIZE.h - 3) ctx.fillRect(x + 2 + i * 3, Math.round(TOP + SIZE.h - 1 - rise), 1, 1);
             }
-        }
-
+            ctx.fillStyle = '#FFFFFF';
+            for (let j = 3; j < SIZE.h; j++) {
+                const from = Math.round(gleam - j * 0.5);
+                const [a, b] = [Math.max(x, from), Math.min(x + SIZE.w, from + 3)];
+                if (b > a) ctx.fillRect(a, TOP + j, b - a, 1);
+            }
+        });
         const turn = time * 1.7;
-        const [x, y] = SPARKLES[(Math.floor(turn) * 3) % SPARKLES.length];
-        if (turn % 1 < 0.5) drawSparkle(ctx, x, y, 3, (turn % 1) * 2);
+        const at = Math.floor(turn) * 3;
+        if (turn % 1 < 0.5) drawSparkle(ctx, MUGS[at % MUGS.length] + [3, 12, 7][at % 7 % 3], TOP + [-4, 5, 11][at % 5 % 3], 4, (turn % 1) * 2);
     }
 }

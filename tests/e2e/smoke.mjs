@@ -25,8 +25,7 @@ const PLAYERS = Number(process.env.PLAYERS || 8);
 const SHOTS = process.env.SHOTS;
 // Art with a drawn fallback in the code: nice to have, not needed to play
 const OPTIONAL_ART = [
-    '/assets/gfx/background/stadium_intro.png',
-    '/assets/gfx/background/podium_scene.png'
+    '/assets/gfx/background/stadium_intro.png'
 ];
 
 const problems = [];

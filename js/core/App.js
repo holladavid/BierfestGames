@@ -225,7 +225,6 @@ render: () => {
         await Promise.all([
             this.assetLoader.loadManifest({
                 'stadium_bg': 'assets/gfx/background/stadium_intro.png',
-                'podium_scene': 'assets/gfx/background/podium_scene.png',
                 'dirndl_sheet': 'assets/gfx/sprites/dirndl_cheerleader.png'
             }),
             this.assetLoader.loadJsonManifest({
@@ -252,7 +251,7 @@ render: () => {
             isMobile: () => this.input.isMobileMode()
         });
         this.scoringScreen = new ScoringScreen(this.renderer, this.synth, this.input);
-        this.podium = new VictoryPodium(this.renderer, this.synth, this.musicPlayer, this.assetLoader, this.input);
+        this.podium = new VictoryPodium(this.renderer, this.synth, this.musicPlayer, this.input);
         this.jukebox = new JukeboxScreen(
             this.renderer,
             this.synth,

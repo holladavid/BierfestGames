@@ -1,32 +1,100 @@
 /**
- * The medal ceremony: medals move with the athletes, are handed over from bronze to gold, and
- * the beer on the table is gold.
+ * The medal ceremony: the three best in full size, whoever they are; medals that move with the
+ * chest they hang on and are handed over from bronze to gold; beer that is gold.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import AthleteAnimator from '../js/render/AthleteAnimator.js';
 import { LOOKS } from '../js/shared/athlete/looks.js';
-import { composeSheet, SHEET_DATA } from '../js/shared/athlete/sideSheet.js';
-import GoldenBeer from '../js/ui/GoldenBeer.js';
+import { textWidth } from '../js/render/PixelFont.js';
+import { MUGS, SIZE, TABLE, goldAt } from '../js/ui/GoldenBeer.js';
 import VictoryPodium from '../js/ui/VictoryPodium.js';
+import { BLOCK_W, MAST, SPOTS } from '../js/ui/ceremonyStage.js';
 import { AWARD_AT, FALL, glintAt, medalHeight } from '../js/ui/medals.js';
 
-test('the medal follows the chest: every frame says where the upper body is', () => {
-    const sheet = composeSheet(LOOKS.find((look) => look.id === 'sepp'));
-    const BUCKLE = 4; // the brass button on the braces, in the middle of the chest
-    const anim = new AthleteAnimator(null, null, SHEET_DATA);
-    for (const name of ['idle', 'triumph']) {
-        anim.setAnimation(name);
-        anim.animations[name].frames.forEach(({ x, y }, i) => {
-            anim.currentFrame = i;
-            const { x: bodyX, y: bodyY } = anim.bodyOffset;
-            const at = (y + 26 + bodyY) * sheet.width + x + 24 + bodyX;
-            assert.equal(sheet.pixels[at], BUCKLE, `${name} ${i}`);
-        });
+/** Notes where everything lands on the stage, pictures included. */
+function recorder() {
+    const boxes = [];
+    const stack = [];
+    let [dx, dy, fill] = [0, 0, ''];
+    return {
+        boxes, font: '', textAlign: '', canvas: { width: 320, height: 200 },
+        save() { stack.push([dx, dy]); }, restore() { [dx, dy] = stack.pop(); },
+        translate(x, y) { dx += x; dy += y; }, clearRect() {}, scale() {},
+        set fillStyle(value) { fill = value; }, get fillStyle() { return fill; },
+        fillRect(x, y, w, h) { boxes.push({ x: x + dx, y: y + dy, w, h, fill }); },
+        drawImage(image, x, y) { boxes.push({ x: x + dx, y: y + dy, w: image.width, h: image.height, fill: 'picture' }); }
+    };
+}
+globalThis.document ??= { createElement: () => ({ width: 0, height: 0, getContext: recorder }) };
+
+/** A ceremony at one moment: beat, seconds since the anthem, promille of all three. */
+function ceremony(looks, { beat = 0, since = 60, phase = 'CELEBRATE', promille = 0, timer = 20 } = {}) {
+    return Object.assign(Object.create(VictoryPodium.prototype), {
+        timer, phase, winner: null, sinceAnthem: () => since,
+        topThree: looks.map((look) => ({ look: look.id, player_name: look.name, promille, calculated_score: 9 })),
+        musicPlayer: { isPlaying: true, getCurrentBeat: () => beat }
+    });
+}
+const drawn = (podium, rank, beat) => {
+    const ctx = recorder();
+    podium.drawAthlete(ctx, rank, beat);
+    return ctx.boxes;
+};
+
+test('all sixteen fit on every place: below the headline, off the flag, inside the picture', () => {
+    for (const look of LOOKS) {
+        for (const rank of [0, 1, 2]) {
+            for (const beat of [0.25, 1.25, 4.25, 5.6]) {
+                for (const [timer, phase] of [[20, 'CELEBRATE'], [20.7, 'CELEBRATE'], [23, 'CELEBRATE'], [4, 'HOIST']]) {
+                    const boxes = drawn(ceremony([look, look, look], { beat, promille: 2.5, timer, phase }), rank, beat);
+                    const where = `${look.id} on place ${rank + 1}`;
+                    assert.ok(Math.min(...boxes.map((b) => b.y)) >= 24, `${where}: head in the headline`);
+                    assert.ok(Math.min(...boxes.map((b) => b.x)) >= -6, `${where}: cut off on the left`);
+                    assert.ok(Math.max(...boxes.map((b) => b.x + b.w)) <= MAST.x + 6, `${where}: in front of the flag`);
+                }
+            }
+        }
     }
-    anim.setAnimation('triumph');
-    const lifts = anim.animations.triumph.frames.map((f) => f.body.y);
-    assert.deepEqual(lifts, [0, -1], 'the winner breathes, and the medal with him');
+});
+
+test('the medal stays where it is on the chest, whatever the chest does', () => {
+    const middle = ({ x, y, w, h }) => [x + w / 2, y + h / 2];
+    for (const look of LOOKS) {
+        for (const rank of [0, 1, 2]) {
+            const places = new Set();
+            for (const [beat, timer] of [[0, 20], [0.25, 20.3], [0.6, 20.7], [1.25, 21], [5.25, 22], [5.75, 23.1]]) {
+                const at = { beat, timer, promille: 2.5 };
+                const without = drawn(ceremony([look, look, look], { ...at, since: -1 }), rank, beat);
+                const boxes = drawn(ceremony([look, look, look], at), rank, beat);
+                const medal = boxes.find((box, i) => JSON.stringify(box) !== JSON.stringify(without[i])); // the first strip of its ribbon
+                const neck = boxes.find((b) => b.w === 9 && b.h === 7 && b.fill === '#000000');
+                places.add(String([middle(medal)[0] - middle(neck)[0], middle(medal)[1] - middle(neck)[1]]));
+            }
+            assert.equal(places.size, 1, `${look.id} on place ${rank + 1}: ${[...places].join(' | ')}`);
+        }
+    }
+});
+
+test('nothing stands in the way of anything else', () => {
+    const [first, second, third] = SPOTS.map(({ x }) => [x - BLOCK_W / 2, x + BLOCK_W / 2]);
+    assert.ok(second[0] > 0 && second[1] < first[0] && first[1] < third[0] && third[1] < MAST.x);
+    assert.ok(SPOTS[0].y < SPOTS[1].y && SPOTS[1].y < SPOTS[2].y, 'the winner stands highest');
+    assert.ok(MUGS[0] >= TABLE.x && MUGS.at(-1) + SIZE.w < TABLE.x + TABLE.w && TABLE.x + TABLE.w < 320);
+    const name = (text) => textWidth(text, 'bold 8px monospace');
+    assert.ok(name('MMMMMMMMMM') <= BLOCK_W - 2, 'ten letters, as many as a name may have');
+});
+
+test('no place stays empty: a full Mass and a pretzel step in, and get their medals', () => {
+    const podium = Object.assign(ceremony([LOOKS[0]]), { awarded: 0, particles: [] });
+    assert.deepEqual([0, 1, 2].map((rank) => podium.placeOf(rank).name), ['SEPP', 'FULL MASS', 'A PRETZEL']);
+    for (const rank of [1, 2]) {
+        const ctx = recorder();
+        podium.drawStandIn(ctx, rank);
+        assert.ok(ctx.boxes.length > 20, 'the prize and its medal');
+    }
+    const rings = [];
+    for (let i = 0; i < 4; i++) { podium.awardMedals(); rings.push(podium.particles.length); }
+    assert.deepEqual(rings, [10, 20, 30, 30]);
 });
 
 test('bronze, silver, gold: each medal comes down once and stays', () => {
@@ -61,16 +129,14 @@ test('winner and runners-up hop on the beat, never all by themselves', () => {
     assert.deepEqual(hops(5.8), [0, 0, 0]);
 });
 
-test('brown beer turns to gold, glass and table stay what they are', () => {
-    const rgba = new Uint8ClampedArray(320 * 200 * 4);
-    const at = (x, y) => (y * 320 + x) * 4;
-    for (let i = 0; i < rgba.length; i += 4) rgba.set([129, 62, 14, 255], i);
-    rgba.set([145, 144, 142, 255], at(222, 108)); // glass
-    const beer = new GoldenBeer();
-    beer.gild(rgba, 320);
-    const [r, g, b] = rgba.subarray(at(223, 108), at(223, 108) + 3);
-    assert.ok(r === 255 && g > 150 && b < 150, `${r} ${g} ${b}`);
-    assert.deepEqual([...rgba.subarray(at(222, 108), at(222, 108) + 3)], [145, 144, 142]);
-    assert.deepEqual([...rgba.subarray(at(233, 112), at(233, 112) + 3)], [129, 62, 14], 'the table');
-    assert.ok(beer.pixels.length > 300 && beer.columns.length > 20);
+test('the beer is gold from rim to rim, brightest on the left', () => {
+    const light = (i, j) => goldAt(i, j).match(/\d+/g).map(Number);
+    for (let j = 0; j < SIZE.h; j++) {
+        for (let i = 0; i < SIZE.w; i++) {
+            const [r, g, b] = light(i, j);
+            assert.ok(r > 200 && g > 90 && b < 160 && r >= g && g > b, `${r} ${g} ${b} at ${i}, ${j}`);
+        }
+    }
+    const sum = (i) => light(i, 8).reduce((a, b) => a + b);
+    assert.ok(sum(3) > sum(8) && sum(8) > sum(15));
 });

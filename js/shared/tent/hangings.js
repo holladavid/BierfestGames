@@ -49,7 +49,7 @@ const gingerbread = (words, icing) => painted(HEART.w, HEART.h, (ctx) => {
 // One half of a pretzel: from the thick belly at the bottom around the loop, through the knot and
 // down to the end of the arm. The other half is its mirror image.
 const STRAND = [[18, 25], [26, 24], [32, 18], [32, 9], [27, 4], [21, 6], [17, 12], [12, 18], [9, 23]];
-const pretzel = () => painted(HEART.w, HEART.h, (ctx) => {
+export const pretzel = () => painted(HEART.w, HEART.h, (ctx) => {
     const along = ([first, last], mirrored, colour, size, dy = 0) => STRAND.slice(first + 1, last + 1).forEach(([x1, y1], n) => {
         const i = first + n;
         const [x0, y0] = STRAND[i];
