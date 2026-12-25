@@ -9,6 +9,7 @@ import { drawText, textWidth } from '../render/PixelFont.js';
 import { painted } from '../render/painted.js';
 import { view } from '../render/view.js';
 import { drawTeam, seatAt } from './wings.js';
+import { backdropOf } from './backdrops/index.js';
 import { KEYS, OK_KEY, centreOf, cleanName, keyAt, stepKey, stepRow } from './nameKeyboard.js';
 
 // The figure picker: a row of men and a row of women, indexes as in LOOKS.
@@ -883,14 +884,22 @@ export default class LobbyManager {
 
         // Dark blue behind the figures: their outlines and black hats need something to stand out from
         ctx.fillStyle = this.renderer.atari9BitToRgb([1, 1, 3]);
-        ctx.fillRect(10, 30, 84, 118);
         ctx.fillRect(FIGURE_CELL.x, FIGURE_CELL.rows[0], FIGURE_CELL.w * FIGURES_PER_ROW - 1, FIGURE_CELL.rows[1] + FIGURE_CELL.h - FIGURE_CELL.rows[0]);
 
-        // The highlighted one, large
+        // The highlighted one, large, and where they come from; it moves twice per beat
+        const home = backdropOf(look.id, Math.floor(this.beat * 2));
+        if (home) ctx.drawImage(home, 10, 30);
+        else ctx.fillRect(10, 30, 84, 118);
         ctx.textAlign = 'center';
         ctx.fillStyle = '#FFFFFF';
         ctx.font = 'bold 8px monospace';
-        if (this.playerName !== look.name) drawText(ctx, this.playerName, 52, 41, 80);
+        if (this.playerName !== look.name) {
+            const width = Math.min(80, textWidth(this.playerName, ctx.font));
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(50 - Math.ceil(width / 2), 32, width + 4, 12);
+            ctx.fillStyle = '#FFFFFF';
+            drawText(ctx, this.playerName, 52, 41, 80);
+        }
         drawFrontFigure(ctx, look, 52, 140, { bob: beat % 2, time: this.timer });
         drawAura(ctx, look, 52, 140, this.timer);
         ctx.textAlign = 'center';

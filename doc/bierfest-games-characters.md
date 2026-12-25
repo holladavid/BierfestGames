@@ -30,6 +30,29 @@ Sixteen regulars, oddballs and one goat. Each of them can be told apart by three
 
 The man and the woman in the same line of the two tables share a trick.
 
+## Where they come from
+
+Behind the figure that is highlighted in the picker stands the place its story talks about (`js/ui/backdrops/`):
+
+| | Place | What to look for |
+| :--- | :--- | :--- |
+| **Sepp** | His table in the inn | Photographs of 2006, 2016 and 2026: same man, same chair |
+| **Xaver** | The circus | A unicycle and a juggling club with a bite missing, a sign: NOT FOOD |
+| **Flori** | Under Svetlana's balcony | She waves with a handkerchief, the fan club with hearts on sticks |
+| **Hias** | His cabbage field | A barn for COWS ONLY, and pegs on their noses |
+| **Wastl** | The mountain top | Three followers with long beards. A bird has moved in with one, a spider with another |
+| **Korbi** | A back yard | Two houses FOR SALE, grandma's amplifiers, a sprayed pretzel |
+| **Girgl** | The roofs at dusk | The guardian angel with an empty mug: PAY! |
+| **Alois** | The bus stop | NEXT BUS: 1962, three gravestones for three doctors, and a snail |
+| **Vroni** | The taproom after closing time | Dieter, asleep on his arms |
+| **Resi** | The auction | The barn, the cow and the buyer, all SOLD |
+| **Zenzi** | Her garden | Two flowers who talk about beer |
+| **Gretl** | The park in November | The class, wrapped up and at a safe distance |
+| **Toni** | The door of the club | The last one who woke her, still flying past the moon |
+| **Mitzi** | The Alps | Somebody's legs in the snow, a sign: PSST! |
+| **Liesl** | The tombola | Exactly fourteen toasters, and the boat |
+| **Traudl** | Her parlour | All nine grandchildren, the heart drops on the sideboard |
+
 ## Where it lives
 
 | File | What |
@@ -40,6 +63,7 @@ The man and the woman in the same line of the two tables share a trick.
 | `js/shared/athlete/quirks.js` | trademarks in the front view (lobby, disciplines), and what drifts up beside the figure in the lobby |
 | `js/shared/athlete/sideQuirks.js` | trademarks in the side view (intro, podium) |
 | `js/shared/athlete/portrait.js` | the 9 x 9 heads in lists and tables |
+| `js/ui/backdrops/` | the places behind the highlighted figure: `men.js`, `women.js`, and `Scene.js` with the tools to draw them |
 
 ## Rules for a new trademark
 
@@ -49,3 +73,10 @@ The man and the woman in the same line of the two tables share a trick.
 * Whatever is held in the left hand follows it (`left` in `quirks.js`), and what is worn on the legs belongs in the `legs` layer, so that it bends and trembles with them.
 * Sepp also plays the master of ceremonies in the intro. He leaves his chair at the table there.
 * Colours stay inside the 9-bit palette of the Atari ST.
+
+## Rules for a place
+
+* 84 x 118 pixels, and the figure stands in the middle: what matters goes to the left, to the right, or above the head.
+* **Sixteen colours** for all four phases together, nothing see-through, two colours are mixed by dithering. No large black area behind a head, or black hair and hats disappear.
+* Four phases that change twice per beat of the lobby's music. Something small moves; the figure in front stays the main thing.
+* It shows what the story says, in the same numbers. `tests/backdrops.test.mjs` counts the toasters.
