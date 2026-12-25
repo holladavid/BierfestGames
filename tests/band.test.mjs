@@ -6,10 +6,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import YmReplayer from '../js/audio/YmReplayer.js';
-import BrassBand, { noteFor, strokeAt } from '../js/ui/BrassBand.js';
-import { waitressAt } from '../js/ui/BeerTent.js';
+import BrassBand, { noteFor, strokeAt } from '../js/shared/tent/BrassBand.js';
+import { waitressAt } from '../js/shared/tent/BeerTent.js';
 import { GLANCES, glanceAt } from '../js/ui/IntroAnimation.js';
-import SchunkelCrowd from '../js/ui/SchunkelCrowd.js';
+import SchunkelCrowd from '../js/shared/tent/SchunkelCrowd.js';
 
 const read = (name) => JSON.parse(fs.readFileSync(new URL(`../data/music/${name}.json`, import.meta.url), 'utf8'));
 const RATE = 8000;

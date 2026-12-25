@@ -1,9 +1,9 @@
 import DisciplineRun from '../DisciplineRun.js';
-import { drawPub } from '../../shared/Pub.js';
-import { drawCrowd } from '../../shared/Crowd.js';
+import Festzelt from '../../shared/tent/Festzelt.js';
+import * as voices from '../../shared/tent/tentSounds.js';
 import { drawActionButtons } from '../../shared/Hud.js';
 import { perkIdOf } from '../../shared/athlete/perks.js';
-import { TRICKS } from './tricks.js';
+import { LINES, SHOWERS, TRICKS } from './tricks.js';
 import { drawTrickEffects } from './effects.js';
 import { drawScaffold, drawFunnelAndHose, drawChugger, drawBurpBubble } from './scene.js';
 import { drawTelemetry, drawSwallowBar } from './hud.js';
@@ -11,12 +11,11 @@ import * as sounds from './sounds.js';
 import * as trickSounds from '../../shared/trickSounds.js';
 
 /**
- * Chug Siphon v2.1
- * - Smooth, readable 2-button rhythm: alternate A/B, hold through red SWALLOW, hit green OK!
- * - Multi-harmonic reactive beer waves sloshing inside the funnel on every gulp
- * - Seamless metallic/rubber funnel-to-hose collar clamp
- * - Progressive beer-belly swell (0% -> 100% drunk) + Elk-Roar MEGA BURP finale!
- * - Relieved C-major victory jingle with full 2.55s pause before showing the score card
+ * Chug Siphon: 1.5 litres through a funnel, against the clock.
+ * - Two buttons in turn; wait while the bar is red, tap when it is green
+ * - Every gulp plays the next note of the title waltz, the band moves with it, and the tent
+ *   claps, chants and groans along (shared/tent/Festzelt.js)
+ * - The belly grows, the burp at the end clears the room, and the Tusch brings it back
  */
 export default class ChugSiphonRun extends DisciplineRun {
     constructor(context) {
@@ -24,6 +23,12 @@ export default class ChugSiphonRun extends DisciplineRun {
         this.time = 0;          // since the rules card: drives the animations
         this.started = false;
         this.finishedFor = null; // seconds since the funnel ran dry
+        this.tent = new Festzelt({ player: this.player });
+        this.tent.hum.start(this.synth);
+        this.tuneStep = 0;      // the note of the waltz the next gulp plays
+        this.lastGulp = null;   // { step, at, perfect } for the band
+        this.partyStarted = false;
+        this.lineUntil = 0;
 
         // The player's trick (tricks.js): what it does, and what it did this turn
         this.perk = perkIdOf(this.player);
@@ -73,7 +78,6 @@ export default class ChugSiphonRun extends DisciplineRun {
         this.hosePulses = [];
         this.flashA = 0;
         this.flashB = 0;
-        this.crowdCheerPlayed = false;
 
         // Finish burp animation state
         this.burpRumblePlayed = false;
@@ -135,6 +139,12 @@ export default class ChugSiphonRun extends DisciplineRun {
             if (this.effectTimer === 0) this.effect = null;
         }
         this.hearts = this.hearts.filter((h) => this.time - h.born < 1.4);
+        const song = this.finishedFor !== null && this.musicPlayer?.isPlaying ? this.musicPlayer : null;
+        this.tent.update(dt, {
+            heat: this.heat(),
+            notes: song ? song.getNotes() : this.bandNotes(),
+            beat: song ? song.getCurrentBeat() : null
+        });
 
         // Smooth beer surface catch-up & lively damped wave physics
         this.displayLiquid += (this.liquid - this.displayLiquid) * Math.min(1, dt * 8.5);
@@ -152,10 +162,32 @@ export default class ChugSiphonRun extends DisciplineRun {
         this.hosePulses = this.hosePulses.filter(p => p.t < 1.0);
     }
 
-    begin() {
+    /** The tent counts in: "Oans, zwoa, drei" ... */
+    countIn(_step) {
+        this.tent.pulse();
+        this.waveEnergy = Math.max(this.waveEnergy, 0.4);
+    }
+
+    begin() { // ... "g'suffa!"
         this.started = true;
         this.waveEnergy = 0.7;
-        this.say('CHUG!!', 0.7);
+        this.say("G'SUFFA!!", 0.7);
+        this.tent.react('toast', 0.9);
+    }
+
+    /** How excited the tent is, 0..1. */
+    heat() {
+        if (!this.started) return 0.14;
+        if (this.finishedFor !== null) return 1;
+        if (this.chokeTimer > 0) return 0.1;
+        return Math.min(1, 0.14 + this.combo * 0.06 + this.getDrunkProgress() * 0.35);
+    }
+
+    /** What the band plays: the note of the last gulp, or the fanfare after the burp. */
+    bandNotes() {
+        if (this.finishedFor !== null) return sounds.fanfareNotes(this.finishedFor - 0.35);
+        if (!this.lastGulp) return null;
+        return sounds.gulpNotes(this.lastGulp.step, this.time - this.lastGulp.at, this.lastGulp.perfect);
     }
 
     play(dt, input) {
@@ -246,7 +278,7 @@ export default class ChugSiphonRun extends DisciplineRun {
             this.flowRate = Math.min(14, 8.2 + this.combo * 0.45);
             this.perfectFlash = 1.0;
             const praise = this.perfectCount >= 3 ? `PERFECT x${this.combo}!` : 'PERFECT!';
-            this.say(prevBubble ? 'CLUTCH GULP!' : praise, 0.58);
+            if (this.time >= this.lineUntil) this.say(prevBubble ? 'CLUTCH GULP!' : praise, 0.58);
             this.spawnFunnelSplash(3);
         } else {
             this.flowRate = Math.min(9, 4.8 + this.combo * 0.22);
@@ -256,14 +288,15 @@ export default class ChugSiphonRun extends DisciplineRun {
         if (this.played.yodel) drainBurst *= this.trick.drain;
         this.liquid = Math.max(0, this.liquid - drainBurst);
         this.hosePulses.push({ t: 0.0, isAir: false });
-        sounds.playGulp(this.synth, this.combo, hitPerfect);
+        sounds.playGulp(this.synth, this.tuneStep, hitPerfect);
+        this.lastGulp = { step: this.tuneStep, at: this.time, perfect: hitPerfect };
+        this.tuneStep = (this.tuneStep + 1) % sounds.TUNE.length;
+        this.tent.pulse();
+        if (this.tent.doing === 'chant' && this.gulpCount % 2 === 0) voices.playChant(this.synth, this.gulpCount % 4 ? -0.5 : 0.5);
         if (this.perk === 'turbo') trickSounds.playSlurp(this.synth);
         if (this.perk === 'charmer' && hitPerfect) this.blowHearts(2);
 
-        if (!this.crowdCheerPlayed && this.getDrunkProgress() >= 0.8 && this.combo >= 4) {
-            this.crowdCheerPlayed = true;
-            this.synth?.playCrowdCheerSFX?.(1.0);
-        }
+        if (this.combo === 6 && !this.tent.act) this.tent.call('EX! EX! EX!', 1.4);
 
         if (this.liquid > 0) this.playTrick();
         if (this.liquid <= 0) return this.runDry();
@@ -278,13 +311,17 @@ export default class ChugSiphonRun extends DisciplineRun {
 
         if (perk === 'regular' && !this.flourished && gone >= trick.toast) {
             this.flourish('toast', 1.5, trickSounds.playClink);
+            this.tent.react('toast', 1.5, `PROST, ${this.player.name ?? ''}!`);
         } else if (perk === 'charmer' && !this.flourished && gone >= trick.sigh) {
             this.flourish('sigh', 1.6, trickSounds.playSmooch);
+            this.tent.react('swoon', 2.0, '*SIGH*');
             this.blowHearts(8);
         } else if (perk === 'liver' && !this.flourished && gone >= trick.clang) {
             this.flourish('clang', 1.3, trickSounds.playClang);
+            this.tent.react('jolt', 0.5);
         } else if (perk === 'turbo' && !this.flourished && gone >= trick.slurp) {
             this.flourish('slurp', 1.1, trickSounds.playDrain);
+            this.tent.react('lean', 1.1, 'WHOOOA!');
         } else if (perk === 'fart') {
             if (gone >= trick.at[played.fart ?? 0]) this.fart();
         } else if (perk === 'yodel' && !played.yodel && gone >= trick.at) {
@@ -306,6 +343,26 @@ export default class ChugSiphonRun extends DisciplineRun {
         this.flourished = true;
         this.showEffect(effect, seconds);
         sound(this.synth);
+        this.shine();
+    }
+
+    /** The moment belongs to this very figure: its own line, and whatever falls from the roof. */
+    shine() {
+        const { look } = this.player;
+        if (LINES[look]) {
+            this.say(LINES[look], 1.2);
+            this.lineUntil = this.time + 1.1; // no praise over it
+        }
+        const shower = SHOWERS[look];
+        if (!shower) return;
+        for (let i = 0; i < shower.count; i++) {
+            this.particles.push({
+                x: 4 + Math.random() * 312, y: 26 + Math.random() * 40,
+                vx: (Math.random() - 0.5) * 26, vy: 8 + Math.random() * 30, gravity: shower.gravity,
+                size: Math.random() > 0.5 ? 2 : 1, life: 1.2 + Math.random() * 1.1,
+                color: shower.colors[i % shower.colors.length]
+            });
+        }
     }
 
     /** Hearts rising left and right of the chugger. */
@@ -323,8 +380,10 @@ export default class ChugSiphonRun extends DisciplineRun {
         this.showEffect('fart', 0.9);
         this.shakeTimer = 0.2;
         this.waveEnergy = 1.6;
-        this.say('PFFFRRT! TURBO!', 1.0);
+        this.shine();
         trickSounds.playFart(this.synth);
+        voices.playYuck(this.synth);
+        this.tent.react('nose', 1.4, 'EEEWW!');
 
         for (let i = 0; i < 18; i++) {
             this.particles.push({
@@ -343,9 +402,10 @@ export default class ChugSiphonRun extends DisciplineRun {
     yodel() {
         this.played.yodel = 1;
         this.showEffect('yodel', 1.4);
-        this.say('HOLLADIOOO!', 1.2);
+        this.shine();
         trickSounds.playYodel(this.synth);
-        this.synth?.playCrowdCheerSFX?.(0.8);
+        voices.playOvation(this.synth, 0.4, 0.75);
+        this.tent.react('pogo', 1.8, 'HOLLADIO!');
     }
 
     /** The beer keeps running; whoever taps now wakes the sleeper. */
@@ -357,6 +417,9 @@ export default class ChugSiphonRun extends DisciplineRun {
         this.isBubbleSwallow = false;
         this.say('SHHH! DO NOT TAP!', this.trick.nap);
         trickSounds.playSnore(this.synth);
+        voices.playHush(this.synth);
+        sounds.playLullaby(this.synth);
+        this.tent.react('hush', this.trick.nap, 'PSSST!');
     }
 
     /** One frame asleep; returns true when the funnel runs dry. */
@@ -381,7 +444,8 @@ export default class ChugSiphonRun extends DisciplineRun {
             this.napTimer = 0;
             this.triggerChoke('RUDE AWAKENING!');
         } else if (this.napTimer === 0) {
-            this.say('GOOD MORNING!', 0.8);
+            this.say(LINES[this.player.look] ?? 'GOOD MORNING!', 0.9);
+            this.tent.react('polite', 0.6);
         }
         return false;
     }
@@ -403,6 +467,8 @@ export default class ChugSiphonRun extends DisciplineRun {
             this.say('BUBBLE! HOLD!', 0.82);
             this.hosePulses.push({ t: 0.0, isAir: true });
             sounds.playBubble(this.synth);
+            voices.playGasp(this.synth);
+            if (!this.tent.act) this.tent.react('gasp', 0.62);
         } else {
             this.isBubbleSwallow = false;
             if (pct < 35) {
@@ -438,8 +504,9 @@ export default class ChugSiphonRun extends DisciplineRun {
         if (this.trick.forgive && !this.played.lucky) {
             this.played.lucky = 1;
             this.showEffect('angel', 1.2);
-            this.say('GUARDIAN ANGEL!', 1.0);
+            this.shine();
             trickSounds.playAngel(this.synth);
+            this.tent.react('gasp', 1.0, 'A MIRACLE!');
             return;
         }
         this.chokeCount++;
@@ -447,17 +514,25 @@ export default class ChugSiphonRun extends DisciplineRun {
         this.flowRate = 0;
         this.swallowTimer = 0;
         this.isBubbleSwallow = false;
+        this.effect = null; // whatever was going on is over
+        this.effectTimer = 0;
         this.chokeTimer = this.trick.cough ?? 1.25;
         this.shakeTimer = 0.25;
         this.waveEnergy = 1.1;
         this.say(reason, 1.15);
         sounds.playChoke(this.synth);
+        voices.playGroan(this.synth);
+        this.lastGulp = null; // the band falls apart, and the line starts again
+        this.tuneStep = this.tuneStep < sounds.LINE ? 0 : sounds.LINE;
+        this.tent.react(this.perk === 'turbo' ? 'duck' : 'groan', this.chokeTimer, this.perk === 'turbo' ? 'FIRE!!' : 'OOOH!');
         if (this.perk === 'turbo') {
             this.showEffect('siren', this.chokeTimer); // as long as the cough
             trickSounds.playSiren(this.synth);
         } else if (this.perk === 'liver') {
             this.showEffect('clang', this.chokeTimer);
             trickSounds.playClang(this.synth, 0.25); // after the cough
+        } else {
+            sounds.playWahWah(this.synth);
         }
 
         for (let i = 0; i < 12; i++) {
@@ -467,9 +542,11 @@ export default class ChugSiphonRun extends DisciplineRun {
 
     runDry() {
         this.liquid = 0;
+        this.flowRate = 0;
         this.swallowTimer = 0;
         this.isBubbleSwallow = false;
         this.finishedFor = 0;
+        this.tent.react('gasp', 0.35);
         return true;
     }
 
@@ -519,9 +596,32 @@ export default class ChugSiphonRun extends DisciplineRun {
                     color: i % 3 === 0 ? [5, 7, 3] : (i % 3 === 1 ? [7, 7, 7] : [7, 7, 4])
                 });
             }
-            this.particles.confetti();
-            this.synth?.playCrowdCheerSFX?.(1.3);
+            this.tent.react('duck', 1.05, 'WHOA!!');
         }
+        if (time >= 1.4 && !this.partyStarted) this.startParty();
+    }
+
+    /** The room has aired: now everybody says what they think of it. */
+    startParty() {
+        this.partyStarted = true;
+        const score = ChugSiphonRun.scoreForTime(this.elapsed);
+        const [act, call, power] = score >= 9.5 ? ['party', 'LEGEND!!', 1]
+            : score >= 8 ? ['party', 'BRAVO!!', 0.8]
+                : score >= 6 ? ['polite', 'NOT BAD!', 0.4] : ['polite', 'WELL... PROST!', 0.15];
+        this.tent.react(act, Infinity);
+        this.tent.call(call, 3);
+        voices.playOvation(this.synth, power);
+        if (act === 'party') this.particles.confetti(score >= 9.5 ? 46 : 26);
+    }
+
+    /** The pause menu is open: silence. The next frame of play brings the voices back. */
+    onPause() {
+        super.onPause();
+        this.tent.hum.setHeat(0);
+    }
+
+    destroy() {
+        this.tent.hum.stop();
     }
 
     spawnFunnelSplash(count) {
@@ -566,24 +666,13 @@ export default class ChugSiphonRun extends DisciplineRun {
         return super.controls();
     }
 
-    crowdMood() {
-        const t = this.finishedFor;
-        if (t !== null && t >= 0.35 && t < 1.45) return 'shock';
-        if (this.chokeTimer > 0) return 'choke';
-        if (this.effect === 'fart') return 'shock';
-        if (this.effect === 'yodel') return 'wild';
-        if (this.napTimer > 0) return 'calm';
-        if ((t !== null && t >= 1.45) || this.combo >= 5 || this.flowRate > 9) return 'wild';
-        return this.running ? 'playing' : 'calm';
-    }
-
     render(ctx) {
         this.withShake(ctx, () => {
-            drawPub(ctx, this.player, this.time);
+            this.tent.drawBack(ctx);
             drawScaffold(ctx);
-            drawCrowd(ctx, this.crowdMood(), this.time);
             drawFunnelAndHose(ctx, this);
             drawChugger(ctx, this);
+            this.tent.drawFront(ctx);
             this.particles.draw(ctx);
             drawTrickEffects(ctx, this);
         });

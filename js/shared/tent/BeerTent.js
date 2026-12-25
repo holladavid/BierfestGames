@@ -3,7 +3,7 @@
  * garland along the stage, gingerbread hearts, a waitress with full mugs, and the sound of a
  * few hundred people talking.
  */
-import { rgb } from '../render/palette.js';
+import { rgb } from '../../render/palette.js';
 import { HEADS, BODIES, MUG } from './schunkelSprites.js';
 import { coloursOf, stamp } from './pixelMaps.js';
 

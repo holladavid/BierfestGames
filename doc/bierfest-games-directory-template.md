@@ -45,7 +45,7 @@ bierfest-games/
 │   │   └── StateMachine.js      # Globaler Zustands-Manager (Lobby -> Spieldurchlauf)
 │   ├── disciplines/             # siehe doc/ADDING_A_DISCIPLINE.md
 │   │   ├── registry.js          # Liste aller Disziplinen in Spielreihenfolge
-│   │   ├── DisciplineRunner.js  # Regelkarte, Countdown, Ergebniskarte für jede Disziplin
+│   │   ├── DisciplineRunner.js  # Regelkarte, Anzählen, Ergebniskarte für jede Disziplin
 │   │   ├── DisciplineRun.js     # Basisklasse für den Durchgang eines Spielers
 │   │   └── chug-siphon/         # Disziplin: Trichter-Exen (ein Ordner je Disziplin)
 │   ├── input/
@@ -53,8 +53,10 @@ bierfest-games/
 │   ├── render/
 │   │   ├── AtariRenderer.js     # Canvas-Renderer mit Scanline-Rasterung & Palette-Splits
 │   │   ├── PixelFont.js         # Eigene Bitmap-Schrift (Zeichen in glyphs.js)
+│   │   ├── painted.js           # Einmal gemalte, danach nur noch kopierte Bilder
 │   │   └── Transition.js        # Jalousie-Übergang zwischen den Bildschirmen
-│   ├── shared/                  # Von allen Disziplinen genutzt: Kneipe, Publikum, HUD, Karten, Flaggen
+│   ├── shared/                  # Von allen Disziplinen genutzt: HUD, Karten, Flaggen, Figuren
+│   │   ├── tent/                # Das Festzelt: Gäste, Blaskapelle, Stimmen (Festzelt.js = Bühne der Disziplinen)
 │   │   └── judges/              # Die drei Schiedsrichter: im Code gezeichnet, Regie und Töne
 │   └── ui/
 │       ├── LobbyManager.js      # Spieler-Registrierung, Sponsoren-Auswahl & sample-Trigger

@@ -1,43 +1,33 @@
 import { rgb } from '../../render/palette.js';
 import { drawText } from '../../render/PixelFont.js';
+import { board } from '../../shared/Hud.js';
 
 // Chug Siphon's own readouts: the box on the right and the swallow bar at the bottom.
 
 export function drawTelemetry(ctx, run) {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
-    ctx.fillRect(222, 32, 90, 72);
-    ctx.strokeStyle = rgb([7, 5, 0]);
-    ctx.strokeRect(222, 32, 90, 72);
+    board(ctx, 228, 29, 85, 42);
 
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 8px monospace';
-    drawText(ctx, `TIME: ${run.elapsed.toFixed(2)}s`, 228, 44);
-
-    const liters = ((run.displayLiquid / 100) * 1.5).toFixed(2);
+    drawText(ctx, `TIME ${run.elapsed.toFixed(2)} s`, 233, 39);
     ctx.fillStyle = rgb([7, 6, 1]);
-    drawText(ctx, `LEFT: ${liters}L`, 228, 56);
+    drawText(ctx, `LEFT ${((run.displayLiquid / 100) * 1.5).toFixed(2)} L`, 233, 50);
 
-    ctx.fillStyle = '#00FF49';
-    ctx.font = '7px monospace';
-    drawText(ctx, `PERF: ${run.perfectCount}`, 228, 69);
+    // perfect gulps and coughs, ticked off in chalk
+    ctx.font = '6px monospace';
+    tally(ctx, 'PERFECT', run.perfectCount, 59, rgb([1, 7, 2]));
+    tally(ctx, 'COUGHS', run.chokeCount, 68, run.chokeCount ? rgb([7, 3, 2]) : rgb([4, 4, 4]));
+}
 
-    ctx.fillStyle = run.chokeCount > 0 ? rgb([7, 2, 2]) : '#888888';
-    drawText(ctx, `ERR:  ${run.chokeCount}`, 272, 69);
-
-    const pct = Math.floor(run.getDrunkProgress() * 100);
-    ctx.fillStyle = pct >= 70 ? rgb([7, 2, 2]) : (pct >= 35 ? rgb([7, 5, 0]) : '#AAAAAA');
-    drawText(ctx,
-        pct >= 70 ? 'PHASE: CRUNCH!' : (pct >= 35 ? 'PHASE: HEATING' : 'PHASE: FRESH'),
-        228,
-        82
-    );
-
-    ctx.fillStyle = '#AAAAAA';
-    drawText(ctx, 'FLOW', 228, 95);
-    ctx.fillStyle = '#222222';
-    ctx.fillRect(256, 89, 48, 6);
-    ctx.fillStyle = run.perfectFlash > 0.1 ? rgb([7, 6, 1]) : rgb([0, 7, 2]);
-    ctx.fillRect(256, 89, Math.min(48, Math.floor((run.flowRate / 14) * 48)), 6);
+/** Strokes in bundles of five, as on a beer mat. */
+function tally(ctx, label, count, y, colour) {
+    ctx.fillStyle = colour;
+    drawText(ctx, label, 233, y);
+    for (let i = 0; i < Math.min(count, 20); i++) {
+        const x = 265 + Math.floor(i / 5) * 12 + (i % 5) * 2;
+        if (i % 5 < 4) ctx.fillRect(x, y - 5, 1, 5);
+        else for (let k = 0; k < 9; k++) ctx.fillRect(x - 9 + k, y - 1 - (k >> 1), 1, 1); // the fifth goes across
+    }
 }
 
 export function drawSwallowBar(ctx, run) {
@@ -46,8 +36,7 @@ export function drawSwallowBar(ctx, run) {
     const bw = 120;
     const bh = 12;
 
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+    board(ctx, bx, by, bw, bh);
 
     if (run.napTimer > 0) {
         ctx.fillStyle = rgb([1, 2, 6]);

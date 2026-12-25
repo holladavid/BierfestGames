@@ -17,6 +17,8 @@ const TARGET_LUFS = -19.5;   // integrated loudness of every track (ITU-R BS.177
 const TOLERANCE = 1.0;
 const MAX_PEAK_DB = -0.5;
 const MIN_PHONE_PEAK_DB = -20; // feedback sounds above 500 Hz, about what a phone can play
+const HUM = 'tent hum';        // the background: must stay HUM_BELOW_GULP under the quietest gulp
+const HUM_BELOW_GULP = 6;
 
 const { sponsors } = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/sponsors.json'), 'utf8'));
 const tracks = [
@@ -33,7 +35,7 @@ async function measure(files) {
     const { default: Synth } = await import('/js/audio/ChiptuneSynth.js');
     const { default: Player } = await import('/js/audio/MusicPlayer.js');
     const chug = await import('/js/disciplines/chug-siphon/sounds.js');
-    const shared = await import('/js/shared/sounds.js');
+    const tent = await import('/js/shared/tent/tentSounds.js');
     const trick = await import('/js/shared/trickSounds.js');
     const jury = await import('/js/shared/judges/sounds.js');
     const { default: Intro } = await import('/js/ui/IntroAnimation.js');
@@ -105,7 +107,22 @@ async function measure(files) {
         'ready tick': (s) => chug.playReadyTick(s),
         'gulp': (s) => chug.playGulp(s, 0, false),
         'perfect gulp': (s) => chug.playGulp(s, 6, true),
-        'countdown beep': (s) => shared.playCountdownBeep(s, false),
+        'count-in oans': (s) => tent.playCountIn(s, 0),
+        'count-in drei': (s) => tent.playCountIn(s, 2),
+        "g'suffa": (s) => tent.playCountIn(s, 3),
+        'crowd: ex!': (s) => tent.playChant(s),
+        'crowd: groan': (s) => tent.playGroan(s),
+        'crowd: gasp': (s) => tent.playGasp(s),
+        'crowd: eeeww': (s) => tent.playYuck(s),
+        'crowd: ovation': (s) => tent.playOvation(s, 1),
+        'lullaby': (s) => chug.playLullaby(s),
+        'wah-wah': (s) => chug.playWahWah(s, 0),
+        // the voices of the tent while somebody drinks, as loud as they get: must stay below the gulps
+        'tent hum': (s) => {
+            const hum = new tent.TentHum();
+            hum.start(s);
+            hum.setHeat(0.72);
+        },
         'heartbeat': (s) => chug.playHeartbeat(s, 0.13),
         'mugs clinking': (s) => trick.playClink(s),
         'slurp': (s) => trick.playSlurp(s),
@@ -154,8 +171,10 @@ try {
     console.log(`Feedback sounds (at least ${MIN_PHONE_PEAK_DB} dB on a phone speaker)`);
     for (const sound of sounds) {
         console.log(`  ${sound.name.padEnd(18)} phone ${sound.phonePeak.toFixed(1)} dB, peak ${sound.peak.toFixed(1)} dB`);
-        if (sound.phonePeak < MIN_PHONE_PEAK_DB) problems.push(`${sound.name}: too quiet for a phone`);
+        if (sound.name !== HUM && sound.phonePeak < MIN_PHONE_PEAK_DB) problems.push(`${sound.name}: too quiet for a phone`);
     }
+    const phonePeak = (name) => sounds.find((sound) => sound.name === name).phonePeak;
+    if (phonePeak(HUM) > phonePeak('gulp') - HUM_BELOW_GULP) problems.push('the tent hum drowns the gulps');
 } finally {
     await browser.close();
     server.close();

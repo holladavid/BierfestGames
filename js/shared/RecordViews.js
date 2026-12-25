@@ -2,6 +2,7 @@ import { rgb } from '../render/palette.js';
 import { drawText } from '../render/PixelFont.js';
 import { drawFrontFigure } from './athlete/front.js';
 import { getLook } from './athlete/looks.js';
+import { board } from './Hud.js';
 import { drawMug } from './Mug.js';
 import { formatDate, formatValue } from './metrics.js';
 
@@ -15,8 +16,7 @@ export function drawRecordPlate(ctx, record, metric) {
         ? `WORLD RECORD ${value} - ${record.player_name}, ${formatDate(record.date, { time: false })}`
         : `WORLD RECORD TO BEAT: ${value}`;
 
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.90)';
-    ctx.fillRect(4, 181, 312, 13);
+    board(ctx, 5, 183, 310, 12);
     ctx.fillStyle = rgb([7, 6, 1]);
     ctx.font = 'bold 8px monospace';
     ctx.textAlign = 'center';
@@ -27,11 +27,21 @@ export function drawRecordPlate(ctx, record, metric) {
 /** A small reminder in the corner while the clock runs. */
 export function drawRecordTag(ctx, record, metric) {
     const text = `WR ${formatValue(metric, record.value)}`;
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
-    ctx.fillRect(6, 27, 52, 11);
+    board(ctx, 8, 28, 52, 9);
     ctx.fillStyle = rgb([7, 6, 1]);
     ctx.font = '7px monospace';
-    drawText(ctx, text, 10, 35, 46);
+    drawText(ctx, text, 12, 35, 46);
+}
+
+/** Fairground bulbs all round the slate of the record card; every other one takes its turn. */
+function drawFrameBulbs(ctx, odd) {
+    const bulb = (x, y, i) => {
+        const lit = (i % 2 === 1) === odd;
+        ctx.fillStyle = rgb(lit ? [7, 7, 4] : [5, 2, 0]);
+        ctx.fillRect(x, y, 2, 2);
+    };
+    for (let i = 0; i < 37; i++) [28, 174].forEach((y) => bulb(15 + i * 8, y, i));
+    for (let i = 1; i < 18; i++) [14, 304].forEach((x) => bulb(x, 28 + i * 8, i));
 }
 
 /**
@@ -50,12 +60,8 @@ export function drawRecordCard(ctx, { record, previous, metric, event, player, b
     const odd = Math.floor(beat) % 2 === 1;
     const onBeat = beat % 1 < 0.3;
 
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.93)';
-    ctx.fillRect(14, 28, 292, 148);
-    ctx.strokeStyle = gold;
-    ctx.strokeRect(14, 28, 292, 148);
-    ctx.strokeStyle = odd ? '#FFFFFF' : rgb([7, 4, 0]);
-    ctx.strokeRect(17, 31, 286, 142);
+    board(ctx, 15, 29, 290, 146);
+    drawFrameBulbs(ctx, odd);
 
     ctx.textAlign = 'center';
     ctx.font = 'bold 12px monospace';

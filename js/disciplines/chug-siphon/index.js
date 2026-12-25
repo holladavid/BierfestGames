@@ -7,7 +7,7 @@ export default {
     id: 'trichter_exen',
     name: 'CHUG SIPHON',
     short: 'CHUG',
-    title: 'CHUG SIPHON v2 (1.50 L)',
+    title: 'CHUG SIPHON (1.5 L)',
     rules: [
         { text: '1. ALTERNATE [A] AND [B]', color: '#CCCCCC' },
         { text: '2. RED HOLD = SWALLOWING (NO TAP!)', color: rgb([7, 4, 0]) },

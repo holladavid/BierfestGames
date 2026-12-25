@@ -4,8 +4,8 @@
  * the downbeat and raises the Maßkrug: alone, clinking with a neighbour, or a few together
  * when a new phrase of the tune begins. Drawn from small pixel maps, so they need no image.
  */
-import { rgb } from '../render/palette.js';
-import { drawText } from '../render/PixelFont.js';
+import { rgb } from '../../render/palette.js';
+import { drawText } from '../../render/PixelFont.js';
 import { coloursOf, stamp } from './pixelMaps.js';
 import { HEADS, BODIES, ARM_REST, ARM_RAISED, ARM_CHEST, MUG, SPARK } from './schunkelSprites.js';
 
@@ -51,6 +51,7 @@ export const GUESTS = [
 /** Size of a guest by row, and how far the row leans while swaying. */
 const ROWS = {
     front: { size: 'big', sway: 2, rise: 7, dim: 0, phase: 0 },
+    rear: { size: 'big', sway: 2, rise: 7, dim: 1, phase: Math.PI },
     mid: { size: 'small', sway: 1, rise: 5, dim: 1, phase: Math.PI } // the bench behind leans the other way
 };
 
@@ -71,6 +72,8 @@ export function toastPose(age, length = TOAST_BEATS) {
 /**
  * One guest: { row, x, seat, look } as in GUESTS. toast { age, length, side } or null; beat null
  * sits still. What they shout and where mugs meet is added to shouts and sparks, to be drawn on top.
+ * `arms: false` in the guest leaves out the arms on the table. Returns where the parts are, for
+ * whoever adds a face or hands: { headX, headY, bodyX, bodyY, colours, head }.
  */
 export function drawGuest(ctx, guest, toast, beat, shouts = [], sparks = []) {
     const row = ROWS[guest.row];
@@ -96,11 +99,13 @@ export function drawGuest(ctx, guest, toast, beat, shouts = [], sparks = []) {
     const restY = bodyY + 1;
     const width = body[0].length;
     const armWidth = rest[0].length;
-    if (!pose || toast.side === 1) stamp(ctx, rest, bodyX - armWidth + 1, restY, colours);
-    if (!pose || toast.side === -1) stamp(ctx, rest, bodyX + width - 1, restY, colours, true);
+    const resting = guest.arms !== false;
+    if (resting && (!pose || toast.side === 1)) stamp(ctx, rest, bodyX - armWidth + 1, restY, colours);
+    if (resting && (!pose || toast.side === -1)) stamp(ctx, rest, bodyX + width - 1, restY, colours, true);
     stamp(ctx, head, headX, headY, colours);
 
-    if (!pose) return;
+    const parts = { headX, headY, bodyX, bodyY, colours, head: look.head };
+    if (!pose) return parts;
     // The raised arm, drawn for the right side and mirrored for the left.
     const flip = toast.side === -1;
     const at = (dx, w) => bodyX + (flip ? width - dx - w : dx);
@@ -119,6 +124,7 @@ export function drawGuest(ctx, guest, toast, beat, shouts = [], sparks = []) {
     if (toast.clink && toast.side === 1 && toast.age >= 2.4 && toast.age < 3.2) {
         sparks.push([mugX + mug[0].length + 1, mugY + 1]);
     }
+    return parts;
 }
 
 export default class SchunkelCrowd {

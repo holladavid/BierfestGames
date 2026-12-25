@@ -236,6 +236,7 @@ render: () => {
             musicPlayer: this.musicPlayer,
             records: this.records,
             recordTrack: this.musicAssets.ein_prosit,
+            partyTrack: this.musicAssets.title_waltz,
             isMobile: () => this.input.isMobileMode()
         });
         this.scoringScreen = new ScoringScreen(this.renderer, this.synth, this.input);
@@ -522,7 +523,8 @@ render: () => {
         // and the title waltz should not keep playing from a pocket.
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) this.pauseIfRunning();
-            if (document.hidden && this.musicPlayer.currentTrackId === 'ein_prosit') this.musicPlayer.stop();
+            const cardMusic = this.stateMachine.currentState === STATES.PLAYING || this.musicPlayer.currentTrackId === 'ein_prosit';
+            if (document.hidden && cardMusic) this.musicPlayer.stop();
             if (this.stateMachine.currentState !== STATES.START_SCREEN) return;
             if (document.hidden) this.musicPlayer.stop();
             else this.playTitleMusic();

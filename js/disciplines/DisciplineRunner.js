@@ -2,7 +2,7 @@ import { drawRulesCard, drawCountdown, drawResultCard } from '../shared/Overlays
 import { drawRecordPlate, drawRecordTag, drawRecordCard } from '../shared/RecordViews.js';
 import Particles from '../shared/Particles.js';
 import { drawToast, drawNamePlate } from '../shared/Hud.js';
-import { playCountdownBeep } from '../shared/sounds.js';
+import { playCountIn } from '../shared/tent/tentSounds.js';
 import { formatValue } from '../shared/metrics.js';
 import { PERKS, perkIdOf } from '../shared/athlete/perks.js';
 import { playClang } from '../shared/trickSounds.js';
@@ -16,10 +16,13 @@ export const PHASE = {
 
 const INTRO_LOCK = 0.3;      // the press that started the turn must not skip the rules
 const COUNTDOWN_TIME = 2.4;
+const COUNT_FROM = 0.3;      // the tent counts in: "Oans, zwoa, drei", and off we go
+const COUNT_STEP = 0.7;
 const CARD_AFTER = 2.55;     // the finish has the stage to itself first
 const NEXT_LOCK = 2.65;
 const RECORD_LOCK = 1.5;     // the toast for a world record must not be tapped away
 const AFTER_RECORD = 0.4;    // nor the result card by the same double tap
+const PARTY_FROM = 6;        // the score from which the band has something to celebrate
 const RECORD_BPM = 132;      // of the toast, if the track is missing
 
 /**
@@ -31,13 +34,15 @@ export default class DisciplineRunner {
     /**
      * @param {object} [options.records] core/Records.js; without it there are no world records
      * @param {object} [options.recordTrack] the song for a new record
+     * @param {object} [options.partyTrack] the song for a good turn, while its card is open
      */
-    constructor({ renderer, synth, musicPlayer = null, records = null, recordTrack = null, isMobile = () => false }) {
+    constructor({ renderer, synth, musicPlayer = null, records = null, recordTrack = null, partyTrack = null, isMobile = () => false }) {
         this.renderer = renderer;
         this.synth = synth;
         this.musicPlayer = musicPlayer;
         this.records = records;
         this.recordTrack = recordTrack;
+        this.partyTrack = partyTrack;
         this.isMobile = isMobile;
         this.discipline = null;
         this.run = null;
@@ -78,7 +83,8 @@ export default class DisciplineRunner {
             synth: this.synth,
             renderer: this.renderer,
             say: (text, seconds) => this.say(text, seconds),
-            isMobile: this.isMobile
+            isMobile: this.isMobile,
+            musicPlayer: this.musicPlayer
         });
         this.active = true;
     }
@@ -88,6 +94,7 @@ export default class DisciplineRunner {
         if (!this.active) return;
         this.active = false;
         this.run.destroy();
+        if (this.partyTrack && this.musicPlayer?.currentTrackId === this.partyTrack.id) this.musicPlayer.stop();
     }
 
     enter(phase) {
@@ -114,7 +121,7 @@ export default class DisciplineRunner {
             if (this.confirmed(input)) {
                 this.synth.playSelectSFX();
                 this.enter(PHASE.COUNTDOWN);
-                this.lastBeep = 4;
+                this.counted = -1;
             }
         } else if (this.phase === PHASE.COUNTDOWN) {
             this.countDown();
@@ -156,6 +163,9 @@ export default class DisciplineRunner {
     openResultCard() {
         this.card = 'result';
         this.cardTimer = 0;
+        if (this.partyTrack && !this.newRecord && this.result.calculated_score >= PARTY_FROM) {
+            this.musicPlayer?.playTrack({ ...this.partyTrack, gain: (this.partyTrack.gain ?? 1) * 0.7 }, 0);
+        }
         if (this.halved()) playClang(this.synth, 0.2); // the iron liver lands on it
     }
 
@@ -176,17 +186,23 @@ export default class DisciplineRunner {
         return this.actionLock <= 0 && (input.isJustPressed('START') || input.isJustPressed('BUTTON_A'));
     }
 
+    /** 0, 1, 2 for "Oans, zwoa, drei"; -1 before that. */
+    countStep() {
+        return Math.min(2, Math.floor((this.phaseTimer - COUNT_FROM) / COUNT_STEP));
+    }
+
     countDown() {
-        const remaining = Math.ceil(COUNTDOWN_TIME - this.phaseTimer);
-        if (remaining < this.lastBeep && remaining >= 1) {
-            this.lastBeep = remaining;
-            playCountdownBeep(this.synth, false);
-        }
         if (this.phaseTimer >= COUNTDOWN_TIME) {
-            playCountdownBeep(this.synth, true);
+            playCountIn(this.synth, 3);
             this.enter(PHASE.PLAYING);
             this.run.begin();
+            return;
         }
+        const step = this.countStep();
+        if (step <= this.counted) return;
+        this.counted = step;
+        playCountIn(this.synth, step);
+        this.run.countIn(step);
     }
 
     /** The player's trick, if it does anything here: the card must not promise more. */
@@ -272,10 +288,11 @@ export default class DisciplineRunner {
                 rules: discipline.rules,
                 perk: this.trick(),
                 mobile: this.isMobile(),
-                blink
+                blink,
+                time: this.totalTimer
             });
         } else if (this.phase === PHASE.COUNTDOWN) {
-            drawCountdown(ctx, Math.max(1, Math.ceil(COUNTDOWN_TIME - this.phaseTimer)));
+            if (this.countStep() >= 0) drawCountdown(ctx, this.countStep());
         } else if (this.card === 'record') {
             drawRecordCard(ctx, {
                 ...this.newRecord,

@@ -3,6 +3,7 @@ import { drawMiniFlag } from './Flags.js';
 import { drawFrontFigure } from './athlete/front.js';
 import { getLook } from './athlete/looks.js';
 import { drawText } from '../render/PixelFont.js';
+import { board } from './Hud.js';
 import { ironLiver, sparks } from './trickArt.js';
 
 // The boxes that open and close a turn: rules, countdown, result.
@@ -11,12 +12,11 @@ import { ironLiver, sparks } from './trickArt.js';
  * Rules before a turn, so whoever takes the phone knows who and what. Below them the
  * player's own trick (shared/athlete/perks.js), if it counts in this event.
  */
-export function drawRulesCard(ctx, { player, eventNumber, title, rules, perk = null, mobile, blink }) {
+export function drawRulesCard(ctx, { player, eventNumber, title, rules, perk = null, mobile, blink, time = 0 }) {
     const accent = player.sponsor?.ui_accent || '#FFDB00';
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.92)';
-    ctx.fillRect(30, 40, 260, 138);
-    ctx.strokeStyle = accent;
-    ctx.strokeRect(30, 40, 260, 138);
+    board(ctx, 30, 40, 260, 137);
+    ctx.fillStyle = accent;
+    ctx.fillRect(42, 60, 176, 1);
 
     if (player.sponsor) drawMiniFlag(ctx, player.sponsor, 42, 49);
     ctx.fillStyle = accent;
@@ -24,7 +24,9 @@ export function drawRulesCard(ctx, { player, eventNumber, title, rules, perk = n
     drawText(ctx, `UP NEXT: ${player.name}`, 60, 56, 168);
 
     // The right side belongs to the player's figure
-    drawFrontFigure(ctx, getLook(player.look), 258, 128);
+    ctx.fillStyle = rgb([1, 1, 3]);
+    ctx.fillRect(226, 44, 60, 86);
+    drawFrontFigure(ctx, getLook(player.look), 257, 128, { time, bob: Math.floor(time * 2) % 2 });
 
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 8px monospace';
@@ -60,27 +62,25 @@ export function drawRulesCard(ctx, { player, eventNumber, title, rules, perk = n
     }
 }
 
-/** 3, 2, 1. */
-export function drawCountdown(ctx, number) {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
-    ctx.fillRect(126, 72, 68, 42);
-    ctx.strokeStyle = rgb([7, 6, 1]);
-    ctx.strokeRect(126, 72, 68, 42);
+const COUNT = ['OANS!', 'ZWOA!', 'DREI!'];
 
-    ctx.fillStyle = rgb([7, 6, 1]);
-    ctx.font = 'bold 26px monospace';
+/** "Oans, zwoa, drei" on a sign over the contestant; step 0 to 2. */
+export function drawCountdown(ctx, step) {
+    board(ctx, 122, 72, 76, 40);
     ctx.textAlign = 'center';
-    drawText(ctx, String(number), 160, 102);
+    ctx.fillStyle = rgb([7, 6, 1]);
+    ctx.font = 'bold 18px monospace';
+    drawText(ctx, String(step + 1), 161, 96);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 8px monospace';
+    drawText(ctx, COUNT[step], 161, 108);
     ctx.textAlign = 'left';
 }
 
 /** Short count-in after a pause in the middle of a turn. */
 export function drawGetReady(ctx, number) {
     ctx.save();
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
-    ctx.fillRect(100, 66, 120, 48);
-    ctx.strokeStyle = rgb([7, 6, 1]);
-    ctx.strokeRect(100, 66, 120, 48);
+    board(ctx, 100, 66, 120, 48);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 8px monospace';
@@ -99,10 +99,7 @@ export function drawGetReady(ctx, number) {
 export function drawResultCard(ctx, {
     name, value, score, detail, promille, record = false, halved = false, age = 0, mobile, blink
 }) {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.90)';
-    ctx.fillRect(42, 46, 236, 114);
-    ctx.strokeStyle = '#00FF00';
-    ctx.strokeRect(42, 46, 236, 114);
+    board(ctx, 42, 46, 236, 114);
 
     ctx.textAlign = 'center';
     ctx.fillStyle = record ? rgb([7, 6, 1]) : '#00FF00';

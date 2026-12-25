@@ -5,8 +5,8 @@
  * says who that is. The drum roll and the Tusch at the keg are sound effects, so the
  * ceremony cues those itself with roll() and tusch().
  */
-import { rgb } from '../render/palette.js';
-import { drawText } from '../render/PixelFont.js';
+import { rgb } from '../../render/palette.js';
+import { drawText } from '../../render/PixelFont.js';
 import { HEADS } from './schunkelSprites.js';
 import { swayOffset } from './SchunkelCrowd.js';
 import { coloursOf, stamp } from './pixelMaps.js';
@@ -38,7 +38,12 @@ const PLAYERS = [
     { part: 'clarinet', x: 203, y: FRONT_Y, head: 'braids', h: [7, 5, 1], H: [7, 7, 3] },
     { part: 'trumpet', x: 235, y: FRONT_Y, head: 'hat', h: [3, 1, 0] },
     { part: 'tuba', x: 253, y: FRONT_Y, head: 'hat', h: [4, 2, 0] }
-].map((player) => ({ ...player, colours: coloursOf({ ...UNIFORM, ...player }, player.y === BACK_Y ? 1 : 0) }));
+];
+
+/** The musicians in uniform; those of the back row are a shade darker. */
+const dress = (players, backY) => players.map((player) => ({
+    ...player, front: player.y !== backY, colours: coloursOf({ ...UNIFORM, ...player }, player.y === backY ? 1 : 0)
+}));
 
 const BODY = [
     '.kkkkkkkk.',
@@ -140,8 +145,14 @@ export function noteFor(part, notes) {
 }
 
 export default class BrassBand {
-    constructor(random = Math.random) {
+    /**
+     * Without options the whole band on its bandstand, as in the intro. `players` seats others
+     * ({ part, x, y, head, h }), those at `backY` in the back row; then nothing else is drawn.
+     */
+    constructor(random = Math.random, { players = null, backY = BACK_Y } = {}) {
         this.random = random;
+        this.players = dress(players || PLAYERS, backY);
+        this.onStage = !players;
         this.stage = null; // painted once
         this.reset();
     }
@@ -150,7 +161,7 @@ export default class BrassBand {
         this.time = 0;
         this.rollAge = Infinity;
         this.tuschAge = Infinity;
-        this.lastPlayed = PLAYERS.map(() => -Infinity);
+        this.lastPlayed = this.players.map(() => -Infinity);
         this.notes = null;
         this.floating = []; // little notes rising from the band
         this.lastBeat = null;
@@ -167,14 +178,14 @@ export default class BrassBand {
         this.rollAge += dt;
         this.tuschAge += dt;
         this.notes = notes || this.cued();
-        PLAYERS.forEach(({ part }, i) => {
+        this.players.forEach(({ part }, i) => {
             if (noteFor(part, this.notes)) this.lastPlayed[i] = this.time;
         });
 
         this.floating = this.floating.filter((n) => (n.age += dt) < 1.6);
         const now = beat === null ? null : Math.floor(beat);
         if (now !== null && now !== this.lastBeat && this.random() < 0.45) {
-            const sounding = PLAYERS.filter(({ part }) => part !== 'drums' && noteFor(part, this.notes));
+            const sounding = this.players.filter(({ part }) => part !== 'drums' && noteFor(part, this.notes));
             const player = sounding[Math.floor(this.random() * sounding.length)];
             if (player && this.floating.length < 6) {
                 this.floating.push({ x: player.x + 8, y: player.y - 20, age: 0, gold: this.random() < 0.5 });
@@ -202,18 +213,17 @@ export default class BrassBand {
      * sways along. ready: the conductor holds everybody's breath (drum roll).
      */
     draw(ctx, { beat = null, meter = '3/4', swaying = false, ready = false } = {}) {
-        this.stage ||= paintStage();
+        if (this.onStage) this.stage ||= paintStage();
         if (this.stage) ctx.drawImage(this.stage, LEFT - 2, TOP - 4);
         const perBar = BEATS_PER_BAR[meter] || 4;
 
-        PLAYERS.forEach((player, i) => {
-            const front = player.y === FRONT_Y;
-            const lean = swaying && beat !== null ? swayOffset(beat, 1, front ? 0 : Math.PI) : 0;
+        this.players.forEach((player, i) => {
+            const lean = swaying && beat !== null ? swayOffset(beat, 1, player.front ? 0 : Math.PI) : 0;
             const active = this.time - this.lastPlayed[i] < PUT_DOWN_AFTER;
             const bellsUp = active && beat !== null && Math.floor(beat / perBar) % 4 === 3;
             this.drawPlayer(ctx, player, noteFor(player.part, this.notes), { lean, active, bellsUp });
         });
-        this.drawConductor(ctx, { beat, perBar, ready });
+        if (this.onStage) this.drawConductor(ctx, { beat, perBar, ready });
 
         for (const n of this.floating) {
             const x = Math.round(n.x + Math.sin(n.age * 5) * 2);

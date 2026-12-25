@@ -1,4 +1,4 @@
-import { rgb } from '../render/palette.js';
+import { rgb } from '../../render/palette.js';
 
 /** Common colours of the little people plus an outfit's own, darker by `dim` further away. */
 export function coloursOf(look, dim = 0) {

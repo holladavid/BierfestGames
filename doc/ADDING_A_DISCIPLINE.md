@@ -64,14 +64,15 @@ is compared with the record, and only a strictly better result, as displayed wit
 
 ## 3. One turn (`DisciplineRun`)
 
-The constructor receives `{ player, synth, renderer, say, isMobile }`.
+The constructor receives `{ player, synth, renderer, say, isMobile, musicPlayer }`.
 `player.promille` is the value **before** this run, so use it to make things harder.
 `say(text, seconds)` puts a short message under the header.
 
 | Method | When | Must |
 | :--- | :--- | :--- |
 | `animate(dt)` | every frame, rules card to result | call `super.animate(dt)` if you override it |
-| `begin()` | countdown is over | |
+| `countIn(step)` | "Oans" (0), "zwoa" (1), "drei" (2) | |
+| `begin()` | "G'suffa!": the countdown is over | |
 | `play(dt, input)` | every frame of play | **required**, return `true` once the run is over |
 | `outcome()` | once, right after that | **required**, see below |
 | `celebrate(dt, time)` | every frame after the run | |
@@ -134,9 +135,43 @@ The picture is 320 × 200. Use whole pixels.
 
     Text wider than `maxWidth` is set in the next smaller face, and shortened as a last resort.
 *   **Colours:** `rgb([r, g, b])` from `render/palette.js`, each channel 0 to 7.
-*   **Shared parts** in `js/shared/`: `drawPub` (the room), `drawCrowd` (regulars in five
-    moods), `drawActionButtons`, `drawMiniFlag`, `drawWavingFlag`, `this.particles`.
+*   **Shared parts** in `js/shared/`: the tent (below), `board` (the slate every readout is
+    written on), `drawActionButtons`, `drawMiniFlag`, `drawWavingFlag`, `this.particles`.
+*   **Many pixels that never change:** `painted(width, height, paint)` from `render/painted.js`
+    paints them once.
 *   **Shake:** set `this.shakeTimer` and draw the scene inside `this.withShake(ctx, draw)`.
+
+### The tent
+
+Every event takes place on the stage of the same tent: `shared/tent/Festzelt.js` brings the
+guests, the brass band, the crowd and their voices. The middle, x 102 to 218 above the boards at
+y 172, belongs to the event.
+
+```js
+constructor(context) {
+    super(context);
+    this.tent = new Festzelt({ player: this.player });
+    this.tent.hum.start(this.synth);
+}
+animate(dt) {
+    super.animate(dt);
+    this.tent.update(dt, { heat: this.heat(), notes: null }); // 0..1: how exciting is it?
+}
+render(ctx) {
+    this.tent.drawBack(ctx);
+    // ... the event ...
+    this.tent.drawFront(ctx);    // the first row, from behind
+    // ... the readouts ...
+}
+onPause() { super.onPause(); this.tent.hum.setHeat(0); }
+destroy() { this.tent.hum.stop(); }
+```
+
+*   `tent.pulse()`: something was done well. They clap, nod and chant on it.
+*   `tent.react(act, seconds, 'WHOA!!')`: something happened. `ACTS` lists what they can do, from
+    `toast` to `duck`; the text is optional. The matching voices are in `tentSounds.js`.
+*   `notes` is what the band plays: `{ melody, second, low, drum }`, as `MusicPlayer.getNotes()`
+    returns it. With `beat` as well, everybody sways to the song.
 
 ## 6. The player's figure
 

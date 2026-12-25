@@ -1,58 +1,112 @@
 import { rgb } from '../render/palette.js';
 import { drawText } from '../render/PixelFont.js';
+import { painted } from '../render/painted.js';
 
 // Parts of the screen every event draws the same way.
 
+/**
+ * A slate in a wooden frame, as it hangs in every tent: what all boards and cards are
+ * written on. (x, y, w, h) is the slate; the frame goes round it.
+ */
+export function board(ctx, x, y, w, h, slate = rgb([1, 1, 1])) {
+    const frame = (colour, dx, dy, width, height) => {
+        ctx.fillStyle = colour;
+        ctx.fillRect(x + dx, y + dy, width, height);
+    };
+    frame('#000000', -4, -4, w + 8, h + 8);
+    frame(rgb([4, 2, 0]), -3, -3, w + 6, h + 6);
+    frame(rgb([6, 4, 1]), -3, -3, w + 6, 1);
+    frame(rgb([6, 4, 1]), -3, -3, 1, h + 6);
+    frame(rgb([2, 1, 0]), -3, h + 2, w + 6, 1);
+    frame(rgb([2, 1, 0]), w + 2, -3, 1, h + 6);
+    frame('#000000', -1, -1, w + 2, h + 2);
+    frame(slate, 0, 0, w, h);
+}
+
 /** Status line directly under the header. */
 export function drawToast(ctx, text, alarmed) {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.90)';
-    ctx.fillRect(98, 26, 120, 14);
-    ctx.strokeStyle = alarmed ? rgb([7, 0, 0]) : rgb([0, 7, 2]);
-    ctx.strokeRect(98, 26, 120, 14);
+    board(ctx, 99, 28, 118, 12);
+    ctx.fillStyle = alarmed ? rgb([7, 0, 0]) : rgb([0, 6, 2]);
+    ctx.fillRect(99, 28, 118, 1);
+    ctx.fillRect(99, 39, 118, 1);
     ctx.fillStyle = alarmed ? rgb([7, 4, 0]) : rgb([7, 6, 1]);
     ctx.font = 'bold 8px monospace';
     ctx.textAlign = 'center';
-    drawText(ctx, text, 158, 36, 116);
+    drawText(ctx, text, 158, 38, 114);
     ctx.textAlign = 'left';
 }
 
 /** The player's name in the bottom strip, for as long as no control bar is there. */
 export function drawNamePlate(ctx, player) {
+    board(ctx, 118, 180, 84, 11);
     ctx.fillStyle = player.sponsor?.ui_accent || '#FFDB00';
     ctx.font = 'bold 7px monospace';
     ctx.textAlign = 'center';
-    drawText(ctx, player.name, 160, 188);
+    drawText(ctx, player.name, 160, 189, 80);
     ctx.textAlign = 'left';
 }
 
 /**
- * The big A and B at both sides.
+ * The big A and B at both sides, on the heads of two barrels.
  * @param {object} state
  * @param {'BUTTON_A'|'BUTTON_B'|null} state.next the button that is wanted now
  * @param {boolean} state.locked nothing may be pressed: both show HOLD
  * @param {string} [state.lockedLabel] what they say instead of HOLD
  */
 export function drawActionButtons(ctx, { next, locked, lockedLabel = 'HOLD', flashA, flashB, mobile }) {
-    const draw = (x, label, sub, isNext, flash) => {
-        const y = 118;
-        ctx.fillStyle = flash > 0.1
-            ? '#FFFFFF'
-            : (locked ? '#3A1E00' : (isNext ? rgb([0, 6, 1]) : '#222222'));
-        ctx.fillRect(x, y, 48, 28);
-        ctx.strokeStyle = locked ? rgb([7, 4, 0]) : (isNext ? '#FFFFFF' : '#555555');
-        ctx.strokeRect(x, y, 48, 28);
+    const draw = (cx, label, sub, isNext, flash) => {
+        const cy = 133;
+        const pressed = flash > 0.1;
+        ctx.drawImage((isNext ? litBarrel : barrel)(), cx - 20, cy - 20);
 
-        ctx.fillStyle = (flash > 0.1 || isNext) ? '#000000' : (locked ? '#FF9200' : '#888888');
+        // the plate in the middle: white when hit, green when wanted, dark red when forbidden
+        const lit = pressed || isNext;
+        const [w, h] = locked ? [28, 13] : [18, 17];
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(cx - w / 2 - 1, cy - (h >> 1) - 1, w + 2, h + 2);
+        ctx.fillStyle = pressed ? '#FFFFFF' : locked ? rgb([3, 0, 0]) : isNext ? rgb([0, 7, 1]) : rgb([2, 1, 0]);
+        ctx.fillRect(cx - w / 2, cy - (h >> 1), w, h);
+        ctx.fillStyle = lit ? '#000000' : locked ? rgb([7, 4, 0]) : rgb([5, 4, 3]);
         ctx.font = locked ? 'bold 8px monospace' : 'bold 12px monospace';
         ctx.textAlign = 'center';
-        drawText(ctx, locked ? lockedLabel : label, x + 24, y + (locked ? 17 : 18));
+        drawText(ctx, locked ? lockedLabel : label, cx + 1, cy + (locked ? 4 : 7));
 
-        ctx.fillStyle = '#CCCCCC';
         ctx.font = '6px monospace';
-        drawText(ctx, sub, x + 24, y + 36);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+        ctx.fillRect(cx - 21, cy + 22, 43, 8);
+        ctx.fillStyle = '#FFFFFF';
+        drawText(ctx, sub, cx, cy + 29);
         ctx.textAlign = 'left';
     };
 
-    draw(26, 'A', mobile ? 'TAP A' : 'LEFT / [A]', next === 'BUTTON_A', flashA);
-    draw(244, 'B', mobile ? 'TAP B' : 'RIGHT / [D]', next === 'BUTTON_B', flashB);
+    draw(50, 'A', mobile ? 'TAP A' : 'LEFT / [A]', next === 'BUTTON_A', flashA);
+    draw(270, 'B', mobile ? 'TAP B' : 'RIGHT / [D]', next === 'BUTTON_B', flashB);
 }
+
+/** The head of a barrel, 41 px across; `lit` turns its hoop green. */
+const barrelHead = (lit) => painted(41, 41, (ctx) => {
+    const [cx, cy] = [20, 20];
+    const disc = (radius, colourOf) => {
+        for (let dy = -radius; dy <= radius; dy++) {
+            const half = Math.floor(Math.sqrt((radius + 0.4) ** 2 - dy * dy));
+            colourOf(dy, half);
+        }
+    };
+    const fill = (colour) => (dy, half) => {
+        ctx.fillStyle = colour;
+        ctx.fillRect(cx - half, cy + dy, half * 2 + 1, 1);
+    };
+    disc(20, fill('#000000'));
+    disc(19, fill(lit ? rgb([0, 7, 1]) : rgb([5, 5, 5])));
+    disc(17, fill(lit ? rgb([0, 4, 0]) : rgb([3, 3, 3])));
+    disc(16, fill(rgb([5, 3, 1])));
+    disc(15, (dy, half) => { // the staves
+        for (let x = -half; x <= half; x++) {
+            const stave = ((x + 60) % 8);
+            ctx.fillStyle = rgb(stave === 0 ? [2, 1, 0] : stave < 4 ? [5, 3, 1] : [4, 2, 0]);
+            ctx.fillRect(cx + x, cy + dy, 1, 1);
+        }
+    });
+});
+const barrel = barrelHead(false);
+const litBarrel = barrelHead(true);

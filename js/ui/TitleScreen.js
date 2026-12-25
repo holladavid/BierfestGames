@@ -7,7 +7,7 @@ import { rgb } from '../render/palette.js';
 import { LARGE } from '../render/glyphs.js';
 import { drawText, textWidth } from '../render/PixelFont.js';
 import { drawMug } from '../shared/Mug.js';
-import { drawGuest, swayOffset } from './SchunkelCrowd.js';
+import { drawGuest, swayOffset } from '../shared/tent/SchunkelCrowd.js';
 
 const TOP = 24;      // below the header
 const BOTTOM = 179;  // above the scroller

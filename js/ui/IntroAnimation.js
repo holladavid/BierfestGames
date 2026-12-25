@@ -2,9 +2,9 @@ import AthleteAnimator from '../render/AthleteAnimator.js';
 import { DEFAULT_LOOK } from '../shared/athlete/looks.js';
 import { athleteSheet } from '../shared/athlete/sheet.js';
 import { drawText } from '../render/PixelFont.js';
-import BeerTent from './BeerTent.js';
-import BrassBand from './BrassBand.js';
-import SchunkelCrowd, { swayOffset } from './SchunkelCrowd.js';
+import BeerTent from '../shared/tent/BeerTent.js';
+import BrassBand from '../shared/tent/BrassBand.js';
+import SchunkelCrowd, { swayOffset } from '../shared/tent/SchunkelCrowd.js';
 
 const INTRO_STATES = {
     OPENING: 'OPENING',
