@@ -1,5 +1,6 @@
 import { drawMiniFlag, drawWavingFlag } from '../shared/Flags.js';
 import { drawFrontFigure } from '../shared/athlete/front.js';
+import { drawAura } from '../shared/athlete/quirks.js';
 import { LOOKS, MEN, WOMEN, getLook, suggestLook } from '../shared/athlete/looks.js';
 import { PERKS } from '../shared/athlete/perks.js';
 import { STORIES } from '../shared/athlete/stories.js';
@@ -10,6 +11,8 @@ import { KEYS, OK_KEY, centreOf, cleanName, keyAt, stepKey, stepRow } from './na
 // The figure picker: a row of men and a row of women, indexes as in LOOKS.
 const FIGURES_PER_ROW = MEN.length;
 const FIGURE_CELL = { x: 96, w: 27, h: 42, rows: [29, 72] };
+
+const GOAL_LABEL = 'HERE FOR:';
 
 // The name field above the on-screen keyboard, and the RENAME area next to the name
 const NAME_BOX = { x: 80, y: 32, w: 160, h: 18 };
@@ -804,14 +807,25 @@ export default class LobbyManager {
         ctx.strokeStyle = accent;
         ctx.strokeRect(8, 28, 304, 148);
 
+        // Dark blue behind the figures: their outlines and black hats need something to stand out from
+        ctx.fillStyle = this.renderer.atari9BitToRgb([1, 1, 3]);
+        ctx.fillRect(10, 30, 84, 118);
+        ctx.fillRect(FIGURE_CELL.x, FIGURE_CELL.rows[0], FIGURE_CELL.w * FIGURES_PER_ROW - 1, FIGURE_CELL.rows[1] + FIGURE_CELL.h - FIGURE_CELL.rows[0]);
+
         // The highlighted one, large
         ctx.textAlign = 'center';
         ctx.fillStyle = '#FFFFFF';
         ctx.font = 'bold 8px monospace';
         if (this.playerName !== look.name) drawText(ctx, this.playerName, 52, 41, 80);
-        drawFrontFigure(ctx, look, 52, 140, { bob: Math.floor(this.timer * 2) % 2 });
+        drawFrontFigure(ctx, look, 52, 140, { bob: Math.floor(this.timer * 2) % 2, time: this.timer });
+        drawAura(ctx, look, 52, 140, this.timer);
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 8px monospace';
         ctx.fillStyle = accent;
         drawText(ctx, look.name, 52, 158);
+        ctx.font = '6px monospace';
+        ctx.fillStyle = '#DDDDDD';
+        drawText(ctx, STORIES[look.id].job, 52, 168);
 
         // All sixteen; taken ones are dark and carry the owner's number
         const { x: left, w, h } = FIGURE_CELL;
@@ -857,14 +871,19 @@ export default class LobbyManager {
 
         ctx.fillStyle = accent;
         ctx.font = 'bold 8px monospace';
-        drawText(ctx, perk.name, x, 126);
+        drawText(ctx, perk.name, x, 125);
 
+        const { tale, goal } = STORIES[look.id];
         ctx.font = '7px monospace';
         ctx.fillStyle = '#DDDDDD';
-        STORIES[look.id].forEach((line, i) => drawText(ctx, line, x, 136 + i * 8, 208));
+        tale.forEach((line, i) => drawText(ctx, line, x, 133 + i * 7));
+        ctx.fillStyle = accent;
+        drawText(ctx, GOAL_LABEL, x, 156);
+        ctx.fillStyle = '#FFFFFF';
+        drawText(ctx, goal, x + textWidth(GOAL_LABEL, 7) + 4, 156);
 
         ctx.fillStyle = this.renderer.atari9BitToRgb([2, 7, 2]);
-        drawText(ctx, `+ ${perk.pro}`, x, 164, 208);
+        drawText(ctx, `+ ${perk.pro}`, x, 165, 208);
         ctx.fillStyle = perk.con ? this.renderer.atari9BitToRgb([7, 3, 2]) : '#888888';
         drawText(ctx, perk.con ? `- ${perk.con}` : 'NO CATCH', x, 173, 208);
     }

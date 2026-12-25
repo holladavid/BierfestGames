@@ -10,6 +10,7 @@ import { MEN, WOMEN } from '../js/shared/athlete/looks.js';
 import { PERKS } from '../js/shared/athlete/perks.js';
 import { STORIES } from '../js/shared/athlete/stories.js';
 import { textWidth } from '../js/render/PixelFont.js';
+import { SMALL } from '../js/render/glyphs.js';
 
 const synth = new Proxy({}, { get: (_, key) => (key === 'ctx' ? null : () => {}) });
 const DT = 1 / 60;
@@ -44,8 +45,12 @@ test('men and women share the eight tricks, one column each', () => {
 
 test('every figure has a story that fits the box in the lobby', () => {
     for (const { id } of [...MEN, ...WOMEN]) {
-        assert.equal(STORIES[id]?.length, 3, id);
-        for (const line of STORIES[id]) assert.ok(textWidth(line, 7) <= 208, `${id}: "${line}" is too wide`);
+        const { job, tale, goal } = STORIES[id];
+        assert.equal(tale.length, 3, id);
+        for (const line of tale) assert.ok(textWidth(line, 7) <= 208, `${id}: "${line}" is too wide`);
+        assert.ok(textWidth(`HERE FOR: ${goal}`, 7) <= 208, `${id}: "${goal}" is too wide`);
+        assert.ok(textWidth(job, 6) <= 84, `${id}: "${job}" is too wide`);
+        for (const char of [job, ...tale, goal].join('')) assert.ok(char in SMALL, `${id}: no glyph for "${char}"`);
     }
     for (const perk of Object.values(PERKS)) {
         for (const line of [perk.pro, perk.con].filter(Boolean)) {

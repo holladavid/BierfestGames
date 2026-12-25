@@ -2,13 +2,15 @@
 // It runs, climbs, swings a mallet and raises a mug. Used by the intro and the podium.
 
 import { CELL, createCell, fillRect, line, outline, px } from './pixels.js';
+import { SIDE_QUIRKS } from './sideQuirks.js';
 
 // Palette slots. What colour each one has depends on the figure, see paletteFor().
 const S = {
     OUTLINE: 1, WHITE: 2, GREY: 3, BEER: 4, AMBER: 5, WOOD: 6, WOOD_DARK: 7,
     SKIN: 8, SKIN_SHADE: 9, HAIR: 10, HAIR_SHADE: 11, TOP: 12, TOP_SHADE: 13,
     LEGWEAR: 14, LEGWEAR_SHADE: 15, STRAP: 16, HAT: 17, HAT_SHADE: 18,
-    APRON: 19, APRON_SHADE: 20, ACCENT: 21, SOCKS: 22, LIPS: 23, LEAF: 24
+    APRON: 19, APRON_SHADE: 20, ACCENT: 21, SOCKS: 22, LIPS: 23, LEAF: 24,
+    X1: 25, X2: 26, X3: 27, X4: 28 // different for each figure, see sideQuirks.js
 };
 
 export function paletteFor(look) {
@@ -20,7 +22,8 @@ export function paletteFor(look) {
         null, [0, 0, 0], [7, 7, 7], [5, 5, 5], [7, 6, 1], [7, 3, 0], [4, 2, 0], [2, 1, 0],
         look.skin.base, look.skin.shade, look.hair[0], look.hair[1], look.top[0], look.top[1],
         legwear[0], legwear[1], look.strap || none[0], hat[0], hat[1],
-        apron[0], apron[1], look.accent, look.socks, [6, 0, 1], [0, 4, 1]
+        apron[0], apron[1], look.accent, look.socks, [6, 0, 1], [0, 4, 1],
+        ...(SIDE_QUIRKS[look.id]?.colours ?? [])
     ];
 }
 
@@ -50,11 +53,11 @@ const HAIR_STYLES = {
         fillRect(b, hx - 4, hy - 1, 1, 6, S.HAIR_SHADE);
     },
     mohawk(b, hx, hy) {
-        fillRect(b, hx - 3, hy - 3, 4, 1, S.SKIN_SHADE);
-        fillRect(b, hx - 3, hy - 6, 6, 2, S.HAIR);
-        fillRect(b, hx - 4, hy - 4, 2, 4, S.HAIR);
-        [[-4, -7], [-2, -8], [-2, -7], [0, -8], [0, -7], [2, -7], [3, -6]]
-            .forEach(([dx, dy]) => px(b, hx + dx, hy + dy, S.HAIR));
+        fillRect(b, hx - 3, hy - 3, 5, 1, S.SKIN_SHADE);
+        fillRect(b, hx - 4, hy - 6, 8, 3, S.HAIR);
+        fillRect(b, hx - 5, hy - 5, 2, 6, S.HAIR);
+        [[-6, -7], [-4, -9], [-2, -11], [0, -11], [2, -9], [4, -7]].forEach(([dx, dy]) => line(b, hx + dx, hy + dy, hx + dx / 2, hy - 5, 1, S.HAIR));
+        [[-7, -3], [-3, -8], [1, -9]].forEach(([dx, dy]) => px(b, hx + dx, hy + dy, S.HAIR_SHADE));
     },
     braids(b, hx, hy, sway) {
         fillRect(b, hx - 4, hy - 5, 7, 2, S.HAIR);
@@ -83,14 +86,17 @@ const HAIR_STYLES = {
         fillRect(b, hx, hy - 3, 3, 1, S.HAIR);
         fillRect(b, hx - 4, hy, 1, 7, S.HAIR_SHADE);
     },
-    ponytail(b, hx, hy, sway) {
+    palm(b, hx, hy, sway) { // a fountain on top of the head
         fillRect(b, hx - 4, hy - 5, 7, 2, S.HAIR);
         fillRect(b, hx - 4, hy - 3, 2, 4, S.HAIR);
-        fillRect(b, hx - 1, hy - 3, 4, 1, S.HAIR);
-        fillRect(b, hx - 7, hy - 5, 3, 3, S.HAIR);
-        fillRect(b, hx - 9 + sway, hy - 3, 3, 5, S.HAIR);
-        fillRect(b, hx - 10 + sway * 2, hy + 2, 2, 5, S.HAIR);
-        fillRect(b, hx - 5, hy - 5, 2, 2, S.ACCENT);
+        fillRect(b, hx - 4, hy - 3, 8, 1, S.ACCENT); // sweatband
+        fillRect(b, hx - 2, hy - 10, 3, 5, S.HAIR);
+        fillRect(b, hx - 2, hy - 7, 3, 1, S.ACCENT);
+        fillRect(b, hx - 6 + sway, hy - 12, 11, 2, S.HAIR);
+        fillRect(b, hx - 8 + sway, hy - 11, 3, 4, S.HAIR);
+        fillRect(b, hx + 4 + sway, hy - 11, 3, 3, S.HAIR);
+        px(b, hx - 4 + sway, hy - 11, S.HAIR_SHADE);
+        px(b, hx + 2 + sway, hy - 11, S.HAIR_SHADE);
     },
     bob(b, hx, hy) {
         fillRect(b, hx - 4, hy - 6, 8, 3, S.HAIR);
@@ -111,12 +117,14 @@ const HAIR_STYLES = {
     tucked(b, hx, hy) { // under a headscarf
         fillRect(b, hx - 4, hy - 3, 2, 4, S.HAIR);
     },
-    granny(b, hx, hy) {
-        fillRect(b, hx - 4, hy - 5, 7, 2, S.HAIR);
-        fillRect(b, hx - 4, hy - 3, 2, 4, S.HAIR);
-        fillRect(b, hx - 1, hy - 3, 3, 1, S.HAIR);
-        fillRect(b, hx - 7, hy - 3, 4, 4, S.HAIR);
-        px(b, hx - 6, hy - 2, S.HAIR_SHADE);
+    curlers(b, hx, hy) {
+        fillRect(b, hx - 4, hy - 5, 8, 3, S.HAIR);
+        fillRect(b, hx - 4, hy - 3, 2, 5, S.HAIR);
+        [[-3, -9], [1, -8], [-8, -7], [-8, -2]].forEach(([dx, dy]) => {
+            fillRect(b, hx + dx, hy + dy, 4, 4, S.ACCENT);
+            fillRect(b, hx + dx + 1, hy + dy + 1, 1, 2, S.HAIR);
+        });
+        px(b, hx - 1, hy - 4, S.HAIR_SHADE);
     }
 };
 
@@ -130,11 +138,13 @@ const HATS = {
         px(b, hx - 5, top - 6, S.WHITE);
         px(b, hx - 7, top - 6, S.GREY);
     },
-    cap(b, hx, top) {
-        fillRect(b, hx - 3, top - 2, 6, 1, S.HAT);
-        fillRect(b, hx - 5, top - 1, 9, 3, S.HAT);
-        fillRect(b, hx + 3, top + 1, 4, 1, S.HAT_SHADE);
-        px(b, hx, top - 2, S.HAT_SHADE);
+    cabbage(b, hx, top) {
+        fillRect(b, hx - 3, top - 6, 6, 1, S.HAT);
+        fillRect(b, hx - 5, top - 5, 10, 5, S.HAT);
+        [[-7, 0, 4, 3], [-3, 1, 4, 2], [1, 0, 3, 2], [4, 0, 3, 2]].forEach(([dx, dy, w, h]) => fillRect(b, hx + dx, top + dy, w, h, S.HAT));
+        [[-3, -4], [0, -5], [3, -4]].forEach(([dx, dy]) => fillRect(b, hx + dx, top + dy, 1, 4, S.WHITE));
+        [[-5, 1], [-1, 0], [2, 1], [-2, -2], [4, -2]].forEach(([dx, dy]) => px(b, hx + dx, top + dy, S.HAT_SHADE));
+        fillRect(b, hx + 1, top - 7, 3, 1, S.AMBER); // somebody lives there
     },
     tall(b, hx, top) {
         fillRect(b, hx - 7, top + 1, 15, 1, S.HAT_SHADE);
@@ -173,10 +183,13 @@ function drawHead(b, hx, hy, look, hatTilt, sway) {
     px(b, hx + 4, hy, S.SKIN);           // nose
     px(b, hx + 3, hy + 1, S.SKIN_SHADE);
     px(b, hx + 2, hy - 1, S.OUTLINE);    // eye
+    if (look.eyes === 'shut' || look.eyes === 'lids') px(b, hx + 1, hy - 1, look.eyes === 'shut' ? S.OUTLINE : S.SKIN_SHADE);
     const mouth = dirndl ? S.LIPS : S.WOOD_DARK;
     px(b, hx + 2, hy + 2, mouth);
     px(b, hx + 3, hy + 2, mouth);
     if (dirndl) px(b, hx + 1, hy + 1, S.LIPS); // rosy cheek
+    if (look.mouth === 'puffed') fillRect(b, hx, hy + 1, 2, 2, S.LIPS);
+    if (look.mouth === 'grin' || look.mouth === 'gap') px(b, hx + 3, hy + 2, S.WHITE);
     if (look.skin.base[0] < 6) px(b, hx + 1, hy - 1, S.WHITE); // keeps the eye visible
 
     if (look.beard === 'full') {
@@ -191,9 +204,18 @@ function drawHead(b, hx, hy, look, hatTilt, sway) {
         px(b, hx + 1, hy + 2, S.HAIR);
         px(b, hx + 4, hy + 2, S.HAIR);
     }
-    if (look.glasses) { // a thin frame round the eye and the arm to the ear
-        [[2, -2], [1, -1], [3, -1], [2, 0]].forEach(([dx, dy]) => px(b, hx + dx, hy + dy, S.GREY));
+    if (look.glasses === 'thick') { // the bottom of a bottle, and the arm to the ear
+        fillRect(b, hx + 1, hy - 2, 3, 3, S.WHITE);
+        fillRect(b, hx + 2, hy - 1, 2, 1, S.OUTLINE);
         fillRect(b, hx - 1, hy - 1, 2, 1, S.GREY);
+    } else if (look.glasses === 'shades') {
+        fillRect(b, hx - 2, hy - 2, 6, 1, S.OUTLINE);
+        fillRect(b, hx + 1, hy - 1, 3, 2, S.OUTLINE);
+        px(b, hx + 1, hy - 1, S.GREY);
+    } else if (look.glasses === 'heart') {
+        fillRect(b, hx - 1, hy - 1, 5, 1, S.LIPS);
+        [[1, -2], [3, -2], [2, 0]].forEach(([dx, dy]) => px(b, hx + dx, hy + dy, S.LIPS));
+        px(b, hx + 2, hy - 1, S.OUTLINE);
     }
     if (look.hat) HATS[look.hat](b, hx, hy - 5 + hatTilt, sway);
 }
@@ -385,9 +407,17 @@ function drawPose(look, pose) {
     const cell = createCell();
     const body = look.body === 'dirndl' ? dirndl : lederhosen;
     const [cx, oy, leanX = 0, hatTilt = 0] = pose.at;
+    const quirk = SIDE_QUIRKS[look.id] || {};
+    const at = { cx, ty: 23 + oy, hx: cx + leanX, hy: 18 + oy, sway: pose.sway };
+    quirk.behind?.(cell, S, at);
     pose.legs.forEach((points) => body.leg(cell, look, points));
     body.torso(cell, look, cx, oy);
-    drawHead(cell, cx + leanX, 18 + oy, look, hatTilt, pose.sway);
+    if (look.girth > 1) { // a belly before the first beer
+        const front = body === dirndl ? [cx + 4, S.TOP] : [cx + 5, look.shirt === 'check' ? S.WHITE : S.TOP];
+        fillRect(cell, front[0], 27 + oy, 1, 5, front[1]);
+    }
+    drawHead(cell, at.hx, at.hy, look, hatTilt, pose.sway);
+    quirk.over?.(cell, S, at);
     pose.over.forEach((draw) => draw(cell, look, body));
     return outline(cell, S.OUTLINE);
 }

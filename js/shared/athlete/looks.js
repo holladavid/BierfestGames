@@ -2,7 +2,8 @@
 // Data only. sideSheet.js (intro, podium) and front.js (lobby, disciplines) draw it.
 //
 // Telling them apart must not hang on one thing: within each row every figure has
-// its own clothing colour *and* its own head (hair, hat, beard, glasses).
+// its own clothing colour *and* its own head (hair, hat, beard, glasses). On top of that
+// each has a face of its own (`eyes`, `mouth`) and a trademark from its story (quirks.js).
 // The man and the woman at the same place in their row share a trick (perks.js).
 // Colours are Atari ST 9-bit [r, g, b].
 
@@ -19,7 +20,9 @@ const HAIR = {
     blond: [[7, 6, 1], [5, 4, 0]],
     ginger: [[7, 3, 0], [5, 1, 0]],
     grey: [[5, 5, 5], [3, 3, 4]],
-    white: [[7, 7, 7], [5, 5, 6]]
+    white: [[7, 7, 7], [5, 5, 6]],
+    neon: [[1, 7, 4], [0, 5, 3]],
+    lilac: [[6, 5, 7], [4, 3, 6]]
 };
 
 /** Main colour and its shade. */
@@ -53,7 +56,10 @@ function man(id, name, o) {
         hat: o.hat || null,
         hatColor: o.hatColor || null,
         beard: o.beard || null,
-        glasses: Boolean(o.glasses),
+        glasses: o.glasses || null, // 'thick' | 'shades' | 'heart'
+        eyes: o.eyes || 'open',
+        mouth: o.mouth || 'smile',
+        girth: o.girth || 0, // a belly before the first beer
         shirt: o.shirt || 'plain', // 'check' | 'plain' | 'jacket'
         top: CLOTH[o.top],
         legwear: LEATHER[o.legwear || 'brown'],
@@ -73,7 +79,11 @@ function woman(id, name, o) {
         hat: o.hat || null,
         hatColor: o.hatColor || null,
         beard: null,
-        glasses: Boolean(o.glasses),
+        glasses: o.glasses || null,
+        eyes: o.eyes || 'open',
+        mouth: o.mouth || 'smile',
+        girth: o.girth || 0,
+        strong: Boolean(o.strong),
         shirt: 'blouse',
         top: CLOTH[o.top],
         apron: CLOTH[o.apron],
@@ -84,25 +94,43 @@ function woman(id, name, o) {
 }
 
 export const MEN = [
-    man('sepp', 'SEPP', { perk: 'regular', shirt: 'check', top: 'skyBlue', hat: 'alpine', hatColor: [[0, 4, 1], [0, 2, 0]] }),
-    man('xaver', 'XAVER', { perk: 'turbo', shirt: 'check', top: 'red', hair: 'ginger', style: 'bald', beard: 'full', legwear: 'black' }),
-    man('flori', 'FLORI', { perk: 'charmer', top: 'yellow', hair: 'blond', style: 'curls' }),
-    man('hias', 'HIAS', { perk: 'fart', shirt: 'check', top: 'green', hair: 'black', hat: 'cap', hatColor: [[4, 4, 4], [2, 2, 2]], beard: 'moustache', legwear: 'tan' }),
-    man('wastl', 'WASTL', { perk: 'sleeper', top: 'purple', hair: 'chestnut', style: 'long', hat: 'headband', accent: [7, 7, 0] }),
-    man('korbi', 'KORBI', { perk: 'yodel', skin: 'dark', top: 'orange', hair: 'black', style: 'mohawk', legwear: 'black', strap: [0, 5, 5] }),
-    man('girgl', 'GIRGL', { perk: 'lucky', skin: 'tan', top: 'black', hair: 'black', hat: 'tall', hatColor: [[1, 1, 1], [0, 0, 0]], accent: [7, 0, 0] }),
-    man('alois', 'ALOIS', { perk: 'liver', shirt: 'jacket', top: 'loden', hair: 'white', beard: 'full', glasses: true })
+    man('sepp', 'SEPP', {
+        perk: 'regular', shirt: 'check', top: 'skyBlue', hat: 'alpine', hatColor: [[0, 4, 1], [0, 2, 0]],
+        eyes: 'lids', girth: 2
+    }),
+    man('xaver', 'XAVER', {
+        perk: 'turbo', shirt: 'check', top: 'red', hair: 'ginger', style: 'bald', beard: 'full', legwear: 'black',
+        mouth: 'gold'
+    }),
+    man('flori', 'FLORI', { perk: 'charmer', top: 'yellow', hair: 'blond', style: 'curls', eyes: 'wink', mouth: 'smirk' }),
+    man('hias', 'HIAS', {
+        perk: 'fart', shirt: 'check', top: 'green', hair: 'black', hat: 'cabbage', hatColor: [[4, 6, 1], [1, 4, 0]],
+        beard: 'moustache', legwear: 'tan', girth: 3
+    }),
+    man('wastl', 'WASTL', { perk: 'sleeper', top: 'purple', hair: 'chestnut', style: 'long', hat: 'headband', accent: [7, 7, 0], eyes: 'shut' }),
+    man('korbi', 'KORBI', {
+        perk: 'yodel', skin: 'dark', top: 'orange', hair: 'neon', style: 'mohawk', legwear: 'black', strap: [0, 5, 5],
+        mouth: 'sneer'
+    }),
+    man('girgl', 'GIRGL', {
+        perk: 'lucky', skin: 'tan', top: 'black', hair: 'black', hat: 'tall', hatColor: [[1, 1, 1], [0, 0, 0]], accent: [7, 0, 0],
+        mouth: 'grin'
+    }),
+    man('alois', 'ALOIS', { perk: 'liver', shirt: 'jacket', top: 'loden', hair: 'white', beard: 'full', glasses: 'thick', girth: 1 })
 ];
 
 export const WOMEN = [
-    woman('vroni', 'VRONI', { perk: 'regular', top: 'red', apron: 'white', hair: 'blond', style: 'braids', accent: [7, 0, 0] }),
-    woman('resi', 'RESI', { perk: 'turbo', skin: 'tan', top: 'royalBlue', apron: 'pink', hair: 'black', style: 'bun' }),
-    woman('zenzi', 'ZENZI', { perk: 'charmer', top: 'green', apron: 'white', hair: 'ginger', style: 'loose', hat: 'wreath' }),
-    woman('gretl', 'GRETL', { perk: 'fart', top: 'pink', apron: 'black', hair: 'chestnut', style: 'ponytail', accent: [0, 6, 7] }),
-    woman('toni', 'TONI', { perk: 'sleeper', top: 'black', apron: 'yellow', hair: 'black', style: 'bob', socks: [1, 1, 1] }),
-    woman('mitzi', 'MITZI', { perk: 'yodel', skin: 'dark', top: 'orange', apron: 'teal', hair: 'black', style: 'afro', accent: [7, 7, 0] }),
-    woman('liesl', 'LIESL', { perk: 'lucky', top: 'purple', apron: 'white', hair: 'brown', style: 'tucked', hat: 'scarf', hatColor: [[7, 6, 0], [6, 4, 0]], accent: [6, 0, 1] }),
-    woman('traudl', 'TRAUDL', { perk: 'liver', top: 'teal', apron: 'white', hair: 'grey', style: 'granny', glasses: true })
+    woman('vroni', 'VRONI', { perk: 'regular', top: 'red', apron: 'white', hair: 'blond', style: 'braids', accent: [7, 0, 0], mouth: 'gap', strong: true }),
+    woman('resi', 'RESI', { perk: 'turbo', skin: 'tan', top: 'royalBlue', apron: 'pink', hair: 'black', style: 'bun', mouth: 'talk' }),
+    woman('zenzi', 'ZENZI', { perk: 'charmer', top: 'green', apron: 'white', hair: 'ginger', style: 'loose', hat: 'wreath', eyes: 'up' }),
+    woman('gretl', 'GRETL', { perk: 'fart', top: 'pink', apron: 'black', hair: 'chestnut', style: 'palm', accent: [0, 6, 7], eyes: 'side', mouth: 'puffed' }),
+    woman('toni', 'TONI', { perk: 'sleeper', top: 'black', apron: 'yellow', hair: 'black', style: 'bob', socks: [1, 1, 1], glasses: 'shades', mouth: 'flat', strong: true }),
+    woman('mitzi', 'MITZI', { perk: 'yodel', skin: 'dark', top: 'orange', apron: 'teal', hair: 'black', style: 'afro', accent: [7, 7, 0], mouth: 'grin' }),
+    woman('liesl', 'LIESL', {
+        perk: 'lucky', top: 'purple', apron: 'white', hair: 'brown', style: 'tucked', hat: 'scarf', hatColor: [[7, 6, 0], [6, 4, 0]],
+        accent: [6, 0, 1], eyes: 'wink', mouth: 'grin'
+    }),
+    woman('traudl', 'TRAUDL', { perk: 'liver', top: 'teal', apron: 'white', hair: 'lilac', style: 'curlers', accent: [7, 2, 5], glasses: 'heart', girth: 2 })
 ];
 
 export const LOOKS = [...MEN, ...WOMEN];
