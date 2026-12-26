@@ -3,7 +3,11 @@ import { drawText, textWidth } from '../../../render/PixelFont.js';
 import { BLACK, CX, FEET, WHITE, ball, box, rect } from '../frontPixels.js';
 
 // Time and things for the rituals. Coordinates are those of front.js: the middle of the figure
-// at CX, its feet at FEET.
+// at CX, its feet at FEET. `front` of a ritual moves up and down with the head, because some heads
+// are higher than others (builds.js): whatever falls to the ground there falls to frame.floor.
+
+/** Where the ground is for whoever is being drawn just now; set by drawScene() in index.js. */
+export const frame = { floor: FEET };
 
 /** 0 before `from`, 1 after `to`, and the way in between. */
 export const span = (t, from, to) => Math.max(0, Math.min(1, (t - from) / (to - from)));
@@ -55,7 +59,7 @@ export function burst(ctx, x, y, age, { count = 12, speed = 40, fall = 90, size 
         const angle = (i / count) * Math.PI * 2 + (i % 3) * 0.2;
         const pace = speed * (0.6 + ((i * 7) % 5) * 0.15);
         const px = x + Math.cos(angle) * pace * age;
-        const py = Math.min(FEET - 1, y + (Math.sin(angle) * pace - up) * age + fall * age * age);
+        const py = Math.min(frame.floor - 1, y + (Math.sin(angle) * pace - up) * age + fall * age * age);
         rect(ctx, colours[i % colours.length], Math.round(px), Math.round(py), i % 3 ? size : 1, i % 3 ? size : 1);
     }
 }

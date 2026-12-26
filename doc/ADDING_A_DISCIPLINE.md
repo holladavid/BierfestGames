@@ -262,6 +262,14 @@ The figure is about 80px tall, `x` is its middle and `groundY` the line it stand
 With `arms: 'stretch'` the right arm goes straight out to the side, `angle` up or down; `free`
 puts the left hand anywhere, `eyes`, `brows` and `mouth` replace the figure's own (`effort.js` has
 the strained ones), and `crouch`, `knees`, `sway`, `air` and `neck` move the rest.
+The sixteen are not equally tall (`shared/athlete/builds.js`). If your event has something at a fixed
+height, pass `level: 'mouth'` or `level: 'shoulders'`: then these are where the plain figure has them,
+`mouth` 56 px and the middle of a stretched arm 45 px above the ground. Long figures bend their knees for that, small
+ones are lifted, and the crate under them is yours to draw: `drawCrate(ctx, x, groundY,
+levelled(look, 'mouth').crate)` from `shared/athlete/footing.js`. With `rises` 0..1 they get there bit by
+bit, `playFooting()` in `takeHold()` is how that sounds. If there is no such thing in your event,
+leave `level` out and let them be as tall as they are.
+
 `drawFrontFigure` returns where head, mouth, fist, hand and belt have ended up, so that whatever
 you draw on top stays with the figure. `mass-lift/figure.js` turns the state of a run into such a
 pose, and that is all there is to its animations.

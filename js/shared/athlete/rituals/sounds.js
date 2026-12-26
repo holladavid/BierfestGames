@@ -98,6 +98,13 @@ export const puff = when((synth, now) => { for (let i = 0; i < 6; i++) synth.pla
 export const bliss = (synth) => shout(synth, 0, { pitch: 392, to: 330, length: 0.6, volume: 0.13, vowel: 'a' });
 
 export const bone = when((synth, now) => { synth.playNoise(now, 0.02, 0.5, null, 2800, 'bandpass', 1.5); synth.playDrum(1400, now, 0.03, 0.3, null, 'rim'); synth.playNoise(now + 0.05, 0.02, 0.3, null, 2000, 'bandpass', 1.5); });
+/** A crate of beer is pushed under somebody, who hops onto it. */
+export const crate = when((synth, now) => {
+    synth.playNoise(now, 0.16, 0.24, null, 900, 'bandpass', 1.2);
+    [0, 0.05, 0.11].forEach((at, i) => synth.playTone(2300 + i * 330, now + 0.03 + at, 0.05, 0.07, 0, 'marimba', null, 0, dry)); // the bottles
+    synth.playDrum(170, now + 0.3, 0.1, 0.34, null, 'drum');
+    synth.playNoise(now + 0.3, 0.05, 0.26, null, 1300, 'bandpass', 1.5);
+});
 export const next = (synth) => shout(synth, 0, { pitch: 165, to: 150, length: 0.3, volume: 0.22, vowel: 'e' });
 
 export const snap = when((synth, now) => { synth.playNoise(now, 0.03, 0.3, null, 3200, 'bandpass', 1.5); synth.playTone(660, now, 0.04, 0.12, 0, 'pluck', null, 0, dry); });

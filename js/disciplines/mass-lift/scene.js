@@ -1,6 +1,7 @@
 import { rgb } from '../../render/palette.js';
 import { painted } from '../../render/painted.js';
 import { spun } from '../../render/spun.js';
+import { drawCrate, levelled } from '../../shared/athlete/footing.js';
 import { drawFrontFigure } from '../../shared/athlete/front.js';
 import { drawGrip, fistAt } from '../../shared/athlete/effort.js';
 import { getLook } from '../../shared/athlete/looks.js';
@@ -101,8 +102,22 @@ export function drawLevelPost(ctx, run) {
 /** Screen position of the fist at an angle. */
 export function fistOf(run, angle) {
     const look = getLook(run.player.look);
-    const fist = fistAt(look, 124, look.girth, angle);
+    const fist = fistAt(look, 124, look.girth + look.build.belly, angle);
     return { x: fist.x + X - 158, y: fist.y };
+}
+
+/**
+ * The cord hangs at one height for everybody: small ones get a crate pushed under their feet, long
+ * ones bend the knees. `rises` 0..1, `air`: the hop onto it.
+ */
+function footing(run, look) {
+    const age = run.started || run.finishedFor !== null ? 1 : run.served === null ? -1 : run.time - run.served;
+    const { crate } = levelled(look, 'shoulders');
+    const rises = Math.max(0, Math.min(1, (age - 0.14) / 0.14));
+    return {
+        crate, slides: age < 0 ? null : Math.round((1 - Math.min(1, age / 0.2)) * -60),
+        pose: { level: 'shoulders', rises, ...(crate && age > 0 && age < 0.36 && { air: Math.round(Math.sin((age / 0.36) * Math.PI) * 7) }) }
+    };
 }
 
 export function drawFigureAndMass(ctx, run) {
@@ -111,7 +126,9 @@ export function drawFigureAndMass(ctx, run) {
         return;
     }
     const look = getLook(run.player.look);
-    const pose = poseOf(run);
+    const stands = footing(run, look);
+    if (stands.slides !== null) drawCrate(ctx, X + stands.slides, GROUND, stands.crate);
+    const pose = { ...poseOf(run), ...stands.pose };
     run.anchors = drawFrontFigure(ctx, look, X, GROUND, pose);
     if (!hasMass(run)) return;
     const { x, y } = run.anchors.fist;
@@ -130,13 +147,15 @@ export function drawFinale(ctx, run) {
     if (t >= FINALE.smash) puddle(ctx, t - FINALE.smash);
 
     const look = getLook(run.player.look);
-    const pose = poseOf(run);
+    const { crate, pose: stands } = footing(run, look);
+    drawCrate(ctx, X, GROUND, crate);
+    const pose = { ...poseOf(run), ...stands };
     const falling = run.triumph ? 0 : Math.max(0, Math.min(1, (t - FINALE.um) / 0.28));
     if (falling > 0) { // "... um!"
         const bounce = t > FINALE.um + 0.28 && t < FINALE.um + 0.5 ? Math.round(Math.sin(((t - FINALE.um - 0.28) / 0.22) * Math.PI) * 4) : 0;
         spun(ctx, {
-            x: X + 6 + falling * 4, y: GROUND - 2 - falling * 11 - bounce, angle: (falling ** 2) * (Math.PI / 2), size: [150, 130], pivot: [70, 118]
-        }, (sheet) => { drawFrontFigure(sheet, look, 70, 118, { ...pose, shadow: false }); });
+            x: X + 6 + falling * 4, y: GROUND - 2 - falling * 11 - bounce - crate * (1 - falling), angle: (falling ** 2) * (Math.PI / 2), size: [150, 130], pivot: [70, 118]
+        }, (sheet) => { drawFrontFigure(sheet, look, 70, 118, { ...pose, level: null, shadow: false }); });
         if (falling === 1) stars(ctx, run);
     } else run.anchors = drawFrontFigure(ctx, look, X, GROUND, pose);
 

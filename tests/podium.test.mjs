@@ -67,7 +67,8 @@ test('the medal stays where it is on the chest, whatever the chest does', () => 
                 const without = drawn(ceremony([look, look, look], { ...at, since: -1 }), rank, beat);
                 const boxes = drawn(ceremony([look, look, look], at), rank, beat);
                 const medal = boxes.find((box, i) => JSON.stringify(box) !== JSON.stringify(without[i])); // the first strip of its ribbon
-                const neck = boxes.find((b) => b.w === 9 && b.h === 7 && b.fill === '#000000');
+                const [wide, high] = [9 + look.build.throat * 2, 7 + look.build.neck];
+                const [neck] = boxes.filter((b) => b.w === wide && b.h === high && b.fill === '#000000').sort((a, b) => a.y - b.y); // not the shoes
                 places.add(String([middle(medal)[0] - middle(neck)[0], middle(medal)[1] - middle(neck)[1]]));
             }
             assert.equal(places.size, 1, `${look.id} on place ${rank + 1}: ${[...places].join(' | ')}`);

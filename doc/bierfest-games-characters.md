@@ -1,6 +1,6 @@
 # Bierfest Games — The Contestants
 
-Sixteen regulars, oddballs and one goat. Each of them can be told apart by three things: the colour of the clothes, the head, and a **trademark that comes from their story**. Whoever changes a story changes the picture too, and the other way round.
+Sixteen regulars, oddballs and one goat. Each of them can be told apart by four things: the build, the colour of the clothes, the head, and a **trademark that comes from their story**. Whoever changes a story changes the picture too, and the other way round.
 
 ## In Lederhosen
 
@@ -29,6 +29,24 @@ Sixteen regulars, oddballs and one goat. Each of them can be told apart by three
 | **Traudl** | Grandmother of nine | Lilac hair in pink curlers, heart-shaped glasses, "heart drops" on the apron | Calls her schnaps "heart drops" and has a very healthy heart. The curlers stay in: there is always a better party later. | New knees. First prize will do. | Iron Liver |
 
 The man and the woman in the same line of the two tables share a trick.
+
+## How they are built
+
+Four builds, two men and two women of each (`js/shared/athlete/builds.js`), so that a row of figures is not eight times the same outline with another head on it:
+
+| Build | | Who | What it looks like |
+| :--- | :--- | :--- | :--- |
+| `barrel` | *Fassl* | Sepp, Hias, Zenzi, Liesl | Short legs, round trousers or a wide skirt, a belly before the first beer |
+| `beanpole` | *Lulatsch* | Wastl, Girgl, Resi, Gretl | Most of it legs, the rest is neck, thin arms |
+| `wardrobe` | *Kleiderschrank* | Xaver, Flori, Vroni, Toni | Shoulders like a door frame, narrow waist, thick arms akimbo |
+| `halfPint` | *Zwetschgenmanndl* | Korbi, Alois, Mitzi, Traudl | Half a portion with a whole head on it |
+
+The tallest and the smallest are 17 px apart. The heads are the same size for all of them, that is where the faces are.
+
+* **It is something to look at.** A build changes nothing about strength, time or luck: whoever picks a figure for its looks must not pay for it.
+* **Real height** is what they have in the lobby, in front of their ritual, behind the tent, at the tables and on the podium. **In the events** funnel and cord hang at one height for everybody. So small ones stand on a crate of beer, and long ones bend their knees, which can be heard (`footing.js`, `level` in `drawFrontFigure()`).
+* **Things follow the body.** Poses are written for a plain figure; hands move out with the shoulders and up with the head. In a ritual or a drink `front` moves with the head, `behind` stands on the ground, and `frame.floor` says where that is.
+* `tests/athlete.test.mjs` compares the shadows of all sixteen: two of one build may be 88 % the same, everybody else 82 %. On average two figures share 58 % of their outline; before the builds it was 72 %.
 
 ## Where they come from
 
@@ -107,7 +125,9 @@ Rules for a drink: it exists, it fits the story and it takes 4 to 5.5 seconds. S
 
 | File | What |
 | :--- | :--- |
-| `js/shared/athlete/looks.js` | clothes, hair, hat, glasses, `eyes`, `mouth`, `girth`, trick |
+| `js/shared/athlete/looks.js` | `build`, clothes, hair, hat, glasses, `eyes`, `mouth`, `girth`, trick |
+| `js/shared/athlete/builds.js` | the four builds in numbers, and what follows from them: heights, legs, sleeves |
+| `js/shared/athlete/footing.js` | the crate and the bent knees in the events |
 | `js/shared/athlete/stories.js` | job, tale (three lines), reason to enter |
 | `js/shared/athlete/effort.js` | arms that hold and hands that do something, and the faces of people at work |
 | `js/shared/athlete/quirks.js` | trademarks in the front view (lobby, disciplines), and what drifts up beside the figure in the lobby |

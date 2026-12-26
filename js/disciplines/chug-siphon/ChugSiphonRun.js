@@ -2,6 +2,8 @@ import DisciplineRun from '../DisciplineRun.js';
 import Festzelt from '../../shared/tent/Festzelt.js';
 import * as voices from '../../shared/tent/tentSounds.js';
 import { drawActionButtons } from '../../shared/Hud.js';
+import { playFooting } from '../../shared/athlete/footing.js';
+import { getLook } from '../../shared/athlete/looks.js';
 import { perkIdOf } from '../../shared/athlete/perks.js';
 import { bodyAt } from '../../shared/promille.js';
 import { LINES, SHOWERS, TRICKS } from './tricks.js';
@@ -193,6 +195,7 @@ export default class ChugSiphonRun extends DisciplineRun {
     /** Up to the hose, and the tent has liked what it saw. */
     takeHold() {
         this.tookHold = this.time;
+        playFooting(this.synth, getLook(this.player?.look), 'mouth');
         this.tent.react('toast', 1.2);
         voices.playOvation(this.synth, 0.25);
     }

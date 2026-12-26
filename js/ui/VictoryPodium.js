@@ -1,4 +1,5 @@
 import { getLook } from '../shared/athlete/looks.js';
+import { riseOf, shouldersUp } from '../shared/athlete/builds.js';
 import { drawFrontFigure } from '../shared/athlete/front.js';
 import { drawAura } from '../shared/athlete/quirks.js';
 import { drawWavingFlag } from '../shared/Flags.js';
@@ -358,13 +359,14 @@ export default class VictoryPodium {
 
         const lift = beat % 1 < 0.5 ? 2 : 0;
         if (cheers && rank === 0) { // a full Mass in each hand
-            drawMug(ctx, x + sway + 18, y - 76 - air - lift, false);
-            drawMug(ctx, x + sway - 34, y - 76 - air - lift, true);
+            const [out, high] = [look.build.shoulders, y - 76 - shouldersUp(look) - air - lift];
+            drawMug(ctx, x + sway + 18 + out, high, false);
+            drawMug(ctx, x + sway - 34 - out, high, true);
         } else if (cheers) {
-            drawMug(ctx, x + sway + 20, y - 70 - air - lift, false);
+            drawMug(ctx, x + sway + 20, y - 70 - riseOf(look) - air - lift, false);
         }
         if (party) drawAura(ctx, look, x + 6, y, this.timer);
-        if (rank === 0 && entry.promille >= 1.2 && Math.floor(this.timer * 1.4) % 3 === 0) this.drawHiccup(ctx, x + 42, y - 84);
+        if (rank === 0 && entry.promille >= 1.2 && Math.floor(this.timer * 1.4) % 3 === 0) this.drawHiccup(ctx, x + 42, y - 84 - Math.min(0, riseOf(look)));
     }
 
     drawHiccup(ctx, x, y) {

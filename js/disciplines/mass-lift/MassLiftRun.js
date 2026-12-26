@@ -3,6 +3,8 @@ import Festzelt from '../../shared/tent/Festzelt.js';
 import * as voices from '../../shared/tent/tentSounds.js';
 import * as trickSounds from '../../shared/trickSounds.js';
 import { drawActionButtons } from '../../shared/Hud.js';
+import { playFooting } from '../../shared/athlete/footing.js';
+import { getLook } from '../../shared/athlete/looks.js';
 import { perkIdOf } from '../../shared/athlete/perks.js';
 import Arm from './Arm.js';
 import { BITE, CLINK_KICK, REFILL, WASP, nuisance } from './nuisances.js';
@@ -182,6 +184,7 @@ export default class MassLiftRun extends DisciplineRun {
 
     takeHold() {
         this.serve();
+        playFooting(this.synth, getLook(this.player?.look), 'shoulders');
         this.tent.react('toast', 1.2);
         voices.playOvation(this.synth, 0.25);
     }

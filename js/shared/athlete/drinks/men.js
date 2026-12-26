@@ -3,7 +3,7 @@ import { angel, heart, note } from '../../trickArt.js';
 import { playClink } from '../../trickSounds.js';
 import { BLACK, CX, WHITE, ball, box, rect, stick } from '../frontPixels.js';
 import * as snd from '../rituals/sounds.js';
-import { burst, cloud, crack, ease, flip, hump, mark, path, say, span, ting } from '../rituals/props.js';
+import { burst, cloud, crack, ease, flip, frame, hump, mark, path, say, span, ting } from '../rituals/props.js';
 import * as own from './sounds.js';
 import { drawVessel, lipOf } from './vessels.js';
 
@@ -233,26 +233,26 @@ const wastl = {
         const falls = Math.round(span(t, 4.15, 4.32) ** 2 * 60); // and then he loses the thread
         const wave = (n) => Math.round(Math.sin(t * 4 + n) * 1.6);
         if (t > 0.3 && t < 4.6) {
-            const p = path(t, [[0.3, 112, 160], [0.8, 120, 103], [1.45, 120, 103], [1.8, 118, 95], [4.15, 118, 95]]);
-            const y = Math.min(167, p.y + wave(0) + falls);
+            const p = path(t, [[0.3, 112, frame.floor - 12], [0.8, 120, 103], [1.45, 120, 103], [1.8, 118, 95], [4.15, 118, 95]]);
+            const y = Math.min(frame.floor - 5, p.y + wave(0) + falls);
             drawVessel(ctx, 'teapot', p.x, y, { mirrored: true, turn: t > 0.85 && t < 1.4 ? 2 : falls > 40 ? 3 : 0 });
             if (t > 0.9 && t < 1.4) rect(ctx, rgb([6, 4, 1]), p.x + 7, y + 5, 1, 12 + wave(2));
         }
         if (t > 0.45 && t < 4.6) {
-            const q = path(t, [[0.45, 126, 164], [0.85, 127, 124], [1.45, 127, 124], [1.85, mouth.x - 8, mouth.y + 1], [2.7, mouth.x - 8, mouth.y + 1], [3.1, 130, 132], [4.15, 130, 132]]);
+            const q = path(t, [[0.45, 126, frame.floor - 8], [0.85, 127, 124], [1.45, 127, 124], [1.85, mouth.x - 8, mouth.y + 1], [2.7, mouth.x - 8, mouth.y + 1], [3.1, 130, 132], [4.15, 130, 132]]);
             const drinks = t > 1.8 && t < 2.75;
             const level = t < 1.45 ? span(t, 0.95, 1.4) : drains(t, 1.95, 2.65);
-            drawVessel(ctx, 'teabowl', q.x, Math.min(169, q.y + (drinks ? 0 : wave(1)) + falls), { turn: drinks ? Math.round(3 * span(t, 1.85, 2.2)) : falls > 30 ? 6 : 0, level });
+            drawVessel(ctx, 'teabowl', q.x, Math.min(frame.floor - 3, q.y + (drinks ? 0 : wave(1)) + falls), { turn: drinks ? Math.round(3 * span(t, 1.85, 2.2)) : falls > 30 ? 6 : 0, level });
         }
         if (t > 0.4 && t < 4.15) for (let i = 0; i < 6; i++) { // what holds them up there
             const age = (t * 0.8 + i / 6) % 1;
-            rect(ctx, rgb([[7, 7, 3], [5, 2, 6]][i % 2]), 112 + ((i * 11) % 30), Math.round(160 - age * 50), i % 2 ? 1 : 2, 1);
+            rect(ctx, rgb([[7, 7, 3], [5, 2, 6]][i % 2]), 112 + ((i * 11) % 30), Math.round(frame.floor - 12 - age * 50), i % 2 ? 1 : 2, 1);
         }
         if (t > 1.95 && t < 2.65) mark(ctx, 'SLUUURP', 192, 108, WHITE);
         if (t > 2.95 && t < 3.6) say(ctx, 'I SEE IT ALL.', { y: 82, small: true });
         else if (t >= 3.6 && t < 4.15) say(ctx, 'TWICE.', { y: 82 });
         if (t > 4.3) {
-            crack(ctx, 124, 166, t - 4.32);
+            crack(ctx, 124, frame.floor - 6, t - 4.32);
             say(ctx, 'OM. OOPS.', { y: 84, small: true });
         }
     },

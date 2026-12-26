@@ -2,7 +2,7 @@ import { rgb } from '../../../render/palette.js';
 import { BLACK, CX, WHITE, ball, box, rect, stick } from '../frontPixels.js';
 import { playSnore, playYodel } from '../../trickSounds.js';
 import * as snd from './sounds.js';
-import { burst, bus, cloud, crack, cushion, during, ease, flip, hump, mark, path, rose, say, span, ting } from './props.js';
+import { burst, bus, cloud, crack, cushion, during, ease, flip, frame, hump, mark, path, rose, say, span, ting } from './props.js';
 
 // What the eight men do before they start. How a ritual is described: index.js.
 
@@ -28,10 +28,10 @@ const sepp = {
         else if (t > 0.3 && t < 1.4) pose.eyes = 'side';
         return pose;
     },
-    behind(ctx, t) {
+    behind(ctx, t, { seat }) {
         if (t < 1.45 || t > 3.5) return;
         const down = sits(t) * 9 + bounces(t);
-        cushion(ctx, CX, 157 + down * 0.5, 29 + Math.round(down), Math.max(4, 9 - Math.round(down * 0.5)));
+        cushion(ctx, CX, 157 - seat + down * 0.5, 29 + Math.round(down), Math.max(4, 9 - Math.round(down * 0.5)));
     },
     front(ctx, t, { hand }) {
         if (t > 0.25 && t < 1.45) cushion(ctx, hand.x - 5, hand.y + 5 + flip(t, 9), 15, 11);
@@ -132,7 +132,7 @@ const flori = {
             const p = span(t, from, from + 0.55);
             if (p <= 0) return;
             const x = Math.round(CX + side + (to - CX - side) * p);
-            const y = Math.round(high - 20 + (168 - high + 20) * p * p - Math.sin(p * Math.PI) * 22);
+            const y = Math.round(high - 20 + (frame.floor - 4 - high + 20) * p * p - Math.sin(p * Math.PI) * 22);
             rose(ctx, x, y, p < 1 ? Math.floor(t * 12) + i : i * 2 + 1);
         });
         if (t > 3.05) rose(ctx, mouth.x + 9, mouth.y + 1, 3); // one of them he has caught
@@ -178,12 +178,12 @@ const hias = {
         if (t > 2.45 && t < 3.85) { // it was too much for them
             [[-6, 0], [7, 0.12]].forEach(([dx, after]) => {
                 const p = span(t, 2.5 + after, 2.85 + after);
-                const [x, y] = [head.x + 7 + dx + Math.round(p * 16), Math.round(head.y - 9 + (170 - head.y + 9) * p * p)];
+                const [x, y] = [head.x + 7 + dx + Math.round(p * 16), Math.round(head.y - 9 + (frame.floor - 2 - head.y + 9) * p * p)];
                 rect(ctx, BLACK, x, y, 2, 2);
                 rect(ctx, rgb([6, 6, 7]), x - 1, y + (p < 1 ? -1 : 2), 3, 1);
             });
         }
-        if (t > 2.9 && t < 3.7) mark(ctx, 'RIP', 184, 160, WHITE, '7px monospace');
+        if (t > 2.9 && t < 3.7) mark(ctx, 'RIP', 184, frame.floor - 12, WHITE, '7px monospace');
         if (t > 3.45) ting(ctx, head.x + 4, head.y - 12, span(t, 3.45, 3.8), 4);
     },
     cues: [[0.35, snd.rip], ...BITES.map((from) => [from, snd.munch]), [2.05, snd.inhale(0)], [2.4, snd.breeze], [2.5, snd.flyDown], [3.4, snd.plop], [3.85, snd.flyUp]]
@@ -205,7 +205,7 @@ const wastl = {
         else Object.assign(pose, { mouth: 'smile', free: null, right: null });
         return pose;
     },
-    behind(ctx, t) { // the light that comes with it, in four hard rings
+    behind(ctx, t, { shoulders }) { // the light that comes with it, in four hard rings
         const glow = during(t, 0.8, 2.95, 0.3);
         if (glow <= 0) return;
         const step = Math.floor(t * 6) % 4;
@@ -215,7 +215,7 @@ const wastl = {
             for (let i = 0; i < dots; i++) {
                 const angle = ((i + (ring % 2) * 0.5) / dots) * Math.PI * 2;
                 const size = ring === 0 ? 2 : 1;
-                rect(ctx, rgb([[7, 7, 3], [7, 5, 1], [5, 2, 5]][ring]), Math.round(CX + Math.cos(angle) * r), Math.round(118 + Math.sin(angle) * r * glow), size + 1, size);
+                rect(ctx, rgb([[7, 7, 3], [7, 5, 1], [5, 2, 5]][ring]), Math.round(CX + Math.cos(angle) * r), Math.round(118 - shoulders + Math.sin(angle) * r * glow), size + 1, size);
             }
         }
         const wide = Math.round(17 * glow); // light on the boards where he should be standing
@@ -225,9 +225,9 @@ const wastl = {
     front(ctx, t, { head }) {
         if (t > 0.35 && t < 1.35) say(ctx, 'OOOMMM', { y: 84 });
         if (t > 1.95 && t < 2.95) [0, 1].forEach((n) => { const age = (t * 1.3 + n * 0.5) % 1; mark(ctx, 'Z', head.x + 20 + Math.round(age * 9), head.y - Math.round(age * 18), rgb([5, 6, 7])); });
-        crack(ctx, CX - 14, 168, t - 3.06);
-        crack(ctx, CX + 14, 168, t - 3.06);
-        burst(ctx, CX, 170, t - 3.05, { count: 12, speed: 46, fall: 40, up: 22, seconds: 0.5, colours: [rgb([6, 5, 4]), rgb([4, 3, 2])] });
+        crack(ctx, CX - 14, frame.floor - 4, t - 3.06);
+        crack(ctx, CX + 14, frame.floor - 4, t - 3.06);
+        burst(ctx, CX, frame.floor - 2, t - 3.05, { count: 12, speed: 46, fall: 40, up: 22, seconds: 0.5, colours: [rgb([6, 5, 4]), rgb([4, 3, 2])] });
         if (t > 3.65) say(ctx, 'OM.', { y: 84, small: true });
     },
     cues: [[0.35, snd.om], [0.9, snd.rise], [1.9, (synth) => playSnore(synth)], [3.05, snd.thud], [3.1, snd.creak], [3.65, snd.pop]]

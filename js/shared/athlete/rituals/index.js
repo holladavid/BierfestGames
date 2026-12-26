@@ -1,7 +1,9 @@
 import { drawFrontFigure } from '../front.js';
+import { riseOf, shouldersUp } from '../builds.js';
 import { CX, FEET } from '../frontPixels.js';
 import { MEN } from './men.js';
 import { WOMEN } from './women.js';
+import { frame } from './props.js';
 
 /**
  * What each of the sixteen has to do before a turn can start: the habit their story is about.
@@ -10,8 +12,11 @@ import { WOMEN } from './women.js';
  *   seconds  how long it takes, about four
  *   highlight  [from, to] of the best two seconds: what is left of it from the second time on
  *   pose(t)  what is different from standing there, as drawFrontFigure() wants it
- *   behind(ctx, t, at), front(ctx, t, at)   the things that go with it, behind and in front of the
- *            figure, in the coordinates of front.js; `at` says where head, mouth, hand and fist are
+ *   front(ctx, t, at)   the things that go with it, in the coordinates of front.js and of a plain
+ *            figure: they move up and down with the head. `at` says where head, mouth, hand and fist
+ *            are, frame.floor (props.js) where the ground is
+ *   behind(ctx, t, up)  what stands or happens behind the figure, on the ground; `up` { head, shoulders,
+ *            seat }: how much higher these are than on the plain figure
  *   cues     [second, sound(synth)] in the order they are heard
  *
  * Every figure moves in twelve drawn phases a second, as the sprites of the time did.
@@ -32,17 +37,19 @@ const HEADSTAND = FEET + 91; // the top of Gretl's hair is where her feet have b
 export function drawScene(ctx, ritual, look, x, y, seconds) {
     const t = Math.min(ritual.seconds, Math.floor(seconds * PHASES) / PHASES);
     const [dx, dy] = [Math.round(x) - CX, Math.round(y) - FEET];
-    const inPlace = (draw, at) => {
+    const up = { head: riseOf(look), shoulders: shouldersUp(look), seat: look.build.legs };
+    const inPlace = (draw, at, lift = 0) => {
+        frame.floor = FEET + lift;
         ctx.save();
-        ctx.translate(dx, dy);
+        ctx.translate(dx, dy - lift);
         draw(ctx, t, at);
         ctx.restore();
     };
-    if (ritual.behind) inPlace(ritual.behind);
+    if (ritual.behind) inPlace(ritual.behind, up);
     const pose = { time: t, bob: Math.floor(t * 2) % 2, ...ritual.pose(t) };
     if (pose.headstand) {
         inPlace(() => {
-            ctx.translate(0, HEADSTAND);
+            ctx.translate(0, HEADSTAND - up.head);
             ctx.scale(1, -1);
             ritual.held(ctx, t, drawFrontFigure(ctx, look, CX, FEET, { ...pose, shadow: false }));
         });
@@ -50,10 +57,11 @@ export function drawScene(ctx, ritual, look, x, y, seconds) {
         return null;
     }
     const body = drawFrontFigure(ctx, look, x, y, pose);
-    const at = Object.fromEntries(Object.entries(body).map(([part, place]) => [part, place && { x: place.x - dx, y: place.y - dy }]));
+    const at = Object.fromEntries(Object.entries(body).map(([part, place]) => [part, place && { x: place.x - dx, y: place.y - dy + up.head }]));
     // a hand on the hip is not reported: it is always in the same place
-    at.hand ??= { x: CX - 14, y: 138 };
-    at.right ??= { x: CX + 14, y: 138 };
-    if (ritual.front) inPlace(ritual.front, at);
+    const hip = 138 + up.head - up.seat;
+    at.hand ??= { x: CX - 14, y: hip };
+    at.right ??= { x: CX + 14, y: hip };
+    if (ritual.front) inPlace(ritual.front, at, up.head);
     return body;
 }

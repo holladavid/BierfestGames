@@ -1,5 +1,6 @@
 import { rgb } from '../render/palette.js';
 import { drawWavingFlag } from '../shared/Flags.js';
+import { riseOf } from '../shared/athlete/builds.js';
 import { drawFrontFigure } from '../shared/athlete/front.js';
 import { drawAura } from '../shared/athlete/quirks.js';
 import { LOOKS, MEN, WOMEN, getLook, suggestLook } from '../shared/athlete/looks.js';
@@ -25,9 +26,17 @@ const FIGURE_CELL = { x: 96, w: 27, h: 42, rows: [29, 72] };
 
 const GOAL_LABEL = 'HERE FOR:';
 
-// Head and chest of each candidate for the grid, with a row to spare on top for the nodding
+// Head and chest of each candidate for the grid, with a row to spare on top for the nodding. Small ones
+// are a little lower than the rest, and everybody moves down until hat, bun or flag fits.
+const HEADROOM = 24;
 const busts = new Map(LOOKS.map((look) => [look, painted(FIGURE_CELL.w - 2, FIGURE_CELL.h + 1, (ctx) => {
-    drawFrontFigure(ctx, look, 12, 80);
+    const sheet = document.createElement('canvas');
+    [sheet.width, sheet.height] = [ctx.canvas.width, ctx.canvas.height + HEADROOM];
+    const paper = sheet.getContext('2d');
+    drawFrontFigure(paper, look, 12, 80 + HEADROOM + Math.min(0, Math.round(riseOf(look) / 2)));
+    const { data } = paper.getImageData(0, 0, sheet.width, sheet.height);
+    const top = Math.floor(data.findIndex((value, at) => at % 4 === 3 && value > 0) / 4 / sheet.width);
+    ctx.drawImage(sheet, 0, Math.max(0, HEADROOM + 1 - top) - HEADROOM);
 })]));
 const bustOf = (look) => busts.get(look)();
 

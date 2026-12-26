@@ -2,9 +2,9 @@ import { rgb } from '../../../render/palette.js';
 import { drawText } from '../../../render/PixelFont.js';
 import { playSnore } from '../../trickSounds.js';
 import { playHeartbeat } from '../../bodySounds.js';
-import { BLACK, CX, FEET, WHITE, ball, box, rect, stick } from '../frontPixels.js';
+import { BLACK, CX, WHITE, ball, box, rect, stick } from '../frontPixels.js';
 import * as snd from './sounds.js';
-import { burst, cloud, crack, ease, flip, hump, mark, path, say, span, ting } from './props.js';
+import { burst, cloud, crack, ease, flip, frame, hump, mark, path, say, span, ting } from './props.js';
 
 // What the eight women do before they start. How a ritual is described: index.js.
 
@@ -64,18 +64,19 @@ const resi = {
         if (t > 2.75) Object.assign(pose, { mouth: 'grin', eyes: 'wink' });
         return pose;
     },
-    behind(ctx) { // a barrel to knock on
-        box(ctx, WOOD[0], 122, 150, 17, 21);
-        for (const x of [126, 131, 136]) rect(ctx, WOOD[1], x, 150, 1, 21);
-        for (const y of [153, 165]) rect(ctx, rgb([4, 4, 5]), 121, y, 19, 2);
-        rect(ctx, rgb([6, 4, 2]), 122, 150, 17, 1);
+    behind(ctx, t, { shoulders }) { // a barrel to knock on, as high as she needs it
+        const [top, high] = [150 - shoulders, 21 + shoulders];
+        box(ctx, WOOD[0], 122, top, 17, high);
+        for (const x of [126, 131, 136]) rect(ctx, WOOD[1], x, top, 1, high);
+        for (const y of [top + 3, 165]) rect(ctx, rgb([4, 4, 5]), 121, y, 19, 2);
+        rect(ctx, rgb([6, 4, 2]), 122, top, 17, 1);
     },
-    front(ctx, t, { hand }) {
+    front(ctx, t, { hand, belt }) {
         stick(ctx, WOOD[0], hand.x - 9, hand.y + 3, hand.x, hand.y, 2); // the gavel
         box(ctx, WOOD[1], hand.x - 14, hand.y - 1, 6, 11);
         rect(ctx, WOOD[0], hand.x - 13, hand.y - 1, 2, 11);
         rect(ctx, GOLD, hand.x - 14, hand.y + 4, 6, 2);
-        KNOCKS.forEach((from) => crack(ctx, 129, 149, t - from));
+        KNOCKS.forEach((from) => crack(ctx, 129, belt.y + 7, t - from));
         if (t > 0.15 && t < 1.55) say(ctx, BIDS[Math.min(BIDS.length - 1, Math.floor((t - 0.15) / 0.155))], { y: 82 + (Math.floor(t / 0.155) % 2) * 2 });
         else if (t > 1.6 && t < 2.05) say(ctx, 'GOING...', { y: 83 });
         else if (t > 2.05 && t < 2.6) say(ctx, 'GOING...', { y: 83 });
@@ -142,8 +143,8 @@ const gretl = {
         if (t >= 3.25) Object.assign(pose, { eyes: 'shut', mouth: 'grin' });
         return pose;
     },
-    behind(ctx, t) {
-        cloud(ctx, CX + 6, 156, span(t, 2.15, 3.7), [rgb([3, 5, 1]), rgb([5, 6, 2]), rgb([2, 4, 0])], { dx: 46, dy: -14, size: 9, puffs: 6 });
+    behind(ctx, t, { seat }) {
+        cloud(ctx, CX + 6, 156 - seat, span(t, 2.15, 3.7), [rgb([3, 5, 1]), rgb([5, 6, 2]), rgb([2, 4, 0])], { dx: 46, dy: -14, size: 9, puffs: 6 });
     },
     front(ctx, t) {
         if (t > 0.65 && t < 1.7) say(ctx, 'BREATHE IN...', { x: CX + 24, y: 84, small: true });
@@ -189,10 +190,10 @@ const toni = {
 
 // --- Mitzi: a very careful yodel -----------------------------------------------------------------------------
 
-/** The heap she stands in; `high` px above the ground, with the flag on top. */
+/** The heap she stands in, up to the shoulders; `high` px above the ground. */
 function heap(ctx, high) {
-    const top = FEET - high;
-    for (let y = top; y < FEET; y++) {
+    const top = frame.floor - high;
+    for (let y = top; y < frame.floor; y++) {
         const half = Math.round(16 + 25 * Math.sqrt((y - top) / high) + Math.sin(y * 0.9) * 1.5);
         rect(ctx, BLACK, CX - half - 1, y, half * 2 + 3, 1);
         rect(ctx, WHITE, CX - half, y, half * 2 + 1, 1);
@@ -229,7 +230,7 @@ const mitzi = {
             for (const [dx, dy, r] of [[-18, 4, 13], [16, 2, 14], [0, -8, 17], [-4, 12, 15]]) ball(ctx, WHITE, CX + dx, y + dy, r);
         }
         if (t >= 2.3 && t < 3.2) {
-            heap(ctx, 57);
+            heap(ctx, frame.floor - 115);
             burst(ctx, CX, 118, t - 2.3, { count: 18, speed: 60, up: 20, fall: 110, seconds: 0.6 });
             if (t > 2.65) say(ctx, 'UPS.', { y: 84 });
         }

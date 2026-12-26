@@ -199,6 +199,7 @@ async function measure([files, fading]) {
         ...Object.fromEntries([0, 1, 2, 3].flatMap((i) => [
             [`finger ${i} on glass`, hand.tap('handle', i)], [`finger ${i} on rubber`, hand.tap('hose', i)], [`finger ${i} closes`, hand.clasp(i)]
         ])),
+        'onto the crate': hand.crate,
         'a firm grip': hand.squeeze,
         'into the hands': hand.spit
     };

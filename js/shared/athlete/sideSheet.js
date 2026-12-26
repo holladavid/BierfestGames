@@ -442,7 +442,7 @@ function drawPose(look, pose) {
     quirk.behind?.(cell, S, at);
     pose.legs.forEach((points) => body.leg(cell, look, points));
     body.torso(cell, look, cx, oy);
-    if (look.girth > 1) { // a belly before the first beer
+    if (look.girth + look.build.belly > 1) { // a belly before the first beer
         const front = body === dirndl ? [cx + 4, S.TOP] : [cx + 5, look.shirt === 'check' ? S.WHITE : S.TOP];
         fillRect(cell, front[0], 27 + oy, 1, 5, front[1]);
     }

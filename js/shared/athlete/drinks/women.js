@@ -1,7 +1,7 @@
 import { rgb } from '../../../render/palette.js';
 import { BLACK, CX, FEET, WHITE, ball, box, rect } from '../frontPixels.js';
 import * as snd from '../rituals/sounds.js';
-import { burst, cloud, crack, ease, flip, hump, mark, path, say, span, ting } from '../rituals/props.js';
+import { burst, cloud, crack, ease, flip, frame, hump, mark, path, say, span, ting } from '../rituals/props.js';
 import * as own from './sounds.js';
 import { drawVessel } from './vessels.js';
 
@@ -230,7 +230,7 @@ const mitzi = {
         if (t > 1.9 && t < 3.3) {
             for (let i = 0; i < 9; i++) { // off the roof
                 const p = (t * 1.7 + i * 0.37) % 1;
-                rect(ctx, rgb([3, 6, 7]), head.x - 7 + ((i * 11) % 30), Math.round(head.y - 2 + p * p * (166 - head.y)), 1, 3);
+                rect(ctx, rgb([3, 6, 7]), head.x - 7 + ((i * 11) % 30), Math.round(head.y - 2 + p * p * (frame.floor - 6 - head.y)), 1, 3);
             }
             for (const side of [-1, 1]) cloud(ctx, head.x + (side < 0 ? -4 : 18), head.y + 5, (t * 0.9 + (side > 0 ? 0.4 : 0)) % 1, [rgb([6, 6, 6])], { dx: side * 12, dy: -10, size: 3, puffs: 2 });
         }

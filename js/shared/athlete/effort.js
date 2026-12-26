@@ -1,4 +1,5 @@
 import { rgb } from '../../render/palette.js';
+import { puffOf } from './builds.js';
 import { BLACK, CX, WHITE, box, rect, shift } from './frontPixels.js';
 
 // What the front view does when it has to work: an arm held straight out, a free hand that
@@ -8,7 +9,7 @@ const REACH = 25;       // shoulder to wrist: the length of the arm that hangs d
 const UPPER = 9;        // of the free arm
 const LOWER = 11;
 
-const thickness = (look) => (look.strong ? 7 : 5);
+const thickness = (look) => 5 + look.build.arm;
 const sleeveOf = (look) => (look.body === 'dirndl' || look.shirt === 'check' ? WHITE : rgb(look.top[0]));
 
 /** Skin that glows the more it hurts; `red` 0..1, in the steps the palette has. */
@@ -18,7 +19,7 @@ export function glow([r, g, b], red) {
 }
 
 /** From the top left of the shoulder; belly pushes it out a little. */
-const shoulder = (look, ty, belly) => ({ x: CX + 10 + Math.floor(belly * 0.6), y: ty + (look.strong ? 0 : 1) });
+const shoulder = (look, ty, belly) => ({ x: CX + 10 + look.build.shoulders + Math.floor(belly * 0.6), y: ty + (look.build.arm > 0 ? 0 : 1) });
 
 /** Where the fist of the stretched arm is, in the coordinates of front.js: its middle. */
 export function fistAt(look, ty, belly, angle) {
@@ -55,8 +56,7 @@ export function drawStretchedArm(ctx, look, ty, belly, { angle = 0, red = 0, fle
         const [x, y] = at(8);
         rect(ctx, BLACK, x + thick - 1, y, 1, thick); // the cuff
     } else { // the puffed sleeve sits on top
-        const more = look.strong ? 2 : 0;
-        box(ctx, WHITE, CX + 11, ty - more / 2, 5 + more, 6 + more);
+        box(ctx, WHITE, ...puffOf(look, ty, 1));
     }
 
     const fist = fistAt(look, ty, belly, angle);
@@ -79,20 +79,22 @@ export function drawGrip(ctx, look, { x, y }, red = 0) {
 export function drawFreeArm(ctx, look, ty, belly, hand, mirrored = false) {
     if (mirrored) hand = { x: 2 * CX - hand.x, y: hand.y };
     const side = (x, w) => (mirrored ? 2 * CX + 1 - x - w : x);
-    const from = { x: CX - 14 - Math.floor(belly * 0.6), y: ty + 2 };
+    const out = Math.max(0, look.build.shoulders) + Math.floor(belly * 0.6); // broad shoulders have long arms
+    const [upper, lower] = [UPPER + out * 0.5, LOWER + out * 0.5];
+    const from = { x: CX - 14 - look.build.shoulders - Math.floor(belly * 0.6), y: ty + 2 };
     const [dx, dy] = [hand.x - from.x, hand.y - from.y];
     const span = Math.max(1, Math.hypot(dx, dy));
-    const far = Math.min(span, UPPER + LOWER - 0.5);
+    const far = Math.min(span, upper + lower - 0.5);
     const end = { x: from.x + (dx / span) * far, y: from.y + (dy / span) * far };
-    const along = (UPPER ** 2 - LOWER ** 2 + far ** 2) / (2 * far);
-    const out = Math.sqrt(Math.max(0, UPPER ** 2 - along ** 2));
+    const along = (upper ** 2 - lower ** 2 + far ** 2) / (2 * far);
+    const bend = Math.min(UPPER, Math.sqrt(Math.max(0, upper ** 2 - along ** 2)));
     // of the two ways to bend take the one with the elbow further left
     const options = [1, -1].map((side) => ({
-        x: from.x + (dx / span) * along + (dy / span) * out * side,
-        y: from.y + (dy / span) * along - (dx / span) * out * side
+        x: from.x + (dx / span) * along + (dy / span) * bend * side,
+        y: from.y + (dy / span) * along - (dx / span) * bend * side
     }));
     const elbow = options[0].x < options[1].x ? options[0] : options[1];
-    const size = look.strong ? 5 : 4;
+    const size = 4 + Math.sign(look.build.arm);
     const limb = (a, b, color, grow) => {
         const steps = Math.ceil(Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y), 1));
         ctx.fillStyle = color;
@@ -109,8 +111,7 @@ export function drawFreeArm(ctx, look, ty, belly, hand, mirrored = false) {
     limb(from, cuff, sleeveOf(look), 0);
     box(ctx, skin, side(Math.round(end.x) - 1, 6), Math.round(end.y) - 1, 6, 6);
     if (look.body === 'dirndl') {
-        const more = look.strong ? 2 : 0;
-        box(ctx, WHITE, side(CX - 15 - more, 5 + more), ty - more / 2, 5 + more, 6 + more);
+        box(ctx, WHITE, ...puffOf(look, ty, mirrored ? 1 : -1));
     }
     return { x: side(Math.round(end.x) + 2, 1), y: Math.round(end.y) + 2 };
 }
