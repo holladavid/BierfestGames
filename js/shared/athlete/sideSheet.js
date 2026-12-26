@@ -1,5 +1,6 @@
 // The side view: twelve poses per figure, laid out as a 4 x 3 sheet of 48 px cells.
-// It runs, climbs, swings a mallet and raises a mug. Used by the intro.
+// It runs, climbs, swings a mallet and raises a mug. Used by the intro, as are the six poses of
+// the waitress, who has her hands full of something else.
 
 import { CELL, createCell, fillRect, line, outline, px } from './pixels.js';
 import { SIDE_QUIRKS } from './sideQuirks.js';
@@ -399,6 +400,35 @@ const TAGS = [
     ['strike', 8, 8], ['miss', 9, 9], ['triumph', 10, 11]
 ];
 
+/** Five full mugs in one armful, the way it is done: three below, two on top. */
+const armful = (x, y) => (b) => [[0, 7], [5, 7], [10, 7], [2, 0], [7, 0]].forEach(([dx, dy]) => {
+    fillRect(b, x + dx, y + dy, 5, 7, S.OUTLINE);
+    fillRect(b, x + dx, y + dy + 1, 4, 5, S.BEER);
+    fillRect(b, x + dx + 3, y + dy + 2, 1, 4, S.AMBER);
+    fillRect(b, x + dx, y + dy, 4, 2, S.WHITE);
+});
+
+/** Her steps are shorter than those of a man with a mallet. */
+const STEPS = [
+    { legs: [[23, 36, 21, 41, 18, 46], [25, 36, 27, 41, 29, 47]], at: [24, 0, 1], sway: 0 },
+    { legs: [[23, 35, 23, 41, 21, 45], [25, 35, 25, 41, 25, 47]], at: [24, -1, 1], sway: 1 },
+    { legs: [[25, 36, 27, 41, 29, 46], [23, 36, 21, 41, 18, 47]], at: [24, 0, 1], sway: 0 },
+    { legs: [[25, 35, 25, 41, 27, 45], [23, 35, 23, 41, 23, 47]], at: [24, -1, 1], sway: -1 }
+];
+const WAITRESS_POSES = [
+    ...STEPS.map((step, i) => ({ ...step, name: `carry_${i}`, ms: 170, over: [
+        arm(21, 24 + step.at[1], 20, 28 + step.at[1], 26, 31 + step.at[1]), armful(28, 18 + step.at[1]), arm(27, 24 + step.at[1], 29, 29 + step.at[1], 33, 32 + step.at[1])
+    ] })),
+    ...STEPS.map((step, i) => ({ ...step, name: `back_${i}`, ms: 170, over: [
+        arm(21, 24 + step.at[1], 19 + i % 2, 28, [15, 19, 22, 19][i], 31), arm(27, 24 + step.at[1], 28, 28, [30, 27, 25, 27][i], 31)
+    ] })),
+    { name: 'serve_0', ms: 260, legs: [[23, 36, 23, 41, 22, 47], [25, 36, 26, 41, 27, 47]], at: [24, 0, 2], sway: 0,
+        over: [arm(21, 24, 24, 28, 29, 28), arm(27, 24, 32, 26, 36, 28), stein(38, 21, 0)] },
+    { name: 'serve_1', ms: 260, legs: [[23, 36, 23, 41, 22, 47], [25, 36, 26, 41, 27, 47]], at: [24, 1, 2], sway: 1,
+        over: [arm(21, 25, 24, 29, 29, 30), arm(27, 25, 32, 28, 36, 31), stein(38, 24, 1)] }
+];
+const WAITRESS_TAGS = [['carry', 0, 3], ['back', 4, 7], ['serve', 8, 9]];
+
 const COLS = 4;
 export const SHEET_W = CELL * COLS;
 export const SHEET_H = CELL * Math.ceil(POSES.length / COLS);
@@ -423,9 +453,9 @@ function drawPose(look, pose) {
 }
 
 /** The whole sheet of one figure, as palette slots (0 = nothing there). */
-export function composeSheet(look) {
+export function composeSheet(look, poses = POSES) {
     const pixels = new Uint8Array(SHEET_W * SHEET_H);
-    POSES.forEach((pose, index) => {
+    poses.forEach((pose, index) => {
         const cell = drawPose(look, pose);
         const ox = (index % COLS) * CELL;
         const oy = Math.floor(index / COLS) * CELL;
@@ -435,13 +465,17 @@ export function composeSheet(look) {
 }
 
 /** Frames and tags in the Aseprite hash format AthleteAnimator reads. */
-export const SHEET_DATA = {
-    frames: Object.fromEntries(POSES.map((pose, index) => [pose.name, {
+const describe = (poses, tags) => ({
+    frames: Object.fromEntries(poses.map((pose, index) => [pose.name, {
         frame: { x: (index % COLS) * CELL, y: Math.floor(index / COLS) * CELL, w: CELL, h: CELL },
         duration: pose.ms
     }])),
     meta: {
         size: { w: SHEET_W, h: SHEET_H },
-        frameTags: TAGS.map(([name, from, to]) => ({ name, from, to }))
+        frameTags: tags.map(([name, from, to]) => ({ name, from, to }))
     }
-};
+});
+export const SHEET_DATA = describe(POSES, TAGS);
+
+/** The other job: { poses, data } for sheet.js. */
+export const WAITRESS = { poses: WAITRESS_POSES, data: describe(WAITRESS_POSES, WAITRESS_TAGS) };

@@ -1,10 +1,12 @@
 /**
- * The guests at the front tables of the opening ceremony: still before the keg is tapped,
- * swaying to the waltz afterwards, and toasting on the downbeat.
+ * The guests of the opening ceremony: at a real table with legs under it, still before the keg is
+ * tapped, swaying to the waltz afterwards, and toasting on the downbeat. Some have habits.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import SchunkelCrowd, { GUESTS, TOAST_BEATS, swayOffset, toastPose } from '../js/shared/tent/SchunkelCrowd.js';
+import SchunkelCrowd, { GUESTS, LOOKS, TOAST_BEATS, swayOffset, toastPose } from '../js/shared/tent/SchunkelCrowd.js';
+import { drawLegs, edgeAt, floorAt, seatAt } from '../js/shared/tent/frontTable.js';
+import { scarfLength } from '../js/shared/tent/regulars.js';
 
 const FRAME = 1 / 60;
 const BPM = 170;
@@ -30,7 +32,7 @@ function recorder() {
         },
         get fillStyle() { return fill; },
         fillRect: (x, y, w, h) => ops.push(`${fill} ${x},${y},${w},${h}`),
-        save() {}, restore() {}, beginPath() {}, rect() {}, clip() {},
+        save() {}, restore() {}, beginPath() {}, rect() {}, clip() {}, translate() {},
         font: '', textAlign: 'left'
     };
 }
@@ -119,7 +121,7 @@ test('later toasts start on a downbeat, never more than three and only a clink s
     });
     assert.ok(started > 40 && started < 200, `${started} toasts in three minutes`);
     assert.ok(clinks > 0, 'nobody ever clinked');
-    assert.ok(groups >= 5, `${groups} group toasts at new phrases`);
+    assert.ok(groups >= 3, `${groups} group toasts at new phrases`);
 });
 
 test('every guest can be drawn in every pose without a missing colour', () => {
@@ -133,4 +135,37 @@ test('every guest can be drawn in every pose without a missing colour', () => {
             }
         }
     }
+});
+
+test('everybody at the front table has legs, and they stand on the floor below it', () => {
+    for (const { row, x, seat, look } of GUESTS) {
+        if (row !== 'front') continue;
+        assert.equal(seat, seatAt(x), look);
+        assert.ok(seat < edgeAt(x) && floorAt(x) - edgeAt(x) >= 14, 'no room for legs');
+        for (const foot of [-1, 0, 1]) {
+            const boxes = recorder();
+            drawLegs(boxes, LOOKS[look], x, floorAt(x), foot);
+            const bottoms = boxes.ops.map((op) => { const [, y, , h] = op.slice(op.lastIndexOf(' ') + 1).split(',').map(Number); return y + h; });
+            assert.equal(Math.max(...bottoms), floorAt(x), `${look} floats`);
+        }
+    }
+    // the table goes back as the floorboards do, a few pixels from seat to seat
+    const seats = GUESTS.filter(({ row }) => row === 'front').map(({ seat }) => seat);
+    seats.slice(1).forEach((seat, i) => assert.ok(seats[i] - seat >= 3 && seats[i] - seat <= 5));
+});
+
+test('whoever sleeps, knits or holds a balloon has no hand free, except when the keg is tapped', () => {
+    const busy = GUESTS.map((guest, i) => (guest.busy ? i : -1)).filter((i) => i >= 0);
+    assert.deepEqual(busy.map((i) => GUESTS[i].habit), ['sleeps', 'knits', 'child']);
+    const crowd = new SchunkelCrowd(dice(3));
+    crowd.cheer();
+    for (const i of busy) assert.ok(crowd.toasts[i], 'the sleeper raises his mug without waking up');
+    for (let t = 0; t < 3.2; t += FRAME) crowd.update(FRAME, {});
+    dance(crowd, 90, () => { for (const i of busy) assert.equal(crowd.toasts[i], null); });
+});
+
+test('the scarf gets longer, but it does not climb the stage', () => {
+    assert.ok(scarfLength(0) > 40, 'it reaches the dog, who sleeps on it');
+    assert.ok(scarfLength(20) > scarfLength(5));
+    assert.equal(scarfLength(500), scarfLength(5000));
 });

@@ -7,16 +7,16 @@ import { stamp } from './pixelMaps.js';
 // The painted tent of the opening ceremony ends with the stage. On a wide screen it goes on the
 // way real ones do, bay by bay: the hall on the left of the painting comes again behind a post.
 
-const HALL = 93;    // so many columns of the painting have nothing but the hall
+export const HALL = 93;    // so many columns of the painting have nothing but the hall
 const POST = { from: 131, top: 46, w: 15, h: 48 }; // a clean piece of the post beside its stage
 const GLIMPSE = 8;  // less than that behind a post is no hall, only noise
 
 /** How far each copy of the hall is from the painted one. Only those that can be seen. */
-export function bayShifts() {
+export function bayShifts(wing = view.wing) {
     const shifts = [];
-    if (view.wing < POST.w + GLIMPSE) return shifts;
-    for (let shift = -POST.w - HALL; shift + HALL > view.left; shift -= HALL) shifts.push(shift);
-    for (let shift = STAGE.width + POST.w; shift < view.right; shift += HALL) shifts.push(shift);
+    if (wing < POST.w + GLIMPSE) return shifts;
+    for (let shift = -POST.w - HALL; shift + HALL > -wing; shift -= HALL) shifts.push(shift);
+    for (let shift = STAGE.width + POST.w; shift < STAGE.width + wing; shift += HALL) shifts.push(shift);
     return shifts;
 }
 
@@ -41,21 +41,24 @@ function postFrom(painting) {
 }
 
 /**
- * Repeats what is on the canvas so far, lamplight, smoke, swinging mugs and all. `dx` and `dy` are
- * the shake the scene is drawn with.
+ * Repeats what is on the canvas so far, lamplight, swaying guests and all. `dx` and `dy` are the
+ * shake the scene is drawn with. The posts are nearer than everything else: drawPosts().
  */
-export function drawBays(ctx, painting, dx = 0, dy = 0) {
+export function drawBays(ctx, dx = 0, dy = 0) {
     if (!view.wing) return;
-    const shifts = bayShifts();
-    if (!shifts.length) {
+    for (const shift of bayShifts()) {
+        ctx.drawImage(ctx.canvas, view.wing + dx, dy, HALL, STAGE.height, shift, 0, HALL, STAGE.height);
+    }
+}
+
+/** Between the bays, in front of the tables, the guests and whoever walks past them. */
+export function drawPosts(ctx, painting) {
+    if (!view.wing || !painting) return;
+    if (!bayShifts().length) { // no room for a bay: the wall, and nobody in front of it
         ctx.fillStyle = rgb([1, 0, 0]);
         ctx.fillRect(view.left, 0, view.wing, STAGE.height);
         ctx.fillRect(STAGE.width, 0, view.wing, STAGE.height);
     }
-    for (const shift of shifts) {
-        ctx.drawImage(ctx.canvas, view.wing + dx, dy, HALL, STAGE.height, shift, 0, HALL, STAGE.height);
-    }
-    if (!painting) return;
     ctx.drawImage(postFrom(painting), -POST.w, 0);
     ctx.save();
     ctx.translate(STAGE.width + POST.w, 0);

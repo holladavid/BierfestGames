@@ -136,6 +136,12 @@ export const WOMEN = [
 export const LOOKS = [...MEN, ...WOMEN];
 export const DEFAULT_LOOK = MEN[0];
 
+/** She brings the beer, in the opening ceremony as at Mass Lift, and is nobody's to pick. */
+export const WAITRESS_LOOK = {
+    ...WOMEN[0], id: 'waitress', strong: false, mouth: 'grin', style: 'braids',
+    hair: [[4, 1, 0], [2, 1, 0]], top: [[1, 3, 6], [0, 2, 4]], apron: [[7, 7, 7], [5, 5, 6]]
+};
+
 export const getLook = (id) => LOOKS.find((look) => look.id === id) || DEFAULT_LOOK;
 
 /**

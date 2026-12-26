@@ -1,7 +1,7 @@
 import { rgb } from '../../render/palette.js';
 import { view } from '../../render/view.js';
 import { drawFrontFigure } from '../../shared/athlete/front.js';
-import { getLook } from '../../shared/athlete/looks.js';
+import { WAITRESS_LOOK } from '../../shared/athlete/looks.js';
 import { mug, sparks } from '../../shared/trickArt.js';
 import { sausageEnd } from './hud.js';
 import { GROUND } from './scene.js';
@@ -18,10 +18,6 @@ const massOf = (run) => ({ x: (run.anchors?.mass?.x ?? 178) + 14, y: run.anchors
 
 // --- The waitress: brings the Mass, and brings more ------------------------------
 
-const WAITRESS = {
-    ...getLook('vroni'), id: 'waitress', strong: false, mouth: 'grin', style: 'braids',
-    hair: [[4, 1, 0], [2, 1, 0]], top: [[1, 3, 6], [0, 2, 4]], apron: [[7, 7, 7], [5, 5, 6]]
-};
 const AT_STAGE = 238;
 
 /** Out of sight, however wide the tent is. */
@@ -55,7 +51,7 @@ export function drawWaitress(ctx, run) {
     const free = her.reach > 0.02
         ? { x: -14 - Math.round(6 * her.reach), y: her.jug ? Math.round(8 - 24 * her.reach) : Math.round(12 - 9 * her.reach) }
         : { x: -17, y: 8 };
-    const { hand } = drawFrontFigure(ctx, WAITRESS, her.x, GROUND, {
+    const { hand } = drawFrontFigure(ctx, WAITRESS_LOOK, her.x, GROUND, {
         time: run.time, bob: step, knees: her.walking ? (step ? [-2, 1] : [1, -2]) : [0, 0], free, mouth: her.pours ? 'smile' : null
     });
     if (her.brings) mug(ctx, hand.x - 24, hand.y - 12, { size: 2 });

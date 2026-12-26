@@ -47,6 +47,7 @@ async function measure([files, fading]) {
     const { RITUALS } = await import('/js/shared/athlete/rituals/index.js');
     const hand = await import('/js/shared/athlete/rituals/sounds.js');
     const { default: Intro } = await import('/js/ui/IntroAnimation.js');
+    const animals = await import('/js/ui/opening/sounds.js');
 
     // `lead` seconds of silence first: at the very start the compressor is not up yet, and a
     // short sound would come out up to 12 dB quieter than it is in the game
@@ -155,6 +156,7 @@ async function measure([files, fading]) {
         'guardian angel': (s) => trick.playAngel(s),
         'anvil': (s) => trick.playClang(s),
         'intro keg hit': (s) => Intro.prototype.playTapSFX.call({ synth: s, trackNodes() {} }, 'good'),
+        ...Object.fromEntries(Object.entries(animals).map(([name, play]) => [`opening ${name.slice(4).toLowerCase()}`, (s) => play(s)])),
         // the jury: whatever sounds.js has to offer, and what it does with other settings
         'voice of Dieter': (s) => jury.chatter(s, 0, { id: 'dieter' }),
         'voice of Svetlana': (s) => jury.chatter(s, 0, { id: 'svetlana' }),

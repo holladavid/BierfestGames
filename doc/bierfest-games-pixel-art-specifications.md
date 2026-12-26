@@ -48,6 +48,9 @@ Um die 16-Farben-Grenze pro Bildschirm zu sprengen, nutzen wir die historische D
 *   **Spielfeld & Judges (Pixel-Zeile 25–170):** Schaltet die Palette auf die Master-Spielfeldpalette um (Hauttöne, Holz, Sponsor-Farben).
 *   **Podest- & Siegerehrung (Pixel-Zeile 171–200):** Schaltet dynamisch auf die Nationalfarben des Sieger-Sponsors um, um dessen Flagge prachtvoll darzustellen.
 
+### 1.4 Licht ist ein Palettenwechsel
+Kein `globalAlpha`, keine Verläufe: Geht irgendwo Licht an oder aus, werden die Farben des Bildes gegen ihre wärmeren, helleren oder dunkleren Geschwister getauscht (9-Bit), und wo zwei Lichter aneinanderstoßen, wird gerastert. Vorbild: `js/ui/opening/painting.js` (das gemalte Zelt der Eröffnung in vier Stimmungen, einmal gemalt und danach nur kopiert).
+
 ---
 
 ## 2. Brand Parodies & Flaggen-Spezifikation (Rechtssicher)

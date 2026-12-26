@@ -1,7 +1,8 @@
 /**
  * Pixel maps of the guests in SchunkelCrowd.js, in two sizes. Letters are colours of the
  * outfit, '.' is transparent: k outline, f F skin, e eyes, m mouth, h H hair, t T hat,
- * s S shirt, v vest or straps, b blouse, a apron, l leather, y Y beer, w foam and white.
+ * s S shirt, v vest or straps, b blouse, a apron, l leather, y Y beer, w foam and white,
+ * g socks, d shoes.
  */
 
 export const HEADS = {
@@ -198,6 +199,17 @@ export const BODIES = {
     }
 };
 
+const BARE_KNEES = [
+    '.kllkkllk.', '.kffkkffk.', '.kffkkffk.', '.kggkkggk.', '.kggkkggk.', '.kggkkggk.', 'kdddkkdddk', 'kkkkkkkkkk'
+];
+/** What shows below the table top; the first four rows stay when a foot keeps time. */
+export const LEGS = {
+    leder: BARE_KNEES,
+    check: BARE_KNEES,
+    jacket: ['.kSskkSsk.', '.kSskkSsk.', '.kSskkSsk.', '.kSskkSsk.', '.kSskkSsk.', '.kSskkSsk.', 'kdddkkdddk', 'kkkkkkkkkk'],
+    dirndl: ['kaaaaaaaak', 'kvaaaaaavk', 'kvvvvvvvvk', '.kkkkkkkk.', '..kwkkwk..', '..kwkkwk..', '.kddkkddk.', '.kkkkkkkk.']
+};
+
 /** The arm that rests on the table, drawn for the left side. */
 export const ARM_REST = {
     big: ['.kk', 'ksk', 'ksk', 'ksk', 'kfk', '.k.'],
@@ -249,4 +261,11 @@ export const SPARK = [
     'w.y.w',
     '.....',
     '..w..'
+];
+
+/** On the front table, between the mugs: x is the left edge at the painted table. */
+export const PLATES = [
+    { x: 29, rows: ['.kk.kk..', 'kYYkYYk.', 'kYkYkYk.', '.kYkYk..', '..kkk...'] }, // a pretzel
+    { x: 44, rows: ['...kk...', '..kmmk..', '.kmcmmk.', 'kwwwwwwk', '.kkkkkk.'] }, // sausages
+    { x: 74, rows: ['..kkk..', '.kYYYk.', 'kYyYYkk', 'kwwwwwk', '.kkkkk.'] } // half a chicken
 ];

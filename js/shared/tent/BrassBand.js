@@ -8,7 +8,7 @@
 import { rgb } from '../../render/palette.js';
 import { drawText } from '../../render/PixelFont.js';
 import { HEADS } from './schunkelSprites.js';
-import { swayOffset } from './SchunkelCrowd.js';
+import { swayOffset } from './sway.js';
 import { coloursOf, stamp } from './pixelMaps.js';
 
 const LEFT = 160;

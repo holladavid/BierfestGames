@@ -67,7 +67,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 
   | Screen | In the wings | Drawn in |
   | :--- | :--- | :--- |
-  | Opening ceremony | The hall again, bay by bay, behind a post; more guests at the tables | `shared/tent/bays.js`, `SchunkelCrowd.js` |
+  | Opening ceremony | The hall again, bay by bay, behind a post with a trophy or the way to the WC on it; the same tables, other guests | `shared/tent/bays.js`, `SchunkelCrowd.js`, `ui/opening/oddities.js` |
   | Title | More beer, and a longer bench | `ui/TitleScreen.js` |
   | Lobby | The team: a seat for each of the eight, nodding to the music. In `DELETE` mode they can be tapped | `ui/wings.js` |
   | Jukebox | Loudspeakers that move with treble, middle and bass | `ui/wings.js` |

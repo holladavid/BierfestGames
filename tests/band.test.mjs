@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import YmReplayer from '../js/audio/YmReplayer.js';
 import BrassBand, { noteFor, strokeAt } from '../js/shared/tent/BrassBand.js';
-import { waitressAt } from '../js/shared/tent/BeerTent.js';
+import { waitressAt } from '../js/shared/tent/Waitress.js';
 import { GLANCES, glanceAt } from '../js/ui/IntroAnimation.js';
 import SchunkelCrowd from '../js/shared/tent/SchunkelCrowd.js';
 

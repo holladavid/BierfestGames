@@ -8,7 +8,7 @@ import { MAX_WING, STAGE, view, wingFor } from '../js/render/view.js';
 import { neighbours } from '../js/shared/tent/Festzelt.js';
 import SchunkelCrowd, { GUESTS, LOOKS, guestsBeside } from '../js/shared/tent/SchunkelCrowd.js';
 import { bayShifts } from '../js/shared/tent/bays.js';
-import { waitressAt } from '../js/shared/tent/BeerTent.js';
+import { waitressAt } from '../js/shared/tent/Waitress.js';
 import { titleGuests } from '../js/ui/TitleScreen.js';
 import { placesFor, seatAt, teamSeats } from '../js/ui/wings.js';
 
@@ -145,7 +145,7 @@ test('the waitress comes from the edge of the picture, however far that is, and 
         assert.ok(Math.abs(pace(edge) - pace(0)) < 1e-9);
         for (let t = 0; t < 60; t += 0.1) {
             const walk = waitressAt(t, edge);
-            if (walk) assert.ok(walk.x >= edge - 20.001 && walk.x <= 82.001);
+            if (walk) assert.ok(walk.x >= edge - 20.001 && walk.x <= 47.001);
         }
     }
 });

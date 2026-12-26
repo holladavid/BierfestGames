@@ -5,11 +5,11 @@ import { composeSheet, SHEET_DATA } from './sideSheet.js';
 const cache = new Map();
 const channel = (value) => Math.round((value / 7) * 255);
 
-/** { image, data } for AthleteAnimator: the sheet of this figure and its frames. */
-export function athleteSheet(look) {
+/** { image, data } for AthleteAnimator: the sheet of this figure and its frames; `job`: other poses. */
+export function athleteSheet(look, job = null) {
     let sheet = cache.get(look.id);
     if (!sheet) {
-        const { width, height, pixels, palette } = composeSheet(look);
+        const { width, height, pixels, palette } = composeSheet(look, job?.poses);
         const image = document.createElement('canvas');
         image.width = width;
         image.height = height;
@@ -20,7 +20,7 @@ export function athleteSheet(look) {
             data.data.set([...palette[slot].map(channel), 255], i * 4);
         });
         ctx.putImageData(data, 0, 0);
-        sheet = { image, data: SHEET_DATA };
+        sheet = { image, data: job?.data ?? SHEET_DATA };
         cache.set(look.id, sheet);
     }
     return sheet;
