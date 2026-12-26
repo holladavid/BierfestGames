@@ -19,7 +19,8 @@ const BONUS_TRACKS = [
     ['intro_theme', 'DRUNKEN SAILOR', 'SEA SHANTY'],
     ['ein_prosit', 'EIN PROSIT', 'WORLD RECORD'],
     ['bier_her', 'BIER HER!', 'MASS LIFT'],
-    ['holzhackerbuam', 'HOLZHACKERBUAM', 'FINGER PULL']
+    ['holzhackerbuam', 'HOLZHACKERBUAM', 'FINGER PULL'],
+    ['augustin', 'O DU LIEBER AUGUSTIN', 'BOTTLE CAPS']
 ];
 
 const SFX_PADS = [

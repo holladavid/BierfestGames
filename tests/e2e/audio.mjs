@@ -32,6 +32,7 @@ const tracks = [
     'data/music/bossa_noagerl.json',
     'data/music/bier_her.json',
     'data/music/holzhackerbuam.json',
+    'data/music/augustin.json',
     ...sponsors.map((sponsor) => sponsor.anthem_file.replace(/^\.\//, ''))
 ];
 
@@ -46,6 +47,7 @@ async function measure([files, fading]) {
     const jury = await import('/js/shared/judges/sounds.js');
     const mass = await import('/js/disciplines/mass-lift/sounds.js');
     const pull = await import('/js/disciplines/finger-pull/sounds.js');
+    const caps = await import('/js/disciplines/bottle-caps/sounds.js');
     const { RITUALS, ritualOf } = await import('/js/shared/athlete/rituals/index.js');
     const { DRINKS } = await import('/js/shared/athlete/drinks/index.js');
     const hand = await import('/js/shared/athlete/rituals/sounds.js');
@@ -200,6 +202,16 @@ async function measure([files, fading]) {
         'pull: jerk, weak': (s) => pull.playJerk(s, 0, 0),
         'pull: jerk, strong': (s) => pull.playJerk(s, 1, 1),
         'pull: strap at the edge': (s) => pull.playStrain(s, 1),
+        ...Object.fromEntries(['Step', 'Touch', 'Slip', 'Clack', 'Bite', 'Spit', 'Snort', 'Cackle', 'Pling', 'Drop'].map((name) => [`caps ${name.toLowerCase()}`, (s) => caps[`play${name}`](s)])),
+        ...Object.fromEntries(['puddle', 'arm', 'teeth', 'hen'].map((id) => [`caps: a ${id} comes`, (s) => caps.playPutDown(s, id)])),
+        ...Object.fromEntries([1, 3, 5, 8].map((points) => [`caps: ${points} points`, (s) => caps.playPoints(s, points)])),
+        'caps: finger half bent': (s) => caps.playBend(s, 0.5),
+        'caps: flick, soft': (s) => caps.playFlick(s, 0.4),
+        'caps: flick, hard': (s) => caps.playFlick(s, 1.6),
+        'caps: slides': (s) => caps.playScrape(s, 1),
+        'caps: puff': (s) => caps.playPuff(s, 0.6),
+        'caps: two meet': (s) => caps.playClick(s, 0.4),
+        'caps: radish': (s) => caps.playThud(s, 0.4),
         ...Object.fromEntries(['Fault', 'Hook', 'Strain', 'Thud', 'Puff', 'Dry', 'Slide', 'Sit', 'Snap', 'Catch', 'Back', 'Gulp', 'Time',
             'Knock', 'Prost', 'Schnapps', 'Fire', 'Hiccup', 'Aww', 'Stifled', 'Yawn', 'Lock', 'Cowbell', 'Wake', 'Braces', 'Phew', 'Cards'].map((name) => [`pull ${name.toLowerCase()}`, (s) => pull[`play${name}`](s, 0)])),
         // before a turn: what each of the sixteen does, and the hand from close up

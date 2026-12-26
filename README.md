@@ -20,7 +20,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
   * Regional patches (`whistle` with grace cuts, `accordion` musette, `horn`/`brass`, `trumpet`, `banjo`/`pluck`, tremolo `balalaika`, `marimba`, sliding `erhu`, lion-dance **`gong`**), swing, accents that follow the meter and an in-note **drunken "Lall-Effekt"**.
   * One output stage for loudness (make-up gain into a soft clipper) and a `gain` per track file, so all tracks play equally loud (`-19.5 LUFS`); the sounds you play by are tuned for phone speakers.
   * Built-in `AnalyserNode` (live FFT spectrum + time-domain oscilloscope waveform) and a global **Mute toggle** for music and effects (`M` key or the top-right `SOUND: ON` button — safe while typing player names!).
-* **Fourteen Well-Known Old Tunes (public domain, our own chiptune arrangements) and One of Our Own:** each sponsor has a sing-along chorus that the lobby preview starts with.
+* **Fifteen Well-Known Old Tunes (public domain, our own chiptune arrangements) and One of Our Own:** each sponsor has a sing-along chorus that the lobby preview starts with.
   * **Grinness:** *The Wild Rover* (`whistle`, claps on "No, nay, never", pipe fifths)
   * **Heineklon:** *Al die willen te kap'ren varen* (`accordion` shanty in 6/8)
   * **Jagerkleister:** *Ein Jäger aus Kurpfalz* (hunting `horn`s)
@@ -32,7 +32,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
   * **Entrance:** *Entry of the Gladiators* (Julius Fučík), the circus march.
   * **Title:** *Trink, trink, Brüderlein trink* (Wilhelm Lindemann) as a Schunkelwalzer; *Drunken Sailor* is in the jukebox.
   * **Lobby:** *Bossa Noagerl*, our own: a bossa nova in minor that turns out to be *Trink, trink* against the beat (sax, vibes, flute, guitar and shaker on three voices). It makes way for a sponsor's song and then goes on where it was; the figures nod to it.
-  * **Events:** *Bier her!* for Mass Lift, which goes on in the minor and on tiptoe, and *Tiroler Holzhackerbuab'n* (Josef Franz Wagner) for Finger Pull.
+  * **Events:** *Bier her!* for Mass Lift, which goes on in the minor and on tiptoe, *Tiroler Holzhackerbuab'n* (Josef Franz Wagner) for Finger Pull, and *O du lieber Augustin* for Bottle Caps, with variations for flute, saxophone and barrel organ over a rhythm section of bottle caps.
   * **New world record:** *Ein Prosit der Gemütlichkeit* (Georg Kunoth), drum roll first.
   * Composers, years and why each tune is free: [`doc/bierfest-games-sponsors-audio.md`](./doc/bierfest-games-sponsors-audio.md#5-the-tunes-and-their-rights).
 * **Everything Is Made of Something:** no black boxes and no neon. Headlines are painted on a beam of the tent, buttons are boards with two nails, tables are written on slate with chalk (last place first, so it stays exciting), and the keyboard is made of beer mats.
@@ -40,7 +40,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
   * **Pee break:** the pause is a little house with a heart in the door, and it is occupied. Other questions are asked by the innkeeper, who has an opinion.
   * **Attention, please:** a loudspeaker with 25 announcements (*The owner of the green tractor: your lights are on. So is the plough.*) on the title screen and between the results, and 16 house rules nobody has ever read.
   * A fly, a cat, somebody's third teeth.
-* **Music Box on the YM2149 (`J` key or button on Title Screen):** Browse all 15 tracks (8 anthems, *Entry of the Gladiators*, title waltz, *Bossa Noagerl*, *Drunken Sailor*, *Ein Prosit*, *Bier her!* and *Tiroler Holzhackerbuab'n*) with a live green CRT oscilloscope, 16-band FFT spectrum, waving flags, live `VERSE`/`CHORUS` tags, **`BAC 0.0–3.0`** Lall-Mode toggle, and 6 clickable/tappable SFX pads (`1–6`).
+* **Music Box on the YM2149 (`J` key or button on Title Screen):** Browse all 16 tracks (8 anthems, *Entry of the Gladiators*, title waltz, *Bossa Noagerl*, *Drunken Sailor*, *Ein Prosit*, *Bier her!*, *Tiroler Holzhackerbuab'n* and *O du lieber Augustin*) with a live green CRT oscilloscope, 16-band FFT spectrum, waving flags, live `VERSE`/`CHORUS` tags, **`BAC 0.0–3.0`** Lall-Mode toggle, and 6 clickable/tappable SFX pads (`1–6`).
 * **Mobile-First Touch & Desktop Mouse Support:** Dedicated retro `A / START / B` buttons on touch devices (dynamic labels incl. `WAIT` during Chug Siphon swallowing, `LIFT` and `BREATHE` at Mass Lift), landscape layout without any buttons beside the picture: everything is tapped in it, and in the events the two barrels are out at the edges under your thumbs, a "turn your phone" notice in portrait, native mobile keyboard bar (`font-size: 16px`, no iOS zoom), multi-touch 1-frame tap latch, direct WebAudio unlock, and full desktop left-click mouse support.
 * **Interactive Bierzelt Opening Ceremony:** *Entry of the Gladiators* for the march to the keg, the brass band *Die Blechschädel* with its conductor, who play the notes you hear, the hum of the tent, a waitress with full mugs in the aisle, Schunkelwalzer from the tapped keg on, the 12-pose Lederhosen athlete, Dirndl cheerleader tracking him left-to-right, timing-bar keg tap, pouring Masskrug, Tusch fanfare, chasing rafter lights, crowd mugs, and beer-vs-Dirndl finale gag. The lamps are turned down for the tapping and go on with it. Then the whole tent sways to the waltz (Schunkeln), feet and all, and guests at the front table stand up on the downbeat to raise their Maßkrug, clink and shout *PROST!*.
   * The regulars: one who sleeps through it all, a grandmother whose scarf gets longer and longer, feet in a tub with a duck, a Gamsbart the size of a broom, a child with a balloon, a dachshund under the *no dogs* sign who howls at the end of every phrase, two sparrows, a cow behind the canvas, a man with a snorkel in the rinsing tub, a cuckoo clock that mocks whoever misses the tap, and on wide screens a Wolpertinger that watches you.
@@ -69,6 +69,12 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
   * **Everybody has one trick per duel**, and it comes when it hurts most: Dieter emerges from below the table and drinks what stands on it, a schnapps replaces a breath and comes out again as a flame, a heart melts the first big jerk, a cloud finds its way under the table, the Sleep Drinker is locked to the strap until somebody rings a cowbell, painted Alps rise behind a yodeller, an angel hangs on to the braces, and whoever has an iron liver holds four cards and shows nothing at all.
   * **Neighbours in the table meet**, the best two last. Whoever is left over, or alone, gets the **Smith** of the Lower Village, who only takes his little finger.
   * One jury for both: two cards from every judge, two high strikers, and each end of the rope pulls for one of the two. World record to beat: a jerk of `110.0 kg`.
+* **Event 4 — Bottle Caps (*Kronkorkenschnippen*):** the long table of the regulars, seen from its end, and up to **four players who flick one cap each in turn**, five times round. *Playable; the eight tricks are still to come.*
+  * The hand sways: hold `A`, and the **direction stays**; the longer it is held, the **further** the chalk line and the cap will go, and too long is too long. While the cap slides, `B` **blows** it a little further, as long as there is breath.
+  * Beer mats are worth `3`, `5` and `8`, the **Mass below the edge** `10`. Whoever is too fast flies over it and hits somebody in the first row, and the band plays *alles ist hin*.
+  * **Every cap stays where it is** and is in the way of the next one. What has been chalked up stays chalked up, even if somebody pushes it off the table; if they push it onto a better place, so much the better.
+  * Before every round something new is on the table: a puddle, a radish and the arm of **grandpa**, who is asleep, somebody's **teeth**, which snap, and the **hen**, who has the right of way.
+  * Five to eight players sit down at two tables, one after the other. The jury looks at two of them at a time. World record to beat: `37` of 50.
 * **The Same Tent Everywhere:** in all events a hen walks up and down the table (and falls over when Hias does his trick), one guest sleeps nearest to the stage, a grandmother knits, the waitress squeezes through the aisle, Waldi looks out from under the cloth, shoes tap below it, and there are notes pinned to it (*Lost: teeth, still chewing*). While nothing happens on the stage somebody calls out what he thinks of it. How much there is room for depends on the screen.
 * **World Records:** every discipline has one; Chug Siphon's starts at `9.00 s`. A run that beats it is saved at once with name, figure, result, date and time, and gets a card of its own while *Ein Prosit* plays. The record to beat is on the rules card and in a corner during play. Records are kept in the browser of the device (`localStorage`, key `bierfest-games.records`); clearing the site's data resets them.
 * **Pause, Skip, Abort:** `Esc` / `P` / the `PAUSE` button (or switching away from the game) stops the clock. From there: resume (with a short count-in), skip the player (or the duel), or abort the event. Skip, abort and rematch ask first.
@@ -92,6 +98,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 | Button A / Left / Prev / Rematch | `A` or `Left Arrow` | Left half of the picture (in game) / buttons in the picture | Barrel `A` or anywhere in the left half (in game), `A` button | D-Pad Left / Button A |
 | Button B / Right / Next / Lobby | `D`, `B`, or `Right Arrow` | Right half of the picture (in game) / buttons in the picture | Barrel `B` or anywhere in the right half (in game), `B` button | D-Pad Right / Button B |
 | Start / Confirm / Continue | `Space` or `Enter` | Click the picture | Tap the picture, or `START` button | Start / Button X |
+| Flick and blow (Bottle Caps) | Hold `A`, let go; `D` / `B` while it slides | Left half held; right half | Left half held; right half | The same |
 | Two at once (Finger Pull: hold; tug of war: hammer) | Any key on your half of the keyboard | Halves of the picture | Halves of the picture, or `A` and `B` | D-Pad Left / Right |
 | Pause (game & judges) | `Esc` or `P` | `PAUSE` | `PAUSE` | Select / Back |
 | Rename (Lobby, sponsor screen) | `Up Arrow` | `RENAME` | `RENAME` | D-Pad Up |
@@ -180,6 +187,7 @@ bierfest-games/
 │       ├── ein_prosit.json           # New world record
 │       ├── bier_her.json, mass_lift.json   # Mass Lift: the song, and what is left of it
 │       ├── holzhackerbuam.json       # Finger Pull
+│       ├── augustin.json             # Bottle Caps
 │       └── anthems/                  # 8 sponsor anthems, verse and chorus
 ├── assets/gfx/                       # Backgrounds & I8 spritesheets + Aseprite JSONs
 ├── tools/                            # Zero-dependency Node generators: music, spritesheets, icons
@@ -207,7 +215,7 @@ bierfest-games/
 * [`doc/bierfest-games-judges.md`](./doc/bierfest-games-judges.md) — Clara, Dieter & Svetlana design, animations & scoring formulas
 * [`doc/bierfest-games-ui-ux-guidelines.md`](./doc/bierfest-games-ui-ux-guidelines.md) — desktop, mouse, mobile & gamepad UX rules
 * [`doc/bierfest-games-architecture.md`](./doc/bierfest-games-architecture.md) — overall architecture & Atari ST Shifter notes
-* [`doc/bierfest-games-disciplines.md`](./doc/bierfest-games-disciplines.md) — specs of the disciplines: three playable, the next one planned, and a sketch of the grand finale
+* [`doc/bierfest-games-disciplines.md`](./doc/bierfest-games-disciplines.md) — specs of the disciplines: four playable, and a sketch of the grand finale
 * [`doc/bierfest-games-sponsors-audio.md`](./doc/bierfest-games-sponsors-audio.md) — parody branding rules & YM2149 Lall-Effekt
 * [`doc/bierfest-games-spritesheet-rules.md`](./doc/bierfest-games-spritesheet-rules.md) — Aseprite JSON & pivot guidelines
 * [`doc/bierfest-games-programming-conventions.md`](./doc/bierfest-games-programming-conventions.md) — code style & Conventional Commits
@@ -217,9 +225,9 @@ bierfest-games/
 
 ## What's Next (Roadmap)
 
-* **Discipline 4:** *Kronkorken-Flippen*
-* **Two or three more disciplines** after that
-* **The grand finale:** a run across the fairground with stations on the way (wheat beer stand, high striker, pee break, sausage, tin can alley), in the spirit of the biathlon in *Winter Games*
+* **Bottle Caps:** the eight tricks
+* **Two or three more disciplines**, the next one probably *Dosenstechen*: shotgunning a sponsor's can behind the tent
+* **The grand finale:** a run across the fairground with stations on the way (wheat beer stand, high striker, pee break, sausage, tin can alley) and a carousel ride at the end, in which all of that has to stay down, in the spirit of the biathlon in *Winter Games*
 * Event selector (`DISCIPLINE_SELECT`); until then `?event=` in the address does it
 * GitHub Pages deploy
 

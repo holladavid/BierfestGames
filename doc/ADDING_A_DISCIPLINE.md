@@ -375,3 +375,20 @@ no bottle, sets no records and appears in no table; how they play is up to the e
 The cards before and after (`shared/DuelViews.js`), two cards per judge, the rope between the two and
 the tables need nothing from you. Two buttons on one phone: say with the picture whose side is whose, and
 never let one player's fault cost the other anything.
+
+## 11. A whole table
+
+With `table: 4` in the description a turn belongs to up to four players, who take turns inside the run
+(`bottle-caps/`). `Tournament` makes as few tables as possible, all of about the same size; whoever is last
+in the overall table begins, and the best table comes last. What is different for the run:
+
+*   The constructor receives `players` in the order they play. One player alone is possible.
+*   After the rules card comes `begin()` at once: no ritual, no countdown. Let everybody do theirs when they
+    first step up (`new WarmUp({ look, kind: null, short: true, synth })`), and let any button skip it.
+*   `get headline()` is what the header says while they play: whose turn it is.
+*   `outcome()` returns an array, one entry for each player.
+*   Read held buttons only after they have been up once: the last player may still have a thumb on `A`.
+*   Keep a turn short. With four at the table everybody else waits for it.
+
+The cards before and after are in `shared/TableViews.js`. The jury looks at two results at a time
+(`Tournament.jury`).

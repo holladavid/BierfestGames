@@ -18,6 +18,7 @@ const tracks = [
     'data/music/ein_prosit.json',
     'data/music/bossa_noagerl.json',
     'data/music/holzhackerbuam.json',
+    'data/music/augustin.json',
     ...sponsors.map((s) => s.anthem_file)
 ];
 

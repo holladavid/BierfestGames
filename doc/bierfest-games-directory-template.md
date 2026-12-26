@@ -46,9 +46,10 @@ bierfest-games/
 │   ├── disciplines/             # siehe doc/ADDING_A_DISCIPLINE.md
 │   │   ├── registry.js          # Liste aller Disziplinen in Spielreihenfolge
 │   │   ├── DisciplineRunner.js  # Regelkarte, Anzählen, Ergebniskarte für jede Disziplin
-│   │   ├── DisciplineRun.js     # Basisklasse für einen Auftritt (ein Spieler, im Duell zwei)
+│   │   ├── DisciplineRun.js     # Basisklasse für einen Auftritt (ein Spieler, im Duell zwei, an einem Tisch bis zu vier)
 │   │   ├── chug-siphon/         # Disziplin: Trichter-Exen (ein Ordner je Disziplin; karl.js = der Goldfisch)
 │   │   ├── mass-lift/           # Disziplin: Masskrug-Stemmen (Arm.js = Kräftemodell, visitors.js = wer dabei stört)
+│   │   ├── bottle-caps/         # Disziplin: Kronkorkenschnippen, bis zu vier an einem Tisch (Table.js = Physik und Punkte, Finger.js = die Hand, perspective.js/board.js/things.js/cast.js/hand.js = was man sieht)
 │   │   └── finger-pull/         # Disziplin: Fingerhakeln, das erste Duell (Bout.js = Regeln einer Runde, smith.js = der Schmied, stage.js/pullers.js/crew.js/finale.js = was man sieht, tricks.js/trickPoses.js/effects.js = die acht Tricks)
 │   ├── input/
 │   │   └── UnifiedInput.js      # Tastatur-, Touchscreen-Zweizonen- & HTML5-Gamepad-Mapper

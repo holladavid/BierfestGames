@@ -254,6 +254,97 @@ async function playTurn(page, { pauseOnce = false, shots = false } = {}) {
 }
 
 /** The whole table pulls while the jury thinks, then somebody taps for the next one. */
+/**
+ * A whole table, one cap each in turn: a thumb on A for direction and strength, and one on B that blows.
+ * Everybody aims at a mat, and the jury looks at two of them at a time.
+ */
+async function capsTurn(page, { shots = false } = {}) {
+    await inState(page, 'PLAYING');
+    await turnPhase(page, 'INTRO');
+    await sleep(450);
+    if (shots) await shot(page, '60_caps_rules');
+    const seats = await page.evaluate(() => window.app.tournament.activePlayers.length);
+    await tapCanvas(page, 160, 120);
+    await turnPhase(page, 'PLAYING');
+    if (shots) {
+        await page.waitForFunction(() => window.app.runner.run.phase === 'RITUAL');
+        await sleep(700);
+        await assertPictureFree(page, 'during a ritual at the table');
+        await shot(page, '60_caps_ritual');
+    }
+    await giveFingers(page);
+    await page.evaluate(async () => {
+        const { MATS, START, speedFor } = await import('/js/disciplines/bottle-caps/Table.js');
+        window.puffs = 0;
+        let down = false;
+        let turn = -1;
+        let mat = null;
+        const press = (wanted) => {
+            if (down === wanted) return;
+            down = wanted;
+            window.finger('a', wanted ? 'pointerdown' : 'pointerup', 61);
+        };
+        let blown = 0;
+        const tick = () => {
+            const { run, phase } = window.app.runner;
+            if (window.app.stateMachine.currentState !== 'PLAYING' || phase === 'FINISHED') { press(false); return; }
+            const { finger } = run;
+            if (window.app.menu.isOpen || window.app.resumeTimer > 0) press(false);
+            else if (run.phase === 'RITUAL') press(Math.floor(performance.now() / 120) % 2 === 0); // seen it
+            else if (run.phase === 'AIM') {
+                if (turn !== run.turn) { turn = run.turn; mat = MATS[(run.turn * 5) % MATS.length]; }
+                const angle = Math.atan2(mat.x, mat.z - START);
+                if (finger.locked === null) press(run.age > 0.25 && (Math.abs(finger.angle - angle) < 0.03 || run.age > 4));
+                else press(finger.metres + 2 * (finger.metres - (window.wasBent ?? 0)) < Math.hypot(mat.x, mat.z - START)); // a slow machine sees it late
+                window.wasBent = finger.metres;
+            } else {
+                press(false);
+                const { cap } = run;
+                const short = run.phase === 'SLIDE' && !cap.gone && cap.z < mat.z && Math.hypot(cap.vx, cap.vz) < speedFor(mat.z - cap.z - 0.05);
+                if ((short || (run.phase === 'SLIDE' && !window.puffs)) && performance.now() - blown > 260) {
+                    blown = performance.now();
+                    window.finger('b', 'pointerdown', 62);
+                    setTimeout(() => window.finger('b', 'pointerup', 62), 40);
+                }
+                if (run.phase === 'COUNT' && finger.breath < 0.95) window.puffs++;
+            }
+            requestAnimationFrame(tick);
+        };
+        tick();
+    });
+    if (shots) {
+        await page.waitForFunction(() => window.app.runner.run.finger.bent > 0.35);
+        await shot(page, '61_caps_bent');
+        assert.equal(await song(page), 'augustin');
+        await page.waitForFunction(() => window.app.runner.run.phase === 'SLIDE');
+        await shot(page, '61_caps_slide');
+        await tapButton(page, 'btn-pause');
+        await sleep(400);
+        await shot(page, '62_caps_pause');
+        await tapStart(page);
+        await page.waitForFunction(() => window.app.resumeTimer <= 0 && !window.app.menu.isOpen);
+        await page.waitForFunction(() => window.app.runner.run.round === 4 && window.app.runner.run.phase === 'AIM', null, { timeout: 240000 });
+        await assertPictureFree(page, 'with everything on the table');
+        await shot(page, '63_caps_last_round');
+    }
+    await turnPhase(page, 'FINISHED', 260000);
+    await toResultCard(page);
+    if (shots) await shot(page, '64_caps_result');
+    const { sums, caps, puffs, best } = await page.evaluate(() => {
+        const { runner } = window.app;
+        return { sums: runner.outcomes.map(({ value }) => value), caps: runner.outcomes.map((outcome) => outcome.caps.length), puffs: window.puffs, best: Math.max(...runner.results.map((r) => r.calculated_score)) };
+    });
+    assert.deepEqual(caps, Array(seats).fill(5), 'five caps for everybody');
+    assert.ok(sums.reduce((a, b) => a + b) >= seats * 3, `hardly anybody has hit anything: ${sums}`);
+    assert.ok(best > 1 && puffs > 0, 'nobody could blow');
+    await tapStart(page);
+    for (let left = seats; left > 0; left -= left % 2 || 2) {
+        await page.waitForFunction((n) => { const { tournament, scoringScreen, stateMachine } = window.app; return stateMachine.currentState === 'JUDGES_SCORING' && tournament.pending?.length - tournament.judged === n && scoringScreen.timer < 1; }, left);
+        await throughJury(page);
+    }
+    return sums;
+}
+
 async function throughJury(page, { shots = false } = {}) {
     await inState(page, 'JUDGES_SCORING');
     if (await page.evaluate(() => Boolean(window.app.scoringScreen.tug))) {
@@ -644,9 +735,29 @@ async function landscapeTournament(browser, base) {
     await sleep(1000);
     await shot(page, '59c_overall');
     await tapCanvas(page, 40, 100);
+
+    // Bottle Caps: up to four at a table, one cap each in turn
+    const groups = Math.ceil(PLAYERS / 4);
+    for (let turn = 0; turn < groups; turn++) {
+        await page.waitForFunction(() => ['BREAK', 'PLAYING'].includes(window.app.stateMachine.currentState));
+        const thirsty = await page.evaluate(() => window.app.tournament.activePlayers.filter(({ drinks }) => drinks > 0).length);
+        for (let n = 0; n < thirsty; n++) await takeBreak(page, 0);
+        const group = await page.evaluate(() => window.app.tournament.turnName);
+        const sums = await capsTurn(page, { shots: turn === 0 });
+        log(`Bottle Caps ${turn + 1}/${groups}: ${group} ${sums.join(' ')}`);
+    }
+    await inState(page, 'SUMMARY');
+    await sleep(900);
+    await shot(page, '65_caps_table');
+    assert.equal(await page.evaluate(() => window.app.tournament.results.length), PLAYERS);
+    await tapCanvas(page, 40, 100);
+    await page.waitForFunction(() => window.app.standingsPage === 'overall');
+    await sleep(1000);
+    await shot(page, '66_overall');
+    await tapCanvas(page, 40, 100);
     await inState(page, 'PODIUM');
-    assert.equal(await page.evaluate(() => window.app.tournament.finishedEvents), 3);
-    log('three events, the overall table and the ceremony');
+    assert.equal(await page.evaluate(() => window.app.tournament.finishedEvents), 4);
+    log('four events, the overall table and the ceremony');
     await sleep(1500);
     await shot(page, '13_podium_hoist');
     await sleep(4500);

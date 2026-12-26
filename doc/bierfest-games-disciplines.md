@@ -34,9 +34,9 @@ interface IDiscipline {
 
 ## 2. Spezifikation der Disziplinen
 
-> **Fahrplan:** Trichter-Exen, Masskrug-Stemmen und Fingerhakeln sind spielbar (`v0.6.0`). Als Nächstes kommt das Kronkorken-Flippen, danach zwei bis drei weitere Disziplinen, die noch offen sind, und zum Schluss das große Finale: der Lauf über den Rummelplatz.
+> **Fahrplan:** Trichter-Exen, Masskrug-Stemmen und Fingerhakeln sind spielbar (`v0.6.0`), das Kronkorkenschnippen auch, aber noch ohne die acht Tricks. Danach kommen zwei bis drei weitere Disziplinen, als Nächstes wohl das Dosenstechen, und zum Schluss das große Finale: der Lauf über den Rummelplatz.
 >
-> **Schauplatz und Kolorit** dafür: Vorschlag im [Dorfkolorit](./bierfest-games-dorfkolorit.md#vorschlag-für-kronkorken-flippen-und-finale).
+> **Schauplatz und Kolorit** dafür: Vorschlag im [Dorfkolorit](./bierfest-games-dorfkolorit.md#vorschlag-für-dosenstechen-und-finale).
 
 Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entworfen. Die Steuerung ist auf genau **zwei Tasten** (bzw. Touch-Zonen / Gamepad-Buttons) reduziert, erfordert jedoch präzises Timing, Rhythmusgefühl oder Ausdauer.
 
@@ -119,27 +119,57 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 *   **Wer gewinnt?** Simuliert, je Runde: Wer auf den anderen schaut, schlägt alle, die nur halten, hämmern oder raten, in über 90 % der Fälle (3 bis 10 s). Zwei gleich Gute brauchen 11 bis 14 s. Gegen den Schmied gewinnt ein Anfänger jede dritte Runde, wer schaut, fast jede. Mit einem Trick gewinnt man gegen einen gleich Guten ohne Trick bei den meisten Spielweisen 50 bis 60 % der Duelle. Am meisten helfen Turbo, Furz und Schlaf denen, die nur halten oder raten (bis knapp 70 %). Was die Eisenleber verbirgt, kann die Simulation nicht bewerten: Ihre Spieler schauen nur, ob der andere zieht.
 *   **Alkohol-Auswirkung:** **−0,1 ‰**, denn beide Hände haben zu tun. Gefragt sind **Kraft**, **Ausdauer** (längerer Atem) und **Technik** (der Ruck, und wie lange der Finger wehrlos ist): Bis gut 1 ‰ hilft es ein wenig (52 bis 60 % statt 50 % der Runden), ab 2 ‰ verliert man öfter als nüchtern, und wer sich auf seinen Blick verlässt, schon ab 1,6 ‰.
 
-### Disziplin 4: „Kronkorken-Flippen“ (Bottlecap-Skeet)
-*Ein zweistufiger Präzisionstest mit physikalischen Hindernissen, ähnlich dem Tontaubenschießen [231, 36].*
+### Disziplin 4: „Kronkorkenschnippen“ (*Bottle Caps*)
+*Zielen, spannen, schnippen, pusten: Jeder einen Korken, dann ist der Nächste dran.*
 
-*   **Szenario:** Der Charakter muss einen Kronkorken über einen langen Kneipentisch schnippen. Auf dem Tisch befinden sich zufällig platzierte Hindernisse (Bierpfützen, leere Gläser, Erdnussschalen). Am Ende des Tisches befindet sich eine Zielzone mit unterschiedlichen Punktebereichen (Sektoren von 1 bis 10).
-*   **Eingabemechanik (Zweistufiges Timing):**
-    *   **Schritt 1 (Winkel):** Ein Zeiger schwenkt auf einem Halbkreis hin und her. Der Spieler drückt **BUTTON_A**, um den Winkel des Schusses festzulegen.
-    *   **Schritt 2 (Kraft):** Ein vertikaler Balken füllt und leert sich rasant. Der Spieler drückt **BUTTON_A** ein zweites Mal, um die Schnipp-Stärke festzulegen.
-    *   **Physik-Engine:** Der Korken gleitet über das Canvas-Spielfeld. Bierpfützen bremsen ihn stark ab (Reibungskoeffizient erhöht), Gläser lassen ihn abprallen (elastischer Stoß).
-*   **Siegerehrungs-Relevanz:** Gewertet wird der Sektor, in dem der Kronkorken liegen bleibt. Rutscht er über den Tisch hinaus, gibt es 0 Punkte.
-*   **Alkohol-Auswirkung:** **0,0 ‰**, denn hier wird nicht getrunken. Gefragt ist **Technik**: Wer vorher hinter dem Zelt war, zielt schlechter.
+> **Stand:** spielbar, `js/disciplines/bottle-caps/`, noch ohne die acht Tricks. Was auf dem Tisch passiert, steht ohne Bild und Ton in `Table.js`, die Hand in `Finger.js`, der Ablauf in `BottleCapsRun.js`. Geprüft in `tests/bottle-caps.test.mjs`.
+
+*   **Ein ganzer Tisch auf einmal:** Bis zu vier sitzen zusammen und schnippen **abwechselnd**, fünf Runden lang. Bei fünf bis acht Leuten gibt es zwei Tische nacheinander, der bessere kommt zuletzt. Wer in der Gesamttabelle hinten liegt, fängt an.
+*   **Steuerung, eine Bewegung:**
+    *   Die Hand schwankt hin und her. **BUTTON_A** drücken legt die Richtung fest, **Halten** spannt den Finger: Die Kreidelinie wächst und zeigt, wie weit der Korken kommt. **Loslassen** schnippt.
+    *   Nach 1,2 s ist der Finger ganz gespannt. Eine knappe halbe Sekunde geht das gut, dann rutscht er ab.
+    *   Solange der Korken rutscht, **pustet BUTTON_B**. Die Luft reicht für fünf Stöße, und je früher sie kommen, desto mehr bringen sie. Wer nur hämmert, pustet jeden dritten Korken vom Tisch.
+*   **Punkte:** Bierdeckel zählen 3, 5 und 8, das blanke Holz 1. In der **Mass unter der Tischkante** sind es 10. Wer zu schnell ist, fliegt darüber hinweg.
+*   **Alles bleibt liegen.** Jeder Korken ist für den nächsten im Weg. **Angeschrieben ist angeschrieben:** Es zählt der beste Platz, an dem ein Korken je gelegen hat. Wegschubsen kostet niemanden etwas, und wer einen fremden Korken nach vorn schiebt, schenkt ihm Punkte.
+*   **Vor jeder Runde kommt etwas auf den Tisch**, für alle dasselbe:
+
+    | Ab Runde | Was | Wirkung |
+    | :--- | :--- | :--- |
+    | 2 | Bierpfütze | vor dem rechten Dreier, bremst |
+    | 3 | Radi und **Opas Arm** | der Radi bewacht den linken Fünfer und lässt abprallen, der Ärmel liegt am rechten Rand und schluckt den Schwung („PSSST!“) |
+    | 4 | **Das Gebiss** | steht vor der Mass, offen kommt man durch, zu prallt man ab, dazwischen wird man zerkaut und ausgespuckt |
+    | 5 | **Das Huhn** | geht hin und her und hat Vorfahrt |
+
+*   **Anzeige:** die Kreidelinie auf dem Tisch, dazu der Finger aus der Nähe. Der Ring des Fasses A ist die Spannung, der von B die Luft. Auf zwei Schiefertafeln steht jeder Korken einzeln.
+*   **Wer am Tisch steht:** in der Mitte, wer schnippt, rechts der Nächste, links, wer gerade dran war. In der ersten Runde macht jeder zuerst seine Macke.
+*   **Musik:** *O du lieber Augustin*. Fällt ein Korken vom Tisch, springt die Kapelle zu „alles ist hin“, die letzte Runde spielt sie einen Ton höher.
+*   **Wertung:** 1,0 bei 0 Punkten, 5,0 bei 10, 7,0 bei 18, 8,8 bei 29, 10,0 ab 40. Ein verlorener Korken ist ein Fehler. Die Jury sieht sich immer zwei auf einmal an, die besten zwei zuletzt.
+*   **Weltrekord:** 37 von 50 Punkten.
+*   **Wie viele schaffen sie?** Simulierte Spieler (Mitte): erste Runde 9 Punkte, Partygast 17, Stammgast um die 30, Champion 37. Es wird von Runde zu Runde voller, aber bis zuletzt führt ein Weg zu den Achtern. Dem Letzten in der Reihe liegen die Korken der anderen im Weg: Wer sich sein Ziel danach aussucht, den kostet das im Schnitt 3 bis 4 Punkte, wer stur auf dieselbe Stelle zielt, verliert bis zu 11. Der Letzte ist, wer in der Gesamttabelle führt, also darf das so sein. Ein Korken dauert mit allem Drum und Dran etwa sechs Sekunden, ein voller Tisch gut zwei Minuten.
+*   **Alkohol-Auswirkung:** **0,0 ‰**, denn hier wird nicht getrunken. Gefragt ist **Technik**: Je mehr jemand hat, desto mehr zittert die Hand, auch noch beim Spannen.
+
+### Disziplin 5: „Dosenstechen“ (Vorschlag)
+*Dosenbier ist im Festzelt Hochverrat. Also trifft man sich draußen.*
+
+> **Stand:** Idee, noch kein Plan.
+
+*   **Ort:** der Anhänger der Landjugend hinter dem Zelt. Jeder bringt die Dose seines Sponsors mit.
+*   **Zu zweit gegeneinander**, damit es kein zweites Trichter-Exen wird: das Loch an der richtigen Stelle stechen, im richtigen Moment aufreißen, dann den Schlund **halten** statt tippen. Zu weit auf heißt verschlucken, zu eng heißt, es läuft daneben.
+*   **Alkohol-Auswirkung:** steigt, und das kurz vor dem Finale.
 
 ### Das große Finale: „Der Lauf über den Rummelplatz“
 *Laufen, stehen bleiben, ruhige Hand beweisen, weiterlaufen: wie der Biathlon in „Winter Games“, nur mit Weißbier.*
 
-> **Stand:** Idee, noch kein Plan. Fest stehen der Lauf, die Stationen und dass er das Turnier beendet. Alles unter „Vorschlag“ wird mit dem Plan entschieden.
+> **Stand:** Idee, noch kein Plan. Fest stehen der Lauf, die Stationen, die Karussellfahrt als Schluss und dass danach das Turnier zu Ende ist. Alles unter „Vorschlag“ wird mit dem Plan entschieden.
 
-*   **Szenario:** Quer über den Rummelplatz, von Station zu Station.
+*   **Szenario:** Quer über den Rummelplatz, von Station zu Station, und am Ende ins Karussell.
 *   **Stationen (Sammlung):** Weizenstand, Hau den Lukas, Pinkelpause, Wurst essen, Dosen werfen und andere.
+*   **Ganz am Schluss: die Karussellfahrt.** Alles, was man gegessen und getrunken hat, muss drinbleiben. **Wer speit, bekommt Punktabzug.**
 *   **Vorschlag, was den Lauf zusammenhält:**
     *   **Der Puls.** Wer rennt, kommt schneller an, aber mit Herzklopfen. An einer Station braucht man eine ruhige Hand. Die Kunst ist, rechtzeitig langsamer zu werden.
     *   **Die Blase.** Der Weizenstand gibt Kraft und füllt sie. Mit voller Blase läuft es sich schlecht, und die Pinkelpause kostet Zeit.
+    *   **Der Magen.** Was man an den Stationen schluckt, fährt nachher mit: Wer sich den Bauch vollschlägt, läuft schneller, sitzt aber schlechter im Karussell. Gespeit wird mit Punktabzug, nicht mit Ausscheiden, damit bis zuletzt alles offen ist.
+    *   **Das Karussell ist schon da.** Bei der Siegerehrung dreht es sich im Hintergrund (`drawSwings()` in `js/ui/fairground.js`). Vom Karussell geht es direkt aufs Podest, noch etwas schwindlig.
     *   **Laufen heißt Schlangenlinien.** Die früher geplante Disziplin *Schlangenlinien-Lauf* geht hier auf: Man läuft im Takt mit **A** und **B** und driftet, je mehr Promille, desto weiter. Zwei Läufe in einem Turnier wären einer zu viel.
     *   **Stationen prüfen, was man schon kann:** höchstens zehn Sekunden, dieselben zwei Knöpfe, kein neues Regelwerk.
 *   **Alkohol-Auswirkung (Vorschlag):** Als einzige Disziplin fragt das Finale alles ab: Kraft beim Lukas, Technik an den Dosen, Balance und Ausdauer beim Laufen. Was man das ganze Turnier über getrunken hat, zahlt sich hier aus oder rächt sich.
@@ -173,7 +203,7 @@ Kraft und Ausdauer steigen anfangs und dann kaum noch, Balance und Technik falle
 | Trichter-Exen | Ausdauer, Technik | +0,4 | – (erste Disziplin) |
 | Masskrug-Stemmen | Kraft, Ausdauer, Balance | −0,1 | hilft, aber nur einer oder zwei |
 | Fingerhakeln | Kraft, Ausdauer, Technik | −0,1 | hilft ein wenig, aber nur einer |
-| Kronkorken-Flippen (geplant) | Technik | 0 | schadet |
+| Kronkorkenschnippen | Technik | 0 | schadet, je mehr, desto deutlicher |
 | Lauf über den Rummelplatz (Finale, Idee) | alle vier | offen | offen |
 
 ### Stärke der Getränke

@@ -584,8 +584,8 @@ function drawFace(ctx, { headX, headY, head }, { eyes, mouth, green, cheeks }, t
     }
 }
 
-/** Somebody in the first row: shoulders, back of the head, and arms if they have to do something. */
-function drawFromBehind(ctx, { x, hair, shirt, hat, braids }, y, arms, { side, together }) {
+/** Somebody in the first row: shoulders, back of the head, and arms if they have to do something. (x, y): between the shoulders. */
+export function drawFromBehind(ctx, { x, hair, shirt, hat, braids }, y, arms, { side, together }) {
     const cloth = rgb(shirt);
     const skin = rgb([5, 3, 1]);
     const box = (colour, dx, dy, w, h) => {

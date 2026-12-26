@@ -126,9 +126,17 @@ Promille does not decide Svetlana's card: a perfect run must be able to score 10
 
 The winner starts at `7.3` (`+0.9` for 2:0), the loser at `3.0` (`+1.6` for a round won, up to `+2.0` for holding out long and getting close). The strongest jerk adds up to `1.6` for the winner and `1.2` for the loser, from `60 kg` to `110 kg`.
 
+### Base Score for *Bottle Caps* (`scoreOf` in `BottleCapsRun.js`)
+
+| Points of five caps | `0` | `5` | `10` | `19` | `27` | `36` and more |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Base** | `1.0` | `3.0` | `5.0` | `7.5` | `8.8` | `10.0` |
+
 ### Two at Once
 
 After a duel the jury sits once for both. Every judge holds up two cards, left and right as the two were sitting, there are two high strikers, and the mood of the judges, the crowd and the bell go by the better card. `ScoringScreen.evaluate()` is asked once for each result and knows nothing of the other one.
+
+After an event with a whole `table` the jury sits several times, always for two at once: the worse ones first, the best two last. With three at the table the last one in the row is judged alone.
 
 ### Example Scenarios
 
@@ -151,7 +159,7 @@ Every upcoming discipline automatically integrates by returning `score` and `mis
 | **Chug Siphon** (*Trichter-Exen*) | Finish time (`s`) | Early swallow / wrong key / bubble chokes |
 | **Mass Lift** (*Masskrug-Stemmen*) | Held duration (`s`) | Beer over the rim: the mug above the red end of the post, or jerked |
 | **Finger Pull** (*Fingerhakeln*) | Rounds won, how long the others lasted, strongest jerk (`kg`) | Pulling before the call |
-| *Kronkorken-Flippen* (planned) | Landing sector (`1–10`) | Puddle splashes / bounced obstacles |
+| **Bottle Caps** (*Kronkorkenschnippen*) | Points of five caps | Caps lost over the edge |
 | *Run across the fairground* (grand finale, an idea so far) | Time over the course | Missed at a station |
 
 ---

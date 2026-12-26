@@ -1,6 +1,6 @@
 # Bierfest Games — UI/UX & Multi-Device Control Guidelines (`v0.6.0`)
 
-This document defines the binding UI/UX and input design standards for *Bierfest Games* across **Desktop (Keyboard + Mouse)**, **Mobile (Portrait & Landscape Touch)**, and **Gamepad**. Every existing screen and every future discipline (Kronkorken-Flippen, the grand finale, etc.) must follow these rules so the game stays effortless to pick up — true to the *Epyx Summer Games* spirit of **"Easy to Learn, Hard to Master"**.
+This document defines the binding UI/UX and input design standards for *Bierfest Games* across **Desktop (Keyboard + Mouse)**, **Mobile (Portrait & Landscape Touch)**, and **Gamepad**. Every existing screen and every future discipline (Dosenstechen, the grand finale, etc.) must follow these rules so the game stays effortless to pick up — true to the *Epyx Summer Games* spirit of **"Easy to Learn, Hard to Master"**.
 
 ---
 
@@ -121,6 +121,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 | **`PLAYING` (rules card of a duel)** | `'two'` | **`READY?`** | *(hidden)* | **`READY?`** | Each player taps their half; it starts when both have |
 | **`PLAYING` (`WARMUP` of a duel, both rituals at once)** | `'start'` | *(hidden)* | **`SKIP`** | *(hidden)* | Anywhere goes on to the table |
 | **`PLAYING` (active *Finger Pull*)** | `'two'` | **`PULL`** (hold) / `WAIT` *(dim)* | *(hidden)* | **`PULL`** (hold) / `WAIT` *(dim)* | Each player holds down their half; both at once are not `START`. On a computer each has a half of the keyboard |
+| **`PLAYING` (active *Bottle Caps*)** | `'split'` | **`HOLD`** (hold) / `WAIT` *(dim)* | *(hidden)*, **`SKIP`** during a ritual | **`BLOW`** *(dim while nothing slides)* | Left half held and let go = flick, right half = blow. The phone goes round after every cap, or stays in the middle of the table |
 | **`JUDGES_SCORING` (two or more players, cards going up)** | `'many'` | **`CHEER`** | *(hidden)* | **`BOO`** | Left half = pull for the contestant, right half = against; after a duel each half is for one of the two and carries the name. Every finger counts. `Space` shows all scores at once |
 | **`JUDGES_SCORING` (alone, or the total is up)** | `'start'` | *(hidden)* | **`REVEAL` / `NEXT`** | *(hidden)* | Fast-forwards reveal / continues |
 | **`SUMMARY`** | `'start'` | **`REMATCH`** | **`PODIUM`** (with several events also `TOTALS` / `NEXT`) | **`LOBBY`** | `REMATCH` / `LOBBY` buttons in the picture; anywhere else continues |
@@ -129,7 +130,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 
 ### Pause, Skip, Abort, Rematch
 * `PAUSE` works while playing and while the judges score. Hiding the tab or turning the phone upright pauses too.
-* The pause menu offers **Resume** (preselected), **Skip Player** (**Skip Duel** where two are playing; only while a run is unfinished) and **Abort Event** (`END GAME` when there are several events). Resuming mid-run counts in for 1.5 s.
+* The pause menu offers **Resume** (preselected), **Skip Player** (**Skip Duel** where two are playing, **Skip Table** for a whole table; only while a run is unfinished) and **Abort Event** (`END GAME` when there are several events). Resuming mid-run counts in for 1.5 s.
 * With several events, leaving early (**Abort**, or **Lobby** on a table) asks `CLOSING TIME?`.
 * **Skip**, **Abort** and **Rematch** ask first, with the harmless answer preselected. A tap on a result screen only ever means "continue".
 * A new menu ignores input for `0.25s`, so the press that opened it cannot pick an option.
@@ -165,7 +166,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 
 ## 7. Checklist for Every New Screen or Discipline
 
-Before merging a new discipline (e.g., Kronkorken-Flippen):
+Before merging a new discipline (e.g., Dosenstechen):
 
 - [ ] Belongs to the village: the checklist in [`bierfest-games-dorfkolorit.md`](./bierfest-games-dorfkolorit.md#prüfliste) is done.
 - [ ] Built as described in [`ADDING_A_DISCIPLINE.md`](./ADDING_A_DISCIPLINE.md): a run class extending `DisciplineRun`, listed in `registry.js`.

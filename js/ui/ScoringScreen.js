@@ -455,7 +455,7 @@ export default class ScoringScreen {
         const mobile = Boolean(this.input?.isMobileMode());
         if (!this.finalRevealed) return mobile ? 'TAP TO SHOW ALL SCORES' : 'SPACE: REVEAL ALL SCORES';
         if (this.isLastPlayer) return mobile ? 'TAP FOR THE STANDINGS' : 'SPACE: VIEW STANDINGS';
-        const next = this.duel ? 'NEXT DUEL' : 'NEXT CHALLENGER';
+        const next = this.discipline?.table ? 'NEXT PLEASE' : this.duel ? 'NEXT DUEL' : 'NEXT CHALLENGER';
         return `${mobile ? 'TAP' : 'SPACE'}: ${next}`;
     }
 

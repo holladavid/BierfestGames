@@ -78,7 +78,8 @@ const COMPING = {
     bossaBass: BOSSA_BASS,
     // on tiptoe, and then only a heart
     tiptoe: [[0, 0.25, 'root'], [1, 0.25, 'fifth']],
-    pulse: [[0, 0.25, 'root'], [0.5, 0.25, 'root']]
+    pulse: [[0, 0.25, 'root'], [0.5, 0.25, 'root']],
+    tiptoe3: [[0, 0.5, 'root'], [2, 0.25, 'chord']]
 };
 
 const hits = (step, ...names) => names.map((name, i) => [i * step, name]).filter(([, name]) => name);
@@ -105,6 +106,15 @@ const DRUMS = {
     // a roll to get everybody's attention, then one beat on the pickup note
     roll: [...hits(0.25, ...Array(12).fill('snare')), [3, 'kick']],
     thump: [[0, 'kick']],
+    // a Teufelsgeige: a broomstick with a drum, a string and a lot of bottle caps
+    caps: [[0, 'kick'], [1, 'cap'], [2, 'cap']],
+    capsQuick: [[0, 'kick'], [1, 'cap'], [1.5, 'rim'], [2, 'cap'], [2.5, 'cap']],
+    capsClap: [[0, 'kick'], [1, 'clap'], [1.5, 'cap'], [2, 'clap'], [2.5, 'cap']],
+    capsAlone: [[0, 'stick'], [2, 'cap'], [2.5, 'cap']],
+    toms3: [[0, 'kick'], [1, 'tomHigh'], [1.5, 'tomHigh'], [2, 'tomMid'], [2.5, 'tomLow']],
+    hemiola: [[0, 'kick'], [2, 'kick']],
+    hemiola2: [[0, 'cap'], [1, 'kick'], [2, 'cap'], [2.5, 'cap']],
+    roll3: [[0, 'kick'], ...hits(0.25, '', '', '', '', 'snare', 'snare', 'snare', 'snare', 'snare', 'snare', 'snare', 'snare')],
     timpani: [[0, 'snare'], [0.5, 'snare'], [0.75, 'snare'], [1, 'kick'], [1.5, 'kick']],
     snares: hits(0.25, ...Array(8).fill('snare')),
     chop: [[0, 'kick'], [0.5, 'rim'], [1, 'woodblock'], [1.5, 'woodblock']],
@@ -133,7 +143,7 @@ const DRUMS = {
 
 const DRUM_NOTES = {
     kick: 'C3', gong: 'C3', snare: 'C4', rim: 'C4', clap: 'C4', woodblock: 'C4', hat: 'C5', shaker: 'C5',
-    stick: 'C4', surdo: 'C3', surdoStick: 'C3', tomHigh: 'C4', tomMid: 'G3', tomLow: 'C3'
+    stick: 'C4', surdo: 'C3', surdoStick: 'C3', tomHigh: 'C4', tomMid: 'G3', tomLow: 'C3', cap: 'C5'
 };
 
 const MIX = { lead: 0.22, bass: 0.2, chords: 0.075, harmony: 0.1, drums: 0.13 };
@@ -235,6 +245,37 @@ const HOLZ_HACKEN = [ // the axe falls on every long note
     ['G7', 'F4:.75 G4:.25 E5:1'], ['G7', 'D5:.75 B4:.25 G4:1'], ['C', 'E4:.75 G4:.25 D5:1'], ['C', 'C5:.75 A4:.25 G4:1'],
     ['C', 'C4:.75 E4:.25 G4:1'], ['C', 'C4:.75 E4:.25 G4:1'], ['G7', 'F4:.75 G4:.25 E5:1'], ['G7', 'D5:.75 B4:.25 G4:1'],
     ['G7', 'F4:.75 G4:.25 E5:1'], ['G7', 'D5:.75 B4:.25 G4:.5 B4'], ['C', 'C5:2'], ['D7', 'R:1 D4:1', 'roll2']
+];
+
+// "O du lieber Augustin", Viennese folk song, in print since about 1800, author unknown. Melody as
+// in a MIDI file supplied with the project; chords, variations and arrangement are ours.
+const AUGUSTIN = (start = 'C5', first = 'F') => [
+    [first, `${start}:1.5 D5:.5 C5 Bb4`], ['F', 'A4:1 F4 F4'], ['C7', 'G4:1 C4 C4'], ['F', 'A4:1 F4 F4']
+];
+const ALLES_IST_HIN = [['F', 'C5:1.5 D5:.5 C5 Bb4'], ['F', 'A4:1 F4 F4'], ['C7', 'G4:1 C4 C4'], ['F', 'F4:2 R:1']];
+const GELD_IST_WEG = [['C7', 'G4:1 C4 C4'], ['F', 'A4:1 F4 F4'], ['C7', 'G4:1 C4 C4:.5 C4'], ['F', 'A4:1 F4 A4']];
+const AUGUSTIN_FLOTT = [ // the flute has been in Venice for the carnival
+    ['F', 'C6:.5 B5 C6 D6 C6 Bb5'], ['F', 'A5:.5 G#5 A5 F5 C5 F5'], ['C7', 'G5:.5 F#5 G5 E5 C5 E5'], ['F', 'A5:.5 C6 F6 C6 A5 F5'],
+    ['F', 'C6:.5 B5 C6 D6 C6 Bb5'], ['F', 'A5:.5 G#5 A5 F5 C5 A5'], ['C7', 'G5:.5 A5 Bb5 G5 E5 C5'], ['F', 'F5:.5 A5 C6 F6 R:1'],
+    ['C7', 'G5:.25 A5 G5 F5 E5:.5 G5 Bb5 G5'], ['F', 'A5:.25 Bb5 A5 G5 F5:.5 A5 C6 A5'],
+    ['C7', 'G5:.25 A5 G5 F5 E5:.5 G5 C6 Bb5'], ['F', 'A5:.5 C6 F6 E6 F6 C6'],
+    ['F', 'C6:.5 B5 C6 D6 C6 Bb5'], ['F', 'A5:.5 G#5 A5 F5 C5 A5'], ['C7', 'G5:.25 A5 Bb5 B5 C6:.5 Bb5 G5 E5'], ['F', 'F5:.5 C6 A5 C6 F5:1']
+];
+const AUGUSTIN_ARM = [ // no money, no girl, no Augustin
+    ['Dm', 'A4:1.5 Bb4:.5 A4 G4'], ['Dm', 'F4:1 D4 D4'], ['A7', 'E4:1 C#4 C#4'], ['Dm', 'F4:1 D4 D4'],
+    ['Dm', 'A4:1.5 Bb4:.5 A4 G4'], ['Bb', 'F4:1 D4 F4'], ['A7', 'E4:1 A4 C#4'], ['Dm', 'D4:2 R:1']
+];
+const AUGUSTIN_ORGEL = [ // but he has still got the barrel organ
+    ['F', 'C6:1.5 D6:.5 C6 Bb5'], ['F', 'A5:.5 C6 F5 A5 F5 C5'], ['C7', 'G5:.5 Bb5 C5 E5 C5 E5'], ['F', 'A5:.5 C6 F5 A5 F5 C5'],
+    ['F', 'C6:1.5 D6:.5 C6 Bb5'], ['F', 'A5:.5 C6 F5 A5 F5 A5'], ['C7', 'G5:.5 Bb5 C5 E5 G5 E5'], ['F', 'F5:.5 A5 F5 C5 F5:1'],
+    ['C7', 'G5:.5 C6 C5 G5 C5 E5'], ['F', 'A5:.5 C6 F5 C6 F5 A5'], ['C7', 'G5:.5 C6 C5 G5 C5 E5'], ['F', 'A5:.5 F5 A5 C6 F6 C6'],
+    ['F', 'C6:1.5 D6:.5 C6 Bb5'], ['F', 'A5:.5 C6 F5 A5 F5 A5'], ['C7', 'G5:.5 Bb5 C5 E5 G5 E5'], ['F', 'F5:1 D5:.5 E5 F#5 A5', 'toms3']
+];
+const AUGUSTIN_HOCH = [ // up a tone, and at the end everybody holds on to the table: two bars in three slow beats
+    ['G', 'D5:1.5 E5:.5 D5 C5'], ['G', 'B4:1 G4 G4'], ['D7', 'A4:1 D4 D4'], ['G', 'B4:1 G4 G4'],
+    ['G', 'D5:1.5 E5:.5 D5 C5'], ['G', 'B4:1 G4 G4'], ['D7', 'A4:1 D4 D4'], ['G', 'G4:2 R:1'],
+    ['D7', 'A4:1 D4 D4'], ['G', 'B4:1 G4 G4'], ['D7', 'A4:1 D4 D4:.5 D4'], ['G', 'B4:1 G4 B4'],
+    ['G', 'D5:1.5 E5:.5 D5 C5'], ['G', 'B4:1 G4 G4'], ['D7', 'A4:2 D4:1', 'hemiola'], ['D7', '~:1 D4:2', 'hemiola2'], ['G', 'G4:3'], ['C7', 'G4:.5 F4 E4 D4 C4 R', 'roll3']
 ];
 
 // "Drunken Sailor", sea shanty
@@ -481,6 +522,20 @@ const SONGS = [
             { section: 'VERSE', lead: 'accordion', drums: 'shuffle', harmony: true, bars: HOLZ_SAGEN },
             { section: 'CHORUS', lead: 'trumpet', drums: 'galop', harmony: true, bars: [...HOLZ_AUF, ['G', 'G5:1 R:1', 'stinger']] },
             { section: 'VERSE', lead: 'horn', drums: 'chop', harmony: true, bars: HOLZ_HACKEN }
+        ]
+    },
+    {
+        // Bottle Caps jumps to the bars after "hin" when a cap falls off the table (HIN in its sounds.js)
+        file: 'data/music/augustin.json', id: 'augustin', title: 'O du lieber Augustin',
+        meter: '3/4', bpm: 162, gain: 0.8, scale: 'F', flats: true, chords: 'accordion', harmony: 'accordion',
+        ym: { bass: 'tri', fills: false, echo: 0.28 },
+        parts: [
+            { section: 'CHORUS', lead: 'accordion', drums: ['caps', 'capsQuick'], harmony: true, bars: [...AUGUSTIN(), ...ALLES_IST_HIN, ...GELD_IST_WEG, ...ALLES_IST_HIN] },
+            { section: 'VERSE', lead: 'flute', drums: 'caps', bars: AUGUSTIN_FLOTT },
+            { section: 'VERSE', lead: 'horn', comping: 'none', drums: 'none', harmony: true, bars: [['C7', 'G4:1 C4 C4'], ['F', 'F4:2 R:1', 'thump']] },
+            { section: 'VERSE', lead: 'sax', comping: 'tiptoe3', drums: 'capsAlone', bars: AUGUSTIN_ARM },
+            { section: 'CHORUS', lead: 'organ', drums: ['caps', 'capsQuick'], harmony: true, bars: AUGUSTIN_ORGEL },
+            { section: 'CHORUS', lead: 'trumpet', drums: ['caps', 'capsClap'], harmony: true, bars: AUGUSTIN_HOCH }
         ]
     },
     {

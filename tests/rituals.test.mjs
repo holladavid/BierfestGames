@@ -14,7 +14,7 @@ import { LOOKS } from '../js/shared/athlete/looks.js';
 import { RITUALS, drawRitual } from '../js/shared/athlete/rituals/index.js';
 import tapSprint from './fixtures/tap-sprint.js';
 
-const DISCIPLINES = ALL.filter(({ duel }) => !duel); // two at a table have a flow of their own (duel.test.mjs)
+const DISCIPLINES = ALL.filter(({ duel, table }) => !duel && !table); // those have a flow of their own (duel.test.mjs, bottle-caps.test.mjs)
 
 /** Notes where everything lands on the screen. */
 function recorder() {

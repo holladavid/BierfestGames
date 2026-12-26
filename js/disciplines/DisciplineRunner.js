@@ -3,6 +3,7 @@ import { drawRecordPlate, drawRecordTag, drawRecordCard } from '../shared/Record
 import Particles from '../shared/Particles.js';
 import WarmUp from '../shared/WarmUp.js';
 import { drawDuelCard, drawDuelResult } from '../shared/DuelViews.js';
+import { drawTableCard, drawTableResult } from '../shared/TableViews.js';
 import { drawToast, drawNamePlate } from '../shared/Hud.js';
 import { playCountIn } from '../shared/tent/tentSounds.js';
 import { compareRaw, formatValue } from '../shared/metrics.js';
@@ -39,6 +40,10 @@ const RECORD_BPM = 132;      // of the toast, if the track is missing
  * A turn of an event with `duel: true` belongs to two players, A on the left and B on the right.
  * Both have to say that they are ready, and do what they always have to do first, side by side; after
  * that the run is on its own, start signal included, because a duel may have several of them.
+ *
+ * An event with a `table` seats up to so many players at once. They take turns inside the run, which says
+ * in `headline` whose turn it is and lets everybody do their ritual when they first step up; any of
+ * them can open and close the cards.
  */
 export default class DisciplineRunner {
     /**
@@ -65,7 +70,9 @@ export default class DisciplineRunner {
     /** The player of the turn, in a duel the one on the left; and what the turn brought. */
     get player() { return this.players[0]; }
     get result() { return this.results[0] ?? null; }
-    get duel() { return this.players.length > 1; }
+    get duel() { return Boolean(this.discipline.duel) && this.players.length > 1; }
+    /** A whole table that takes turns; somebody who plays alone there is an ordinary player. */
+    get group() { return Boolean(this.discipline.table); }
 
     /**
      * @param {object} discipline an entry of the registry
@@ -156,6 +163,7 @@ export default class DisciplineRunner {
             if (this.confirmed(input)) {
                 this.synth.playSelectSFX();
                 if (this.warmUp) this.startWarmUp();
+                else if (this.group) this.beginPlay();
                 else this.startCountdown();
             }
         } else if (this.phase === PHASE.WARMUP && this.duel) {
@@ -180,7 +188,7 @@ export default class DisciplineRunner {
             this.synth.playSelectSFX();
         });
         if (!this.ready.every(Boolean)) return;
-        if (!this.players.every(({ look }) => look)) return this.beginDuel(); // nobody to be seen doing it
+        if (!this.players.every(({ look }) => look)) return this.beginPlay(); // nobody to be seen doing it
         this.run.rituals = this.players.map(({ look }) => new WarmUp({ look, kind: null, short: true, synth: this.synth }));
         this.enter(PHASE.WARMUP);
         this.actionLock = WARMUP_LOCK;
@@ -193,10 +201,11 @@ export default class DisciplineRunner {
         if (this.confirmed(input)) this.synth.playSelectSFX();
         else if (rituals.some(({ over }) => !over)) return;
         this.run.rituals = null;
-        this.beginDuel();
+        this.beginPlay();
     }
 
-    beginDuel() {
+    /** Without a countdown: from here on the run knows best. */
+    beginPlay() {
         this.enter(PHASE.PLAYING);
         this.run.begin();
     }
@@ -278,7 +287,7 @@ export default class DisciplineRunner {
     }
 
     confirmed(input) {
-        return this.actionLock <= 0 && (input.isJustPressed('START') || input.isJustPressed('BUTTON_A') || (this.duel && input.isJustPressed('BUTTON_B')));
+        return this.actionLock <= 0 && (input.isJustPressed('START') || input.isJustPressed('BUTTON_A') || ((this.duel || this.group) && input.isJustPressed('BUTTON_B')));
     }
 
     /** 0, 1, 2 for "Oans, zwoa, drei"; -1 before that. */
@@ -382,7 +391,8 @@ export default class DisciplineRunner {
 
         this.run.render(ctx);
         const names = players.map(({ name }) => name.slice(0, 10));
-        this.renderer.renderStatusHeader(discipline.name, names.join(names.join('').length > 16 ? '-' : ' - '));
+        const whose = this.phase === PHASE.PLAYING && this.run.headline;
+        this.renderer.renderStatusHeader(discipline.name, whose || (names.length > 2 ? `${names.length} AT THE TABLE` : names.join(names.join('').length > 16 ? '-' : ' - ')));
         // While playing, the bottom strip belongs to the event's own controls
         if (this.phase === PHASE.PLAYING) {
             if (this.target) drawRecordTag(ctx, this.target, discipline.metric);
@@ -393,7 +403,7 @@ export default class DisciplineRunner {
             this.warmUp.drawCloseUp(ctx, this.run.hold);
         } else if (this.target && this.phase !== PHASE.FINISHED) {
             drawRecordPlate(ctx, this.target, discipline.metric);
-        } else if (!this.duel) {
+        } else if (!this.duel && !this.group) {
             drawNamePlate(ctx, player);
         }
         if (this.message && this.phase !== PHASE.FINISHED) drawToast(ctx, this.message, this.run.alarmed);
@@ -406,6 +416,16 @@ export default class DisciplineRunner {
                 title: discipline.title,
                 rules: discipline.rules,
                 perks: players.map((each) => this.trick(each)),
+                mobile: this.isMobile(),
+                blink,
+                time: this.totalTimer
+            });
+        } else if (this.phase === PHASE.INTRO && players.length > 1) {
+            drawTableCard(ctx, {
+                players,
+                eventNumber: this.eventNumber,
+                title: discipline.title,
+                rules: discipline.rules,
                 mobile: this.isMobile(),
                 blink,
                 time: this.totalTimer
@@ -437,6 +457,15 @@ export default class DisciplineRunner {
             this.confetti.draw(ctx);
         } else if (this.card === 'result' && this.duel) {
             drawDuelResult(ctx, {
+                results: this.results,
+                outcomes: this.outcomes,
+                metric: discipline.metric,
+                record: this.newRecord ? this.champion : null,
+                mobile: this.isMobile(),
+                blink
+            });
+        } else if (this.card === 'result' && players.length > 1) {
+            drawTableResult(ctx, {
                 results: this.results,
                 outcomes: this.outcomes,
                 metric: discipline.metric,

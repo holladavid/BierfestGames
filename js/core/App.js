@@ -356,9 +356,7 @@ render: () => {
             update: (dt, input) => {
                 this.runner.update(dt, input);
                 if (this.runner.done && this.tournament.activePlayer) {
-                    const { results } = this.runner;
-                    this.tournament.recordRun(results);
-                    this.scoringScreen.show(results, this.tournament.isLastTurn, this.tournament.event, this.tournament.juryMode());
+                    this.tournament.recordRun(this.runner.results);
                     this.stateMachine.transitionTo(STATES.JUDGES_SCORING);
                 }
             },
@@ -366,11 +364,16 @@ render: () => {
         });
 
         this.stateMachine.registerState(STATES.JUDGES_SCORING, {
+            onEnter: () => {
+                const { jury, isLastJury, event } = this.tournament;
+                this.scoringScreen.show(jury, isLastJury, event, this.tournament.juryMode());
+            },
             update: (dt, input) => {
                 this.scoringScreen.update(dt, input);
                 if (this.scoringScreen.isFinished()) {
                     this.tournament.confirmScores(this.scoringScreen.getScores());
-                    this.showNextTurn();
+                    if (this.tournament.jury.length) this.stateMachine.transitionTo(STATES.JUDGES_SCORING); // the next two of the table
+                    else this.showNextTurn();
                 }
             },
             render: () => this.scoringScreen.render()
@@ -510,7 +513,8 @@ render: () => {
             ein_prosit: './data/music/ein_prosit.json',
             bier_her: './data/music/bier_her.json',
             mass_lift: './data/music/mass_lift.json',
-            holzhackerbuam: './data/music/holzhackerbuam.json'
+            holzhackerbuam: './data/music/holzhackerbuam.json',
+            augustin: './data/music/augustin.json'
         };
 
         await Promise.all(
@@ -624,7 +628,7 @@ render: () => {
                 { label: 'RESUME', run: () => this.resume() },
                 // A finished run already counts; only an unfinished one can be skipped
                 ...(inBreak || (inRun && this.runner.phase !== 'FINISHED')
-                    ? [{ label: this.tournament.activePlayers.length > 1 ? 'SKIP DUEL' : 'SKIP PLAYER', run: () => this.confirmSkip() }] : []),
+                    ? [{ label: this.tournament.activePlayers.length < 2 ? 'SKIP PLAYER' : this.tournament.event.duel ? 'SKIP DUEL' : 'SKIP TABLE', run: () => this.confirmSkip() }] : []),
                 { label: this.tournament.events.length > 1 ? 'END GAME' : 'ABORT EVENT', run: () => this.confirmAbort(), bad: true }
             ],
             onCancel: () => this.resume()
