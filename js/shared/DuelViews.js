@@ -38,10 +38,12 @@ export function drawDuelCard(ctx, { players, ready, eventNumber, title, rules, p
         drawText(ctx, rule.text, MIDDLE, 82 + i * 11, 118);
     });
     const tricks = perks.map((perk, i) => perk && { perk, i }).filter(Boolean);
-    if (tricks.length) chalkLine(ctx, 110, 130, 100, [4, 4, 4]);
-    tricks.forEach(({ perk, i }, row) => {
+    if (tricks.length) chalkLine(ctx, 110, 120, 100, [4, 4, 4]);
+    tricks.forEach(({ perk, i }, row) => { // and what is so special about each of them
         ctx.fillStyle = accentOf(players[i]);
-        drawText(ctx, `${i ? '' : '< '}${perk.name}${i ? ' >' : ''}`, MIDDLE, 140 + row * 9, 118);
+        drawText(ctx, `${i ? '' : '< '}${perk.name}${i ? ' >' : ''}`, MIDDLE, 129 + row * 17, 118);
+        ctx.fillStyle = '#AAAAAA';
+        drawText(ctx, perk.pro, MIDDLE, 137 + row * 17, 118);
     });
 
     players.forEach((player, i) => {

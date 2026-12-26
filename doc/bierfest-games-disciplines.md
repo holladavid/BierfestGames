@@ -84,7 +84,7 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 ### Disziplin 3: „Fingerhakeln“ (*Finger Pull*)
 *Ein Duell: Zwei Finger, ein Lederriemen. Wer den anderen über den Tisch zieht, gewinnt.*
 
-> **Stand:** spielbar, `js/disciplines/finger-pull/`. Die Regeln einer Runde stehen ohne Bild und Ton in `Bout.js`, der Kopf des Schmieds in `smith.js`. Wer zieht, steht in `pullers.js`, wer sonst am Tisch ist, in `crew.js`, das Ende einer Runde in `finale.js`. Es fehlen noch die acht Tricks. Geprüft in `tests/duel.test.mjs`.
+> **Stand:** spielbar, `js/disciplines/finger-pull/`. Die Regeln einer Runde stehen ohne Bild und Ton in `Bout.js`, der Kopf des Schmieds in `smith.js`. Wer zieht, steht in `pullers.js`, wer sonst am Tisch ist, in `crew.js`, das Ende einer Runde in `finale.js`. Die Zahlen der Tricks sind in `tricks.js`, ihre Posen in `trickPoses.js`, ihre Bilder in `effects.js`. Geprüft in `tests/duel.test.mjs`, die Ausgewogenheit in `tests/duel-balance.test.mjs`.
 
 *   **Zwei auf einmal:** Das Handy liegt auf dem Tisch, links spielt A, rechts B. Am Rechner gehört jedem eine Hälfte der Tastatur. Es geht los, wenn beide `READY` gedrückt haben.
 *   **Wer gegen wen:** Nachbarn in der Gesamttabelle, der Erste gegen den Zweiten, der Dritte gegen den Vierten. Das Spitzenduell kommt zuletzt. Wer übrig bleibt oder allein spielt, bekommt den **Schmied vom Unterdorf**. Er nimmt nur den kleinen Finger (`handicap`) und steht in keiner Tabelle.
@@ -100,8 +100,21 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 *   **Ende einer Runde:** Der Riemen gibt nach. Der Verlierer fliegt bäuchlings über den Tisch, der Sieger rückwärts vom Hocker in die Arme der Feuerwehr. Der Wirt rettet nur sein Bier, die Breze bekommt Waldi. Vor der nächsten Runde geht alles denselben Weg zurück.
 *   **Stimmung:** Bis zum Ruf hält das Zelt die Luft an. Mit „Ziagt's!“ legt die Kapelle mit *Tiroler Holzhackerbuab'n* los, in jeder Runde mit einem anderen Teil, und spielt bis zu 45 % schneller, je näher jemand der Kante ist. Die Gäste klatschen mit. Das Lied ist leiser als sonst, damit man den anderen schnaufen hört.
 *   **Wertung:** Sieger 7,3 (2:0: +0,9), Verlierer 3,0 (+1,6 für eine gewonnene Runde, bis +2,0 für zähen Widerstand). Der stärkste Ruck bringt bis 1,6 oder 1,2 dazu. Ein Fehlstart ist ein Fehler. Es gibt **eine Jury für beide**: Jeder Richter zeigt zwei Karten.
+*   **Die acht Tricks:** Jeder hat seinen **einmal im Duell**, und er kommt von selbst, wenn er am meisten bringt. Zwei Bedingungen gelten für alle: Man sieht am Tisch, was passiert ist (darum liegen zwischen zwei Tricks 1,6 s, nur der Engel wartet nicht), und wer ihn abbekommt, kann danach noch gewinnen.
+
+    | Trick | Wann | Was er tut | Was es kostet | Was man sieht |
+    | :--- | :--- | :--- | :--- | :--- |
+    | **Stammgast** | nach 1,6 s | am Tisch nichts, Dieter gibt wie immer mehr Punkte | nichts | Dieter taucht hinter der Tischkante auf, stößt mit beiden Krügen an, die da stehen, trinkt und taucht wieder ab |
+    | **Turbo-Schlund** | wenn er mit weniger als 40 % Luft loslässt oder leer ist | ein Schnaps: sofort volle Luft (leer: 60 %) | drei Schluckauf mit schwachem Griff | der Hals wird lang, dann kommt eine Stichflamme heraus |
+    | **Charmeur** | beim ersten kräftigen Ruck gegen ihn | der Ruck verpufft | nichts | ein Herz fliegt über den Tisch (bei Zenzi wirft es Gertrud), der Riemen hängt durch |
+    | **Raketenfurz** | wenn der andere schnauft und unter 60 % ist | 1 s lang keine Luft für ihn, dazu ein kleiner Rückstoß | Clara −0,6 | die Wolke zieht unter dem Tisch hinüber, der andere wird grün, der Wirt hält sich die Nase zu |
+    | **Schlaftrinker** | wenn die Luft fast weg ist | schläft 1,2 s, der Finger ist verriegelt, die Luft kommt wieder | wacht mit einem Ruck in die falsche Richtung auf | Schlafmütze, Teddy, Vorhängeschloss am Riemen, der Wirt weckt mit der Kuhglocke |
+    | **Jodler** | wenn beide schon länger ziehen | der andere lässt 0,5 s los | etwas Luft, Svetlana −0,5 | hinter dem Wirt fahren gemalte Alpen hoch, das Echo antwortet, alle halten sich die Ohren zu |
+    | **Glückspilz** | an der Kante | wird einmal bis zur Hälfte zurückgeholt | etwas Luft | der Schutzengel hängt an den Hosenträgern |
+    | **Eisenleber** | das ganze Duell | niemand sieht oder hört, wie viel Luft noch da ist; japst kürzer | man sieht es selbst auch nicht | Pokergesicht mit vier Karten, am Fass steht `? ? ?` |
+
 *   **Weltrekord:** der stärkste Ruck in **Kilo**, Startwert 110,0 kg. Den kann auch der Verlierer aufstellen, der Schmied nicht.
-*   **Wer gewinnt?** Simuliert, je Runde: Wer auf den anderen schaut, schlägt alle, die nur halten, hämmern oder raten, in über 90 % der Fälle (3 bis 10 s). Zwei gleich Gute brauchen 11 bis 14 s. Gegen den Schmied gewinnt ein Anfänger jede dritte Runde, wer schaut, fast jede.
+*   **Wer gewinnt?** Simuliert, je Runde: Wer auf den anderen schaut, schlägt alle, die nur halten, hämmern oder raten, in über 90 % der Fälle (3 bis 10 s). Zwei gleich Gute brauchen 11 bis 14 s. Gegen den Schmied gewinnt ein Anfänger jede dritte Runde, wer schaut, fast jede. Mit einem Trick gewinnt man gegen einen gleich Guten ohne Trick bei den meisten Spielweisen 50 bis 60 % der Duelle. Am meisten helfen Turbo, Furz und Schlaf denen, die nur halten oder raten (bis knapp 70 %). Was die Eisenleber verbirgt, kann die Simulation nicht bewerten: Ihre Spieler schauen nur, ob der andere zieht.
 *   **Alkohol-Auswirkung:** **−0,1 ‰**, denn beide Hände haben zu tun. Gefragt sind **Kraft**, **Ausdauer** (längerer Atem) und **Technik** (der Ruck, und wie lange der Finger wehrlos ist): Bis gut 1 ‰ hilft es ein wenig (52 bis 60 % statt 50 % der Runden), ab 2 ‰ verliert man öfter als nüchtern, und wer sich auf seinen Blick verlässt, schon ab 1,6 ‰.
 
 ### Disziplin 4: „Kronkorken-Flippen“ (Bottlecap-Skeet)

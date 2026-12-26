@@ -200,7 +200,8 @@ async function measure([files, fading]) {
         'pull: jerk, weak': (s) => pull.playJerk(s, 0, 0),
         'pull: jerk, strong': (s) => pull.playJerk(s, 1, 1),
         'pull: strap at the edge': (s) => pull.playStrain(s, 1),
-        ...Object.fromEntries(['Fault', 'Hook', 'Strain', 'Thud', 'Puff', 'Dry', 'Slide', 'Sit', 'Snap', 'Catch', 'Back', 'Gulp', 'Time'].map((name) => [`pull ${name.toLowerCase()}`, (s) => pull[`play${name}`](s, 0)])),
+        ...Object.fromEntries(['Fault', 'Hook', 'Strain', 'Thud', 'Puff', 'Dry', 'Slide', 'Sit', 'Snap', 'Catch', 'Back', 'Gulp', 'Time',
+            'Knock', 'Prost', 'Schnapps', 'Fire', 'Hiccup', 'Aww', 'Stifled', 'Yawn', 'Lock', 'Cowbell', 'Wake', 'Braces', 'Phew', 'Cards'].map((name) => [`pull ${name.toLowerCase()}`, (s) => pull[`play${name}`](s, 0)])),
         // before a turn: what each of the sixteen does, and the hand from close up
         ...Object.fromEntries(Object.entries({ ...RITUALS, smith: ritualOf({ id: 'smith' }) }).flatMap(([id, { cues }]) => cues.map(([at, play]) => [`${id} at ${at.toFixed(2)}`, play]))),
         // behind the tent: what each of them drinks

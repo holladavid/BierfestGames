@@ -1,5 +1,7 @@
 import { shout } from '../../shared/tent/tentSounds.js';
 import { at } from '../../shared/trickSounds.js';
+export { playAngel, playClang, playClink, playFart, playSmooch, playSnore, playYodel } from '../../shared/trickSounds.js';
+export { playHowl } from '../../ui/opening/sounds.js';
 export { playHeartbeat as playHeart } from '../../shared/bodySounds.js';
 export { playBark } from '../../shared/Waldi.js';
 
@@ -136,4 +138,111 @@ export function playTime(synth) {
         synth.playNoise(now + after, 0.05, 0.4, null, 900, 'bandpass', 1.1);
         synth.playTone(1175, now + after, 0.14, 0.14, 0, 'marimba');
     });
+}
+
+// --- The tricks (those that are not the same everywhere: shared/trickSounds.js) ------------------
+
+/** Somebody knocks at the table top, from below. */
+export function playKnock(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    [0, 0.11, 0.22].forEach((after) => {
+        synth.playNoise(now + after, 0.035, 0.4, null, 760, 'bandpass', 2.4);
+        synth.playTone(392, now + after, 0.05, 0.2, 0, 'marimba', null, 0, dry);
+    });
+}
+
+/** "Proost!", from the depths of a beard. */
+export function playProst(synth) {
+    shout(synth, 0, { pitch: 147, to: 175, length: 0.36, volume: 0.24, vowel: 'o' });
+}
+
+/** A small glass, one gulp, and it is set down again. */
+export function playSchnapps(synth, side) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    synth.playTone(2794, now, 0.12, 0.12, 0, 'marimba');
+    for (let k = 0; k < 6; k++) synth.playTone(740 - k * 74, now + 0.16 + k * 0.022, 0.024, 0.2, 0, 'whistle', null, 0, dry);
+    synth.playNoise(now + 0.42, 0.03, 0.34, null, 2200, 'bandpass', 1.4);
+    shout(synth, 0.46, { pitch: side ? 294 : 247, to: 392, length: 0.2, volume: 0.14, vowel: 'a', pan: panOf(side) });
+}
+
+/** Seventy per cent, and a candle on the table. */
+export function playFire(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    synth.playNoise(now, 0.5, 0.28, null, 900, 'bandpass', 0.7);
+    synth.playNoise(now + 0.05, 0.4, 0.14, null, 2600, 'bandpass', 0.8);
+    for (let i = 0; i < 9; i++) synth.playTone(1480 + i * 88, now + 0.04 + i * 0.05, 0.045, 0.07, 0, 'whistle', null, 0, dry); // the kettle
+}
+
+export function playHiccup(synth, side) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    const freq = side ? 660 : 523;
+    synth.playTone(freq, now, 0.045, 0.24, 0, 'lead', null, 0, dry);
+    synth.playTone(freq * 2.1, now + 0.045, 0.06, 0.24, 0, 'lead', null, 0, dry);
+}
+
+/** The whole table melts. */
+export function playAww(synth, side) {
+    [[220, 0], [277, 0.03], [330, 0.05]].forEach(([pitch, after]) => shout(synth, after, { pitch: pitch * 1.25, to: pitch, length: 0.55, volume: 0.1, vowel: 'o', pan: -panOf(side) }));
+}
+
+/** Somebody tries not to breathe, for quite a while. */
+export function playStifled(synth, side) {
+    const pan = -panOf(side);
+    [0, 0.34, 0.66].forEach((after, i) => shout(synth, after, { pitch: 294 + i * 50, to: 262 + i * 70, length: 0.16, volume: 0.13, vowel: 'u', pan }));
+    const now = at(synth, 0);
+    if (now === null) return;
+    for (let i = 0; i < 14; i++) synth.playTone(494 + (i % 2) * 40 + Math.sin(i) * 40, now + 0.1 + i * 0.07, 0.06, 0.06, 0, 'lead', null, 0, dry); // and there are flies
+}
+
+export function playYawn(synth, side) {
+    shout(synth, 0, { pitch: side ? 294 : 220, to: side ? 392 : 294, length: 0.16, volume: 0.13, vowel: 'a', pan: panOf(side) });
+}
+
+/** A padlock snaps shut. */
+export function playLock(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    synth.playNoise(now, 0.025, 0.42, null, 3000, 'bandpass', 1.4);
+    synth.playTone(1661, now + 0.01, 0.07, 0.16, 0, 'marimba', null, 0, dry);
+}
+
+/** As worn by the mayor's best cow. Two tones that do not get on. */
+export function playCowbell(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    for (let i = 0; i < 7; i++) {
+        [587, 845].forEach((freq) => synth.playTone(freq * (i % 2 ? 1.02 : 1), now + i * 0.085, 0.09, 0.2, 0, 'marimba', null, 0, dry));
+        synth.playNoise(now + i * 0.085, 0.02, 0.2, null, 2400, 'bandpass', 2);
+    }
+}
+
+/** Where, who, what? */
+export function playWake(synth, side) {
+    shout(synth, 0, { pitch: side ? 330 : 262, to: side ? 587 : 494, length: 0.2, volume: 0.2, vowel: 'a', pan: panOf(side) });
+}
+
+/** A pair of braces, longer than they were meant to be. */
+export function playBraces(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    for (let i = 0; i < 12; i++) synth.playTone(262 * 1.075 ** i + (i % 2) * 24, now + i * 0.04, 0.042, 0.17, 0, 'whistle', null, 0, dry);
+}
+
+/** The braces snap back, and somebody small has to sit down. */
+export function playPhew(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    synth.playNoise(now, 0.03, 0.4, null, 2600, 'bandpass', 1.2);
+    for (let i = 0; i < 6; i++) synth.playTone(1568 - i * 130, now + 0.05 + i * 0.045, 0.05, 0.13, 0, 'whistle', null, 0, dry);
+}
+
+/** Four cards are put in order. That may mean something. */
+export function playCards(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    for (let i = 0; i < 4; i++) synth.playNoise(now + i * 0.03, 0.018, 0.34, null, 2100 + i * 300, 'bandpass', 1.8);
 }

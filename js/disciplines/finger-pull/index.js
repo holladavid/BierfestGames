@@ -1,6 +1,7 @@
 import { rgb } from '../../render/palette.js';
 import FingerPullRun from './FingerPullRun.js';
 import { SMITH } from './smith.js';
+import { TRICKS, TRICK_TEXTS } from './tricks.js';
 
 /** Discipline 3: Finger Pull ("Fingerhakeln"), the first one for two at a time. */
 export default {
@@ -22,6 +23,8 @@ export default {
     promille: -0.1,    // both hands are busy, and it is hard work
     needs: ['strength', 'stamina', 'technique'],
     party: 'holzhackerbuam',
+    tricks: TRICKS,
+    trickTexts: TRICK_TEXTS,
     judgeLines: {
         clara: {
             wild: ['WHAT A FINGER!'], happy: ['GOOD TIMING!'], fair: ['BREATHE EARLIER!'], poor: ['NO TECHNIQUE.'], awful: ['DID YOU EVEN PULL?']

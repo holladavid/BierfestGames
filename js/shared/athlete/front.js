@@ -511,7 +511,7 @@ function drawHead(ctx, look, pose, hx, hy, puff) {
     const skin = {
         choking: look.skin.choke,
         burpSwell: look.skin.hot
-    }[mood] || (pose.swallowing ? look.skin.flush : [look.skin.base, look.skin.flush, look.skin.hot, look.skin.choke][pose.flush]);
+    }[mood] || (pose.sick && look.skin.base.map((c, i) => Math.max(0, i === 1 ? c : c - 3))) || (pose.swallowing ? look.skin.flush : [look.skin.base, look.skin.flush, look.skin.hot, look.skin.choke][pose.flush]);
 
     HAIR_BEHIND[look.style]?.(ctx, hair, hx, hy, shade);
 
@@ -758,7 +758,7 @@ const STANDING = {
     mood: 'normal', arms: 'rest', bob: 0, belly: 0, lift: 0, tilt: 0,
     time: 0, swallowing: false, puff: 0, gulp: null, sweat: false,
     angle: 0, red: 0, flex: 0, free: null, right: null, crouch: 0, knees: [0, 0], feet: [0, 0], air: 0, sway: 0,
-    level: null, rises: 1, seat: 0, fist: null, neck: null, eyes: null, brows: null, mouth: null, flush: 0, slip: 0, bloom: 0, act: {}, shadow: true, hat: true, mirrored: false
+    level: null, rises: 1, seat: 0, fist: null, neck: null, eyes: null, brows: null, mouth: null, flush: 0, slip: 0, bloom: 0, act: {}, sick: false, shadow: true, hat: true, mirrored: false
 };
 
 /**

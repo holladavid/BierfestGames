@@ -416,7 +416,7 @@ async function duelTurn(page, { shots = false } = {}) {
     if (shots) await shot(page, '59_duel_result');
     const { wins, both, starts } = await page.evaluate(() => ({ wins: window.app.runner.run.wins, both: window.bothDown, starts: window.starts }));
     assert.equal(Math.max(...wins), 2);
-    if (!house) assert.deepEqual(wins, [2, 0], 'watching the other one does not help');
+    if (!house) assert.equal(wins[0], 2, 'watching the other one does not help'); // a trick may win the other one a round, but not the duel
     assert.ok(both > 5, 'two fingers at once are not two who pull');
     assert.equal(starts, 0, 'two fingers at once are not START');
     await tapStart(page);

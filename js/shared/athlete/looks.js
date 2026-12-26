@@ -157,6 +157,11 @@ export const HOST_LOOK = man('host', 'THE HOST', {
     build: 'barrel', top: 'white', hair: 'brown', style: 'bald', beard: 'moustache', legwear: 'black', strap: [0, 4, 1], girth: 1
 });
 
+/** One of the judges, on his break. He knows the regulars, and every table from below. */
+export const DIETER_LOOK = man('dieter', 'DIETER', {
+    build: 'barrel', shirt: 'check', top: 'red', hair: 'chestnut', hat: 'alpine', hatColor: [[0, 4, 1], [0, 2, 0]], beard: 'full', mouth: 'grin', girth: 1
+});
+
 /** The fire brigade: ready for action. Only standing up is difficult. */
 export const FIREMEN = ['beanpole', 'barrel'].map((build) => man('fireman', 'THE BRIGADE', {
     build, top: 'royalBlue', hair: build === 'barrel' ? 'ginger' : 'black', beard: build === 'barrel' ? 'moustache' : null, legwear: 'black', strap: [6, 6, 6]

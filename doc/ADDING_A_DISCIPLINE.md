@@ -312,7 +312,7 @@ does something. The texts in `perks.js` are written about drinking; `trickTexts`
 description replaces them where they do not fit. Chug Siphon's side is `chug-siphon/tricks.js` (numbers) and
 `ChugSiphonRun.js`; `tests/tricks.test.mjs` checks each trick, and `tests/balance.test.mjs` and
 `tests/mass-balance.test.mjs` let bots of four skill levels play with and without it, so that
-none becomes the obvious choice. `tests/bots.mjs` has the dice and the hands for that.
+none becomes the obvious choice (`tests/duel-balance.test.mjs` counts who wins as well). `tests/bots.mjs` has the dice and the hands for that.
 
 Every trick should be seen and heard when it acts, and a trick that only counts at the
 judges' desk gets a moment of its own during the turn (`flourish()` in `ChugSiphonRun.js`:
@@ -367,6 +367,9 @@ no bottle, sets no records and appears in no table; how they play is up to the e
 *   `drawFrontFigure(..., { mirrored: true })` turns a figure to the other side; what is written on it
     can still be read. `seat: 15` lets it sit that many pixels above the ground, and `fist` puts the fist
     of a stretched arm at a height of your choice, however tall somebody is.
+*   Tricks: read both with `perkIdOf(player)` (a house player has none), return `tricks` with each of the two
+    outcomes, and let every trick come once in a duel. The one it hits has to be able to see what has
+    happened and still be able to win. The rules card shows the `pro` line of both, 118 px wide.
 *   `leaning()` in `render/leaning.js` bends a drawing to the side while its feet stay where they are.
 
 The cards before and after (`shared/DuelViews.js`), two cards per judge, the rope between the two and

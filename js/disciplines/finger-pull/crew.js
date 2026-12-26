@@ -6,7 +6,9 @@ import { drawFrontFigure } from '../../shared/athlete/front.js';
 import { FIREMEN, HOST_LOOK } from '../../shared/athlete/looks.js';
 import { drawWaldi } from '../../shared/Waldi.js';
 import { LIMIT } from './Bout.js';
+import { drawCowbell } from './effects.js';
 import { FLOOR, SEATS, drawPretzel, drawn, ease, part } from './stage.js';
+import { firemanReacts, hostReacts } from './trickPoses.js';
 
 // Everybody at the table who does not pull: the innkeeper as referee, whose Mass is the clock, the
 // fire brigade, ready to catch whoever falls backwards, and Waldi, who is there for the pretzel.
@@ -53,8 +55,10 @@ function hostOf(run) {
     }
     if (phase === 'PULL') {
         if (bout.time < 0.45) return { ...base, bob: 0, free: { x: -16, y: -12 }, right: { x: 16, y: -12 }, mouth: 'oh', eyes: 'wide', puts: true }; // "Ziagt's!"
+        const reacts = hostReacts(run);
         const gulp = (bout.time + 0.45) % GULP; // sets it to his lips shortly before it is counted
-        if (gulp < 0.7 && bout.time > 1) return { ...base, right: { x: 8, y: -7 }, eyes: 'shut', drinks: true };
+        if (gulp < 0.7 && bout.time > 1 && !reacts?.busy) return { ...base, right: { x: 8, y: -7 }, eyes: 'shut', drinks: true };
+        if (reacts) return { ...base, free: { x: -12, y: 15 }, ...reacts };
         const tense = Math.abs(bout.pull) > 0.6;
         return { ...base, free: { x: -12, y: 15 }, sway: -Math.round(bout.pull * 5), eyes: tense ? 'wide' : 'open', mouth: tense ? 'oh' : 'flat', brows: tense ? 'worried' : null };
     }
@@ -66,13 +70,14 @@ function hostOf(run) {
 }
 
 export function drawHost(ctx, run) {
-    const { puts, drinks, ...pose } = hostOf(run);
+    const { puts, drinks, rings, ...pose } = hostOf(run);
     drawCrate(ctx, HOST.x, HOST.y, HOST.up);
     const at = drawFrontFigure(ctx, HOST_LOOK, HOST.x, HOST.y - HOST.up, { ...pose, shadow: false });
     const pulling = run.phase === 'PULL' || run.phase === 'WON';
     const level = pulling ? levelAt(run.bout.time) : 1;
     if (puts) drawMass(ctx, 176, 136, level);
-    else drawMass(ctx, at.right.x + (drinks ? -1 : 4), at.right.y + (drinks ? 5 : 7), level, drinks);
+    else drawMass(ctx, at.right.x + (drinks ? -1 : pose.mirrored ? -4 : 4), at.right.y + (drinks ? 5 : 7), level, drinks);
+    if (rings) drawCowbell(ctx, at.hand.x, at.hand.y + 3, Math.floor(drawn(run.time) * 12) % 2);
 }
 
 /** `catching` 0..1: somebody is in his arms. `side` 0 or 1: whose fireman. */
@@ -87,7 +92,8 @@ export function drawFireman(ctx, run, side, { catching = 0, behind = false } = {
         comes = 1 - ease(part(age, 0, 0.25)) + (run.over ? 0 : ease(part(age, 1.8, 2.15)));
         if (comes >= 1) return;
     }
-    const asleep = run.sleeper === side && !catching && !(run.phase === 'WON' && age > 0.15);
+    const reacts = firemanReacts(run, side);
+    const asleep = run.sleeper === side && !catching && !reacts && !(run.phase === 'WON' && age > 0.15);
     const lost = run.phase === 'WON' && run.last.winner !== side && run.last.why === 'edge';
     const pose = { time, bob: Math.floor(time * 1.3 + side * 0.5) % 2, mirrored: side === 1, shadow: true };
     if (asleep) Object.assign(pose, { eyes: 'shut', mouth: 'flat', tilt: 1, sway: Math.round(Math.sin(time * 1.7) * 2), free: { x: -13, y: 12 }, right: { x: 13, y: 12 } });
@@ -97,6 +103,7 @@ export function drawFireman(ctx, run, side, { catching = 0, behind = false } = {
             eyes: age < 1 ? 'wide' : 'wink', mouth: age < 1 ? 'oh' : 'grin', lift: age < 0.7 ? -3 : 0
         });
     } else if (lost) Object.assign(pose, { eyes: 'wide', mouth: 'oh', brows: 'worried', free: { x: -11, y: -13 }, right: { x: 11, y: -13 } });
+    else if (reacts) Object.assign(pose, reacts);
     else Object.assign(pose, { free: { x: -14, y: 5 }, right: { x: 17, y: 4 + (Math.floor(time * 2) % 2) }, eyes: run.phase === 'PULL' ? 'wide' : 'open' });
     const x = SEATS[side] + out * Math.round(APART + (behind ? 14 : 0) - catching * 10 + comes * (SEATS[0] - APART + 24 + view.wing));
     if (comes > 0) pose.knees = Math.floor(age * 12) % 2 ? [-3, 1] : [1, 3];

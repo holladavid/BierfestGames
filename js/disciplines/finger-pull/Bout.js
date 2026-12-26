@@ -1,4 +1,5 @@
 import { bodyAt } from '../../shared/promille.js';
+import { APART, TRICKS } from './tricks.js';
 
 /**
  * One round of finger pulling, without a picture or a sound: two of them, a strap, and one button
@@ -27,7 +28,7 @@ const partsOf = (promille) => {
 };
 
 class Puller {
-    constructor({ promille = 0, handicap = 1 }) {
+    constructor({ promille = 0, handicap = 1, steel = false }) {
         Object.assign(this, partsOf(promille));
         this.power *= handicap;
         this.breath = 1;
@@ -37,11 +38,19 @@ class Puller {
         this.gasp = 0;          // s until there is air again
         this.jerk = 0;          // extra force, for a short time after `since` was 0
         this.idle = 0;
+        this.gasps = steel ? GASP * TRICKS.liver.gasp : GASP;
+        // what the tricks do to somebody, all in s from now
+        this.asleep = 0;        // the finger stays locked, whatever is pressed
+        this.startled = 0;      // cannot hold on
+        this.choked = 0;        // no air worth breathing
+        this.weak = 0;          // a hiccup goes through the arm
+        this.hiccups = [];      // when the next ones come
     }
 
     get force() {
-        const steady = (0.6 + 0.4 * this.breath) * this.power;
+        const steady = (0.6 + 0.4 * this.breath) * this.power * (this.weak > 0 ? TRICKS.turbo.grip : 1);
         if (this.holding) return steady + (this.since < JERK.seconds ? this.jerk : 0);
+        if (this.asleep > 0) return TRICKS.sleeper.locked * steady;
         return this.gasp > 0 || (this.limp && this.since < this.slack) ? 0.15 : LOCKED * steady;
     }
 
@@ -52,10 +61,18 @@ class Puller {
      */
     update(dt, pressed, other) {
         this.since += dt;
-        this.gasp = Math.max(0, this.gasp - dt);
-        const pulls = pressed && this.gasp <= 0;
-        this.idle = pulls ? 0 : this.idle + dt;
-        let done = null;
+        const slept = this.asleep > 0;
+        for (const what of ['gasp', 'asleep', 'startled', 'choked', 'weak']) this[what] = Math.max(0, this[what] - dt);
+        const wakes = slept && this.asleep <= 0;
+        const pulls = pressed && !wakes && this.gasp <= 0 && this.asleep <= 0 && this.startled <= 0;
+        this.idle = pulls || slept ? 0 : this.idle + dt;
+        let done = wakes ? { act: 'wake' } : null;
+        this.hiccups = this.hiccups.map((at) => at - dt);
+        if (this.hiccups[0] <= 0) {
+            this.hiccups.shift();
+            this.weak = TRICKS.turbo.weak;
+            done = { act: 'hiccup' };
+        }
         if (pulls !== this.holding) {
             this.limp = !pulls;
             this.holding = pulls;
@@ -68,13 +85,20 @@ class Puller {
                 this.holding = false;
                 this.limp = true;
                 this.since = 0;
-                this.gasp = GASP;
+                this.gasp = this.gasps;
                 done = { act: 'gasp' };
             }
-        } else if (this.gasp <= 0) {
+        } else if (this.gasp <= 0 && this.choked <= 0) {
             this.breath = Math.min(1, this.breath + REFILL * dt);
         }
         return done;
+    }
+
+    /** The hand is off the strap, whatever is pressed. */
+    letGo(limp) {
+        this.holding = false;
+        this.limp = limp;
+        this.since = 0;
     }
 
     start(other) {
@@ -91,7 +115,11 @@ class Puller {
 }
 
 export default class Bout {
-    /** @param {{promille?: number, handicap?: number}[]} players the two of them, left and right; a handicap below 1 is a weaker one */
+    /**
+     * @param {{promille?: number, handicap?: number, trick?: string|null, steel?: boolean}[]} players the
+     *        two of them, left and right; a handicap below 1 is a weaker one, `trick` is the one they
+     *        still have (tricks.js), `steel` is for an iron liver, which lasts all evening
+     */
     constructor(players) {
         this.pullers = players.map((player) => new Puller(player));
         this.pull = 0;          // 1: the one on the left has won; -1: the other
@@ -100,6 +128,83 @@ export default class Bout {
         this.timedOut = false;
         this.kilos = [0, 0];    // the hardest that each has pulled: as a rule in a jerk
         this.ahead = [0, 0];    // how close each has come to winning, 0..1
+        this.tricks = players.map(({ trick = null }) => trick);
+        this.played = [];       // tricks that have just been played: { side, trick }, for whoever shows them
+        this.still = 0;         // s in which an angel holds everything
+        this.quiet = 0;         // s until the next trick may come
+    }
+
+    /** Which tricks have been played since the last call. */
+    takeTricks() {
+        const { played } = this;
+        this.played = [];
+        return played;
+    }
+
+    play(side) {
+        this.played.push({ side, trick: this.tricks[side] });
+        this.tricks[side] = null; // once in a duel
+        this.quiet = APART;
+    }
+
+    /** Is this the moment? `done`: what the two of them have just done; a jerk may come to nothing here. */
+    playTricks(done) {
+        this.tricks.forEach((trick, i) => {
+            if (!trick || this.quiet > 0) return;
+            const [me, other] = [this.pullers[i], this.pullers[1 - i]];
+            const t = TRICKS[trick];
+            const what = done[1 - i];
+            switch (trick) {
+                case 'regular': if (this.time >= t.at) this.play(i); break;
+                case 'liver': if (me.breath < t.below) this.play(i); break;
+                case 'turbo':
+                    if (!['breathe', 'gasp'].includes(done[i]?.act) || me.breath > t.below) break;
+                    me.breath = done[i].act === 'gasp' ? t.late : 1;
+                    me.hiccups = Array.from({ length: t.hiccups }, (_, k) => t.first + k * t.every);
+                    this.play(i);
+                    break;
+                case 'charmer':
+                    if (what?.act !== 'jerk' || !what.home || what.kilos < t.from) break;
+                    other.jerk = 0;
+                    done[1 - i] = { act: 'melt' };
+                    this.play(i);
+                    break;
+                case 'fart':
+                    if (this.time < t.after || other.holding || other.gasp > 0 || other.breath > t.below) break;
+                    other.choked = t.cloud;
+                    this.pull += (i ? -1 : 1) * t.push;
+                    this.play(i);
+                    break;
+                case 'sleeper':
+                    if (!me.holding || me.breath > t.below) break;
+                    me.letGo(false);
+                    me.asleep = t.nap;
+                    this.play(i);
+                    break;
+                case 'yodel':
+                    if (this.time < t.after || !me.holding || !other.holding || Math.min(me.since, other.since) < t.both) break;
+                    other.letGo(true);
+                    other.startled = t.startles;
+                    other.choked = t.startles; // nobody breathes with fright
+                    me.breath = Math.max(0.05, me.breath - t.costs);
+                    this.play(i);
+                    break;
+                default: // the angel comes at the edge, in update()
+            }
+        });
+        done.forEach((what, i) => { // good morning
+            if (what?.act === 'wake') this.pull += (i ? 1 : -1) * TRICKS.sleeper.costs;
+        });
+    }
+
+    /** Somebody is at the edge, and somebody has an angel. */
+    saved(side) {
+        if (this.tricks[side] !== 'lucky') return false;
+        const { holds, costs } = TRICKS.lucky;
+        this.pullers[side].breath = Math.max(0, this.pullers[side].breath - costs);
+        this.still = holds;
+        this.play(side);
+        return true;
     }
 
     /**
@@ -108,9 +213,17 @@ export default class Bout {
      */
     update(dt, pressed) {
         if (this.winner !== null) return [null, null];
+        if (this.still > 0) {
+            this.still = Math.max(0, this.still - dt);
+            const { holds, back } = TRICKS.lucky;
+            this.pull = Math.sign(this.pull) * (back + (1 - back) * Math.min(1, (this.still / holds) * 1.6)); // heave-ho!
+            return [null, null];
+        }
         this.time += dt;
         const before = this.pullers.map(({ holding, since, gasp }) => ({ holding, since, gasp }));
         const done = this.pullers.map((puller, i) => puller.update(dt, pressed[i], before[1 - i]));
+        this.quiet = Math.max(0, this.quiet - dt);
+        this.playTricks(done);
         this.pullers.forEach(({ holding, force }, i) => { if (holding) this.kilos[i] = Math.max(this.kilos[i], KILOS * force); });
 
         const [left, right] = this.pullers;
@@ -121,7 +234,7 @@ export default class Bout {
         this.pull = Math.max(-1, Math.min(1, this.pull));
         this.ahead = [Math.max(this.ahead[0], this.pull), Math.max(this.ahead[1], -this.pull)];
 
-        if (Math.abs(this.pull) >= 1) {
+        if (Math.abs(this.pull) >= 1 && !this.saved(this.pull > 0 ? 1 : 0)) {
             this.winner = this.pull > 0 ? 0 : 1;
         } else if (this.time >= LIMIT) {
             this.timedOut = true;

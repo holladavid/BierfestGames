@@ -2,6 +2,7 @@ import DisciplineRun from '../DisciplineRun.js';
 import Festzelt from '../../shared/tent/Festzelt.js';
 import * as voices from '../../shared/tent/tentSounds.js';
 import { HOOK_CUES, HOOKS } from '../../shared/athlete/closeUp.js';
+import { perkIdOf } from '../../shared/athlete/perks.js';
 import Bout, { LIMIT } from './Bout.js';
 import { levelAt } from './crew.js';
 import { BACK } from './finale.js';
@@ -9,6 +10,8 @@ import { drawCloseUp, drawGauge, drawHud, drawScore } from './hud.js';
 import { drawScene } from './scene.js';
 import SmithsHead from './smith.js';
 import * as sounds from './sounds.js';
+import { BEATS } from './trickPoses.js';
+import { LINES } from './tricks.js';
 
 export const PHASE = { HOOK: 'HOOK', READY: 'READY', PULL: 'PULL', FAULT: 'FAULT', WON: 'WON' };
 
@@ -25,7 +28,37 @@ const NEAR = 0.6;               // of the way to the edge: from here on everybod
 // The march: every round starts with another part of it, and the closer somebody is to the edge, the faster it goes
 const MARCH = { id: 'holzhackerbuam', starts: [1, 98, 65], faster: 0.45, follows: 3, lookAhead: 0.4, quieter: 0.75 }; // the breath of the other one has to be heard
 
+// What a trick makes you hear, and when: [s after it has begun, play(synth, side)]; and what the tent makes of it
+const plain = (play) => (synth) => play(synth); // the ones that everybody uses take a delay, and not a side
+const TRICK_CUES = {
+    regular: [[0, sounds.playKnock], [BEATS.toast, plain(sounds.playClink)], [BEATS.toast + 0.15, sounds.playProst]],
+    turbo: [[0.12, sounds.playSchnapps], [BEATS.down, sounds.playFire]],
+    charmer: [[0, plain(sounds.playSmooch)], [BEATS.lands + 0.05, sounds.playAww]],
+    fart: [[0.12, plain(sounds.playFart)], [BEATS.arrives + 0.15, sounds.playStifled]],
+    sleeper: [[0, sounds.playYawn], [0.18, sounds.playLock], [0.35, plain(sounds.playSnore)], [BEATS.bell, sounds.playCowbell]],
+    yodel: [[0, plain(sounds.playYodel)], [0.75, plain(sounds.playHowl)]],
+    lucky: [[0, sounds.playBraces], [0.12, plain(sounds.playAngel)], [BEATS.flies, sounds.playPhew]],
+    liver: [[0, sounds.playCards], [0.14, plain(sounds.playClang)]]
+};
+const TENT = {
+    regular: ['toast', 1.6], turbo: ['jolt', 0.3], charmer: ['swoon', 1.5], fart: ['nose', 2], sleeper: ['hush', BEATS.bell], yodel: ['duck', 1], lucky: ['gasp', 1.3], liver: ['chant', 0.8]
+};
+
 const clamp = (v, from = 0, to = 1) => Math.max(from, Math.min(to, v));
+
+/**
+ * What a duel is worth, 1.0 to 10.0: winning counts most, then how hard somebody has pulled, and a
+ * loser who has put up a fight. `lost`: how good each lost round was, 0..1.
+ */
+export function scoreOf({ won, own, others, kilos, lost }) {
+    const power = clamp((kilos - 60) / 50);
+    const fight = lost.length ? lost.reduce((sum, round) => sum + round, 0) / lost.length : 1;
+    const score = won ? 7.3 + (others ? 0 : 0.9) + power * 1.6 : 3 + own * 1.6 + power * 1.2 + fight * 2;
+    return clamp(Math.round(score * 10) / 10, 1, 10);
+}
+
+/** How good a lost round was, 0..1: how long it took, and how close it came. */
+export const fightOf = (bout, side) => clamp(bout.time / LIMIT) * 0.6 + bout.ahead[side] * 0.4;
 
 /** Best of three at the table of the finger pullers. The rules of a round are in Bout.js. */
 export default class FingerPullRun extends DisciplineRun {
@@ -36,6 +69,10 @@ export default class FingerPullRun extends DisciplineRun {
         this.tent = new Festzelt({ player: this.player });
         this.tent.hum.start(this.synth);
         this.heads = this.players.map((player) => (player.house ? new SmithsHead() : null));
+        this.perks = this.players.map((player) => (player.house ? null : perkIdOf(player)));
+        this.tricks = [...this.perks]; // those that are still to come: everybody has theirs once
+        this.played = [{}, {}];  // ...and those that were: for the judges
+        this.shows = [null, null]; // the one that can be seen: { id, at }
         this.wins = [0, 0];
         this.faults = [0, 0];
         this.kilos = [0, 0];
@@ -72,7 +109,8 @@ export default class FingerPullRun extends DisciplineRun {
     }
 
     newRound() {
-        this.bout = new Bout(this.players);
+        this.bout = new Bout(this.players.map((player, i) => ({ ...player, trick: this.tricks[i], steel: this.perks[i] === 'liver' })));
+        this.shows = [null, null];
         this.heads.forEach((head) => head?.nextRound());
         this.enter(PHASE.HOOK);
         this.strain = 0;
@@ -205,6 +243,7 @@ export default class FingerPullRun extends DisciplineRun {
         this.keepPace(dt);
         const full = levelAt(bout.time);
         bout.update(dt, pressed).forEach((what, i) => { if (what) this.react(i, what); });
+        bout.takeTricks().forEach(({ side, trick }) => this.showTrick(side, trick));
         this.kilos = this.kilos.map((best, i) => Math.max(best, bout.kilos[i]));
 
         if (levelAt(bout.time) < full) { // the innkeeper drinks, and that is the clock
@@ -225,12 +264,28 @@ export default class FingerPullRun extends DisciplineRun {
         if (bout.winner !== null) this.win(bout.winner, bout.timedOut ? 'time' : 'edge');
     }
 
+    /** Somebody's big moment. What it does has already happened in the Bout. */
+    showTrick(side, id) {
+        this.tricks[side] = null;
+        this.played[side][id] = 1;
+        this.shows[side] = { id, at: this.time };
+        this.say(LINES[this.players[side].look], 1.5);
+        this.tent.react(...TENT[id]);
+        this.cues.push(...TRICK_CUES[id].map(([after, play]) => [this.age + after, (synth) => play(synth, side)]));
+        this.cues.sort(([a], [b]) => a - b);
+        if (id === 'fart') this.shakeTimer = 0.25;
+        if (id === 'lucky') this.shakeTimer = 0.2;
+    }
+
     react(i, what) {
         this.acts[i] = { ...what, at: this.time };
-        if (what.act === 'breathe') sounds.playPuff(this.synth, i);
+        const quiet = this.perks[i] === 'liver'; // nothing to be heard, either
+        if (what.act === 'breathe') { if (!quiet) sounds.playPuff(this.synth, i); }
         else if (what.act === 'pull') sounds.playThud(this.synth);
-        else if (what.act === 'gasp') sounds.playDry(this.synth, i);
-        else {
+        else if (what.act === 'gasp') { if (!quiet) sounds.playDry(this.synth, i); }
+        else if (what.act === 'hiccup') sounds.playHiccup(this.synth, i);
+        else if (what.act === 'wake') sounds.playWake(this.synth, i);
+        else if (what.act === 'jerk') {
             const power = clamp((what.kilos - 50) / 50);
             sounds.playJerk(this.synth, i, power);
             if (!what.home) return;
@@ -244,13 +299,14 @@ export default class FingerPullRun extends DisciplineRun {
         const { bout, synth } = this;
         this.wins[winner]++;
         this.last = { winner, why };
-        this.lost.push({ side: 1 - winner, fight: why === 'fault' ? 0 : clamp(bout.time / LIMIT) * 0.6 + bout.ahead[1 - winner] * 0.4 });
+        this.lost.push({ side: 1 - winner, fight: why === 'fault' ? 0 : fightOf(bout, 1 - winner) });
         this.over = this.wins[winner] >= TO_WIN;
         this.enter(PHASE.WON);
         this.shakeTimer = why === 'edge' ? 0.3 : 0;
         const { name } = this.players[winner];
         this.say(`${why === 'fault' ? 'FAULT! ' : why === 'time' ? 'TIME! ' : ''}${name} TAKES IT!`, WON_TIME - 0.3);
         this.musicPlayer?.stop();
+        this.shows = [null, null];
         this.cues = [];
         if (why === 'edge') {
             this.pretzel ??= { at: this.time + 0.25, dir: winner ? 1 : -1 };
@@ -266,15 +322,13 @@ export default class FingerPullRun extends DisciplineRun {
         const winner = this.last.winner;
         return this.players.map((_, i) => {
             const [own, others] = [this.wins[i], this.wins[1 - i]];
-            const power = clamp((this.kilos[i] - 60) / 50);
-            const lost = this.lost.filter(({ side }) => side === i);
-            const fight = lost.length ? lost.reduce((sum, round) => sum + round.fight, 0) / lost.length : 1;
             const won = i === winner;
-            const score = won ? 7.3 + (others ? 0 : 0.9) + power * 1.6 : 3 + own * 1.6 + power * 1.2 + fight * 2;
+            const lost = this.lost.filter(({ side }) => side === i).map(({ fight }) => fight);
             return {
                 won,
+                tricks: this.played[i],
                 value: this.kilos[i],
-                score: clamp(Math.round(score * 10) / 10, 1, 10),
+                score: scoreOf({ won, own, others, kilos: this.kilos[i], lost }),
                 mistakes: this.faults[i],
                 rating: won ? (others ? 'BY A FINGERNAIL!' : 'NO MERCY!') : own ? 'WHAT A FIGHT!' : 'BACK TO THE FARM.',
                 details: `ROUNDS ${own}:${others}`

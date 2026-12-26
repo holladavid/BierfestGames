@@ -5,6 +5,7 @@ import { painted } from '../../render/painted.js';
 import { board, drawActionButtons } from '../../shared/Hud.js';
 import { HOOK_UP, drawHookUp } from '../../shared/athlete/closeUp.js';
 import { getLook } from '../../shared/athlete/looks.js';
+import { isPoker } from './trickPoses.js';
 
 const MIDDLE = 160;
 const GAUGE = { y: 178, half: 66, h: 17, home: 46 }; // `home`: px from the middle to the lines that count
@@ -85,13 +86,26 @@ export function drawCloseUp(ctx, players, age, seconds) {
     ctx.drawImage(canvas, 0, top - y, w, high, x, top, w, high);
 }
 
-const wordFor = (puller) => (puller.gasp > 0 ? 'NO AIR!' : puller.holding ? 'PULLING' : puller.breath < 1 ? 'BREATHING' : 'HOLD=PULL');
+const wordFor = (puller) => {
+    if (puller.asleep > 0) return 'ASLEEP';
+    if (puller.startled > 0) return 'MY EARS!';
+    if (puller.weak > 0) return 'HIC!';
+    if (puller.gasp > 0 || (puller.choked > 0 && !puller.holding)) return 'NO AIR!';
+    if (puller.holding) return 'PULLING';
+    return puller.breath < 1 ? 'BREATHING' : 'HOLD=PULL';
+};
+
+/** What everybody may know about the breath of each: [how much of it is missing, in a word]. */
+export const breathOf = (run) => run.bout.pullers.map((puller, i) => (isPoker(run, i) ? [0, '? ? ?'] : [1 - puller.breath, wordFor(puller)]));
 
 /** The two barrels: green while their player pulls, and the rim is the breath. */
-export function drawHud(ctx, { bout, phase, players, isMobile }) {
+export function drawHud(ctx, run) {
+    const { bout, phase, players, isMobile } = run;
     const { pullers } = bout;
     const [a, b] = pullers;
     const pulling = phase === 'PULL';
+    const known = breathOf(run);
+    const missing = known.map(([part]) => (pulling ? part : 0));
     drawActionButtons(ctx, {
         locked: !pulling,
         lockedLabel: phase === 'READY' ? 'STILL' : 'WAIT',
@@ -99,7 +113,7 @@ export function drawHud(ctx, { bout, phase, players, isMobile }) {
         flashB: 0,
         mobile: isMobile(),
         lit: { a: pulling && a.holding, b: pulling && b.holding },
-        subs: pulling ? pullers.map(wordFor) : players.map(({ name }) => name.slice(0, 11)),
-        waiting: { a: pulling ? 1 - a.breath : 0, b: pulling ? 1 - b.breath : 0 }
+        subs: pulling ? known.map(([, word]) => word) : players.map(({ name }) => name.slice(0, 11)),
+        waiting: { a: missing[0], b: missing[1] }
     });
 }

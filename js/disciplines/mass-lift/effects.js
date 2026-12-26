@@ -1,6 +1,6 @@
 import { rgb } from '../../render/palette.js';
 import { drawText } from '../../render/PixelFont.js';
-import { angel, bubble, clink, halo, heart, ironLiver, note, sparks } from '../../shared/trickArt.js';
+import { angel, bubble, clink, halo, heart, ironLiver, nightcap, note, padlock, snoreBubble, sparks } from '../../shared/trickArt.js';
 import { GROUND, X } from './scene.js';
 
 // The pictures of the tricks that are not part of the pose (figure.js). run.anchors says where
@@ -91,8 +91,6 @@ function jet(ctx, run, age) {
     bubble(ctx, 'PFFFRT!', 164, 146 - flicker, 46, rgb([3, 5, 1]));
 }
 
-const CAP = [[0, 15], [1, 14], [2, 12], [3, 11], [4, 9], [5, 7]];
-
 /** The sleep drinker: a nightcap, a bubble at the nose, and a padlock on the elbow. */
 function nap(ctx, run, age) {
     const { head, fist } = run.anchors;
@@ -101,18 +99,9 @@ function nap(ctx, run, age) {
 
     const size = Math.round(2 + (Math.sin(age * 4.2) * 0.5 + 0.5) * 5); // breathes in and out
     const [bx, by] = [head.x + 9, head.y + 7];
-    ring(ctx, bx + size, by, size);
+    snoreBubble(ctx, bx + size, by, size);
 
-    const [lx, ly] = [Math.round((head.x + 24 + fist.x) / 2), fist.y - 13];
-    const click = age < 0.18 ? 3 : 0;
-    put(ctx, '#000000', lx - 1, ly - 6 - click, 8, 7);
-    put(ctx, [6, 6, 7], lx, ly - 5 - click, 6, 6);
-    put(ctx, '#000000', lx + 2, ly - 3 - click, 2, 4);
-    put(ctx, '#000000', lx - 3, ly, 12, 10);
-    put(ctx, [7, 5, 0], lx - 2, ly + 1, 10, 8);
-    put(ctx, [7, 7, 3], lx - 2, ly + 1, 10, 1);
-    put(ctx, '#000000', lx + 2, ly + 3, 2, 4);
-    if (click === 0) sparks(ctx, lx + 3, ly + 4, age - 0.18);
+    padlock(ctx, Math.round((head.x + 24 + fist.x) / 2) + 3, fist.y - 13, age);
 
     ctx.fillStyle = '#FFFFFF';
     [[-14, 'bold 7px monospace'], [-19, 'bold 8px monospace'], [-23, 'bold 12px monospace']].forEach(([dx, font], i) => {
@@ -128,31 +117,6 @@ function nap(ctx, run, age) {
         const bite = Math.floor(Math.sqrt(Math.max(0, 36 - dy * dy)));
         if (half * 2 > bite) put(ctx, [7, 7, 4], 186 - half, 54 + dy, Math.max(1, half - bite + 4), 1);
     }
-}
-
-function nightcap(ctx, x, y, flap) {
-    CAP.forEach(([row, w], i) => {
-        put(ctx, '#000000', x + i - 1, y - 2 - row * 2, w + 3, 2);
-        put(ctx, i % 2 ? [7, 7, 7] : [6, 0, 1], x + i, y - 2 - row * 2, w + 1, 2);
-    });
-    put(ctx, '#000000', x - 2, y - 1, 19, 4);
-    put(ctx, [7, 7, 7], x - 1, y, 17, 2);
-    // the tip hangs over to the left
-    [[4, -13], [0, -12], [-4, -10], [-7, -7]].forEach(([dx, dy], i) => {
-        put(ctx, '#000000', x + dx - 1, y + dy - 1 + flap, 6, 6);
-        put(ctx, i % 2 ? [7, 7, 7] : [6, 0, 1], x + dx, y + dy + flap, 4, 4);
-    });
-    put(ctx, '#000000', x - 11, y - 4 + flap, 7, 7);
-    put(ctx, [7, 7, 7], x - 10, y - 3 + flap, 5, 5);
-}
-
-function ring(ctx, x, y, size) {
-    for (let dy = -size; dy <= size; dy++) {
-        const half = Math.floor(Math.sqrt(size * size - dy * dy + 0.5));
-        put(ctx, [4, 6, 7], x - half, y + dy, half * 2 + 1, 1);
-        if (Math.abs(dy) < size && half > 1) put(ctx, [6, 7, 7], x - half + 1, y + dy, half * 2 - 1, 1);
-    }
-    put(ctx, '#FFFFFF', x - Math.floor(size / 2), y - Math.floor(size / 2), 2, 1);
 }
 
 /** Good morning: the bubble bursts and the cap goes its own way. */

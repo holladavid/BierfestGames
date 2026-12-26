@@ -1,7 +1,8 @@
 import { getLook } from '../../shared/athlete/looks.js';
 import { drawFireman, drawHost, drawPretzelAndDog, drawStand } from './crew.js';
+import { aloneAt, drawBehind, drawBetween, drawInFront, mugsAreGone, sagOf } from './effects.js';
 import { drawLoser, drawMugs, drawStars, drawWinner } from './finale.js';
-import { drawLoose, drawSeated, drawStrap, seated } from './pullers.js';
+import { drawLoose, drawSeated, drawStrap, drawWhip, seated } from './pullers.js';
 import { SEATS, FLOOR, STRAP, drawStool, drawTable } from './stage.js';
 
 /**
@@ -19,7 +20,9 @@ export function drawScene(ctx, run) {
         const catches = over && side === winner && run.age > 0.25 && run.age < 1.75 ? Math.min(1, (run.age - 0.25) / 0.25) : 0;
         drawFireman(ctx, run, side, { catching: catches, behind: Boolean(rituals) });
     });
+    drawBehind(ctx, run);
     drawHost(ctx, run);
+    drawBetween(ctx, run);
 
     if (rituals) { // before they sit down, each of them has something to do
         SEATS.forEach((x, i) => drawStool(ctx, x, i));
@@ -58,10 +61,13 @@ export function drawScene(ctx, run) {
         seats.forEach(({ x, tipped }, i) => drawStool(ctx, x, 1 - i, tipped));
         drawTable(ctx);
         stands();
-        drawMugs(ctx, null, 0, run.shakeTimer > 0 ? run.time : 0);
-        const fists = seats.map((seat, i) => drawSeated(ctx, looks[i], seat));
-        if (run.hooked) drawStrap(ctx, looks, fists[0].x, fists[1].x, STRAP, seats.map(({ pose }) => pose.red ?? 0));
+        if (!mugsAreGone(run)) drawMugs(ctx, null, 0, run.shakeTimer > 0 ? run.time : 0);
+        const at = seats.map((seat, i) => drawSeated(ctx, looks[i], seat));
+        const alone = aloneAt(run);
+        if (alone !== null) drawWhip(ctx, looks, at[alone].fist, alone, run.time);
+        else if (run.hooked) drawStrap(ctx, looks, at[0].fist.x, at[1].fist.x, STRAP, seats.map(({ pose }) => pose.red ?? 0), sagOf(run));
         else drawLoose(ctx, 136);
+        drawInFront(ctx, run, at);
     }
     return hangs ? false : drawPretzelAndDog(ctx, since, run.pretzel.dir);
 }

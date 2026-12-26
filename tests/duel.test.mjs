@@ -11,8 +11,12 @@ import fingerPull from '../js/disciplines/finger-pull/index.js';
 import SmithsHead, { SMITH } from '../js/disciplines/finger-pull/smith.js';
 import { levelAt } from '../js/disciplines/finger-pull/crew.js';
 import { BACK, momentOf } from '../js/disciplines/finger-pull/finale.js';
-import { drawSeated } from '../js/disciplines/finger-pull/pullers.js';
+import { breathOf } from '../js/disciplines/finger-pull/hud.js';
+import { drawSeated, seated } from '../js/disciplines/finger-pull/pullers.js';
+import { drawScene } from '../js/disciplines/finger-pull/scene.js';
 import { SEAT, STRAP } from '../js/disciplines/finger-pull/stage.js';
+import { LASTS, isPoker, showOf } from '../js/disciplines/finger-pull/trickPoses.js';
+import { APART, LINES, TRICKS } from '../js/disciplines/finger-pull/tricks.js';
 import { HOOK_CUES, HOOKS, drawHookUp } from '../js/shared/athlete/closeUp.js';
 import { LOOKS, SMITH_LOOK, getLook } from '../js/shared/athlete/looks.js';
 import { RITUALS, ritualOf } from '../js/shared/athlete/rituals/index.js';
@@ -243,11 +247,150 @@ test('A pulls, B sleeps: two rounds, and both results are there', () => {
     assert.ok(runner.done, 'the one on the right can tap it away, too');
 });
 
-test('the judges only know of tricks that do something here', () => {
-    const { runner, sitDown, until } = table(['sepp', 'xaver']); // the regular, and the one who swallows faster
+test('the judges are told whose trick has happened, and the Smith has none', () => {
+    const { runner, run, step, sitDown, until, said } = table(['korbi', 'gretl']);
+    assert.deepEqual(run.tricks, ['yodel', 'fart']);
     sitDown();
-    until(() => runner.phase === 'FINISHED', [], 90);
-    assert.deepEqual(runner.results.map(({ perk }) => perk), ['regular', null]);
+    until(() => run.phase === 'PULL');
+    until(() => run.played[0].yodel, ['BUTTON_A', 'BUTTON_B']);
+    assert.equal(said.at(-1), LINES.korbi);
+    assert.deepEqual([run.shows[0].id, run.tricks], ['yodel', [null, 'fart']]);
+    step(0.1, ['BUTTON_A']);
+    run.bout.pull = 1;
+    step(DT, ['BUTTON_A']);
+    assert.deepEqual(run.shows, [null, null], 'what comes now needs the room');
+    until(() => run.phase === 'PULL');
+    assert.deepEqual(run.bout.tricks, [null, 'fart'], 'once in a duel');
+    run.bout.pull = 1;
+    step(DT);
+    until(() => runner.phase === 'FINISHED');
+    assert.deepEqual(runner.results.map(({ perk, tricks }) => [perk, tricks]), [['yodel', { yodel: 1 }], ['fart', {}]]);
+    assert.deepEqual(table(['sepp', 'smith']).run.perks, ['regular', null]);
+});
+
+/** A round in which `tricks` are still to come; `held(t, bout)` says who pulls. */
+function round(tricks, held, seconds, look = () => {}) {
+    const bout = new Bout(tricks.map((trick) => ({ trick, steel: trick === 'liver' })));
+    const played = [];
+    while (bout.time < seconds && bout.winner === null) {
+        const done = bout.update(DT, held(bout.time, bout));
+        played.push(...bout.takeTricks().map(({ side, trick }) => `${side} ${trick}`));
+        look(bout, done, played);
+    }
+    return { bout, played };
+}
+const both = () => [true, true];
+
+test('a schnapps is as good as a breath, and three hiccups later it is paid for', () => {
+    let breath = null;
+    const hiccups = [];
+    const { played } = round(['turbo', null], (t) => [t < 2.1 || t > 2.2, t < 2 || t > 2.8], 6, (bout, done, seen) => {
+        if (seen.length && breath === null) breath = bout.pullers[0].breath;
+        if (done[0]?.act === 'hiccup') hiccups.push(bout.pullers[0].force);
+    });
+    assert.deepEqual(played, ['0 turbo']);
+    assert.equal(breath, 1);
+    assert.equal(hiccups.length, TRICKS.turbo.hiccups);
+    assert.ok(hiccups.every((force) => force < 0.5), `${hiccups}`);
+});
+
+test('the first big jerk against a charmer melts, the second does not', () => {
+    const jerks = [];
+    const { played } = round(['charmer', null], (t) => [t % 1.6 < 1, t % 1.6 > 1.1], 4, (_, done) => { if (['jerk', 'melt'].includes(done[1]?.act)) jerks.push(done[1].act); });
+    assert.deepEqual(played, ['0 charmer']);
+    assert.deepEqual(jerks.slice(0, 2), ['melt', 'jerk']);
+});
+
+test('there is no air in the cloud', () => {
+    let from = null;
+    let least = null;
+    round(['fart', null], (t) => [true, t < 2.3], 3.2, (bout, _, played) => {
+        if (played.length && from === null) from = { at: bout.time, breath: bout.pullers[1].breath, pull: bout.pull };
+        if (from && bout.time - from.at < TRICKS.fart.cloud - DT) least = bout.pullers[1].breath;
+    });
+    assert.ok(from.pull > TRICKS.fart.push * 0.9, 'recoil');
+    assert.equal(least, from.breath);
+});
+
+test('a sleeping finger holds, until a cowbell rings', () => {
+    let slept = 0;
+    let jump = 0;
+    let last = 0;
+    const { bout } = round(['sleeper', null], both, 6, (now, done) => {
+        if (now.pullers[0].asleep > 0) slept += DT;
+        if (done[0]?.act === 'wake') jump = last - now.pull;
+        last = now.pull;
+    });
+    assert.ok(Math.abs(slept - TRICKS.sleeper.nap) < 0.05, `${slept} s`);
+    assert.ok(jump > TRICKS.sleeper.costs * 0.8, `${jump}`);
+    assert.equal(bout.tricks[0], null);
+});
+
+test('a yodel in the ear, and both hands are off the strap', () => {
+    let off = 0;
+    const { played } = round([null, 'yodel'], both, 2.8, (bout, _, seen) => { if (seen.length && !bout.pullers[0].holding) off += DT; });
+    assert.deepEqual(played, ['1 yodel']);
+    assert.ok(Math.abs(off - TRICKS.yodel.startles) < 0.05, `${off} s`);
+});
+
+test('an angel holds on at the edge, but only once', () => {
+    const { bout, played } = round([null, 'lucky'], (t) => [t % 1.5 < 1.1, false], 20);
+    assert.deepEqual(played, ['1 lucky']);
+    assert.equal(bout.winner, 0);
+    const alone = round([null, null], (t) => [t % 1.5 < 1.1, false], 20);
+    assert.ok(bout.time > alone.bout.time + 0.2, `${bout.time} s, without it ${alone.bout.time} s`);
+});
+
+test('one after the other: nobody has to follow two tricks at once', () => {
+    const at = [];
+    round(['regular', 'yodel'], (t) => [t < 2 || t > 2.5, t < 2 || t > 2.5], 4.5, (bout, _, played) => { if (played.length > at.length) at.push(bout.time); });
+    assert.equal(at.length, 2);
+    assert.ok(at[1] - at[0] >= APART - DT, `${at}`);
+});
+
+test('whoever has an iron liver keeps the breath to himself, all evening', () => {
+    const { run, sitDown, until } = table(['alois', 'sepp']);
+    sitDown();
+    until(() => run.phase === 'PULL');
+    const [steel, plain] = run.bout.pullers;
+    assert.ok(steel.gasps < plain.gasps);
+    assert.ok(isPoker(run, 0) && !isPoker(run, 1));
+    steel.breath = plain.breath = 0.1;
+    steel.holding = plain.holding = true;
+    assert.deepEqual([seated(run, 0).pose.red, seated(run, 0).pose.sweat, seated(run, 1).pose.sweat], [0, false, true]);
+    assert.deepEqual(breathOf(run), [[0, '? ? ?'], [0.9, 'PULLING']], 'nor do the barrels say anything');
+});
+
+test('every trick can be seen from the first to the last picture, on either side', () => {
+    const paint = {
+        font: '', textAlign: '', save() {}, restore() {}, translate(x, y) { assert.ok(Number.isInteger(x) && Number.isInteger(y)); },
+        scale() {}, beginPath() {}, moveTo() {}, lineTo() {}, arc() {}, fill() {}, rect() {}, clip() {}, clearRect() {}, rotate() {}, fillText() {},
+        drawImage(_, ...at) { assert.ok(at.every(Number.isInteger), `${at}`); },
+        set fillStyle(value) { assert.equal(typeof value, 'string'); },
+        fillRect(...at) { assert.ok(at.every(Number.isInteger), `${at}`); boxes++; }
+    };
+    let boxes = 0;
+    globalThis.document ??= { createElement: () => ({ getContext: () => paint }) };
+    for (const { id, perk } of LOOKS) {
+        assert.ok(LINES[id], id);
+        for (const side of [0, 1]) {
+            const { run, sitDown, until } = table(side ? ['host', id] : [id, 'host']);
+            sitDown();
+            until(() => run.phase === 'PULL');
+            const picture = () => { boxes = 0; drawScene(paint, run); return boxes; };
+            run.time = run.acts[0] = 0;
+            run.acts = [null, null];
+            const without = picture();
+            run.showTrick(side, perk);
+            let more = 0;
+            for (let age = 0; age < LASTS[perk] + 0.2; age += 1 / 12) {
+                run.time = run.shows[side].at + age;
+                more = Math.max(more, picture() - without);
+            }
+            assert.ok(more > 20, `${id}: ${more}`);
+            assert.equal(showOf(run, side), null);
+        }
+    }
 });
 
 test('the Smith sets no records', () => {
@@ -322,8 +465,8 @@ test('everybody sits, and every fist is at the height of the strap', () => {
     for (const look of [...LOOKS, SMITH_LOOK]) {
         for (const mirrored of [false, true]) {
             const at = drawSeated(quiet, look, { x: 100, lean: 0, pose: { seat: SEAT, arms: 'stretch', time: 0, mirrored } });
-            assert.ok(Math.abs(at.y - STRAP) <= 1, `${look.id}: ${at.y}`);
-            assert.ok(mirrored ? at.x < 75 : at.x > 125, `${look.id}: ${at.x}`);
+            assert.ok(Math.abs(at.fist.y - STRAP) <= 1, `${look.id}: ${at.fist.y}`);
+            assert.ok(mirrored ? at.fist.x < 75 : at.fist.x > 125, `${look.id}: ${at.fist.x}`);
         }
     }
 });
