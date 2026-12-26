@@ -41,7 +41,7 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 ### Disziplin 1: „Trichter-Exen“ (Siphon-Sprinting)
 *Inspiriert vom 100m-Sprint in Summer Games [231, 36]. Ein reiner Schnelligkeits- und Rhythmustest.*
 
-> **Stand v0.5.0:** Abwechselnd A und B rund um eine rote Schluckphase (`HOLD`). Wertung `10.0` bis 4,0 s, danach −0,6 je Sekunde; 0,4 ‰ je Durchgang. Dazu kommen die acht Figuren-Tricks (`js/disciplines/chug-siphon/tricks.js`).
+> **Stand v0.5.0:** Abwechselnd A und B rund um eine rote Schluckphase (`HOLD`). Wertung `10.0` bis 4,0 s, danach −0,6 je Sekunde; +0,4 ‰ je Durchgang. Dazu kommen die acht Figuren-Tricks (`js/disciplines/chug-siphon/tricks.js`).
 >
 > **Bühne:** Festzelt mit Gästen, Blaskapelle und erster Reihe (`js/shared/tent/Festzelt.js`), angezählt wird „Oans, zwoa, drei, g'suffa!“. Jeder Schluck spielt den nächsten Ton von *Trink, trink, Brüderlein trink*, ein Huster wirft das Lied an den Anfang der Zeile zurück.
 
@@ -51,7 +51,7 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
     *   **Der Rhythmus-Faktor:** Einfaches, unkontrolliertes Hämmern führt zum „Verschlucken“ (kurze Lähmungsanimation von 1,5 Sekunden, in der keine Eingaben registriert werden). Der Spieler muss einen gleichmäßigen, schnellen Rhythmus finden, um das Getränk optimal herabzuschlucken.
     *   Die Durchflussgeschwindigkeit erhöht sich proportional zur Frequenz der fehlerfreien Tastenwechsel.
 *   **Siegerehrungs-Relevanz:** Gewertet wird die Gesamtzeit bis zum vollständigen Leeren des Trichters. Eine Zeit unter 4,5 Sekunden führt zu einer Richterwertung nahe 10.0.
-*   **Alkohol-Auswirkung:** Erhöht den Promillewert des Charakters um **0,4 ‰**.
+*   **Alkohol-Auswirkung:** **+0,4 ‰**, denn hier wird getrunken. Gefragt sind **Ausdauer** (kürzeres Husten) und **Technik** (der Schluckrhythmus schwankt), was nur in einer Revanche eine Rolle spielt: Beim ersten Mal sind alle nüchtern.
 
 ### Disziplin 2: „Masskrug-Stemmen“ (*Mass Lift*)
 *Ein Balance- und Ausdauertest: Wer hält den vollen Masskrug am längsten mit gestrecktem Arm?*
@@ -76,8 +76,8 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 
 *   **Stimmung:** Das Zelt wird immer leiser: bis 8 s Schunkeln zu *Bier her*, dann dasselbe Lied in Moll auf Zehenspitzen, ab 21 s halten alle die Luft an, ab 25 s zählen sie jede Sekunde laut mit. Der Herzschlag wird schneller, je weniger Kraft übrig ist.
 *   **Wertung:** Grundnote 4,0 bei 10 s, danach +0,2 je Sekunde, 10,0 ab 40 s. Jeder Schwapper ist ein Fehler (gelbe Karte). Startwert des Weltrekords: 32,0 s.
-*   **Wie lange halten sie?** Simulierte Spieler (Mitte): erste Runde 13 s, Partygast 20 s, Stammgast 30 s, Champion 37 s. Wer nur festhält, schafft 9 bis 10 s, wer nur hämmert, 15 s.
-*   **Alkohol-Auswirkung:** **0,1 ‰** je Durchgang. Wer schon mehr hat, zittert stärker.
+*   **Wie lange halten sie?** Simulierte Spieler (Mittel bei 0,4 ‰, dem Rest vom Trichter): erste Runde 13 s, Partygast 19 s, Stammgast 30 s, Champion 39 s. Wer nur festhält, schafft 9 bis 10 s, wer nur hämmert, 15 s.
+*   **Alkohol-Auswirkung:** **−0,1 ‰**. Hier wird nur gehalten, ein Teil wird ausgeschwitzt. Gefragt sind **Kraft**, **Ausdauer** und **Balance** (das Zittern): Am besten hält man mit etwa 0,8 bis 1,0 ‰, ab 1,6 ‰ schlechter als vorher.
 
 ### Disziplin 3: „Kronkorken-Flippen“ (Bottlecap-Skeet)
 *Ein zweistufiger Präzisionstest mit physikalischen Hindernissen, ähnlich dem Tontaubenschießen [231, 36].*
@@ -88,7 +88,7 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
     *   **Schritt 2 (Kraft):** Ein vertikaler Balken füllt und leert sich rasant. Der Spieler drückt **BUTTON_A** ein zweites Mal, um die Schnipp-Stärke festzulegen.
     *   **Physik-Engine:** Der Korken gleitet über das Canvas-Spielfeld. Bierpfützen bremsen ihn stark ab (Reibungskoeffizient erhöht), Gläser lassen ihn abprallen (elastischer Stoß).
 *   **Siegerehrungs-Relevanz:** Gewertet wird der Sektor, in dem der Kronkorken liegen bleibt. Rutscht er über den Tisch hinaus, gibt es 0 Punkte.
-*   **Alkohol-Auswirkung:** Erhöht den Promillewert um **0,0 ‰** (Präzisionsspiel vor dem Trinken).
+*   **Alkohol-Auswirkung:** **0,0 ‰**, denn hier wird nicht getrunken. Gefragt ist **Technik**: Wer vorher hinter dem Zelt war, zielt schlechter.
 
 ### Disziplin 4: „Der Schlangenlinien-Lauf“ (The Drunken Walk)
 *Ein Geschicklichkeits- und Reaktionstest, der die physische Beeinträchtigung durch Alkohol direkt spürbar macht [236].*
@@ -99,11 +99,46 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
     *   Der Spieler muss mit **BUTTON_A** (Gegensteuern nach links) und **BUTTON_B** (Gegensteuern nach rechts) die Balance halten.
     *   **Der Alkohol-Effekt:** Je höher der aktuelle Promillewert des Spielers ist, desto größer ist das **Eingabe-Lag (Input-Lag)**. Ein Tastendruck wird bei 1,5 ‰ erst mit einer Verzögerung von z.B. 400 Millisekunden im Spiel registriert! Dies simuliert eindrucksvoll die verzögerte Reaktionszeit im betrunkenen Zustand [238].
 *   **Siegerehrungs-Relevanz:** Gewertet wird die zurückgelegte Distanz, bis der Charakter stolpert oder den Gehweg verlässt.
-*   **Alkohol-Auswirkung:** Erhöht den Promillewert des Charakters um **0,3 ‰** am Ziel (Strafbier).
+*   **Alkohol-Auswirkung:** **+0,3 ‰** am Ziel (Strafbier). Gefragt ist **Balance**: Hier rächt sich jeder Lieblingstrunk.
 
 ---
 
-## 3. Datenstrukturen für Disziplinen
+## 3. Promille und Lieblingstrunk
+
+> **Stand:** spielbar. Wirkung in `js/shared/promille.js`, Getränke in `js/shared/athlete/drinks/`, Bildschirm in `js/ui/BreakScreen.js` und `js/ui/behindTheTent.js`, Buchhaltung in `Tournament.js`. Geprüft in `tests/drinks.test.mjs`.
+
+1.  **Der Pegel steigt nur, wo getrunken wird.** In allen anderen Disziplinen bleibt er gleich oder sinkt (`promille` in der Beschreibung der Disziplin, darf negativ sein). Unter 0 geht es nicht.
+2.  **Jeder Athlet hat seinen Lieblingstrunk dabei**, genug für **drei Portionen je Turnier**. Getrunken wird **zwischen den Disziplinen**, hinter dem Zelt, unmittelbar bevor man an der Reihe ist. Wie man die drei verteilt, ist jedem selbst überlassen.
+3.  **Niemand muss.** Wer nicht will, geht mit einem Tipp weiter. Wer nichts mehr hat, kommt gar nicht erst hinter das Zelt.
+4.  Vor der ersten Disziplin gibt es keine Pause: Alle beginnen nüchtern. Eine Revanche füllt nichts nach, ein ganzes neues Turnier schon.
+
+### Was Promille bewirken
+
+Für alle Disziplinen gleich, 1,00 ist nüchtern:
+
+| ‰ | Kraft | Ausdauer | Balance | Technik |
+| :--- | :--- | :--- | :--- | :--- |
+| 0,4 | 1,10 | 1,16 | 0,63 | 0,83 |
+| 0,8 | 1,20 | 1,33 | 0,39 | 0,64 |
+| 1,2 | 1,26 | 1,43 | 0,25 | 0,48 |
+| 1,6 | 1,29 | 1,48 | 0,18 | 0,37 |
+
+Kraft und Ausdauer steigen anfangs und dann kaum noch, Balance und Technik fallen immer weiter. Deshalb lohnt sich nie alles auf einmal, und die Reihenfolge der Disziplinen ist Teil der Taktik:
+
+| Disziplin | Gefragt (`needs`) | Promille danach | Ein Trunk davor |
+| :--- | :--- | :--- | :--- |
+| Trichter-Exen | Ausdauer, Technik | +0,4 | – (erste Disziplin) |
+| Masskrug-Stemmen | Kraft, Ausdauer, Balance | −0,1 | hilft, aber nur einer oder zwei |
+| Kronkorken-Flippen (geplant) | Technik | 0 | schadet |
+| Schlangenlinien-Lauf (geplant) | Balance | +0,3 | schadet sehr |
+
+### Stärke der Getränke
+
+0,2 bis 0,4 ‰ je Portion. Mann und Frau mit demselben Trick haben gleich starke Getränke, eine eiserne Leber (Alois, Traudl) spürt nur die Hälfte. Wer was trinkt, steht bei den [Figuren](./bierfest-games-characters.md#what-they-have-brought-along).
+
+---
+
+## 4. Datenstrukturen für Disziplinen
 
 Für das Speichern und Laden von Turnierzuständen deklariert die Spieldisziplin ihre Ergebnisse in folgender JSON-Struktur, die an das Haupt-Framework zurückgegeben wird:
 

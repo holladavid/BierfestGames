@@ -21,7 +21,7 @@ export const TRICK_TEXTS = {
     sleeper: { pro: 'FALLS ASLEEP, THE ARM LOCKS', con: 'WAKES UP WITH A JERK' },
     yodel: { pro: 'YODELS, AND THE ARM GETS CALM', con: 'SVETLANA HATES YODELLING' },
     lucky: { pro: 'THE ANGEL CATCHES THE FIRST DROP', con: 'IT SITS ON YOUR MUG ALL THE TIME' },
-    liver: { pro: 'HALF THE PROMILLE, DEEPER BREATHS', con: null }
+    liver: { pro: 'EVERY BREATH IS WORTH MORE', con: null }
 };
 
 /** What the board says at the big moment: the same trick, but not the same person. */

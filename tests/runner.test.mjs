@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import DisciplineRunner from '../js/disciplines/DisciplineRunner.js';
 import { DISCIPLINES } from '../js/disciplines/registry.js';
+import { TRAITS } from '../js/shared/promille.js';
 import tapSprint from './fixtures/tap-sprint.js';
 
 const synth = new Proxy({}, { get: (_, key) => (key === 'ctx' ? null : () => {}) });
@@ -105,7 +106,8 @@ test('every registered discipline describes itself completely', () => {
         assert.ok(discipline.rules.length > 0 && discipline.rules.length <= 4, `${discipline.id}.rules`);
         assert.ok(['lower', 'higher'].includes(discipline.metric.better), `${discipline.id}.metric.better`);
         assert.equal(typeof discipline.metric.label, 'string');
-        assert.ok(discipline.promille >= 0);
+        assert.ok(Math.abs(discipline.promille) <= 0.5, 'below 0 where nobody drinks');
+        assert.ok(discipline.needs.length > 0 && discipline.needs.every((trait) => TRAITS.includes(trait)), `${discipline.id}: what is it about?`);
         assert.ok(Number.isFinite(discipline.record) && discipline.record > 0, `${discipline.id}.record`);
         assert.equal(typeof discipline.createRun, 'function');
         assert.ok(!ids.has(discipline.id), `${discipline.id} is taken`);

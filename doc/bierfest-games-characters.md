@@ -78,6 +78,31 @@ Before a turn each of them goes through a ritual of about four seconds (`js/shar
 
 Rules for a ritual: it comes from the story, it can be understood without a sound and without reading, it does not repeat what the trick does during the turn, and it ends where it began. Everything moves in twelve drawn phases a second. One straight arm stretched up is not allowed, `tests/rituals.test.mjs` sees to that.
 
+## What they have brought along
+
+Between two events everybody can go behind the tent and have some of their own favourite (`js/shared/athlete/drinks/`), up to three times a tournament. What promille do to the body is in the [disciplines](./bierfest-games-disciplines.md#3-promille-und-lieblingstrunk).
+
+| | Drink | ‰ | What happens |
+| :--- | :--- | :--- | :--- |
+| **Sepp** | Obstler | 0.3 | Unscrews the knob of his chair, a glass tube jumps out of the leg. Afterwards it is the chair that hiccups |
+| **Vroni** | Noagerl | 0.3 | Pours the rest of ten mugs together, tastes it and knows which table it was |
+| **Xaver** | Enzian | 0.4 | Drinks it burning, eats the glass, breathes fire |
+| **Resi** | Rüscherl | 0.4 | Auctions it off to herself, then talks twice as fast |
+| **Flori** | Pink Prosecco | 0.2 | Two straws and a hand mirror, which winks back |
+| **Zenzi** | Maibowle | 0.2 | Gertrud goes first |
+| **Hias** | Krautbrand | 0.3 | Drinks it out of his hat and puts the hat on again too early |
+| **Gretl** | Federweißer | 0.3 | In a headstand. The bottle is still fermenting and leaves like a rocket |
+| **Wastl** | Guru Tea | 0.4 | Pot and bowl come flying, his third eye opens, and then he loses the thread |
+| **Toni** | Whisky, 18 years | 0.4 | Asks it for its passport |
+| **Korbi** | Dosenbier | 0.3 | Shakes it, crushes the can on his forehead, changes the colour of his hair and says sorry |
+| **Mitzi** | Jagatee | 0.3 | The snow on her head melts, and a small cloud sees to it |
+| **Girgl** | Rauchbier | 0.2 | The guardian angel has its half through a straw, then the hat smokes |
+| **Liesl** | Eierlikör | 0.2 | From a wafer cup. Gustl gets the cup |
+| **Alois** | Medicine | 0.4 | One spoon a day. The beard rolls up like a blind |
+| **Traudl** | Rumtopf | 0.4 | A cherry for the vitamins, then the whole pot |
+
+Rules for a drink: it exists, it fits the story and it takes 4 to 5.5 seconds. Something goes wrong or somebody else gets a share, and in the end everything is back in its place. A man and a woman with the same trick have drinks of the same strength; Alois and Traudl feel half of it.
+
 ## Where it lives
 
 | File | What |
@@ -87,6 +112,7 @@ Rules for a ritual: it comes from the story, it can be understood without a soun
 | `js/shared/athlete/effort.js` | arms that hold and hands that do something, and the faces of people at work |
 | `js/shared/athlete/quirks.js` | trademarks in the front view (lobby, disciplines), and what drifts up beside the figure in the lobby |
 | `js/shared/athlete/rituals/` | what they do before a turn: `men.js`, `women.js`, `props.js` with the things, `sounds.js` |
+| `js/shared/athlete/drinks/` | their favourite drinks: `men.js`, `women.js`, `vessels.js` with whatever they drink from, `sounds.js` |
 | `js/shared/athlete/closeUp.js` | the hand from close up: how the fingers play, nails, rings, plasters |
 | `js/shared/athlete/sideQuirks.js` | trademarks in the side view (intro) |
 | `js/shared/athlete/portrait.js` | the 9 x 9 heads in lists and tables |

@@ -1,4 +1,6 @@
 import { compareRaw } from '../shared/metrics.js';
+import { PORTIONS, strengthOf } from '../shared/athlete/drinks/index.js';
+import { afterwards } from '../shared/promille.js';
 
 /**
  * Turn order, results and promille bookkeeping.
@@ -7,13 +9,15 @@ import { compareRaw } from '../shared/metrics.js';
  * disciplines of the registry) until the group goes back there. A rematch plays
  * an event again and replaces its results; promille stays.
  *
+ * Only drinking adds promille: an event where somebody drinks, or the player's own favourite
+ * between two events (drink()). There is enough of that for three times a tournament.
+ *
  * Overall table: the judges' scores of all events added up. Equal totals go to
  * whoever won more events.
  *
  * No DOM access on purpose: tested with `npm test`.
  */
 const round1 = (value) => Math.round(value * 10) / 10;
-const round2 = (value) => Math.round(value * 100) / 100;
 
 export default class Tournament {
     constructor() {
@@ -34,8 +38,9 @@ export default class Tournament {
         this.restart();
     }
 
-    /** All events from the start, with the same players as drunk as they are. */
+    /** All events from the start, with the same players as drunk as they are, and full bottles. */
     restart() {
+        this.players.forEach((player) => { player.drinks = PORTIONS; });
         this.history = [];
         this.eventIndex = 0;
         this.startEvent();
@@ -71,11 +76,22 @@ export default class Tournament {
     get isLastPlayer() { return this.index + 1 >= this.players.length; }
     get isEventOver() { return this.index >= this.players.length; }
 
-    /** A run is finished: keep the pre-run promille for the judges, then drink. */
+    /** Is there a break before this turn? Between two events, and as long as there is something left. */
+    get hasBreak() { return this.eventIndex > 0 && !this.isEventOver && this.activePlayer.drinks > 0; }
+
+    /** The active player has one of their favourites. */
+    drink() {
+        const player = this.activePlayer;
+        if (!player || !(player.drinks > 0)) return;
+        player.drinks--;
+        player.promille = afterwards(player.promille, strengthOf(player));
+    }
+
+    /** A run is finished: keep the pre-run promille for the judges, then drink, or sweat it out. */
     recordRun(result) {
         const player = this.activePlayer;
         result.player_bac = player.promille;
-        player.promille = round2(player.promille + result.promille_added);
+        player.promille = afterwards(player.promille, result.promille_added);
         this.pending = result;
         return result;
     }

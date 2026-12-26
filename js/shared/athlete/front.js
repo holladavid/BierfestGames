@@ -251,10 +251,13 @@ const HAIR_TOP = {
         rect(ctx, hair, hx, hy + 4, 1, 5);
         rect(ctx, hair, hx + 14, hy + 4, 1, 5);
     },
-    curls(ctx, hair, hx, hy, shade) {
+    curls(ctx, hair, hx, hy, shade, accent, { poof = 0 }) { // poof: px, they stand on end
         box(ctx, hair, hx, hy - 4, 15, 6);
-        [[1, -6], [5, -7], [9, -6], [13, -4], [-3, -2], [-3, 3], [15, -2], [15, 3]]
-            .forEach(([dx, dy]) => box(ctx, hair, hx + dx, hy + dy, 3, 3));
+        [[1, -6], [5, -7], [9, -6], [13, -4], [-3, -2], [-3, 3], [15, -2], [15, 3]].forEach(([dx, dy]) => {
+            const [out, up] = [Math.sign(dx - 6) * (dx === 5 ? 0 : poof), dy < 0 ? -poof : 0];
+            if (poof) box(ctx, hair, hx + dx + (out >> 1), hy + dy + (up >> 1), 3, 3);
+            box(ctx, hair, hx + dx + out, hy + dy + up, 3, 3);
+        });
         [[3, -3], [7, -5], [11, -2], [-2, 4], [16, 0]].forEach(([dx, dy]) => rect(ctx, shade, hx + dx, hy + dy, 2, 1));
     },
     long(ctx, hair, hx, hy) {
@@ -262,11 +265,12 @@ const HAIR_TOP = {
         rect(ctx, hair, hx, hy + 2, 2, 5);
         rect(ctx, hair, hx + 13, hy + 2, 2, 5);
     },
-    mohawk(ctx, hair, hx, hy, shade) {
+    mohawk(ctx, hair, hx, hy, shade, accent, { dye = 0, raise = 0 }) { // dye: another colour, raise: px
+        if (dye) [hair, shade] = [[[7, 1, 5], [5, 0, 3]], [[7, 7, 1], [6, 4, 0]], [[2, 4, 7], [0, 2, 6]], [[7, 3, 0], [5, 1, 0]]][dye % 4].map(rgb);
         rect(ctx, rgb([1, 0, 0]), hx, hy, 15, 1); // the shaved sides
         [[0, -6, 6], [3, -9, 9], [6, -12, 12], [9, -9, 9], [12, -6, 6]].forEach(([dx, dy, h]) => {
-            box(ctx, hair, hx + dx, hy + dy + 1, 3, h);
-            box(ctx, hair, hx + dx + 1, hy + dy - 1, 1, 2);
+            box(ctx, hair, hx + dx, hy + dy + 1 - raise, 3, h + raise);
+            box(ctx, hair, hx + dx + 1, hy + dy - 1 - raise, 1, 2);
         });
         rect(ctx, hair, hx, hy - 4, 15, 4);
         [2, 5, 8, 11].forEach((dx) => rect(ctx, shade, hx + dx, hy - 5, 1, 5));
@@ -647,6 +651,10 @@ function drawFace(ctx, look, pose, hx, hy, puff) {
     }
     if (look.beard === 'moustache') drawMoustache(ctx, look, hx, hy - (LIFTS_MOUSTACHE.has(pose.mouth) ? 2 : 0));
     if (look.glasses) GLASSES[look.glasses](ctx, hx, hy + pose.slip);
+    if (look.glasses && pose.act.fog) { // something strong has gone past them
+        const h = Math.min(4, pose.act.fog);
+        [hx + 1, hx + 8].forEach((x) => rect(ctx, rgb([6, 6, 7]), x + (pose.act.fog > 4 ? 0 : 1), hy + 7 - h + pose.slip, pose.act.fog > 4 ? 6 : 4, h));
+    }
 }
 
 // --- The whole figure ------------------------------------------------------------
@@ -655,7 +663,7 @@ const STANDING = {
     mood: 'normal', arms: 'rest', bob: 0, belly: 0, lift: 0, tilt: 0,
     time: 0, swallowing: false, puff: 0, gulp: null, sweat: false,
     angle: 0, red: 0, flex: 0, free: null, right: null, crouch: 0, knees: [0, 0], feet: [0, 0], air: 0, sway: 0,
-    neck: null, eyes: null, brows: null, mouth: null, flush: 0, slip: 0, bloom: 0, act: {}, shadow: true
+    neck: null, eyes: null, brows: null, mouth: null, flush: 0, slip: 0, bloom: 0, act: {}, shadow: true, hat: true
 };
 
 /**
@@ -679,6 +687,8 @@ const STANDING = {
  *   bloom 0..1: how far Gertrud has grown (quirks.js)
  * and for the rituals before a turn (rituals/):
  *   right {x, y}: like `free`, for the right hand, arms 'up', feet [px, px] off the ground, act: what the trademark is doing (quirks.js)
+ * and for their favourite drinks (drinks/):
+ *   hat: false while they hold it in their hands
  * @returns {{head: {x, y}, mouth: {x, y}, fist: {x, y}, hand: {x, y}|null, right: {x, y}|null, belt: {x, y}}} where
  *   these are on the screen: the top left of the face, the middle of the others
  */
@@ -756,7 +766,7 @@ export function drawFrontFigure(ctx, look, x, y, state = {}) {
     const { hx, hy } = at;
     if (pose.neck) drawNeck(ctx, look, ty, hx, hy);
     drawHead(ctx, look, pose, hx, hy, puff);
-    if (look.hat) HATS[look.hat](ctx, look, hx + pose.tilt, hy + pose.lift);
+    if (look.hat && pose.hat) HATS[look.hat](ctx, look, hx + pose.tilt, hy + pose.lift);
     drawFace(ctx, look, pose, hx, hy, puff);
     quirk.front?.(ctx, at);
 

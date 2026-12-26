@@ -61,7 +61,8 @@ bierfest-games/
 │   │   └── Transition.js        # Jalousie-Übergang zwischen den Bildschirmen
 │   ├── shared/                  # Von allen Disziplinen genutzt: HUD, Karten, Flaggen, Figuren
 │   │   ├── WarmUp.js            # Vor dem Start: erst die Macke, dann der Griff in Nahaufnahme
-│   │   ├── athlete/             # Die 16 Figuren: Aussehen, Markenzeichen, Macken (rituals/), Hand (closeUp.js)
+│   │   ├── athlete/             # Die 16 Figuren: Aussehen, Markenzeichen, Macken (rituals/), Lieblingsgetränke (drinks/), Hand (closeUp.js)
+│   │   ├── promille.js          # Was Alkohol mit Kraft, Ausdauer, Balance und Technik macht
 │   │   ├── inn/                 # Das Wirtshaus: Papier & Bierdeckel, Frau Huber, Wirt & Häusl, Durchsagen, Töne
 │   │   ├── tent/                # Das Festzelt: Tisch (frontTable.js), Gäste, Stammgäste (regulars.js), Leben an den Tischen (tableLife.js), Zwischenrufe, Bedienung, Blaskapelle, Stimmen (Festzelt.js = Bühne der Disziplinen)
 │   │   └── judges/              # Die drei Schiedsrichter: im Code gezeichnet, Regie, Sprüche, Töne, ihr Stand im Zelt
@@ -69,6 +70,8 @@ bierfest-games/
 │       ├── FullScreenButton.js  # Knopf neben SOUND, Taste F, „TURN IT FOR ME“
 │       ├── opening/             # Eröffnung: das Licht im gemalten Zelt (painting.js), Kauziges (oddities.js), Tierstimmen
 │       ├── backdrops/           # Woher die Figuren kommen: die Kulissen in der Auswahl
+│       ├── BreakScreen.js       # Zwischen den Disziplinen: trinken oder weiter
+│       ├── behindTheTent.js     # Der Ort dazu: Zeltplane von hinten, Schatten, Kuh, Kiste
 │       ├── wings.js             # Neben der Bühne: das Team, Lautsprecher, der Beste und die Rote Laterne
 │       ├── fairground.js        # Rummel der Siegerehrung: Riesenrad, Kettenkarussell, Bierzelt
 │       ├── ceremonyStage.js     # Schauplatz der Siegerehrung: Podest, Kapelle, Zuschauer

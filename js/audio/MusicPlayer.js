@@ -110,7 +110,8 @@ export default class MusicPlayer {
     }
 
     /**
-     * options: loop, startAtBeat, and lookAhead in seconds (Infinity when rendering offline,
+     * options: loop, startAtBeat, muffled: the frequency in Hz above which nothing comes through
+     * (the band as it sounds from outside the tent), and lookAhead in seconds (Infinity when rendering offline,
      * where no timer can keep up: everything up to the end of the song is made at once).
      */
     playTrack(trackData, bac = 0.0, options = {}) {
@@ -137,7 +138,16 @@ export default class MusicPlayer {
         // "gain" in the track file evens out the differences between the arrangements.
         const trackGain = ctx.createGain();
         trackGain.gain.setValueAtTime(trackData.gain ?? 1.0, ctx.currentTime);
-        trackGain.connect(this.synth.musicInput || this.synth.masterInput);
+        const out = this.synth.musicInput || this.synth.masterInput;
+        if (options.muffled) {
+            const canvas = ctx.createBiquadFilter();
+            canvas.type = 'lowpass';
+            canvas.frequency.value = options.muffled;
+            trackGain.connect(canvas);
+            canvas.connect(out);
+        } else {
+            trackGain.connect(out);
+        }
         const nodes = [];
         this.trackGain = trackGain;
         this.activeNodes = nodes;

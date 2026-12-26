@@ -286,6 +286,40 @@ async function startHoldBot(page, seconds) {
     }, seconds);
 }
 
+/** Between two events: behind the tent, for so many drinks, and then on to the event. */
+async function takeBreak(page, drinks = 0, shots = false) {
+    await inState(page, 'BREAK');
+    await sleep(700);
+    const blood = () => page.evaluate(() => { const { promille, drinks: left } = window.app.tournament.activePlayer; return [promille, left]; });
+    const [sober, full] = await blood();
+    if (shots) {
+        await assertPictureFree(page, 'behind the tent');
+        assert.equal(await song(page), 'title_waltz', 'no band to be heard from inside');
+        await tapCanvas(page, 250, 90); // the slate is no button
+        assert.equal(await state(page), 'BREAK');
+        await shot(page, '49_behind_the_tent');
+    }
+    for (let i = 0; i < drinks; i++) {
+        await tapCanvas(page, 80, 189); // DRINK
+        await page.waitForFunction(() => window.app.breakScreen.scene);
+        if (shots && i === 0) {
+            await sleep(2000);
+            await shot(page, '49_cheers');
+            await page.waitForFunction(() => !window.app.breakScreen.scene);
+        } else {
+            await sleep(700);
+            await tapStart(page); // seen it
+        }
+        await sleep(450);
+    }
+    const [drunk, left] = await blood();
+    assert.equal(left, full - drinks);
+    assert.ok(drinks ? drunk > sober : drunk === sober, `${sober} -> ${drunk} after ${drinks}`);
+    await tapCanvas(page, left > 0 ? 240 : 160, 189); // TO THE EVENT
+    await inState(page, 'PLAYING');
+    return drunk;
+}
+
 /** One turn of Mass Lift, from the rules card to the judges. */
 async function holdTurn(page, seconds, { shots = false } = {}) {
     await inState(page, 'PLAYING');
@@ -465,7 +499,7 @@ async function landscapeTournament(browser, base) {
 
     // A tap on the left half used to start a rematch and wipe the table
     await tapCanvas(page, 40, 100);
-    await inState(page, 'PLAYING');
+    await inState(page, 'BREAK');
     assert.deepEqual(await page.evaluate(() => [window.app.tournament.eventNumber, window.app.tournament.history[0].length]), [2, PLAYERS]);
     log('tap on the table goes on to the next event, results kept');
 
@@ -474,7 +508,11 @@ async function landscapeTournament(browser, base) {
         // everybody a little longer than the one before, so there is always somebody to beat
         const rival = await page.evaluate(() => window.app.tournament.leader?.value ?? null);
         assert.equal(rival, held.length ? Math.max(...held) : null);
+        // the first has one, the second none, the third all three of them
+        const before = await takeBreak(page, [1, 0, 3][turn % 3], turn === 0);
         held.push(await holdTurn(page, 4.5 + turn * 0.5, { shots: turn === 0 }));
+        const after = await page.evaluate((n) => window.app.tournament.players[n].promille, turn);
+        assert.ok(Math.abs(before - 0.1 - after) < 0.001, `holding a Mass is no drinking: ${before} -> ${after}`);
         log(`Mass Lift ${turn + 1}/${PLAYERS}: ${held.at(-1)} s`);
     }
     await inState(page, 'SUMMARY');
@@ -686,11 +724,12 @@ async function twoEvents(browser, base) {
     assert.equal(await state(page), 'SUMMARY');
 
     await tapTable(page, 160, 189); // NEXT EVENT
-    await inState(page, 'PLAYING');
+    await takeBreak(page);
     assert.deepEqual([(await info()).event, (await info()).playing], [2, 'tap_sprint']);
     await sleep(400);
     await shot(page, '42_event2_rules');
     await tapTurn(page, 4);
+    await takeBreak(page, 1);
     await tapTurn(page, 8);
 
     await inState(page, 'SUMMARY');

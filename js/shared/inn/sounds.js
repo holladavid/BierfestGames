@@ -16,7 +16,7 @@ export function playStrike(synth, delay = 0) {
     const now = at(synth, delay);
     if (now === null) return;
     [0, 0.14].forEach((after) => {
-        for (let i = 0; i < 5; i++) synth.playNoise(now + after + i * 0.018, 0.022, 0.24, null, 1700 + i * 260, 'bandpass', 3);
+        for (let i = 0; i < 5; i++) synth.playNoise(now + after + i * 0.018, 0.022, 0.3, null, 1700 + i * 260, 'bandpass', 3);
     });
 }
 

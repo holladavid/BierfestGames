@@ -18,6 +18,7 @@ export default {
     record: 4.5,   // world record to beat, in the metric's unit, until a player does better
     mistakes: 'CHOKES',
     promille: 0.4,
+    needs: ['stamina', 'technique'],
     tricks: TRICKS,
     grip: { kind: 'hose', after: 0.4 }, // the close-up of the hand, once they have walked up to it
     createRun: (context) => new ChugSiphonRun(context)

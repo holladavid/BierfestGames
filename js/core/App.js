@@ -15,6 +15,7 @@ import { ANNOUNCEMENTS, playAnnouncement } from '../shared/inn/announcements.js'
 import { playChalk } from '../shared/inn/sounds.js';
 import ScoringScreen from '../ui/ScoringScreen.js';
 import VictoryPodium from '../ui/VictoryPodium.js';
+import BreakScreen from '../ui/BreakScreen.js';
 import JukeboxScreen from '../ui/JukeboxScreen.js';
 import TitleScreen from '../ui/TitleScreen.js';
 import OverlayMenu from '../ui/OverlayMenu.js';
@@ -59,6 +60,7 @@ class App {
         this.transition = new Transition(this.renderer);
         this.stateMachine.onChange = (next, previous) => {
             if (previous === STATES.PLAYING) this.runner.leave();
+            if (previous === STATES.BREAK) this.musicPlayer.stop();
             if (previous === STATES.JUDGES_SCORING) this.scoringScreen.leave();
             if (next !== STATES.INTRO) this.transition.start(); // the intro has blinds of its own
         };
@@ -93,6 +95,7 @@ class App {
             if (this.menu.isOpen) return this.menu.handleCanvasTap(vx, vy);
             if (this.stateMachine.currentState === STATES.SUMMARY) return this.handleSummaryTap(vx, vy);
             if (this.stateMachine.currentState === STATES.PODIUM) return this.handlePodiumTap(vx, vy);
+            if (this.stateMachine.currentState === STATES.BREAK) return this.resumeTimer > 0 || this.breakScreen.handleCanvasTap(vx, vy);
             if (this.stateMachine.currentState === STATES.LOBBY && this.lobby) {
                 return this.lobby.handleCanvasTap(vx, vy);
             }
@@ -256,6 +259,7 @@ render: () => {
             isMobile: () => this.input.isMobileMode()
         });
         this.scoringScreen = new ScoringScreen(this.renderer, this.synth, this.input);
+        this.breakScreen = new BreakScreen(this.renderer, this.synth, this.musicPlayer);
         this.podium = new VictoryPodium(this.renderer, this.synth, this.musicPlayer, this.input);
         this.jukebox = new JukeboxScreen(
             this.renderer,
@@ -326,6 +330,20 @@ render: () => {
                 }
             },
             render: () => this.lobby.render()
+        });
+
+        this.stateMachine.registerState(STATES.BREAK, {
+            onEnter: () => this.breakScreen.start({
+                player: this.tournament.activePlayer,
+                next: this.tournament.event,
+                drink: () => this.tournament.drink(),
+                track: this.titleTrack()
+            }),
+            update: (dt, input) => {
+                this.breakScreen.update(dt, input);
+                if (this.breakScreen.done) this.stateMachine.transitionTo(STATES.PLAYING);
+            },
+            render: () => this.breakScreen.render(this.input.isMobileMode())
         });
 
         this.stateMachine.registerState(STATES.PLAYING, {
@@ -549,7 +567,7 @@ render: () => {
         // and the title waltz should not keep playing from a pocket.
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) this.pauseIfRunning();
-            const cardMusic = this.stateMachine.currentState === STATES.PLAYING || this.musicPlayer.currentTrackId === 'ein_prosit';
+            const cardMusic = [STATES.PLAYING, STATES.BREAK].includes(this.stateMachine.currentState) || this.musicPlayer.currentTrackId === 'ein_prosit';
             if (document.hidden && cardMusic) this.musicPlayer.stop();
             if (this.stateMachine.currentState === STATES.LOBBY) this.lobby.setHidden(document.hidden);
             if (this.stateMachine.currentState !== STATES.START_SCREEN) return;
@@ -570,7 +588,7 @@ render: () => {
 
     canPause() {
         const s = this.stateMachine.currentState;
-        return s === STATES.PLAYING || s === STATES.JUDGES_SCORING;
+        return s === STATES.PLAYING || s === STATES.JUDGES_SCORING || s === STATES.BREAK;
     }
 
     pauseIfRunning() {
@@ -592,18 +610,20 @@ render: () => {
 
     openPauseMenu() {
         const inRun = this.stateMachine.currentState === STATES.PLAYING;
+        const inBreak = this.stateMachine.currentState === STATES.BREAK;
         const name = this.tournament.activePlayer?.name ?? '';
         this.resumeTimer = 0;
         if (inRun) this.runner.run.onPause();
-        else this.scoringScreen.onPause();
+        else if (!inBreak) this.scoringScreen.onPause();
+        const note = inRun ? `THE CLOCK WAITS FOR ${name}` : inBreak ? `THE BOTTLE WAITS FOR ${name}` : 'THE JUDGES WOULD LIKE TO GO, TOO';
         this.menu.open({
             title: 'PEE BREAK',
-            note: inRun ? `THE CLOCK WAITS FOR ${name}` : 'THE JUDGES WOULD LIKE TO GO, TOO',
+            note,
             caller: { who: 'house', says: FROM_THE_HOUSE[Math.floor(Math.random() * FROM_THE_HOUSE.length)] },
             options: [
                 { label: 'RESUME', run: () => this.resume() },
                 // A finished run already counts; only an unfinished one can be skipped
-                ...(inRun && this.runner.phase !== 'FINISHED'
+                ...(inBreak || (inRun && this.runner.phase !== 'FINISHED')
                     ? [{ label: 'SKIP PLAYER', run: () => this.confirmSkip() }] : []),
                 { label: this.tournament.events.length > 1 ? 'END GAME' : 'ABORT EVENT', run: () => this.confirmAbort(), bad: true }
             ],
@@ -703,7 +723,7 @@ render: () => {
             this.showStandings('overall');
         } else if (next === 'NEXT EVENT') {
             this.tournament.nextEvent();
-            this.stateMachine.transitionTo(STATES.PLAYING);
+            this.startTurn();
         } else {
             this.stateMachine.transitionTo(STATES.PODIUM);
         }
@@ -796,19 +816,24 @@ render: () => {
     /** START! in the lobby: a new tournament, everybody sober again. */
     startTournament() {
         this.tournament.begin(this.lobby.players, DISCIPLINES);
-        this.stateMachine.transitionTo(STATES.PLAYING);
+        this.startTurn();
+    }
+
+    /** From the second event on there is time to go behind the tent first. */
+    startTurn() {
+        this.stateMachine.transitionTo(this.tournament.hasBreak ? STATES.BREAK : STATES.PLAYING);
     }
 
     /** Another go for the same players, promille and all. */
     rematch(whole = false) {
         if (whole) this.tournament.restart();
         else this.tournament.startEvent();
-        this.stateMachine.transitionTo(STATES.PLAYING);
+        this.startTurn();
     }
 
     showNextTurn() {
         if (!this.tournament.isEventOver) {
-            this.stateMachine.transitionTo(STATES.PLAYING);
+            this.startTurn();
         } else if (this.tournament.finishedEvents > 0) {
             this.stateMachine.transitionTo(STATES.SUMMARY);
         } else {
@@ -852,6 +877,8 @@ render: () => {
             } else {
                 set('split', { a: '◀', start: 'OK', b: '▶' });
             }
+        } else if (s === STATES.BREAK) {
+            set('start', this.breakScreen.controls());
         } else if (s === STATES.PLAYING) {
             const { mode, labels } = this.runner.controls();
             set(mode, labels);

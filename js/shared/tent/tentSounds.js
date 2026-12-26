@@ -2,7 +2,7 @@
 // the count-in, and the hum of voices that grows with the excitement.
 
 /** Formants [Hz, Hz] of the vowels a crowd shouts. */
-const VOWELS = { a: [760, 1250], o: [460, 850], e: [520, 1750], u: [380, 760] };
+const VOWELS = { a: [760, 1250], o: [460, 850], e: [520, 1750], u: [380, 760], i: [340, 2100] };
 
 /**
  * Many throats at once. pitch in Hz and where it ends (`to`), length and volume, a vowel.

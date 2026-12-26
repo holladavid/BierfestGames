@@ -5,6 +5,7 @@ import { getLook } from './athlete/looks.js';
 import { drawText, textWidth } from '../render/PixelFont.js';
 import { board } from './Hud.js';
 import { ironLiver, sparks } from './trickArt.js';
+import { stanceAt } from './promille.js';
 import { box, chalkDust, chalkLine, drawFly, piece } from '../render/woodwork.js';
 import { RED_INK, drawMat, drawNote, drawTally, writeNote } from './inn/paper.js';
 
@@ -27,7 +28,8 @@ export function drawRulesCard(ctx, { player, eventNumber, title, rules, perk = n
 
     // The right side belongs to the player's figure
     drawFrame(ctx, 226, 44, 60, 86);
-    drawFrontFigure(ctx, getLook(player.look), 257, 128, { time, bob: Math.floor(time * 2) % 2 });
+    const stance = stanceAt(player.promille, time);
+    drawFrontFigure(ctx, getLook(player.look), 257, 128, { ...stance, sway: Math.max(-2, Math.min(2, stance.sway ?? 0)) }); // there is not much room in it
 
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 8px monospace';
@@ -83,7 +85,7 @@ function drawFrame(ctx, x, y, w, h) {
 export const HOUSE_RULES = [
     [1, 'WHO SPILLS, LICKS.'], [4, 'NO COWS ON TABLES.'], [7, 'BURPING IS APPLAUSE.'], [9, 'A BOOT IS NO GLASS.'],
     [11, 'THE TUBA IS RIGHT.'], [12, 'NO YODELLING', 'AFTER YOU FALL OVER.'], [15, 'TEETH GET A GLASS', 'OF THEIR OWN.'], [19, 'GOATS PAY HALF.'],
-    [23, 'WHO FALLS, LIES.'], [31, 'WATER IS FOR COWS.'], [40, 'LET GRANDPA SLEEP.'], [44, 'SING OR LEAVE.'],
+    [23, 'WHO FALLS, LIES.'], [27, 'OWN DRINKS STAY OUT.'], [31, 'WATER IS FOR COWS.'], [40, 'LET GRANDPA SLEEP.'], [44, 'SING OR LEAVE.'],
     [52, 'NO DUELS BEFORE 10.'], [68, 'THE MAYOR SWEEPS.']
 ];
 
@@ -119,7 +121,10 @@ export function drawCountdown(ctx, step, y = 72) {
     ctx.textAlign = 'left';
 }
 
-/** The mat it all goes on: a stroke for every tenth of a permille, as the waitress does it. */
+/**
+ * The mat it all goes on: a stroke for every tenth of a permille, as the waitress does it. What
+ * was sweated out is crossed off again.
+ */
 function drawTab(ctx, x, y, promille) {
     drawMat(ctx, x, y, 27, 25);
     ctx.fillStyle = rgb([2, 4, 6]);
@@ -127,7 +132,15 @@ function drawTab(ctx, x, y, promille) {
     ctx.textAlign = 'center';
     drawText(ctx, 'PROST', x + 14, y + 10);
     ctx.textAlign = 'left';
-    drawTally(ctx, x + 5, y + 13, Math.max(1, Math.round(promille * 10)));
+    drawTally(ctx, x + 5, y + 13, Math.round(Math.abs(promille) * 10));
+    if (promille < 0) for (let i = 0; i < 9; i++) box(ctx, [7, 0, 0], x + 3 + i, y + 19 - (i >> 1), 1, 2);
+}
+
+/** The line about the blood on the result card. */
+function bloodLine(promille, halved) {
+    if (promille < 0) return `BAC: ${promille.toFixed(2)} PERMILLE (SWEATED OUT)`;
+    if (promille === 0) return 'BAC: STILL SOBER';
+    return `BAC: +${promille.toFixed(2)} PERMILLE${halved ? ' (HALF!)' : ''}`;
 }
 
 /** Short count-in after a pause in the middle of a turn. */
@@ -173,7 +186,7 @@ export function drawResultCard(ctx, {
     ctx.font = '7px monospace';
     drawText(ctx, detail, 160, 116, 230);
     ctx.fillStyle = rgb([7, 4, 0]);
-    drawText(ctx, `BAC: +${promille.toFixed(2)} PERMILLE${halved ? ' (HALF!)' : ''}`, 160, 129);
+    drawText(ctx, bloodLine(promille, halved), 160, 129);
 
     if (blink) {
         ctx.fillStyle = '#00FF00';

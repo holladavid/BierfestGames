@@ -1,3 +1,5 @@
+import { bodyAt } from '../../shared/promille.js';
+
 /**
  * The arm with the Mass at its end, as numbers: nothing here draws or sounds.
  *
@@ -12,13 +14,12 @@ export const ARM = {
     gravity: 3.0,       // ...against a full Mass
     drag: 2.0,
     reaction: 0.07,     // s until the muscle does what it is told
-    burn: 0.0200,       // per second on the cord
+    burn: 0.0230,       // per second on the cord
     off: 6.0,           // times the square of the distance to it
     tired: 0.42,        // share of the lift a burnt out arm has lost
     empty: 0.4,         // and of the rest, once there is nothing left at all
     tremor: 1.0,
     tremorBurn: 4.2,
-    drunk: 2.2,         // tremor per promille
     heavier: 0.011,     // per second: a Mass that gets heavier the longer it is held
     calm: 0.35          // tremor while the breath lasts
 };
@@ -35,7 +36,7 @@ const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
 
 export default class Arm {
     constructor({ promille = 0, random = Math.random } = {}) {
-        this.promille = promille;
+        this.body = bodyAt(promille); // stronger, tougher and less steady than sober
         this.phases = SHAKE.map(() => random() * Math.PI * 2);
         this.height = -0.15;
         this.speed = 0;
@@ -76,7 +77,7 @@ export default class Arm {
     /** How much it trembles now, 0 to about 6. */
     get tremor() {
         const steady = this.shakes.reduce((product, { factor }) => product * factor, 1);
-        return (ARM.tremor * (1 + this.promille * ARM.drunk) + ARM.tremorBurn * this.burn ** 2)
+        return (ARM.tremor / this.body.balance + ARM.tremorBurn * this.burn ** 2)
             * (this.calmFor > 0 ? ARM.calm : 1) * steady;
     }
 
@@ -112,7 +113,7 @@ export default class Arm {
         }
 
         this.muscle += ((lifting ? 1 : 0) - this.muscle) * Math.min(1, STEP / ARM.reaction);
-        const strength = (1 - ARM.tired * this.burn) * (this.weakFor > 0 ? 0.5 : 1) * (this.burn >= 1 ? ARM.empty : 1);
+        const strength = (1 - (ARM.tired / this.body.strength) * this.burn) * (this.weakFor > 0 ? 0.5 : 1) * (this.burn >= 1 ? ARM.empty : 1);
         const load = ARM.gravity * this.weight * (this.lightFor > 0 ? this.lightness : 1);
         const wobble = SHAKE.reduce((sum, [pace, size], i) => sum + size * Math.sin(this.time * pace + this.phases[i]), 0);
         const brake = this.speed < 0 ? 10 * Math.max(0, 1 - this.time / GENTLE) : 0;
@@ -138,7 +139,7 @@ export default class Arm {
         const slow = this.slowBurn.left > 0 ? this.slowBurn.factor : 1;
         const light = this.lightFor > 0 ? 0.3 : 1;
         const off = 1 + ARM.off * Math.min(1.2, this.height ** 2);
-        this.burn = clamp(this.burn + ARM.burn * this.weight * off * slow * light * share * STEP, 0, 1);
+        this.burn = clamp(this.burn + (ARM.burn / this.body.stamina) * this.weight * off * slow * light * share * STEP, 0, 1);
     }
 
     /** Back on the cord, as if nothing had happened. */

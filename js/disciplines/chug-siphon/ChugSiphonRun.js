@@ -3,6 +3,7 @@ import Festzelt from '../../shared/tent/Festzelt.js';
 import * as voices from '../../shared/tent/tentSounds.js';
 import { drawActionButtons } from '../../shared/Hud.js';
 import { perkIdOf } from '../../shared/athlete/perks.js';
+import { bodyAt } from '../../shared/promille.js';
 import { LINES, SHOWERS, TRICKS } from './tricks.js';
 import { drawTrickEffects } from './effects.js';
 import { LEAVES_AT, drawKarl, drawLeap } from './karl.js';
@@ -35,6 +36,7 @@ export default class ChugSiphonRun extends DisciplineRun {
         // The player's trick (tricks.js): what it does, and what it did this turn
         this.perk = perkIdOf(this.player);
         this.trick = TRICKS[this.perk] ?? {};
+        this.body = bodyAt(this.player.promille); // a rematch is not played sober
         this.played = {};
         this.napTimer = 0;
         this.sipTimer = 0;
@@ -469,7 +471,7 @@ export default class ChugSiphonRun extends DisciplineRun {
 
     startNextSwallow() {
         const pct = this.getDrunkProgress() * 100;
-        const bacJitter = Math.min(0.08, (this.player.promille || 0) * 0.03);
+        const jitter = 0.16 * (1 - this.body.technique); // the throat loses the beat
 
         const nextBubble = this.bubbleTriggers[this.triggeredBubbles];
         if (nextBubble !== undefined && pct >= nextBubble) {
@@ -495,12 +497,12 @@ export default class ChugSiphonRun extends DisciplineRun {
             } else if (pct < 70) {
                 // Phase 2: Gentle variable rhythm (~150-220ms green)
                 const wave = Math.sin(this.gulpCount * 1.4) * 0.08;
-                this.swallowDuration = 0.46 + wave + (Math.random() - 0.5) * bacJitter;
+                this.swallowDuration = 0.46 + wave + (Math.random() - 0.5) * jitter;
                 this.holdRatio = 0.60;
             } else {
                 // Phase 3: Final crunch (~150-210ms green)
                 const wave = Math.cos(this.gulpCount * 1.9) * 0.09;
-                this.swallowDuration = 0.52 + wave + (Math.random() - 0.5) * bacJitter;
+                this.swallowDuration = 0.52 + wave + (Math.random() - 0.5) * jitter;
                 this.holdRatio = 0.66;
             }
         }
@@ -533,7 +535,7 @@ export default class ChugSiphonRun extends DisciplineRun {
         this.isBubbleSwallow = false;
         this.effect = null; // whatever was going on is over
         this.effectTimer = 0;
-        this.chokeTimer = this.trick.cough ?? 1.25;
+        this.chokeTimer = (this.trick.cough ?? 1.25) / this.body.stamina;
         this.shakeTimer = 0.25;
         this.waveEnergy = 1.1;
         this.say(reason, 1.15);

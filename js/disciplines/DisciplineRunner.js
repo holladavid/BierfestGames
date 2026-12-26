@@ -6,6 +6,7 @@ import { drawToast, drawNamePlate } from '../shared/Hud.js';
 import { playCountIn } from '../shared/tent/tentSounds.js';
 import { formatValue } from '../shared/metrics.js';
 import { PERKS, perkIdOf } from '../shared/athlete/perks.js';
+import { afterwards } from '../shared/promille.js';
 import { playClang } from '../shared/trickSounds.js';
 
 export const PHASE = {
@@ -253,21 +254,22 @@ export default class DisciplineRunner {
         const id = perkIdOf(this.player);
         const perk = PERKS[id];
         if (!perk) return null;
-        const everywhere = !perk.onPlay && (perk.judges || perk.promille);
+        const everywhere = !perk.onPlay && (perk.judges || (perk.promille && this.discipline.promille > 0));
         if (!everywhere && !this.discipline.tricks?.[id]) return null;
         return { ...perk, ...this.discipline.trickTexts?.[id] };
     }
 
     /** True if the player's liver takes less than the event pours in. */
     halved() {
-        return (PERKS[perkIdOf(this.player)]?.promille ?? 1) < 1;
+        return this.discipline.promille > 0 && (PERKS[perkIdOf(this.player)]?.promille ?? 1) < 1;
     }
 
     finish() {
         const { discipline, player } = this;
         const outcome = this.run.outcome();
         const perk = perkIdOf(player);
-        const promille = discipline.promille * (PERKS[perk]?.promille ?? 1);
+        const before = player.promille || 0;
+        const change = discipline.promille * (this.halved() ? PERKS[perk].promille : 1); // sweat does not ask the liver
         this.enter(PHASE.FINISHED);
         this.actionLock = this.run.finale ? this.run.finale + NEXT_LOCK - CARD_AFTER : NEXT_LOCK;
         this.say('', 0);
@@ -290,7 +292,7 @@ export default class DisciplineRunner {
             mistakes: outcome.mistakes,
             perk,
             tricks: outcome.tricks ?? {},
-            promille_added: Math.round(promille * 100) / 100
+            promille_added: Math.round((afterwards(before, change) - before) * 100) / 100 // below 0: sweated out
         };
     }
 

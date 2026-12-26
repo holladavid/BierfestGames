@@ -20,8 +20,15 @@ export const RITUALS = { ...MEN, ...WOMEN };
 const PHASES = 12;
 
 /** (x, y) is the ground under the figure. Returns what drawFrontFigure() returns. */
-export function drawRitual(ctx, look, x, y, seconds) {
-    const ritual = RITUALS[look.id];
+export const drawRitual = (ctx, look, x, y, seconds) => drawScene(ctx, RITUALS[look.id], look, x, y, seconds);
+
+const HEADSTAND = FEET + 91; // the top of Gretl's hair is where her feet have been
+
+/**
+ * Something a figure does, described as above; also what the drinks are made of (drinks/).
+ * A pose may say `headstand`: then the figure, and what `held` draws, are upside down.
+ */
+export function drawScene(ctx, ritual, look, x, y, seconds) {
     const t = Math.min(ritual.seconds, Math.floor(seconds * PHASES) / PHASES);
     const [dx, dy] = [Math.round(x) - CX, Math.round(y) - FEET];
     const inPlace = (draw, at) => {
@@ -31,10 +38,21 @@ export function drawRitual(ctx, look, x, y, seconds) {
         ctx.restore();
     };
     if (ritual.behind) inPlace(ritual.behind);
-    const body = drawFrontFigure(ctx, look, x, y, { time: t, bob: Math.floor(t * 2) % 2, ...ritual.pose(t) });
+    const pose = { time: t, bob: Math.floor(t * 2) % 2, ...ritual.pose(t) };
+    if (pose.headstand) {
+        inPlace(() => {
+            ctx.translate(0, HEADSTAND);
+            ctx.scale(1, -1);
+            ritual.held(ctx, t, drawFrontFigure(ctx, look, CX, FEET, { ...pose, shadow: false }));
+        });
+        if (ritual.front) inPlace(ritual.front, null);
+        return null;
+    }
+    const body = drawFrontFigure(ctx, look, x, y, pose);
     const at = Object.fromEntries(Object.entries(body).map(([part, place]) => [part, place && { x: place.x - dx, y: place.y - dy }]));
     // a hand on the hip is not reported: it is always in the same place
     at.hand ??= { x: CX - 14, y: 138 };
+    at.right ??= { x: CX + 14, y: 138 };
     if (ritual.front) inPlace(ritual.front, at);
     return body;
 }

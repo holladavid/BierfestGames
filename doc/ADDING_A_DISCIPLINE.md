@@ -59,7 +59,8 @@ export default {
     judgeLines: {                // optional: what only makes sense here, up to 14 characters a line
         clara: { wild: ['STEADY HANDS!'], awful: ['WEAK WRISTS.'] } // wild, happy, fair, poor, awful
     },
-    promille: 0.1,               // added to the player's BAC after each run
+    promille: -0.1,              // what a run does to the blood: above 0 only where somebody drinks
+    needs: ['strength', 'stamina', 'balance'], // what it is about, of TRAITS in shared/promille.js
     party: 'bier_her',           // optional: the song for a good result, instead of the waltz
     tricks: {},                  // optional: what the figures' tricks do here (section 7)
     trickTexts: {},              // optional: { fart: { pro: '...', con: '...' } } for the rules card
@@ -81,7 +82,12 @@ is compared with the record, and only a strictly better result, as displayed wit
 The constructor receives `{ player, synth, renderer, say, isMobile, musicPlayer, best, record }`.
 `best` is the longest or fastest of this event so far, `{ value, name }` or `null`, and `record`
 the world record: something to chase while the clock runs.
-`player.promille` is the value **before** this run, so use it to make things harder.
+`player.promille` is the value **before** this run. What it does to the body is the same in every
+event: `bodyAt(player.promille)` in `js/shared/promille.js` returns factors for `strength`,
+`stamina`, `balance` and `technique`, 1 being sober. Apply those the event is about and list them as
+`needs`: from the second event on the players can have a drink before their turn, and the slate
+behind the tent shows them what it would change for this event (`js/ui/BreakScreen.js`). One or two
+may help, three never should; `tests/drinks.test.mjs` shows how to measure that with bots.
 `say(text, seconds)` puts a short message under the header.
 
 | Method | When | Must |
@@ -273,7 +279,7 @@ Every figure has one of eight tricks (`perk` in `looks.js`; a man and a woman sh
 *   `judges(cards, turn)` changes the cards the judges hold up.
 *   `judge` names the judge who reacts: the judges' screen draws and plays it at that desk,
     and the judge acts it out (`TRICK_HOLD` and `TRICK_REACT` in `shared/judges/director.js`).
-*   `promille` multiplies the discipline's promille.
+*   `promille` multiplies the discipline's promille where it is above 0, and that of their own drinks.
 
 A trick that changes how you play (`turbo`, and those marked `onPlay`) only exists where
 the event implements it. The description lists those under `tricks`, keyed by the perk's

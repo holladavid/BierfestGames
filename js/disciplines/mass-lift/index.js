@@ -17,7 +17,8 @@ export default {
     metric: { label: 'HOLD', unit: 's', decimals: 1, better: 'higher' },
     record: 32,    // world record to beat, in the metric's unit, until a player does better
     mistakes: 'SPILLS',
-    promille: 0.1, // what the foam does to you, and one sip too many
+    promille: -0.1, // nothing to drink here, only to hold: some of it is sweated out
+    needs: ['strength', 'stamina', 'balance'],
     party: 'bier_her',
     tricks: TRICKS,
     trickTexts: TRICK_TEXTS,
