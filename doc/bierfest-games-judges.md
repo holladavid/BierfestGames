@@ -152,7 +152,7 @@ Every upcoming discipline automatically integrates by returning `score` and `mis
 | **Mass Lift** (*Masskrug-Stemmen*) | Held duration (`s`) | Beer over the rim: the mug above the red end of the post, or jerked |
 | **Finger Pull** (*Fingerhakeln*) | Rounds won, how long the others lasted, strongest jerk (`kg`) | Pulling before the call |
 | *Kronkorken-Flippen* (planned) | Landing sector (`1–10`) | Puddle splashes / bounced obstacles |
-| *Schlangenlinien-Lauf* (planned) | Distance before fall (`m`) | Curb bumps / barstool collisions |
+| *Run across the fairground* (grand finale, an idea so far) | Time over the course | Missed at a station |
 
 ---
 

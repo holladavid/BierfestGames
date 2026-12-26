@@ -10,7 +10,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40 # the browser test plays three events with eight players in real time: about 14 minutes
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

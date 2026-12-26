@@ -1,14 +1,14 @@
-# Bierfest Games (`v0.5.0`)
+# Bierfest Games (`v0.6.0`)
 
 A turn-based beer tent party game inspired by the golden era of Epyx classics like *Summer Games*, *Winter Games*, and *World Games*, right in your browser. Its technical yardstick is the **Atari ST**: 320x200 pixels, 9-bit colours and a three-voice YM2149. No build step, zero external audio files, playable on **desktop (keyboard, mouse, gamepad)** and **phones/tablets (touch)**, with up to **8 players** on one screen!
 
-> **Heads-up:** with `v0.5.0` **everybody moves into the tent**: a new name, a brass band, music from a software YM2149, world records, a jury with opinions, and a *Chug Siphon* in which every gulp plays the next note of the song. All notes: [`doc/releases/v0.5.0-release-notes.md`](./doc/releases/v0.5.0-release-notes.md).
+> **Heads-up:** with `v0.6.0` **the whole village turns up**: two new events (a Mass on a stretched arm, and a finger pull for two), a tent as wide as your phone, a drink of your own behind the tent, and a jury that everybody can pull at. All notes: [`doc/releases/v0.6.0-release-notes.md`](./doc/releases/v0.6.0-release-notes.md).
 
 > **New name:** up to `v0.4.0` the game was called *Drinking Games*. The older release notes keep that name.
 
 ---
 
-## What's Working Right Now (`v0.5.0`)
+## What's Working Right Now (`v0.6.0`)
 
 * **A Title Screen Inside a Masskrug:** liquid gold from edge to edge with foam and bubbles, the logo in Bavarian lozenges, and guests who sway to the waltz together with it.
 * **Atari ST Style Engine (`320x200`):** Double-buffered HTML5 Canvas, 9-bit RGB palette helpers, light as a change of palette, checkerboard dither, own `3x5` and `5x7` bitmap fonts, CRT scanlines drawn after upscaling at the screen's own resolution, and venetian-blind transitions between screens.
@@ -20,7 +20,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
   * Regional patches (`whistle` with grace cuts, `accordion` musette, `horn`/`brass`, `trumpet`, `banjo`/`pluck`, tremolo `balalaika`, `marimba`, sliding `erhu`, lion-dance **`gong`**), swing, accents that follow the meter and an in-note **drunken "Lall-Effekt"**.
   * One output stage for loudness (make-up gain into a soft clipper) and a `gain` per track file, so all tracks play equally loud (`-19.5 LUFS`); the sounds you play by are tuned for phone speakers.
   * Built-in `AnalyserNode` (live FFT spectrum + time-domain oscilloscope waveform) and a global **Mute toggle** for music and effects (`M` key or the top-right `SOUND: ON` button — safe while typing player names!).
-* **Twelve Well-Known Old Tunes (public domain, our own chiptune arrangements) and One of Our Own:** each sponsor has a sing-along chorus that the lobby preview starts with.
+* **Fourteen Well-Known Old Tunes (public domain, our own chiptune arrangements) and One of Our Own:** each sponsor has a sing-along chorus that the lobby preview starts with.
   * **Grinness:** *The Wild Rover* (`whistle`, claps on "No, nay, never", pipe fifths)
   * **Heineklon:** *Al die willen te kap'ren varen* (`accordion` shanty in 6/8)
   * **Jagerkleister:** *Ein Jäger aus Kurpfalz* (hunting `horn`s)
@@ -32,6 +32,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
   * **Entrance:** *Entry of the Gladiators* (Julius Fučík), the circus march.
   * **Title:** *Trink, trink, Brüderlein trink* (Wilhelm Lindemann) as a Schunkelwalzer; *Drunken Sailor* is in the jukebox.
   * **Lobby:** *Bossa Noagerl*, our own: a bossa nova in minor that turns out to be *Trink, trink* against the beat (sax, vibes, flute, guitar and shaker on three voices). It makes way for a sponsor's song and then goes on where it was; the figures nod to it.
+  * **Events:** *Bier her!* for Mass Lift, which goes on in the minor and on tiptoe, and *Tiroler Holzhackerbuab'n* (Josef Franz Wagner) for Finger Pull.
   * **New world record:** *Ein Prosit der Gemütlichkeit* (Georg Kunoth), drum roll first.
   * Composers, years and why each tune is free: [`doc/bierfest-games-sponsors-audio.md`](./doc/bierfest-games-sponsors-audio.md#5-the-tunes-and-their-rights).
 * **Everything Is Made of Something:** no black boxes and no neon. Headlines are painted on a beam of the tent, buttons are boards with two nails, tables are written on slate with chalk (last place first, so it stays exciting), and the keyboard is made of beer mats.
@@ -43,16 +44,16 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 * **Mobile-First Touch & Desktop Mouse Support:** Dedicated retro `A / START / B` buttons on touch devices (dynamic labels incl. `WAIT` during Chug Siphon swallowing, `LIFT` and `BREATHE` at Mass Lift), landscape layout without any buttons beside the picture: everything is tapped in it, and in the events the two barrels are out at the edges under your thumbs, a "turn your phone" notice in portrait, native mobile keyboard bar (`font-size: 16px`, no iOS zoom), multi-touch 1-frame tap latch, direct WebAudio unlock, and full desktop left-click mouse support.
 * **Interactive Bierzelt Opening Ceremony:** *Entry of the Gladiators* for the march to the keg, the brass band *Die Blechschädel* with its conductor, who play the notes you hear, the hum of the tent, a waitress with full mugs in the aisle, Schunkelwalzer from the tapped keg on, the 12-pose Lederhosen athlete, Dirndl cheerleader tracking him left-to-right, timing-bar keg tap, pouring Masskrug, Tusch fanfare, chasing rafter lights, crowd mugs, and beer-vs-Dirndl finale gag. The lamps are turned down for the tapping and go on with it. Then the whole tent sways to the waltz (Schunkeln), feet and all, and guests at the front table stand up on the downbeat to raise their Maßkrug, clink and shout *PROST!*.
   * The regulars: one who sleeps through it all, a grandmother whose scarf gets longer and longer, feet in a tub with a duck, a Gamsbart the size of a broom, a child with a balloon, a dachshund under the *no dogs* sign who howls at the end of every phrase, two sparrows, a cow behind the canvas, a man with a snorkel in the rinsing tub, a cuckoo clock that mocks whoever misses the tap, and on wide screens a Wolpertinger that watches you.
-* **Boot Loader:** centered, TOS-style (`SYSTEM REVISION v0.5.0`), with checks (beer: cold, judges: bribed) and a 20-block bar. The title screen has a clickable **`MUSIC BOX [J]`** board and the announcements running past, and the waltz plays on from the intro.
+* **Boot Loader:** centered, TOS-style (`SYSTEM REVISION v0.6.0`), with checks (beer: cold, judges: bribed) and a 20-block bar. The title screen has a clickable **`MUSIC BOX [J]`** board and the announcements running past, and the waltz plays on from the intro.
 * **8-Player Pass-and-Play Lobby:** 2x4 roster with mini flags; behind the highlighted figure stands the place its story talks about, from the circus to the bus stop, moving with the music; the figure brings its name, and `RENAME` opens a German QWERTZ keyboard if wanted (up to 10 characters, umlauts, `ß` and spaces), direct canvas hitboxes, optional `START!` return menu, `CROSS OUT` with a red pencil, a way back to the title (`< TITLE` or `Esc`), live 9-bit palette swap, big waving sponsor flags, each crest a joke on the name (a grin, cloned sheep, a glued elk, a soft-boiled egg), Chorus-start looping anthem preview, and a real **8-band FFT equalizer**.
 * **Event 1 — Chug Siphon (*Trichter-Exen*):** on the stage of the tent, between two maypoles, the guests' table on the left, *Die Blechschädel* on the right.
   * The tent counts in: *Oans, zwoa, drei, g'suffa!* Then `A` and `B` in turn: red is swallowing (`WAIT`), green is the moment to tap, and tapping in the red ends in coughing (`1.25s`). **You drink a song:** every gulp plays the next note of *Trink, trink, Brüderlein trink* and is as long as that note, and a long note is a big gulp.
-  * **Every gulp plays the next note of *Trink, trink, Brüderlein trink***, and the band moves to it: a clean run is a whole song, a cough sends it back to the start of its line.
+  * The band moves to what you drink: a clean run is a whole song, a cough sends it back to the start of its line.
   * **The tent goes along:** guests clap on the gulps, chant *EX! EX! EX!* on a streak, groan at a cough, hold their noses, duck, swoon (one faints) or jump on the benches, each to the trick that caused it. Every one of the 16 figures has its own line for its big moment. A good result makes everybody sway to the waltz while the card is open.
   * **Karl** the goldfish lives in the funnel. He panics before a bubble, and with the last mouthful he leaps into his bowl beside the stage. No Karl has ever been swallowed.
   * **Flow, bubbles and a rush:** gulp after gulp in the green gets the beer flowing, two air bubbles want patience, and when Karl jumps the last 15 % go down as fast as you can tap. A good run takes nine to ten seconds, and there is room below that.
   * Multi-harmonic sloshing **beer waves** + splash droplets, seamless steel/brass funnel-to-hose clamp collar, **progressively swelling beer belly**, and a guttural WebAudio **Elk-Roar MEGA BURP** that clears the room before the Tusch (`2.55s` pause before the score card!).
-  * **Score:** `10.0` up to 4.0 s, then `-0.6` per second (minimum `1.0`). A flawless rhythm takes about 3.4 s.
+  * **Score:** `10.0` up to 8 s, then `-0.6` per second, and `-0.35` from 12 s on (minimum `1.0`). World record to beat: `9.00 s`.
 * **Event 2 — Mass Lift (*Masskrug-Stemmen*):** a waitress serves a full Mass, and then it stays up on a stretched arm for as long as it goes.
   * `A` lifts, letting go sinks. Close to the white and blue cord the arm tires least. `B` is a deep breath: strength back every 6 seconds, but the arm is weak for a moment. The strength that is left is a **Weisswurst** that gets shorter.
   * **Visitors**, for everybody at the same second and announced: a neighbour who clinks too hard, a wasp, a waitress who tops the mug up, and **Waldi the dachshund**, who is after the sausage. A breath blows wasp and dog away.
@@ -177,6 +178,8 @@ bierfest-games/
 │       ├── bossa_noagerl.json        # Lobby
 │       ├── intro_theme.json          # Drunken Sailor (jukebox, fallback)
 │       ├── ein_prosit.json           # New world record
+│       ├── bier_her.json, mass_lift.json   # Mass Lift: the song, and what is left of it
+│       ├── holzhackerbuam.json       # Finger Pull
 │       └── anthems/                  # 8 sponsor anthems, verse and chorus
 ├── assets/gfx/                       # Backgrounds & I8 spritesheets + Aseprite JSONs
 ├── tools/                            # Zero-dependency Node generators: music, spritesheets, icons
@@ -204,7 +207,7 @@ bierfest-games/
 * [`doc/bierfest-games-judges.md`](./doc/bierfest-games-judges.md) — Clara, Dieter & Svetlana design, animations & scoring formulas
 * [`doc/bierfest-games-ui-ux-guidelines.md`](./doc/bierfest-games-ui-ux-guidelines.md) — desktop, mouse, mobile & gamepad UX rules
 * [`doc/bierfest-games-architecture.md`](./doc/bierfest-games-architecture.md) — overall architecture & Atari ST Shifter notes
-* [`doc/bierfest-games-disciplines.md`](./doc/bierfest-games-disciplines.md) — specs for all 4 disciplines (two playable, two planned)
+* [`doc/bierfest-games-disciplines.md`](./doc/bierfest-games-disciplines.md) — specs of the disciplines: three playable, the next one planned, and a sketch of the grand finale
 * [`doc/bierfest-games-sponsors-audio.md`](./doc/bierfest-games-sponsors-audio.md) — parody branding rules & YM2149 Lall-Effekt
 * [`doc/bierfest-games-spritesheet-rules.md`](./doc/bierfest-games-spritesheet-rules.md) — Aseprite JSON & pivot guidelines
 * [`doc/bierfest-games-programming-conventions.md`](./doc/bierfest-games-programming-conventions.md) — code style & Conventional Commits
@@ -214,9 +217,10 @@ bierfest-games/
 
 ## What's Next (Roadmap)
 
-* **Discipline 3:** *Kronkorken-Flippen*
-* **Discipline 4:** *Schlangenlinien-Lauf* (with BAC-driven input lag)
-* Event selector (`DISCIPLINE_SELECT`)
+* **Discipline 4:** *Kronkorken-Flippen*
+* **Two or three more disciplines** after that
+* **The grand finale:** a run across the fairground with stations on the way (wheat beer stand, high striker, pee break, sausage, tin can alley), in the spirit of the biathlon in *Winter Games*
+* Event selector (`DISCIPLINE_SELECT`); until then `?event=` in the address does it
 * GitHub Pages deploy
 
 ---

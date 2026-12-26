@@ -276,15 +276,15 @@ Viel ist nur dort gut, wo man Zeit zum Schauen hat.
 8.  **Reaktionen des Zelts** verteilen: Wann klatschen sie, wann halten sie die Luft an?
 9.  **Texte:** ein bis zwei Durchsagen, Zwischenrufe und eine Hausregel, die nur wegen dieser Disziplin nötig wurden.
 
-### Vorschlag für die beiden geplanten Disziplinen
+### Vorschlag für Kronkorken-Flippen und Finale
 
-| | Kronkorken-Flippen | Schlangenlinien-Lauf |
+| | Kronkorken-Flippen | Lauf über den Rummelplatz (Finale) |
 | :--- | :--- | :--- |
-| **Ort** | Der Stammtisch, von oben gesehen | Der Weg zum Klo. Das Schild sagt seit Anfang an, wie weit es ist: 2 KM |
-| **Anzeige** | Ziel sind Bierdeckel, gezählt wird in Strichen | Meter bis zum Häusl, auf Holzschildern am Weg |
-| **Bewohner** | Das Huhn läuft über den Tisch und lenkt den Korken ab | Waldi läuft voraus und kennt die gerade Linie |
+| **Ort** | Der Stammtisch, von oben gesehen | Der Rummelplatz, auf dem auch die Siegerehrung steht: Das Ziel ist das Podest. Der Weg führt am Klo vorbei, und das Schild sagt seit Anfang an, wie weit es ist: 2 KM |
+| **Anzeige** | Ziel sind Bierdeckel, gezählt wird in Strichen | Meter bis zum Ziel, auf Holzschildern am Weg |
+| **Bewohner** | Das Huhn läuft über den Tisch und lenkt den Korken ab | Waldi läuft voraus und kennt die gerade Linie, bis zum Wurststand |
 | **Hindernisse** | Bierpfützen, Radi, der Arm des Schläfers, das Gebiss | Die Kuh, der grüne Traktor mit Licht, der Mähdrescher in der Hecke |
-| **Pointe** | Wer den Schläfer trifft, muss flüstern | Endlich angekommen, ist besetzt |
+| **Pointe** | Wer den Schläfer trifft, muss flüstern | Endlich am Häusl angekommen, ist besetzt |
 
 ### Prüfliste
 

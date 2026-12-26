@@ -1,6 +1,6 @@
 {
   "name": "bierfest-games",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Turn-based beer tent party game with pixel art and sound on the level of the Atari ST",
   "main": "index.html",
   "type": "module",

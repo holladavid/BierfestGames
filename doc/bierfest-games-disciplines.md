@@ -32,9 +32,11 @@ interface IDiscipline {
 
 ---
 
-## 2. Spezifikation der 4 Haupt-Disziplinen
+## 2. Spezifikation der Disziplinen
 
-> **Schauplatz und Kolorit** der beiden geplanten Disziplinen: Vorschlag im [Dorfkolorit](./bierfest-games-dorfkolorit.md#vorschlag-für-die-beiden-geplanten-disziplinen).
+> **Fahrplan:** Trichter-Exen, Masskrug-Stemmen und Fingerhakeln sind spielbar (`v0.6.0`). Als Nächstes kommt das Kronkorken-Flippen, danach zwei bis drei weitere Disziplinen, die noch offen sind, und zum Schluss das große Finale: der Lauf über den Rummelplatz.
+>
+> **Schauplatz und Kolorit** dafür: Vorschlag im [Dorfkolorit](./bierfest-games-dorfkolorit.md#vorschlag-für-kronkorken-flippen-und-finale).
 
 Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entworfen. Die Steuerung ist auf genau **zwei Tasten** (bzw. Touch-Zonen / Gamepad-Buttons) reduziert, erfordert jedoch präzises Timing, Rhythmusgefühl oder Ausdauer.
 
@@ -128,16 +130,19 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 *   **Siegerehrungs-Relevanz:** Gewertet wird der Sektor, in dem der Kronkorken liegen bleibt. Rutscht er über den Tisch hinaus, gibt es 0 Punkte.
 *   **Alkohol-Auswirkung:** **0,0 ‰**, denn hier wird nicht getrunken. Gefragt ist **Technik**: Wer vorher hinter dem Zelt war, zielt schlechter.
 
-### Disziplin 5: „Der Schlangenlinien-Lauf“ (The Drunken Walk)
-*Ein Geschicklichkeits- und Reaktionstest, der die physische Beeinträchtigung durch Alkohol direkt spürbar macht [236].*
+### Das große Finale: „Der Lauf über den Rummelplatz“
+*Laufen, stehen bleiben, ruhige Hand beweisen, weiterlaufen: wie der Biathlon in „Winter Games“, nur mit Weißbier.*
 
-*   **Szenario:** Der Charakter schwankt im Zickzack-Kurs über eine kurvige, schmale Kneipengasse voller Hindernisse (Barhocker, schlafende Gäste, Pfützen).
-*   **Eingabemechanik (Gegenlenken mit simuliertem Input-Lag):**
-    *   Der Charakter läuft automatisch vorwärts und driftet ständig sinusförmig nach links oder rechts ab.
-    *   Der Spieler muss mit **BUTTON_A** (Gegensteuern nach links) und **BUTTON_B** (Gegensteuern nach rechts) die Balance halten.
-    *   **Der Alkohol-Effekt:** Je höher der aktuelle Promillewert des Spielers ist, desto größer ist das **Eingabe-Lag (Input-Lag)**. Ein Tastendruck wird bei 1,5 ‰ erst mit einer Verzögerung von z.B. 400 Millisekunden im Spiel registriert! Dies simuliert eindrucksvoll die verzögerte Reaktionszeit im betrunkenen Zustand [238].
-*   **Siegerehrungs-Relevanz:** Gewertet wird die zurückgelegte Distanz, bis der Charakter stolpert oder den Gehweg verlässt.
-*   **Alkohol-Auswirkung:** **+0,3 ‰** am Ziel (Strafbier). Gefragt ist **Balance**: Hier rächt sich jeder Lieblingstrunk.
+> **Stand:** Idee, noch kein Plan. Fest stehen der Lauf, die Stationen und dass er das Turnier beendet. Alles unter „Vorschlag“ wird mit dem Plan entschieden.
+
+*   **Szenario:** Quer über den Rummelplatz, von Station zu Station.
+*   **Stationen (Sammlung):** Weizenstand, Hau den Lukas, Pinkelpause, Wurst essen, Dosen werfen und andere.
+*   **Vorschlag, was den Lauf zusammenhält:**
+    *   **Der Puls.** Wer rennt, kommt schneller an, aber mit Herzklopfen. An einer Station braucht man eine ruhige Hand. Die Kunst ist, rechtzeitig langsamer zu werden.
+    *   **Die Blase.** Der Weizenstand gibt Kraft und füllt sie. Mit voller Blase läuft es sich schlecht, und die Pinkelpause kostet Zeit.
+    *   **Laufen heißt Schlangenlinien.** Die früher geplante Disziplin *Schlangenlinien-Lauf* geht hier auf: Man läuft im Takt mit **A** und **B** und driftet, je mehr Promille, desto weiter. Zwei Läufe in einem Turnier wären einer zu viel.
+    *   **Stationen prüfen, was man schon kann:** höchstens zehn Sekunden, dieselben zwei Knöpfe, kein neues Regelwerk.
+*   **Alkohol-Auswirkung (Vorschlag):** Als einzige Disziplin fragt das Finale alles ab: Kraft beim Lukas, Technik an den Dosen, Balance und Ausdauer beim Laufen. Was man das ganze Turnier über getrunken hat, zahlt sich hier aus oder rächt sich.
 
 ---
 
@@ -169,7 +174,7 @@ Kraft und Ausdauer steigen anfangs und dann kaum noch, Balance und Technik falle
 | Masskrug-Stemmen | Kraft, Ausdauer, Balance | −0,1 | hilft, aber nur einer oder zwei |
 | Fingerhakeln | Kraft, Ausdauer, Technik | −0,1 | hilft ein wenig, aber nur einer |
 | Kronkorken-Flippen (geplant) | Technik | 0 | schadet |
-| Schlangenlinien-Lauf (geplant) | Balance | +0,3 | schadet sehr |
+| Lauf über den Rummelplatz (Finale, Idee) | alle vier | offen | offen |
 
 ### Stärke der Getränke
 
