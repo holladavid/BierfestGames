@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <title>Bierfest Games v0.5.0</title>
+    <title>Bierfest Games v0.6.0</title>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
@@ -19,8 +19,16 @@
 <body>
 
     <div id="game-container">
-        <!-- Global Audio Mute Toggle (works on Desktop mouse & Mobile touch) -->
-        <button type="button" id="btn-mute" aria-label="Toggle Sound">SOUND: ON</button>
+        <!-- Top right: full screen (where the browser can do it) and sound -->
+        <div id="corner">
+            <button type="button" id="btn-full" aria-label="Full screen" hidden>
+                <svg viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true">
+                    <path class="grow" d="M0 0h4v2h-2v2h-2zM6 0h4v4h-2v-2h-2zM0 6h2v2h2v2h-4zM8 6h2v4h-4v-2h2z"/>
+                    <path class="shrink" d="M2 0h2v4h-4v-2h2zM6 0h2v2h2v2h-4zM0 6h4v4h-2v-2h-2zM6 6h4v2h-2v2h-2z"/>
+                </svg>
+            </button>
+            <button type="button" id="btn-mute" aria-label="Toggle Sound">SOUND: ON</button>
+        </div>
         <!-- Pause (shown only while an event is running) -->
         <button type="button" id="btn-pause" aria-label="Pause game" hidden>PAUSE</button>
         <!-- Virtual Atari ST Viewport (320x200 Internal Resolution) -->
@@ -52,7 +60,8 @@
     <!-- Portrait phones: the 16:10 picture is tiny upright -->
     <div id="rotate-hint">
         <p>TURN YOUR PHONE SIDEWAYS</p>
-        <p class="rotate-sub">The picture gets much bigger.</p>
+        <p class="rotate-sub">Upright, the tent does not fit through the door.</p>
+        <button type="button" id="btn-rotate-full" class="touch-btn touch-btn-start" hidden>TURN IT FOR ME</button>
         <button type="button" id="btn-rotate-skip" class="touch-btn">PLAY UPRIGHT</button>
     </div>
 

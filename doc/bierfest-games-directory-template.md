@@ -22,8 +22,7 @@ bierfest-games/
 │   │   └── atari-classic.woff2  # Atari ST Systemfont (8x8 Monospace-Pixel-Schriftart)
 │   └── gfx/                     # Bild-Assets im indizierten Atari ST Farbraum (max. 16 Farben)
 │       ├── background/
-│       │   ├── intro.png        # Startbildschirm (320x200 Pixel)
-│       │   └── podium.png       # Siegerehrungs-Podest (320x200 Pixel)
+│       │   └── intro.png        # Startbildschirm (320x200 Pixel)
 │       └── sprites/
 │           ├── athletes_sheet.png # Spritesheet der Athleten (Animationsphasen)
 │           └── ui_sheet.png     # UI-Elemente, Flaggen-Muster, Ladebalken
@@ -42,24 +41,51 @@ bierfest-games/
 │   │   ├── App.js               # Einstiegspunkt & Initialisierung (bootstrap)
 │   │   ├── AssetLoader.js       # Asynchroner Preloader für Grafiken und Fonts
 │   │   ├── GameLoop.js          # Präzises Delta-Time-Timing (Atari ST 50Hz/60Hz V-Sync)
+│   │   ├── FullScreen.js        # Vollbild: was der Browser kann, hinein, hinaus, Querformat
 │   │   └── StateMachine.js      # Globaler Zustands-Manager (Lobby -> Spieldurchlauf)
 │   ├── disciplines/             # siehe doc/ADDING_A_DISCIPLINE.md
 │   │   ├── registry.js          # Liste aller Disziplinen in Spielreihenfolge
 │   │   ├── DisciplineRunner.js  # Regelkarte, Anzählen, Ergebniskarte für jede Disziplin
-│   │   ├── DisciplineRun.js     # Basisklasse für den Durchgang eines Spielers
-│   │   └── chug-siphon/         # Disziplin: Trichter-Exen (ein Ordner je Disziplin)
+│   │   ├── DisciplineRun.js     # Basisklasse für einen Auftritt (ein Spieler, im Duell zwei)
+│   │   ├── chug-siphon/         # Disziplin: Trichter-Exen (ein Ordner je Disziplin; karl.js = der Goldfisch)
+│   │   ├── mass-lift/           # Disziplin: Masskrug-Stemmen (Arm.js = Kräftemodell, visitors.js = wer dabei stört)
+│   │   └── finger-pull/         # Disziplin: Fingerhakeln, das erste Duell (Bout.js = Regeln einer Runde, smith.js = der Schmied, stage.js/pullers.js/crew.js/finale.js = was man sieht, tricks.js/trickPoses.js/effects.js = die acht Tricks)
 │   ├── input/
 │   │   └── UnifiedInput.js      # Tastatur-, Touchscreen-Zweizonen- & HTML5-Gamepad-Mapper
 │   ├── render/
 │   │   ├── AtariRenderer.js     # Canvas-Renderer mit Scanline-Rasterung & Palette-Splits
 │   │   ├── PixelFont.js         # Eigene Bitmap-Schrift (Zeichen in glyphs.js)
+│   │   ├── view.js              # Wie viel vom Zelt ein breiter Schirm neben der Bühne zeigt
 │   │   ├── painted.js           # Einmal gemalte, danach nur noch kopierte Bilder
+│   │   ├── woodwork.js          # Woraus die Menüs sind: Balken, Bretter, Schiefer, Holzwand
+│   │   ├── spun.js              # Gedrehte Bilder in ganzen Pixeln
+│   │   ├── leaning.js           # Geneigte Bilder: Streifen für Streifen um einen Pixel versetzt
 │   │   └── Transition.js        # Jalousie-Übergang zwischen den Bildschirmen
 │   ├── shared/                  # Von allen Disziplinen genutzt: HUD, Karten, Flaggen, Figuren
-│   │   ├── tent/                # Das Festzelt: Gäste, Blaskapelle, Stimmen (Festzelt.js = Bühne der Disziplinen)
-│   │   └── judges/              # Die drei Schiedsrichter: im Code gezeichnet, Regie, Sprüche, Töne, ihr Stand im Zelt
+│   │   ├── DuelViews.js         # Regel- und Ergebniskarte für zwei
+│   │   ├── Waldi.js             # Der Dackel, wenn er auf der Bühne ist
+│   │   ├── WarmUp.js            # Vor dem Start: erst die Macke, dann der Griff in Nahaufnahme
+│   │   ├── athlete/             # Die 16 Figuren: Aussehen, vier Körperformen (builds.js), Markenzeichen, Macken (rituals/), Lieblingsgetränke (drinks/), Hand (closeUp.js)
+│   │   ├── promille.js          # Was Alkohol mit Kraft, Ausdauer, Balance und Technik macht
+│   │   ├── inn/                 # Das Wirtshaus: Papier & Bierdeckel, Frau Huber, Wirt & Häusl, Durchsagen, Töne
+│   │   ├── tent/                # Das Festzelt: Tisch (frontTable.js), Gäste, Stammgäste (regulars.js), Leben an den Tischen (tableLife.js), Zwischenrufe, Bedienung, Blaskapelle, Stimmen (Festzelt.js = Bühne der Disziplinen)
+│   │   ├── judges/              # Die drei Schiedsrichter: im Code gezeichnet, Regie, Sprüche, Töne, ihr Stand im Zelt
+│   │   └── tug/                 # Das Tauziehen vor der Jury: Regeln, die beiden Mannschaften, Szene, Töne
 │   └── ui/
+│       ├── FullScreenButton.js  # Knopf neben SOUND, Taste F, „TURN IT FOR ME“
+│       ├── opening/             # Eröffnung: das Licht im gemalten Zelt (painting.js), Kauziges (oddities.js), Tierstimmen
+│       ├── backdrops/           # Woher die Figuren kommen: die Kulissen in der Auswahl
+│       ├── BreakScreen.js       # Zwischen den Disziplinen: trinken oder weiter
+│       ├── behindTheTent.js     # Der Ort dazu: Zeltplane von hinten, Schatten, Kuh, Kiste
+│       ├── wings.js             # Neben der Bühne: das Team, Lautsprecher, der Beste und die Rote Laterne
+│       ├── fairground.js        # Rummel der Siegerehrung: Riesenrad, Kettenkarussell, Bierzelt
+│       ├── ceremonyStage.js     # Schauplatz der Siegerehrung: Podest, Kapelle, Zuschauer
+│       ├── GoldenBeer.js        # Die Krüge mit dem flüssigen Gold
+│       ├── fullScreenHelp.js    # Hinweis beim Start & iPhone-Karte „Zum Home-Bildschirm“
 │       ├── LobbyManager.js      # Spieler-Registrierung, Sponsoren-Auswahl & sample-Trigger
+│       ├── signUpDesk.js        # Anmeldetisch: Gästebuch, Festbüro, Bierdeckel als Tasten
+│       ├── standingsBoard.js    # Die große Schiefertafel im Zelt, auf die Standings.js schreibt
+│       ├── inTheBeer.js         # Was im Bier des Titelbilds schwimmt
 │       ├── nameKeyboard.js      # QWERTZ-Bildschirmtastatur: Tasten, Cursor, erlaubte Zeichen
 │       ├── ScoringScreen.js     # Visualisierung der Schiedsrichter-Noten & Animationen
 │       └── VictoryPodium.js     # Siegerehrungs-Ablauf, Flaggen-Hissen & verlangsamtes Audio
@@ -67,6 +93,7 @@ bierfest-games/
 │   ├── bierfest-games-architecture.md
 │   ├── bierfest-games-asset-workflow.md
 │   ├── bierfest-games-disciplines.md
+│   ├── bierfest-games-dorfkolorit.md   # Designdokument: Ort, Bewohner, Material, Humor, Dosierung
 │   ├── bierfest-games-judges.md
 │   ├── bierfest-games-pixel-art-specifications.md
 │   ├── bierfest-games-programming-conventions.md

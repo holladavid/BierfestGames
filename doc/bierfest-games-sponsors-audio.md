@@ -79,7 +79,7 @@ To prevent trademark and copyright violations, the game employs the following pa
 *   **Logo Parody:** A derpy tabby with two eyes and two opinions. No striding tiger, no palm.
 *   **Flag Design:** Navy with a gold hem; on the right he has tried out his claws.
 
-**Drawing a crest:** the flags are painted in `js/shared/flagArt.js`, a cloth of 48 x 24 and a hand-drawn mini of 11 x 7 for each; `flag.logo_symbol` in `data/sponsors.json` names the crest. A sponsor without one gets a plain field in its colours until somebody draws it. Look at every crest from a distance before it goes in: shrunk to a few pixels it must not turn into a political or religious sign.
+**Drawing a crest:** the flags are painted in `js/shared/flagArt.js`, a cloth of 48 x 24 and a hand-drawn mini of 11 x 7 for each; `flag.logo_symbol` in `data/sponsors.json` names the crest. A sponsor without one gets a plain field in its colours until somebody draws it. How the cloth waves is not part of the crest: `js/shared/flagCloth.js` makes the phases of the animation from it. Look at every crest from a distance before it goes in: shrunk to a few pixels it must not turn into a political or religious sign.
 
 ---
 
@@ -195,6 +195,8 @@ The tracks in `data/music/` are written by `tools/generate_music.mjs`. They are 
 | Lobby | *Bossa Noagerl* | our own; its chorus quotes the refrain of *Trink, trink, Brüderlein trink* (see title waltz) | the quote: `title_waltz.json`, by a test |
 | Jukebox | *Drunken Sailor* | traditional sea shanty | thesession.org |
 | New world record | *Ein Prosit der Gemütlichkeit* | Georg Kunoth (1863-1927), words and music; free in the EU since 1998 | a MIDI file supplied with the project (melody and words only; chords are ours) |
+| Mass Lift, its result card, jukebox | *Bier her, Bier her, oder ich fall um* (`bier_her`, and `mass_lift` for the contest) | student song, author unknown. The melody was printed in 1842 as a lullaby, *Stille, stille, kein Geräusch gemacht*, and was in the students' songbooks by the 1850s | a MIDI file supplied with the project (melody and chords only); origin: lieder-archiv.de, volksliederarchiv.de |
+| Finger Pull, its result card, jukebox | *Tiroler Holzhackerbuab'n*, march op. 356 (`holzhackerbuam`) | Josef Franz Wagner (1856-1908), no words used; free in the EU since 1979 | a MIDI file supplied with the project (melody and chords only); the first bars also against the score example in the English Wikipedia |
 | Grinness | *The Wild Rover* | traditional folk song | thesession.org |
 | Heineklon | *Al die willen te kap'ren varen* | Flemish sea song, printed 1856 | folktunefinder.com, German Wikipedia |
 | Jagerkleister | *Ein Jäger aus Kurpfalz* | German hunting song, traditional | Essen Folksong Collection |

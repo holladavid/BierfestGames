@@ -5,6 +5,17 @@ import { drawText } from '../render/PixelFont.js';
 import BeerTent from '../shared/tent/BeerTent.js';
 import BrassBand from '../shared/tent/BrassBand.js';
 import SchunkelCrowd, { swayOffset } from '../shared/tent/SchunkelCrowd.js';
+import { bayShifts, drawBays, drawPosts } from '../shared/tent/bays.js';
+import { drawWaitress } from '../shared/tent/Waitress.js';
+import { board } from '../shared/Hud.js';
+import { playSnore } from '../shared/trickSounds.js';
+import { view } from '../render/view.js';
+import { drawBeam } from '../render/woodwork.js';
+import Painting, { drawSmoke } from './opening/painting.js';
+import {
+    cutKeg, drawBather, drawClock, drawCow, drawOverflow, drawPostThings, drawSparrows
+} from './opening/oddities.js';
+import { playCuckoo, playHowl, playMoo } from './opening/sounds.js';
 
 const INTRO_STATES = {
     OPENING: 'OPENING',
@@ -23,6 +34,7 @@ const INTRO_STATES = {
  * the keg, where he stands for the rest of its bar.
  */
 const ENTRANCE = { OPENING: 3, RUN_IN: 3.75, CLIMB: 2, STAGE_WALK: 3.25 };
+const PACE = 136 / ENTRANCE.RUN_IN; // pixels per second on the way to the stairs
 const LAST_CHORD = 1;
 const MARCH_PACE = 0.4; // of the running animation: a step on every beat
 
@@ -132,9 +144,6 @@ export default class IntroAnimation {
             { x: 302, y: 73, phase: 4.1 }
         ];
 
-        // Pre-built authentic Atari ST checkerboard dither patterns (no blurry gradients)
-        this.ditherPatterns = this.createDitherPatterns();
-
         this.isFinished = false;
         this.subState = INTRO_STATES.OPENING;
         this.stateTimer = 0;
@@ -173,6 +182,10 @@ export default class IntroAnimation {
         this.crowd = new SchunkelCrowd();
         this.band = new BrassBand();
         this.tent = new BeerTent();
+        this.painting = new Painting();
+        this.keg = null; // the painted one, cut out, for whoever looks over it
+        this.sinceMiss = Infinity;
+        this.sinceTap = Infinity;
         this.entranceTrack = null;
     }
 
@@ -217,6 +230,13 @@ export default class IntroAnimation {
         this.crowd.reset();
         this.band.reset();
         this.entranceTrack = entranceTrack;
+        this.sinceMiss = Infinity;
+        this.sinceTap = Infinity;
+        this.nextSnore = 1.4;
+        this.lastPhrase = null;
+        const bgImg = this.assetLoader.get('stadium_bg');
+        this.painting.prepare(bgImg);
+        this.keg ||= bgImg ? cutKeg(bgImg) : null;
 
         const athlete = athleteSheet(DEFAULT_LOOK);
         this.animator = new AthleteAnimator(this.renderer.ctx, athlete.image, athlete.data);
@@ -260,6 +280,7 @@ export default class IntroAnimation {
             this.runnerX = this.layout.standX;
             this.runnerY = this.layout.stageY;
             this.tapOpen = true;
+            this.sinceTap = 0;
             this.beerFill = 0;
             this.shakeTimer = 0.25;
             this.flashAlpha = 0.65;
@@ -282,29 +303,6 @@ export default class IntroAnimation {
         } else if (newState === INTRO_STATES.TRANSITION) {
             this.stopAudio({ keepMusic: true }); // the waltz plays on into the title screen
         }
-    }
-
-    createDitherPatterns() {
-        const makePattern = (rgba, size, onCheck) => {
-            const c = document.createElement('canvas');
-            c.width = size;
-            c.height = size;
-            const pctx = c.getContext('2d');
-            pctx.fillStyle = rgba;
-            for (let y = 0; y < size; y++) {
-                for (let x = 0; x < size; x++) {
-                    if (onCheck(x, y)) pctx.fillRect(x, y, 1, 1);
-                }
-            }
-            return this.renderer.ctx.createPattern(c, 'repeat');
-        };
-
-        return {
-            goldBeam: makePattern('rgba(255, 224, 109, 0.20)', 2, (x, y) => (x + y) % 2 === 0),
-            goldCore: makePattern('rgba(255, 246, 182, 0.16)', 4, (x, y) => (x + y) % 2 === 0 && y % 2 === 0),
-            blueBeam: makePattern('rgba(109, 182, 255, 0.16)', 2, (x, y) => (x + y) % 2 === 1),
-            floorPool: makePattern('rgba(255, 224, 109, 0.22)', 2, (x, y) => (x + y) % 2 === 0)
-        };
     }
 
     stopAudio({ keepMusic = false } = {}) {
@@ -334,6 +332,8 @@ export default class IntroAnimation {
         this.totalTimer += dt;
 
         if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+        this.sinceMiss += dt;
+        this.sinceTap += dt;
         if (this.flashAlpha > 0) this.flashAlpha = Math.max(0, this.flashAlpha - dt * 2.8);
 
         const anyAction =
@@ -356,6 +356,9 @@ export default class IntroAnimation {
 
         switch (this.subState) {
             case INTRO_STATES.OPENING:
+                // On a wide screen he is in the picture long before he gets to the painted tent.
+                this.runnerX = this.layout.startX - PACE * (ENTRANCE.OPENING - this.stateTimer);
+                if (this.runnerX > view.left - 20) this.updateDustSpawner(dt, this.runnerX - 6, this.runnerY - 1);
                 if (this.stateTimer >= ENTRANCE.OPENING) {
                     this.synth?.playCrowdCheerSFX?.(1.6);
                     this.enterState(INTRO_STATES.RUN_IN);
@@ -438,7 +441,7 @@ case INTRO_STATES.RUN_IN: {
         }
 
         if (this.animator) {
-            const marching = [INTRO_STATES.RUN_IN, INTRO_STATES.CLIMB, INTRO_STATES.STAGE_WALK].includes(this.subState);
+            const marching = [INTRO_STATES.OPENING, INTRO_STATES.RUN_IN, INTRO_STATES.CLIMB, INTRO_STATES.STAGE_WALK].includes(this.subState);
             this.animator.update(marching ? dt * MARCH_PACE : dt);
         }
 
@@ -450,9 +453,33 @@ case INTRO_STATES.RUN_IN: {
         }
 
         this.crowd.update(dt, this.waltz());
+        this.updateAnimals(dt);
         this.band.update(dt, { notes: this.musicPlayer?.getNotes?.(), beat: this.score().beat });
         if (this.subState !== INTRO_STATES.TRANSITION) this.trackNodes(this.tent.updateSounds(dt, this.synth));
         this.updateParticles(dt);
+    }
+
+    /** One snores through the drum roll, the cow greets the beer, and the dog sings every last bar. */
+    updateAnimals(dt) {
+        if (this.subState === INTRO_STATES.TAP_CHALLENGE && (this.nextSnore -= dt) <= 0) {
+            this.nextSnore = 3.2;
+            playSnore(this.synth);
+        }
+        if (this.sinceTap >= 1.5 && this.sinceTap - dt < 1.5) playMoo(this.synth);
+        const { beat } = this.waltz();
+        if (beat === undefined) return;
+        const phrase = Math.floor((beat + 3) / 48);
+        if (this.lastPhrase !== null && phrase > this.lastPhrase) playHowl(this.synth);
+        this.lastPhrase = phrase;
+    }
+
+    /** What the oddities of the tent have to know (opening/oddities.js). */
+    situation() {
+        const mood = this.subState === INTRO_STATES.TAP_CHALLENGE ? 'hush' : this.crowd.party ? 'party' : 'calm';
+        return {
+            mood, time: this.totalTimer, beat: this.waltz().beat ?? null,
+            sinceMiss: this.sinceMiss, sinceTap: this.sinceTap, runnerX: this.runnerX
+        };
     }
 
     /** Where the waltz is while the guests dance to it: from the finale on. */
@@ -536,7 +563,9 @@ case INTRO_STATES.RUN_IN: {
             this.pendingTapOpen = false;
             this.animator.setAnimation('miss');
             this.feedbackText = 'BONK! TRY AGAIN!';
+            this.sinceMiss = 0;
             this.playTapSFX('miss');
+            playCuckoo(this.synth, 0.18); // everybody is a critic
             return;
         }
 
@@ -698,10 +727,10 @@ case INTRO_STATES.RUN_IN: {
 
     spawnConfettiBurst() {
         const confettiColors = [[7, 7, 7], [2, 5, 7], [7, 6, 1]];
-        for (let i = 0; i < 22; i++) {
+        for (let i = 0; i < 22 + view.wing / 4; i++) {
             if (this.particles.length >= 90) break;
             this.particles.push({
-                x: 40 + Math.random() * 240,
+                x: view.left + 40 + Math.random() * (view.width - 80),
                 y: 26 + Math.random() * 24,
                 vx: (Math.random() - 0.5) * 32,
                 vy: 14 + Math.random() * 22,
@@ -738,15 +767,12 @@ case INTRO_STATES.RUN_IN: {
         ctx.save();
         ctx.translate(shakeX, shakeY);
 
-        // 1. Bierzelt Background PNG
+        // 1. The painted tent in the light of the moment, with everything that is far away
         const bgImg = this.assetLoader ? this.assetLoader.get('stadium_bg') : null;
-        if (bgImg) {
-            ctx.drawImage(bgImg, 0, 0, 320, 200);
-        } else {
-            this.renderer.clear('#181008');
-        }
-
-        this.tent.drawLight(ctx, this.totalTimer, this.crowd.party);
+        const now = this.situation();
+        if (!this.painting.draw(ctx, now)) this.renderer.clear('#181008');
+        this.renderSpotlights(ctx, beat, now.mood);
+        drawCow(ctx, now, this.keg);
         this.tent.drawDecoration(ctx);
         this.band.draw(ctx, {
             ...this.score(),
@@ -754,99 +780,75 @@ case INTRO_STATES.RUN_IN: {
             ready: this.subState === INTRO_STATES.TAP_CHALLENGE
         });
 
-        // 2. Crowd: beer mugs on the painted guests, then the guests at the front tables,
-        // who sway and toast once the keg is tapped
+        // 2. The hall: mugs in the hands of the painted guests, the same again in every bay, then
+        // the tables at the front, with the waitress in the aisle behind them
         this.renderCrowdCheers(ctx, beat, beatPulse);
-        this.crowd.draw(ctx, {
-            beat: this.waltz().beat ?? null,
-            betweenRows: () => this.tent.drawWaitress(ctx, this.totalTimer)
-        });
-
-        // 3. Retro Dithered Stage Spotlights & Animated Bulb Halos (behind sprites for crisp outlines)
-        this.renderSpotlights(ctx, beat);
+        drawBays(ctx, shakeX, shakeY);
+        drawSmoke(ctx, this.totalTimer, now.mood === 'party');
         this.renderLanternGlow(ctx, beat, beatPulse);
+        drawClock(ctx, now);
+        drawSparrows(ctx, now);
+        this.crowd.draw(ctx, { beat: now.beat, betweenRows: () => drawWaitress(ctx, this.totalTimer) });
 
-        // Dirndl cheering lady stands slightly upstage (drawn behind the athlete)
+        // 3. On the stage: the Dirndl lady stands slightly upstage, behind the athlete
         if (this.dirndlAnimator) {
             this.dirndlAnimator.draw(this.layout.dirndlX, this.layout.dirndlY, this.dirndlFlipX);
         }
 
-        // 4. Bavarian Athlete Sprite (drawn from foot-pivot, flips cleanly in place)
         if (this.animator) {
             this.animator.draw(this.runnerX, this.runnerY, this.athleteFlipX);
             this.renderBlush(ctx);
             this.renderAthleteEmote(ctx);
         }
 
-        // Masskrug under the faucet, in front of whoever stands at the keg
+        // Masskrug under the faucet, in front of whoever stands at the keg, and where it runs over
+        drawOverflow(ctx, now);
         this.renderBeerMugAndStream(ctx);
+        drawBather(ctx, now, this.painting.sheet(now.mood));
 
-        // 5. Particles (dust, wood splinters, beer foam, confetti)
+        // 4. Particles (dust, wood splinters, beer foam, confetti)
         this.particles.forEach(p => {
             ctx.fillStyle = this.renderer.atari9BitToRgb(p.color);
             ctx.fillRect(Math.floor(p.x), Math.floor(p.y), p.size, p.size);
         });
 
+        // 5. Nearer than everything else: the posts between the bays
+        drawPosts(ctx, bgImg);
+        if (bgImg) drawPostThings(ctx, now);
+
         ctx.restore();
 
-        // 6. Impact Flash Overlay
-        if (this.flashAlpha > 0) {
-            ctx.fillStyle = `rgba(255, 250, 210, ${this.flashAlpha.toFixed(2)})`;
-            ctx.fillRect(0, 0, 320, 200);
-        }
+        this.renderFlash(ctx);
 
-        // 7. Crisp UI Overlays (never shake)
+        // 6. Crisp UI Overlays (never shake)
         this.renderUI(ctx);
 
-        // 8. Atari Scanline Wipe (Opening / Exit)
+        // 7. Atari Scanline Wipe (Opening / Exit)
         this.renderWipeOverlay(ctx);
     }
 
-renderSpotlights(ctx, beat) {
-        const isTap = this.subState === INTRO_STATES.TAP_CHALLENGE;
-        const isParty = this.subState === INTRO_STATES.FOUNTAIN || this.subState === INTRO_STATES.FINALE;
+    /** The hit: every other pixel of the picture goes white, then every fourth. */
+    renderFlash(ctx) {
+        if (this.flashAlpha <= 0.08) return;
+        const loose = this.flashAlpha < 0.35;
+        this.flash ??= [0, 1].map((thin) => {
+            const c = Object.assign(document.createElement('canvas'), { width: 4, height: 4 });
+            const p = c.getContext('2d');
+            p.fillStyle = this.renderer.atari9BitToRgb([7, 7, 5]);
+            for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) if (thin ? (x + y * 2) % 4 === 0 : (x + y) % 2) p.fillRect(x, y, 1, 1);
+            return ctx.createPattern(c, 'repeat');
+        });
+        ctx.fillStyle = this.flash[loose ? 1 : 0];
+        ctx.fillRect(view.left, 23, view.width, 177);
+    }
 
-        // Subtle tent dimming during the dramatic drum roll before tapping
-        if (isTap) {
-            ctx.fillStyle = 'rgba(0, 0, 12, 0.24)';
-            ctx.fillRect(0, 0, 320, 200);
-        }
-
-        const drawCone = (topX, topW, botX, botW, botY, pattern) => {
-            ctx.save();
-            ctx.fillStyle = pattern;
-            ctx.beginPath();
-            ctx.moveTo(Math.floor(topX - topW / 2), 0);
-            ctx.lineTo(Math.floor(topX + topW / 2), 0);
-            ctx.lineTo(Math.floor(botX + botW / 2), Math.floor(botY));
-            ctx.lineTo(Math.floor(botX - botW / 2), Math.floor(botY));
-            ctx.closePath();
-            ctx.fill();
-            ctx.restore();
-        };
-
-        if (isParty) {
-            const swayA = Math.sin(beat * 0.785) * 28;
-            const swayB = Math.cos(beat * 0.785 + 0.6) * 34;
-
-            drawCone(262, 12, 266 + swayA, 70, 136, this.ditherPatterns.goldBeam);
-            drawCone(178, 12, 224 + swayB, 64, 132, this.ditherPatterns.blueBeam);
-
-            ctx.fillStyle = this.ditherPatterns.floorPool;
-            ctx.fillRect(242, 125, 52, 7);
-            ctx.fillRect(248, 123, 40, 2);
-            ctx.fillRect(248, 132, 40, 2);
-        } else if (isTap) {
-            drawCone(266, 10, 268, 64, 136, this.ditherPatterns.goldBeam);
-            drawCone(266, 6,  268, 34, 134, this.ditherPatterns.goldCore);
-
-            ctx.fillStyle = this.ditherPatterns.floorPool;
-            ctx.fillRect(246, 125, 44, 6);
-            ctx.fillRect(252, 123, 32, 2);
-            ctx.fillRect(252, 131, 32, 2);
-        } else {
-            drawCone(274, 10, 276, 54, 135, this.ditherPatterns.goldCore);
-        }
+    /** On the stage, behind the band: the painting in brighter light. */
+    renderSpotlights(ctx, beat, mood) {
+        if (mood === 'party') {
+            this.painting.beam(ctx, 178, 12, 224 + Math.cos(beat * 0.785 + 0.6) * 34, 64, 140);
+            this.painting.beam(ctx, 262, 12, 262 + Math.sin(beat * 0.785) * 24, 74, 146);
+        } else if (mood === 'hush') this.painting.beam(ctx, 266, 10, 268, 68, 146);
+        else this.painting.beam(ctx, 274, 10, 276, 54, 140);
     }
 
     renderLanternGlow(ctx, beat, beatPulse) {
@@ -884,7 +886,10 @@ renderSpotlights(ctx, beat) {
         });
 
         // 2. Left chandelier candles (gentle organic flicker)
-        this.chandelierLights.forEach(l => {
+        const chandeliers = [0, ...bayShifts()].flatMap((shift) => this.chandelierLights
+            .filter(({ x }) => !shift || (x < 93 && x + shift > view.left && x + shift < view.right))
+            .map((l) => ({ ...l, x: l.x + shift })));
+        chandeliers.forEach(l => {
             const flick = Math.sin(this.totalTimer * 7.5 + l.phase) > 0.25;
             ctx.fillStyle = flick ? warmHalo : dimHalo;
             ctx.fillRect(l.x - 1, l.y, 3, 1);
@@ -1069,11 +1074,7 @@ renderSpotlights(ctx, beat) {
     }
 
     renderUI(ctx) {
-        // Top header strip
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
-        ctx.fillRect(0, 0, 320, 22);
-        ctx.fillStyle = this.renderer.atari9BitToRgb([7, 5, 0]);
-        ctx.fillRect(0, 22, 320, 1);
+        drawBeam(ctx);
 
         const mobile = Boolean(window.app?.input?.isMobileMode());
 
@@ -1088,20 +1089,17 @@ renderSpotlights(ctx, beat) {
         // Interactive Timing Bar during TAP_CHALLENGE
         if (this.subState === INTRO_STATES.TAP_CHALLENGE) {
             this.renderTimingBar(ctx);
-            this.renderBottomBanner(ctx, mobile ? 'TAP HIT! TO SWING MALLET!' : 'SPACE: SWING MALLET!', '#00ff00');
+            this.renderBottomBanner(ctx, mobile ? 'TAP TO SWING THE MALLET!' : 'SPACE: SWING MALLET!', '#00ff00');
             return;
         }
 
         // Rating badge & prompt in FINALE
         if (this.subState === INTRO_STATES.FINALE) {
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
-            ctx.fillRect(62, 27, 196, 15);
-            ctx.strokeStyle = this.renderer.atari9BitToRgb([7, 5, 0]);
-            ctx.strokeRect(62, 27, 196, 15);
+            board(ctx, 82, 28, 156, 12);
             this.drawCenteredText(ctx, this.ratingText, 37, '#ffffff', 'bold 8px monospace');
             this.renderBottomBanner(
                 ctx,
-                mobile ? 'TAP ENTER TO CONTINUE' : 'PRESS SPACE / START TO ENTER',
+                mobile ? 'TAP TO CONTINUE' : 'PRESS SPACE / START TO ENTER',
                 Math.floor(this.totalTimer * 3) % 2 === 0 ? '#00ff00' : '#009224'
             );
             return;
@@ -1115,11 +1113,12 @@ renderSpotlights(ctx, beat) {
             this.subState === INTRO_STATES.STAGE_WALK
         ) {
             if (Math.floor(this.totalTimer * 2.5) % 2 === 0) {
-                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
-                ctx.fillRect(166, 180, 148, 15);
+                board(ctx, 170, 183, 98, 10);
                 ctx.fillStyle = '#00ff00';
                 ctx.font = '7px monospace';
-                drawText(ctx, mobile ? 'TAP: JUMP TO KEG TAP' : 'SPACE: JUMP TO KEG TAP', 173, 190);
+                ctx.textAlign = 'center';
+                drawText(ctx, mobile ? 'TAP: JUMP TO KEG TAP' : 'SPACE: JUMP TO KEG TAP', 219, 191);
+                ctx.textAlign = 'left';
             }
         }
     }
@@ -1131,10 +1130,7 @@ renderSpotlights(ctx, beat) {
         const bh = 10;
 
         // Outer frame
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(bx - 2, by - 2, bw + 4, bh + 4);
-        ctx.strokeStyle = '#ffffff';
-        ctx.strokeRect(bx - 2, by - 2, bw + 4, bh + 4);
+        board(ctx, bx, by, bw, bh);
 
         // Red miss background
         ctx.fillStyle = this.renderer.atari9BitToRgb([6, 0, 0]);
@@ -1160,18 +1156,26 @@ renderSpotlights(ctx, beat) {
 
         // Feedback label beneath bar
         if (this.feedbackText) {
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
-            ctx.fillRect(75, by + 16, 170, 13);
-            this.drawCenteredText(ctx, this.feedbackText, by + 25, this.renderer.atari9BitToRgb([7, 6, 1]), 'bold 8px monospace');
+            ctx.save(); // beside the clock: the cuckoo has something to say as well
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(152, by + 16, 122, 11);
+            ctx.font = 'bold 8px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = this.renderer.atari9BitToRgb([7, 6, 1]);
+            drawText(ctx, this.feedbackText, 213, by + 25);
+            ctx.restore();
         }
     }
 
+    /** Beside the front table and the tub, which have something to show down there. */
     renderBottomBanner(ctx, text, color) {
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
-        ctx.fillRect(28, 178, 264, 17);
-        ctx.strokeStyle = this.renderer.atari9BitToRgb([7, 5, 0]);
-        ctx.strokeRect(28, 178, 264, 17);
-        this.drawCenteredText(ctx, text, 189, color, 'bold 8px monospace');
+        board(ctx, 104, 183, 168, 12);
+        ctx.save();
+        ctx.font = 'bold 8px monospace';
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        drawText(ctx, text, 188, 192, 166);
+        ctx.restore();
     }
 
     renderWipeOverlay(ctx) {
@@ -1189,7 +1193,7 @@ renderSpotlights(ctx, beat) {
         ctx.fillStyle = '#000000';
         const cover = Math.ceil(bandH * ratio);
         for (let y = 0; y < 200; y += bandH) {
-            ctx.fillRect(0, y, 320, cover);
+            ctx.fillRect(view.left, y, view.width, cover);
         }
     }
 

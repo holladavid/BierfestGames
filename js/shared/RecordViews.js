@@ -1,5 +1,6 @@
 import { rgb } from '../render/palette.js';
 import { drawText } from '../render/PixelFont.js';
+import { shouldersUp } from './athlete/builds.js';
 import { drawFrontFigure } from './athlete/front.js';
 import { getLook } from './athlete/looks.js';
 import { board } from './Hud.js';
@@ -74,9 +75,11 @@ export function drawRecordCard(ctx, { record, previous, metric, event, player, b
     // The winner sways to the music, a full Mass in each raised hand
     const x = 66 + Math.round(Math.sin((beat * Math.PI) / 2) * 3);
     const lift = onBeat ? 2 : 0;
-    drawFrontFigure(ctx, getLook(player.look), x, 168, { mood: 'done', bob: onBeat ? 0 : 1 });
-    drawMug(ctx, x + 18, 92 - lift, false);
-    drawMug(ctx, x - 34, 92 - lift, true);
+    const look = getLook(player.look);
+    drawFrontFigure(ctx, look, x, 168, { mood: 'done', bob: onBeat ? 0 : 1 });
+    const [out, high] = [look.build.shoulders, 92 - shouldersUp(look) - lift];
+    drawMug(ctx, x + 18 + out, high, false);
+    drawMug(ctx, x - 34 - out, high, true);
 
     const middle = 208;
     ctx.fillStyle = player.sponsor?.ui_accent || gold;
@@ -105,7 +108,7 @@ export function drawRecordCard(ctx, { record, previous, metric, event, player, b
 
     if (blink) {
         ctx.fillStyle = '#00FF00';
-        drawText(ctx, mobile ? 'TAP NEXT TO GO ON' : 'PRESS SPACE TO GO ON', middle, 167, 180);
+        drawText(ctx, mobile ? 'TAP TO GO ON' : 'PRESS SPACE TO GO ON', middle, 167, 180);
     }
     ctx.textAlign = 'left';
 }

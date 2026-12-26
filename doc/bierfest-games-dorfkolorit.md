@@ -1,0 +1,314 @@
+# Bierfest Games – Dorfkolorit (Designdokument)
+
+Dieses Dokument hält fest, was das Spiel **urig, kauzig und sonderbar** macht, damit jeder neue Bildschirm, jede Disziplin und jeder Witz im selben Dorf spielt.
+
+*   **Was hier steht, ist im Spiel**, wenn nichts anderes dabeisteht. Ideen sind mit **Vorschlag** gekennzeichnet.
+*   **Bedienbarkeit geht vor.** Wo Kolorit und Lesbarkeit sich streiten, gewinnen die [UI/UX-Regeln](./bierfest-games-ui-ux-guidelines.md).
+*   **Pfade sind gekürzt:** `inn/` und `tent/` liegen in `js/shared/`, `chug-siphon/` und `mass-lift/` in `js/disciplines/`, alles andere in `js/`.
+*   Daneben gelten: [Figuren](./bierfest-games-characters.md), [Jury](./bierfest-games-judges.md), [Pixel-Art](./bierfest-games-pixel-art-specifications.md), [neue Disziplin](./ADDING_A_DISCIPLINE.md).
+
+---
+
+## 1. Leitbild
+
+> Ein Volksfest in einem Dorf, in dem jeder jeden kennt und sich niemand mehr über etwas wundert.
+
+| Wort | Heißt bei uns | Beispiel |
+| :--- | :--- | :--- |
+| **urig** | Alles ist aus Holz, Papier, Kreide, Stoff oder Bier. Es ist gebraucht. | Die Tafel hat Wischspuren, das Gästebuch einen Bierrand. |
+| **kauzig** | Jeder hat eine Eigenart und einen Grund dafür. | Im Festzelt strickt eine Oma, während neben ihr gebrüllt wird. |
+| **sonderbar** | Eine Sache im Bild stimmt nicht, und keiner spricht es an. | Im Spülbottich sitzt einer mit Schnorchel. |
+
+**Der wichtigste Satz:** Das Dorf nimmt alles ernst. Komisch ist es nur für uns. Sobald jemand im Bild „Witz!“ ruft, ist der Witz kaputt.
+
+**Das sind wir nicht:** Oktoberfest-Werbung, Après-Ski, Fantasy-Taverne, Internet-Humor. Und kein Menü darf nach Computer aussehen (einzige Ausnahme: der Ladebildschirm, denn der ist einer).
+
+---
+
+## 2. Das Dorf
+
+### Orte
+
+| Ort | Wo im Spiel | Was ihn ausmacht |
+| :--- | :--- | :--- |
+| **Das Festzelt** | Eröffnung, Disziplinen, Jury, Ergebnistafel | Weiß-blaues Dach, Hopfengirlande, Biertische, Bühne aus Brettern. Es ist überall **dasselbe** Zelt. |
+| **Das Festbüro** | Anmeldung | Bretterwand, Akten, Klingel, ein angebissenes Brot |
+| **Hinter dem Zelt** | Zwischen den Disziplinen | Die Plane leuchtet von innen, die Schatten der Tische schunkeln darauf, die Musik ist gedämpft. Hier trinkt jeder, was er selbst mitgebracht hat |
+| **Das Häusl** | Pause | Holz, ein Herz in der Tür, besetzt |
+| **Der Festplatz** | Siegerehrung | Abenddämmerung, Riesenrad, Kettenkarussell, das Zelt nebenan |
+| **Daheim** | Figurenauswahl | Woher jede Figur kommt, siehe [Figuren](./bierfest-games-characters.md#where-they-come-from) |
+
+### Festlegungen
+
+1.  **Es ist immer derselbe Abend.** Zwischen Eröffnung und Siegerehrung liegt ein einziges Fest.
+2.  **Das Programm ist von 1988, das Dorf hat kein Datum.** Jahreszahlen kommen nur in Pointen vor (der Bus von 1962, der letzte Knödel von 2009) und müssen nicht zueinander passen. Nur ein Weltrekord trägt das echte Datum.
+3.  **Technik endet beim Lautsprecher.** Es gibt Glühbirnen, Traktoren und eine Musikbox mit grüner Röhre. Es gibt keine Handys, keine Computer, kein Internet.
+4.  **Die große Welt kommt nur als Sponsor vor.** Die Biermarken zahlen, das Dorf trinkt.
+5.  **„Grandma Huber“ und Frau Huber sind dieselbe Person.** Sie führt das Festbüro und hat das Armdrücken gewonnen.
+6.  **Die Bedienung ist nicht Vroni.** Vroni hat heute frei und will selbst einmal bedient werden.
+7.  **Eigene Getränke sind verboten, und jeder hat welche dabei.** Der Wirt weiß es, denn er sieht die Schatten.
+8.  **Das Dorf hat keinen Namen.** Einen Namen hat nur der Gegner: das Unterdorf (*Lower Village*).
+
+---
+
+## 3. Sechs Fragen vor jedem neuen Detail
+
+1.  **Kann man es anfassen?** Oder ist es nur Oberfläche?
+2.  **Wem gehört es, und warum ist es hier?** Ein Satz genügt. Fehlt er, ist es Dekoration.
+3.  **Gibt es das schon?** Einen laufenden Witz weitererzählen (Abschnitt 6) ist besser als ein neuer.
+4.  **Was macht es, wenn im Spiel etwas passiert?** Das Huhn fällt um, wenn Hias seinen Trick macht. Ein Detail, das nie reagiert, ist Tapete.
+5.  **Versteht man das Bild ohne Ton und ohne zu lesen?**
+6.  **Stört es beim Spielen?** Dann muss es warten, leiser werden oder weg (Abschnitt 10).
+
+Am besten sind Details, die **nebenbei etwas anzeigen**: Karl, der Goldfisch, zeigt an, dass das Bier zur Neige geht, und erschrickt vor der Luftblase. Die Schnecke erreicht ihre Fahne genau zur Weltrekordzeit.
+
+---
+
+## 4. Material: Woraus Dialoge sind
+
+Alles, was Text trägt, ist ein Gegenstand aus dem Zelt. Die Bauteile stehen in `js/render/woodwork.js`, `js/shared/Hud.js` und `js/shared/inn/paper.js`.
+
+| Zweck | Gegenstand | Funktion |
+| :--- | :--- | :--- |
+| Überschrift | auf einen Balken gemalt | `drawBeam()` (über `renderStatusHeader()`) |
+| Knopf | Brett mit zwei Nägeln: `plain` Holz, `go` grün, `bad` rot, `off` | `drawSign()`; `hot` heißt: hier steht der Cursor |
+| Regeln, Ergebnisse, Fragen | Schiefer im Holzrahmen, Kreide | `board()`, `chalkDust()`, `chalkLine()` |
+| Liste zum Eintragen | das Gästebuch | `drawBook()` |
+| Neuigkeiten, Hausregeln, Aushänge | Zettel mit Reißzwecke | `drawNote()`, `writeNote()` |
+| Amtliches | Stempelabdruck | `drawPrint()` |
+| Tasten | Bierdeckel | `drawMat()` |
+| Abrechnung | Striche auf dem Bierdeckel | `drawTally()` |
+| Getränke | Glas, Krug, Dose, Schöpflöffel: Der Inhalt bleibt waagrecht, egal wie man sie hält | `drawVessel()` in `athlete/drinks/vessels.js` |
+| Knopfleiste unten | ein Regalbrett | `drawShelf()`, `drawShelfHint()` |
+| Gesprochenes | Sprechblase | `bubble()` in `js/shared/tent/pixelMaps.js` |
+
+*   **Geschrieben wird, wie es zum Material passt:** Kreide erscheint nach und nach, Stempel fallen herunter, Zettel hängen auf einmal da.
+*   Knöpfe außerhalb des Bildes (HTML) benutzen dieselben Farben: `--wood`, `--cream`, `--enamel` in `css/retro.css`.
+*   **Neues Material** nur, wenn keines passt. Dann kommt es in den Baukasten, nicht in den einzelnen Bildschirm.
+
+---
+
+## 5. Wer hier wohnt
+
+Wer schon da ist, wird wiederverwendet. Ein bekanntes Gesicht an einem neuen Ort ist mehr wert als ein neues Gesicht.
+
+### Leute
+
+| Wer | Wo | Eigenart |
+| :--- | :--- | :--- |
+| **Frau Huber** | Festbüro (`inn/clerk.js`) | Stempelt, streicht durch, hat zu jeder Figur etwas zu sagen. Hasst Papierkram. |
+| **Der Wirt** | Rückfragen (`inn/callers.js`), Schiedsrichter beim Fingerhakeln (`finger-pull/crew.js`) | Glatze, Schnauzer, beide Hände am Schild. Denkt ans Geschäft. Fliegt jemand über den Tisch, rettet er sein Bier und sonst nichts. Wer beim Hakeln einschläft, bekommt die Kuhglocke. |
+| **Die Feuerwehr** | Fingerhakeln (`finger-pull/crew.js`) | Zwei Mann, ein langer und ein runder, mit den Helmen ihrer Großväter. Fangen den Sieger auf. Einer von beiden schläft immer im Stehen. |
+| **Dieter**, der Richter | Jury, und beim Fingerhakeln unter dem Tisch (`finger-pull/effects.js`) | Kennt die Stammgäste und jeden Tisch von unten. Trinkt, was herumsteht. |
+| **Jemand im Häusl** | Pause (`inn/callers.js`) | Zwei Augen im Herz. Man erfährt nie, wer es ist. |
+| **Die Bedienung** | Eröffnung, Trichtersaufen, Maßkrugstemmen (`tent/Waitress.js`) | Beim Maßkrugstemmen schenkt sie auf der Bühne nach, also fehlt sie an den Tischen. |
+| **Die Blechschädel** | Eröffnung, Disziplinen, Siegerehrung (`tent/BrassBand.js`) | Spielen wirklich, was man hört. |
+| **Der Schläfer** | Eröffnung, Disziplinen | Sitzt der Bühne am nächsten. Hebt beim Prosit den Krug, ohne aufzuwachen. |
+| **Die strickende Oma** | Eröffnung, Disziplinen | In der Eröffnung wird der Schal immer länger. |
+| **Fußbad, Gamsbart, Kind mit Ballon** | Eröffnung (`tent/regulars.js`) | Das Kind trinkt Limo. Kinder trinken bei uns immer Limo. |
+| **Der im Bottich** | Eröffnung (`ui/opening/oddities.js`) | Hut und Schnorchel. Taucht nach dem Anstich auf und bekommt ab, was aus Sepps Krug überläuft. |
+
+### Tiere
+
+| Wer | Wo | Eigenart |
+| :--- | :--- | :--- |
+| **Waldi**, der Dackel | Eröffnung und Disziplinen, unterm Tisch; beim Maßkrugstemmen und beim Fingerhakeln auch auf der Bühne (dort holt er die Breze); vor der Jury zieht er als Letzter an unserem Tau | Ist wegen der Wurst da. In der Eröffnung liegt er trotz Hundeverbot im Zelt und jault am Ende jeder Strophe. |
+| **Das Huhn** | Tisch der Disziplinen (`tent/tableLife.js`) | Geht auf und ab, pickt, flattert bei Lärm, bleibt bei Spannung stehen. |
+| **Karl**, der Goldfisch | Trichter (`chug-siphon/karl.js`) | Zieht um, bevor es eng wird, und gibt damit das Zeichen zum Endspurt. Es wurde noch nie ein Karl verschluckt. |
+| **Die Schnecke** | Maßkrugstemmen (`mass-lift/scene.js`) | Tritt gegen den Weltrekord an. |
+| **Die Kuh** | Eröffnung und hinter dem Zelt | Hat bezahlt. Drinnen sieht man, was vorne ist, draußen den Rest. |
+| **Die Katze** | auf der Ergebnistafel | Schläft. |
+| **Die Fliege** | Titelbild, Gästebuch, Regelkarte, Frau Hubers Brot | Auf dem Titelbild hat sie einen Schwimmreifen. |
+| **Zwei Spatzen** | Balken des Zelts | Fliegen auf, wenn es laut wird. |
+| **Kuckuck und Wolpertinger** | Uhr und Pfosten | Der eine verspottet Fehlschläge, der andere schaut zu. Hinter dem Zelt sieht man ab und zu seinen Schatten hüpfen. |
+| **Gustl**, die Ziege | bei Liesl | Frisst Lose und Formulare. |
+
+**Namen** bekommt jemand erst, wenn ein Witz einen braucht. Huhn, Kuh und Katze kommen bisher ohne aus.
+
+---
+
+## 6. Laufende Witze
+
+Ein laufender Witz wird **weitergedreht, nicht wiederholt**: Jede neue Stelle erzählt ein Stück mehr oder zeigt die Folge.
+
+| Thema | Bisher | Regel |
+| :--- | :--- | :--- |
+| **Das Gebiss** | Schwimmt im Titelbier, wird per Durchsage und Aushang gesucht, soll am Festbüro abgegeben werden, hat laut Hausregel ein eigenes Glas | Der Besitzer wird nie gezeigt. |
+| **Das Klo** | Schild „WC 2 KM“, besetztes Häusl, gesuchter Schlüssel | Es ist immer weit weg oder besetzt. |
+| **Die Kuh** | Schaut ins Zelt, darf 60 Liter, verkauft wird eine mit wenig Milch, nimmt Beschwerden entgegen | Sie wird behandelt wie jeder andere Gast. |
+| **Verbotsschilder** | Unter dem Hundeverbot liegt der Dackel, unter „Own drinks forbidden“ steht die Kiste mit den eigenen Getränken | Was verboten ist, passiert direkt darunter. Niemand zeigt darauf. |
+| **Der Bus** | Haltestelle mit „Next bus: 1962“, er kommt und hält nicht, der letzte fuhr 1987 | Mitgefahren ist noch keiner. |
+| **Die Feuerwehr** | Braucht ihren Schlauch zurück (er hängt am Trichter), ist bereit, kann aber schlecht stehen, und schläft beim Fingerhakeln im Dienst | Es brennt nie. Nur aus Xaver und Resi, und da reißen sie bloß die Hände hoch: Der Schlauch hängt ja am Trichter. |
+| **Die Tuba** | Hat immer recht, ist bewohnt | Wer darin wohnt, bleibt offen. |
+| **Der Bürgermeister** | Darf nicht gefüttert werden, muss kehren | Er kommt nie selbst ins Bild. |
+| **Das Unterdorf** | Hält seit vier Uhr das Tau fest, obwohl das Tauziehen vorbei ist | Es lässt nicht los. Lange hörte man nur von ihm, jetzt steht es vor der Jury und zieht. Beim Fingerhakeln schickt es seinen Schmied, der nur den kleinen Finger nimmt. |
+
+---
+
+## 7. Sprache
+
+### So klingt das Dorf
+
+Erste Zeile sachlich, zweite Zeile kippt. Trocken, kurz, ohne Erklärung.
+
+| Gut | Schlecht | Warum |
+| :--- | :--- | :--- |
+| LITTLE MAXI WANTS TO BE PICKED UP. / LITTLE MAXI IS 43. | FUNNY MAXI IS LOST AGAIN, LOL! | Die Durchsage weiß nicht, dass sie komisch ist. |
+| THE COW AT THE BACK ENTRANCE HAS PAID. / PLEASE LET HER IN. | THERE IS A CRAZY COW IN THE TENT! | „Verrückt“ sagt im Dorf keiner. |
+| WHO SPILLS, LICKS. | PLEASE TRY NOT TO SPILL YOUR BEER. | Hausregeln bitten nicht. |
+
+### Wer wie redet
+
+| Stimme | Tonfall | Steht in |
+| :--- | :--- | :--- |
+| Lautsprecher | amtlich, höflich, zwei Zeilen | `ANNOUNCEMENTS`, `inn/announcements.js` |
+| Frau Huber | Befehle und Seufzer, immer passend zur Geschichte der Figur | `REMARKS`, `inn/clerk.js` |
+| Wirt, Häusl | eine Frage oder ein Vorwurf | `says` und `FROM_THE_HOUSE`, `core/App.js` |
+| Zwischenrufer | ungeduldig, mit den eigenen Sorgen beschäftigt | `HECKLES`, `tent/heckles.js` |
+| Hausregel | Verbot mit Nummer | `HOUSE_RULES`, `shared/Overlays.js` |
+| Aushang | Kleinanzeige mit Bild | `POSTERS`, `tent/tableLife.js` |
+| Lieblingstrunk | Etikett: was es ist, und warum man es lieber nicht wissen will | `about`, `athlete/drinks/` |
+| Jury | siehe [Jury](./bierfest-games-judges.md) | `LINES`, `shared/judges/lines.js` |
+
+### Deutsch oder Englisch?
+
+*   **Englisch** ist alles, was man verstehen muss: Regeln, Knöpfe, Ergebnisse, Durchsagen.
+*   **Bairisch oder deutsch** ist, was man auch ohne Übersetzung fühlt: Anzählen (*Oans, zwoa, drei*), Trinksprüche, Lieder, Lebkuchenherzen, der Stempel (*DABEI*), Bandname, Dieters Ausrufe, Laute, die Namen der Getränke (erklärt wird auf Englisch).
+*   Gemischt wird nur mit Wörtern, die jeder kennt (*Have a Mass!*).
+
+### Knöpfe sind keine Bühne
+
+Der Witz steht in der Überschrift oder daneben. Auf dem Knopf steht, was passiert: über `RESUME` darf `PEE BREAK` stehen, aber `RESUME` bleibt `RESUME`.
+
+### Platz
+
+`tests/inn.test.mjs` und `tests/drinks.test.mjs` messen jede Zeile. Zum Schreiben reichen diese Richtwerte:
+
+| Text | Höchstens etwa |
+| :--- | :--- |
+| Durchsage | 2 Zeilen zu 45 Zeichen |
+| Frau Huber | 44 Zeichen |
+| Zwischenruf | 21 Zeichen |
+| Hausregel | 2 Zeilen zu 20 Zeichen |
+| Aushang | Titel und 2 Zeilen zu 9 Zeichen |
+| Lieblingstrunk | 2 Zeilen zu 27 Zeichen |
+| Jury | 14 Zeichen, sonst klein auf 2 Zeilen |
+
+M, N und W sind breiter als der Rest.
+
+### Grenzen
+
+*   Gelacht wird über Eitelkeit, Sturheit und Durst, nicht über Herkunft, Körper, Geschlecht oder Glauben.
+*   **Tieren passiert nichts.** Sie sind meistens klüger als die Leute.
+*   Wer umfällt, ist in der nächsten Runde wieder dabei.
+*   **Trinken muss niemand.** Weitergehen kostet einen Tipp und keinen Spruch. Kinder kommen hinter dem Zelt nicht vor.
+*   Keine echten Marken, Parteien, Vereine oder Personen.
+*   Girgls Ruß bleibt bei Flecken, nie ein geschwärztes Gesicht. Ein einzelner gerade ausgestreckter Arm kommt nur vor, wenn er etwas hält, etwa einen Maßkrug.
+
+---
+
+## 8. Bild, Licht, Bewegung
+
+*   **Alles steht auf etwas.** Tische haben Beine, Leute haben Schuhe, Möbel folgen den Bodendielen.
+*   **Was näher ist, verdeckt.** Pfosten kommen zuletzt, wer durchs Zelt geht, geht hinter ihnen vorbei.
+*   **Wer in derselben Reihe steht, ist gleich groß.**
+*   **Nichts wird abgeschnitten.** Köpfe, Hüte und Schilder sind ganz im Bild, oder man lässt sie weg.
+*   **Was getragen wird, bewegt sich mit.** Medaille, Krug, Hut und Blume hängen an der Figur.
+*   **Wenige, gezeichnete Phasen und ganze Pixel.** Macken laufen mit zwölf Bildern pro Sekunde, die Fahrgeschäfte mit acht. Weiches Gleiten sieht nicht nach Atari ST aus.
+*   **Niemand steht ganz still**, aber jeder hat seinen eigenen, langsamen Takt.
+*   **Licht ist ein Palettenwechsel**, kein durchsichtiger Schleier ([Pixel-Art 1.4](./bierfest-games-pixel-art-specifications.md)).
+*   **Bier ist flüssiges Gold:** sattes Gelb, helle Kante, weißer Schaum. Nie blass.
+
+Farben der Materialien (9 Bit):
+
+| Material | Dunkel | Fläche | Licht |
+| :--- | :--- | :--- | :--- |
+| Holz | `[2,1,0]` | `[4,2,0]` | `[6,4,1]` |
+| Papier | `[5,4,2]` | `[7,7,5]` | – |
+| Tinte, roter Stift | – | `[1,1,4]`, `[6,0,0]` | – |
+| Grünes Brett | `[0,1,0]` | `[0,3,1]` | `[2,5,2]` |
+| Kreide, Gold | – | `[6,6,6]`, `[7,6,1]` | – |
+
+---
+
+## 9. Ton
+
+*   **Stimmen haben keine Worte.** Menschen sind Vokale (`shout()`), der Lautsprecher ist Rauschen und Horn. Was gesagt wird, steht in der Blase.
+*   **Dinge klingen nach ihrem Material:** Stempel nach Holz auf Papier, Kreide kratzt, Bretter klopfen.
+*   **Kolorit ist leiser als das Spiel.** Ein Zwischenruf darf nie ein Signal überdecken, auf das man reagieren muss. Neue Geräusche kommen in `tests/e2e/audio.mjs`.
+*   **Das Zelt schunkelt erst nach dem Anstich**, und nur zu Musik, die man hört.
+*   **Lieder** sind gemeinfrei oder selbst geschrieben ([Audio](./bierfest-games-sponsors-audio.md#5-the-tunes-and-their-rights)).
+
+---
+
+## 10. Dosierung
+
+Viel ist nur dort gut, wo man Zeit zum Schauen hat.
+
+| Moment | Wie viel | Umgesetzt |
+| :--- | :--- | :--- |
+| Titel, Anmeldung, Tafel, Pause | **viel**: lesen, entdecken, lachen | Durchsagen, Frau Huber, Katze, Häusl |
+| Hinter dem Zelt | **viel**, aber die Tafel hat den ruhigen Platz | Schatten, Kuh, Musik von drinnen. Während getrunken wird, steht nur einer im Mittelpunkt |
+| Regelkarte | **ein** Zettel, denn hier lernt man | Hausregel mit Fliege |
+| Macke, Anzählen | **mittel**: Alle schauen auf die Figur | Zwischenrufe, frühestens nach 1,2 s, dann alle 5,5 bis 8,5 s |
+| Spiel | **wenig**: nur, was hinten oder unten ist | Huhn, Schläfer, Schuhe. Zwischenrufe nur im Leerlauf |
+| Höchste Spannung | **nichts** | Bei `hush`, `breath` und `gasp` bleibt sogar das Huhn stehen |
+| Treffer, Trick, Missgeschick | **alle auf einmal** | `tent.react()`: Spatzen fliegen auf, Waldi verschwindet, das Huhn flattert oder fällt um |
+
+*   **Eine Pointe zur Zeit.** In den Disziplinen ruft immer nur einer, und nie laufen zwei Durchsagen zugleich.
+*   **Ein Bild, ein Star.** Alles andere ist kleiner, dunkler oder langsamer.
+*   **Niemand ist zweimal da.** Wer auf der Bühne steht, fehlt an den Tischen (`tent.absent`).
+*   **Schmale Schirme zuerst.** In 4:3 muss das Zelt schon leben. Breite Schirme zeigen mehr davon, aber nie etwas, das man wissen muss.
+*   **Knöpfe bleiben frei.** Aushänge weichen den Fässern A und B aus (`placesIn()`).
+*   **Was sich nie ändert, wird einmal gemalt** (`piece()`, `painted()`).
+
+---
+
+## 11. Rezept für eine neue Disziplin
+
+1.  **Ort im Dorf** wählen, möglichst einen, der schon erwähnt wurde.
+2.  **Ein Gegenstand als Anzeige**, wie die Weißwurst für die Kraft. Kein nackter Balken.
+3.  **Ein Bewohner als Mitspieler**, der nebenbei etwas anzeigt, wie Karl oder die Schnecke.
+4.  **Störer** sind Leute oder Tiere aus Abschnitt 5, für alle zur selben Zeit und vorher angekündigt.
+5.  **Was macht der Alkohol?** Welche von Kraft, Ausdauer, Balance und Technik gefragt sind ([Promille](./bierfest-games-disciplines.md#3-promille-und-lieblingstrunk)).
+6.  **Einen laufenden Witz weiterdrehen.**
+7.  **Acht Tricks** mit eigenem Bild und Geräusch ([Tricks](./ADDING_A_DISCIPLINE.md#7-tricks)).
+8.  **Reaktionen des Zelts** verteilen: Wann klatschen sie, wann halten sie die Luft an?
+9.  **Texte:** ein bis zwei Durchsagen, Zwischenrufe und eine Hausregel, die nur wegen dieser Disziplin nötig wurden.
+
+### Vorschlag für Kronkorken-Flippen und Finale
+
+| | Kronkorken-Flippen | Lauf über den Rummelplatz (Finale) |
+| :--- | :--- | :--- |
+| **Ort** | Der Stammtisch, von oben gesehen | Der Rummelplatz, auf dem auch die Siegerehrung steht: Das Ziel ist das Podest. Der Weg führt am Klo vorbei, und das Schild sagt seit Anfang an, wie weit es ist: 2 KM |
+| **Anzeige** | Ziel sind Bierdeckel, gezählt wird in Strichen | Meter bis zum Ziel, auf Holzschildern am Weg |
+| **Bewohner** | Das Huhn läuft über den Tisch und lenkt den Korken ab | Waldi läuft voraus und kennt die gerade Linie, bis zum Wurststand |
+| **Hindernisse** | Bierpfützen, Radi, der Arm des Schläfers, das Gebiss | Die Kuh, der grüne Traktor mit Licht, der Mähdrescher in der Hecke |
+| **Pointe** | Wer den Schläfer trifft, muss flüstern | Endlich am Häusl angekommen, ist besetzt |
+
+### Prüfliste
+
+- [ ] Die sechs Fragen aus Abschnitt 3 sind beantwortet.
+- [ ] Kein Kasten, Balken oder Knopf ohne Material aus Abschnitt 4.
+- [ ] Mindestens ein bekannter Bewohner und ein weitergedrehter Witz.
+- [ ] Das Zelt reagiert auf Gelingen, Missgeschick und Spannung.
+- [ ] In 4:3 (1000 × 800) und breit (1600 × 640) angesehen: nichts abgeschnitten, nichts hinter den Knöpfen.
+- [ ] Einmal ohne Ton und einmal ohne Lesen gespielt.
+- [ ] Neue Texte in `tests/inn.test.mjs`, neue Geräusche in `tests/e2e/audio.mjs`.
+- [ ] Neue Bewohner, Orte und laufende Witze hier eingetragen.
+
+---
+
+## 12. Noch nicht aus einem Guss
+
+Stand 26.12.2026, beim Schreiben dieses Dokuments im Code gefunden. Die rechte Spalte ist jeweils ein **Vorschlag**. Die Jury ist inzwischen erledigt: Vor ihr ziehen das Dorf (mit Waldi) und das Unterdorf (mit Geiß) am Tau.
+
+| Wo | Was nicht passt | Vorschlag |
+| :--- | :--- | :--- |
+| **Siegerehrung** | Außer der Kapelle ist niemand aus dem Dorf da, die Überschrift (`MEDAL CEREMONY`) klingt nach Fernsehen | Frau Huber überreicht die Medaillen, Waldi bewacht die Breze, der Lautsprecher stellt vor |
+| **Weltrekordkarte** | Schiefer mit Glühbirnen, sonst nichts Dörfliches | Eine Urkunde mit Bierrand, die Frau Huber abstempelt |
+| **Musikbox** | Holz ja, aber keine Eigenart | Münzschlitz, ein Zettel („Do not feed“), jemand hört zu |
+| **Beschriftungen** | Unter den Fässern A/B und bei `TOP MUG` und `RED LANTERN` stehen noch schwarze Kästen | Kleine Holzschilder |
+| **Trichtersaufen** | Die Schluckbahn (`WAIT`, `A!`, `B!`) ist ein nackter Farbbalken | Farben behalten, aber als Kehle oder Schlauch zeichnen |
+| **Licht** | Durchsichtige Schleier bei Jury, Scheinwerfern und Abdunklung der Disziplinen, Geruchswolken, Musikbox und vergebenen Figuren | Palettenwechsel und Raster wie in der Eröffnung |
+| **Wortwahl** | Der Knopf heißt `LOBBY`, der Ort dahinter `SIGN-UP DESK` | Ein Wort für beides |

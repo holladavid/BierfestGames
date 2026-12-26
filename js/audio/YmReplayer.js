@@ -96,6 +96,8 @@ export default class YmReplayer {
         this.chip = new Ym2149(sampleRate);
         DESK.forEach(({ gain, pan }, i) => Object.assign(this.chip.voices[i], { gain: gain * this.style.mix[i], pan }));
         this.position = 0; // samples rendered so far
+        this.pace = 1;     // how much faster than written; setPace()
+        this.played = 0;   // samples of the song since this round began: as many as rendered, at pace 1
         this.rounds = [];  // where each time round starts, for whoever wants to know the beat
         this.solo = new Float32Array(0);
         this.echoLine = new Float32Array(Math.max(1, Math.round((45 / this.bpm) * this.stretch * sampleRate)));
@@ -109,6 +111,8 @@ export default class YmReplayer {
     startRound(startBeat, index, startSample) {
         this.round = this.compile(startBeat, index);
         this.round.startSample = startSample;
+        this.played = 0;
+        this.round.marks = [{ sample: startSample, played: 0, pace: this.pace }]; // every change of pace
         this.roundIndex = index;
         this.cursor = [0, 0, 0];
         this.drumCursor = 0;
@@ -120,11 +124,29 @@ export default class YmReplayer {
         if (this.rounds.length > 4) this.rounds.shift();
     }
 
-    /** The beat (0..totalBeats) that sounds at a sample position counted from the start. */
-    beatAt(sample) {
+    /** Faster (above 1) or slower from the next sample on, while the song goes on; the pitch stays. */
+    setPace(pace) {
+        if (pace === this.pace) return;
+        this.pace = pace;
+        const mark = { sample: this.position, played: this.played, pace };
+        const { marks } = this.round;
+        if (marks.at(-1).sample === this.position) marks.pop();
+        marks.push(mark);
+    }
+
+    /** Which time round sounds at a sample position, and how many seconds of the song into it. */
+    placeAt(sample) {
         let round = this.rounds[0];
         for (const next of this.rounds) if (sample >= next.startSample) round = next;
-        const seconds = Math.max(0, sample - round.startSample) / this.sampleRate;
+        let mark = round.marks[0];
+        for (const next of round.marks) if (sample >= next.sample) mark = next;
+        return { round, seconds: (mark.played + (sample - mark.sample) * mark.pace) / this.sampleRate };
+    }
+
+    /** The beat (0..totalBeats) that sounds at a sample position counted from the start. */
+    beatAt(sample) {
+        const { round, seconds: now } = this.placeAt(sample);
+        const seconds = Math.max(0, now);
         return (round.startBeat + seconds / round.secPerBeat) % this.totalBeats;
     }
 
@@ -133,9 +155,7 @@ export default class YmReplayer {
      * { melody, second, low, drum }, each { inst, role, midi, age in s } or null.
      */
     notesAt(sample) {
-        let round = this.rounds[0];
-        for (const next of this.rounds) if (sample >= next.startSample) round = next;
-        const t = (sample - round.startSample) / this.sampleRate;
+        const { round, seconds: t } = this.placeAt(sample);
         const sounding = (events, ring = 0) => {
             let event = null;
             for (const next of events) {
@@ -151,7 +171,7 @@ export default class YmReplayer {
 
     get done() {
         return !this.looping
-            && this.position >= this.round.startSample + this.round.samples + TAIL * this.sampleRate;
+            && this.played >= this.round.samples + TAIL * this.sampleRate;
     }
 
     sectionAt(beat) {
@@ -516,7 +536,7 @@ export default class YmReplayer {
         let written = 0;
 
         while (written < count && !this.done) {
-            let at = this.position - this.round.startSample;
+            let at = this.played;
             if (this.looping && at >= this.round.samples) {
                 this.startRound(this.loopStart, this.roundIndex + 1, this.position);
                 at = 0;
@@ -526,12 +546,14 @@ export default class YmReplayer {
                 this.writeVoice(0, t), this.writeVoice(1, t), this.writeVoice(2, t), this.writeDrums(t), this.writeShaker(t)
             );
             const end = this.round.samples + (this.looping ? 0 : Math.round(TAIL * rate));
-            let step = Math.min(count - written, end - at);
-            if (next !== Infinity) step = Math.min(step, Math.max(1, Math.ceil(next * rate - 1e-6) - at));
+            const samplesTo = (moment) => Math.max(1, Math.ceil((moment - at) / this.pace)); // of the song, in samples that are heard
+            let step = Math.min(count - written, samplesTo(end));
+            if (next !== Infinity) step = Math.min(step, samplesTo(Math.ceil(next * rate - 1e-6)));
             this.chip.render(left, right, written, step, this.solo);
             this.echo(left, right, written, step);
             written += step;
             this.position += step;
+            this.played += step * this.pace;
         }
         return written;
     }

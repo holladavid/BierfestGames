@@ -1,4 +1,5 @@
 import { rgb } from '../render/palette.js';
+import { view } from '../render/view.js';
 
 /** Little square bits: spray, splashes, confetti. */
 export default class Particles {
@@ -36,12 +37,14 @@ export default class Particles {
         });
     }
 
-    /** Burst of confetti over the middle of the screen. */
-    confetti(count = 20) {
+    /** Burst of confetti over the middle of the screen; on a wide one there is more of it. */
+    confetti(amount = 20) {
+        const half = 60 + view.wing;
+        const count = Math.round((amount * half) / 60);
         const colors = [[7, 7, 7], [7, 6, 1], [2, 5, 7], [0, 7, 2]];
         for (let i = 0; i < count; i++) {
             this.push({
-                x: 100 + Math.random() * 120,
+                x: 160 + (Math.random() * 2 - 1) * half,
                 y: 30 + Math.random() * 20,
                 vx: (Math.random() - 0.5) * 45,
                 vy: -20 - Math.random() * 25,

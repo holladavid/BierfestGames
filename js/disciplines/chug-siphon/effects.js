@@ -1,5 +1,6 @@
 import { rgb } from '../../render/palette.js';
 import { drawText } from '../../render/PixelFont.js';
+import { view } from '../../render/view.js';
 import { angel, bubble, clink, halo, heart, ironLiver, note, sparks } from '../../shared/trickArt.js';
 
 // The pictures of the tricks, drawn over the chugger (whose face is at x 151..166,
@@ -46,7 +47,7 @@ function slurp(ctx, run, age) {
 function siren(ctx, run, age) {
     const left = Math.floor(age * 5) % 2 === 0;
     ctx.fillStyle = left ? 'rgba(0, 90, 255, 0.16)' : 'rgba(255, 30, 0, 0.12)';
-    ctx.fillRect(0, 24, 320, 156);
+    ctx.fillRect(view.left, 24, view.width, 156);
 
     [[107, left], [205, !left]].forEach(([x, lit]) => { // on the two posts
         ctx.fillStyle = '#000000';

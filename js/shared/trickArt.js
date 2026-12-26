@@ -228,3 +228,52 @@ export function stink(ctx, x, y, age) {
         ctx.fillRect(px + 1, py, size - 2, size);
     }
 }
+
+// --- For everybody who falls asleep over it ------------------------------------------------------
+
+const put = (ctx, colour, x, y, w, h) => {
+    ctx.fillStyle = Array.isArray(colour) ? rgb(colour) : colour;
+    ctx.fillRect(Math.round(x), Math.round(y), w, h);
+};
+
+const CAP = [[0, 15], [1, 14], [2, 12], [3, 11], [4, 9], [5, 7]];
+
+/** (x, y): top left corner of the face it sits on; `flap` px that the tip is lower. */
+export function nightcap(ctx, x, y, flap = 0) {
+    CAP.forEach(([row, w], i) => {
+        put(ctx, '#000000', x + i - 1, y - 2 - row * 2, w + 3, 2);
+        put(ctx, i % 2 ? [7, 7, 7] : [6, 0, 1], x + i, y - 2 - row * 2, w + 1, 2);
+    });
+    put(ctx, '#000000', x - 2, y - 1, 19, 4);
+    put(ctx, [7, 7, 7], x - 1, y, 17, 2);
+    // the tip hangs over to the left
+    [[4, -13], [0, -12], [-4, -10], [-7, -7]].forEach(([dx, dy], i) => {
+        put(ctx, '#000000', x + dx - 1, y + dy - 1 + flap, 6, 6);
+        put(ctx, i % 2 ? [7, 7, 7] : [6, 0, 1], x + dx, y + dy + flap, 4, 4);
+    });
+    put(ctx, '#000000', x - 11, y - 4 + flap, 7, 7);
+    put(ctx, [7, 7, 7], x - 10, y - 3 + flap, 5, 5);
+}
+
+/** What comes and goes at a sleeper's nose; (x, y) is its middle, `size` its radius. */
+export function snoreBubble(ctx, x, y, size) {
+    for (let dy = -size; dy <= size; dy++) {
+        const half = Math.floor(Math.sqrt(size * size - dy * dy + 0.5));
+        put(ctx, [4, 6, 7], x - half, y + dy, half * 2 + 1, 1);
+        if (Math.abs(dy) < size && half > 1) put(ctx, [6, 7, 7], x - half + 1, y + dy, half * 2 - 1, 1);
+    }
+    put(ctx, '#FFFFFF', x - Math.floor(size / 2), y - Math.floor(size / 2), 2, 1);
+}
+
+/** What is held stays held. (x, y) is the middle of the top edge; it snaps shut 0.18 s into `age`. */
+export function padlock(ctx, x, y, age) {
+    const click = age < 0.18 ? 3 : 0;
+    put(ctx, '#000000', x - 4, y - 6 - click, 8, 7);
+    put(ctx, [6, 6, 7], x - 3, y - 5 - click, 6, 6);
+    put(ctx, '#000000', x - 1, y - 3 - click, 2, 4);
+    put(ctx, '#000000', x - 6, y, 12, 10);
+    put(ctx, [7, 5, 0], x - 5, y + 1, 10, 8);
+    put(ctx, [7, 7, 3], x - 5, y + 1, 10, 1);
+    put(ctx, '#000000', x - 1, y + 3, 2, 4);
+    if (click === 0) sparks(ctx, x, y + 4, age - 0.18);
+}

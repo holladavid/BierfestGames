@@ -15,13 +15,15 @@ Der Start-Bildschirm zieht den Spieler direkt in eine authentische Retro-Atmosph
 |  o     B I E R F E S T   (weiß-blaue Rauten)        .     |
 |     .     [Maß]   G A M E S   [Maß]            o          |
 |              THE BEER TENT TOURNAMENT                     |
-|  Gäste    [ PRESS SPACE / START TO REGISTER ]    Gäste    |
-|                    [ JUKEBOX [J] ]                        |
+|  Gäste    [ PRESS SPACE / START TO SIGN UP ]     Gäste    |
+|                    [ MUSIC BOX [J] ]                      |
 |  (C) 1988 GEMINI SOFT  ***  Laufschrift  ***  PROST!      |
 +-----------------------------------------------------------+
 ```
 
-> **Stand Bierfest Games:** Umgesetzt in `js/ui/TitleScreen.js`. Man blickt in einen Maßkrug: Bier von Rand zu Rand, Schaum oben, aufsteigende Bläschen. Das Logo schunkelt im Takt des Titelwalzers, die Gäste links und rechts mit. Der Farbverlauf besteht aus sechs gerasterten 9-Bit-Farbbändern, bleibt also auf dem Niveau des Atari ST. Copperbars laufen weiterhin in der Lobby und hinter den Tabellen.
+> **Stand Bierfest Games:** Umgesetzt in `js/ui/TitleScreen.js`. Man blickt in einen Maßkrug: Bier von Rand zu Rand, Schaum oben, aufsteigende Bläschen. Das Logo schunkelt im Takt des Titelwalzers, die Gäste links und rechts mit. Der Farbverlauf besteht aus sechs gerasterten 9-Bit-Farbbändern, bleibt also auf dem Niveau des Atari ST. Im Bier schwimmen eine Fliege mit Schwimmreifen, eine Breze und fremde dritte Zähne, unten laufen die Durchsagen des Festplatzes.
+>
+> **Lobby:** Copperbars und schwarze Kästen gibt es nicht mehr. Man steht im Festbüro: oben das Gästebuch, dahinter Frau Huber mit Stempel und einem Spruch zu jeder Figur (`js/ui/signUpDesk.js`, `js/shared/inn/clerk.js`), Namen schreibt man mit Bierdeckeln.
 
 ### Technische & Visuelle Highlights (Atari ST Style)
 

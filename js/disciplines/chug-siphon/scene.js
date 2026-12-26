@@ -1,6 +1,7 @@
 import { rgb } from '../../render/palette.js';
 import { drawText } from '../../render/PixelFont.js';
 import { painted } from '../../render/painted.js';
+import { drawCrate, levelled } from '../../shared/athlete/footing.js';
 import { drawFrontFigure } from '../../shared/athlete/front.js';
 import { getLook } from '../../shared/athlete/looks.js';
 
@@ -67,6 +68,10 @@ const scaffold = painted(320, 200, (ctx) => {
         ctx.fillRect(114 + i, 47 - i, 2, 2);
         ctx.fillRect(204 - i, 47 - i, 2, 2);
     }
+    ctx.font = '6px monospace'; // the authorities insist
+    ctx.textAlign = 'center';
+    ctx.fillStyle = rgb([7, 6, 4]);
+    drawText(ctx, 'MAX. 1.5 L  -  COWS: 60 L', 160, 40);
 });
 
 export function drawScaffold(ctx) {
@@ -217,7 +222,21 @@ export function drawFunnelAndHose(ctx, run) {
     ctx.fillRect(cx - 3, 87, 2, 2);
 }
 
+const STAND = 158;      // under the hose
+const ASIDE = 138;      // there is more room for a ritual
+const WALK = 0.35;      // s
+
+/** The hose is as long as it is: small ones find a crate below it, and long ones have to bend the knees. */
 export function drawChugger(ctx, run) {
+    const look = getLook(run.player?.look);
+    drawCrate(ctx, STAND, 172, levelled(look).crate);
+    if (run.warmUp?.acting) return run.warmUp.drawFigure(ctx, ASIDE, 172);
+    const walked = run.tookHold === null ? 1 : Math.min(1, (run.time - run.tookHold) / WALK);
+    if (walked < 1) {
+        const step = Math.floor(run.time * 9) % 2;
+        const rises = Math.max(0, (walked - 0.4) / 0.6);
+        return drawFrontFigure(ctx, look, Math.round(ASIDE + (STAND - ASIDE) * walked), 172, { time: run.time, bob: step, feet: step ? [3, 0] : [0, 3], level: 'mouth', rises });
+    }
     const choking = run.chokeTimer > 0;
     const done = run.finishedFor !== null;
     const burpSwell = done && run.finishedFor < 0.35;
@@ -254,7 +273,8 @@ export function drawChugger(ctx, run) {
 
     const swallow = run.swallowTimer > 0 ? run.getSwallowProgress() : -1;
     const hop = run.effect === 'fart' && run.effectTimer > 0.55 ? -3 : 0; // the recoil
-    drawFrontFigure(ctx, getLook(run.player?.look), 158, 172, {
+    return drawFrontFigure(ctx, look, STAND, 172, {
+        level: 'mouth',
         mood,
         arms: 'hold',
         belly,

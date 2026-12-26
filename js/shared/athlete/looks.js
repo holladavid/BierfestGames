@@ -1,11 +1,15 @@
 // The figures players pick from: eight men in Lederhosen, eight women in Dirndl.
-// Data only. sideSheet.js (intro, podium) and front.js (lobby, disciplines) draw it.
+// Data only. sideSheet.js (intro) and front.js (everywhere else) draw it.
 //
 // Telling them apart must not hang on one thing: within each row every figure has
 // its own clothing colour *and* its own head (hair, hat, beard, glasses). On top of that
 // each has a face of its own (`eyes`, `mouth`) and a trademark from its story (quirks.js).
 // The man and the woman at the same place in their row share a trick (perks.js).
+// So does the build: two men and two women share each of the four (builds.js), so that a row is
+// not eight times the same outline with another head.
 // Colours are Atari ST 9-bit [r, g, b].
+
+import { BUILDS } from './builds.js';
 
 export const SKIN = {
     light: { base: [7, 5, 3], shade: [6, 4, 2], flush: [7, 4, 2], hot: [7, 4, 3], choke: [7, 2, 2], cheek: [7, 2, 2] },
@@ -59,7 +63,8 @@ function man(id, name, o) {
         glasses: o.glasses || null, // 'thick' | 'shades' | 'heart'
         eyes: o.eyes || 'open',
         mouth: o.mouth || 'smile',
-        girth: o.girth || 0, // a belly before the first beer
+        build: BUILDS[o.build || 'plain'],
+        girth: o.girth || 0, // a belly before the first beer, on top of the build's
         shirt: o.shirt || 'plain', // 'check' | 'plain' | 'jacket'
         top: CLOTH[o.top],
         legwear: LEATHER[o.legwear || 'brown'],
@@ -82,8 +87,8 @@ function woman(id, name, o) {
         glasses: o.glasses || null,
         eyes: o.eyes || 'open',
         mouth: o.mouth || 'smile',
+        build: BUILDS[o.build || 'plain'],
         girth: o.girth || 0,
-        strong: Boolean(o.strong),
         shirt: 'blouse',
         top: CLOTH[o.top],
         apron: CLOTH[o.apron],
@@ -95,48 +100,74 @@ function woman(id, name, o) {
 
 export const MEN = [
     man('sepp', 'SEPP', {
-        perk: 'regular', shirt: 'check', top: 'skyBlue', hat: 'alpine', hatColor: [[0, 4, 1], [0, 2, 0]],
-        eyes: 'lids', girth: 2
+        perk: 'regular', build: 'barrel', shirt: 'check', top: 'skyBlue', hat: 'alpine', hatColor: [[0, 4, 1], [0, 2, 0]],
+        eyes: 'lids'
     }),
     man('xaver', 'XAVER', {
-        perk: 'turbo', shirt: 'check', top: 'red', hair: 'ginger', style: 'bald', beard: 'full', legwear: 'black',
+        perk: 'turbo', build: 'wardrobe', shirt: 'check', top: 'red', hair: 'ginger', style: 'bald', beard: 'full', legwear: 'black',
         mouth: 'gold'
     }),
-    man('flori', 'FLORI', { perk: 'charmer', top: 'yellow', hair: 'blond', style: 'curls', eyes: 'wink', mouth: 'smirk' }),
+    man('flori', 'FLORI', { perk: 'charmer', build: 'wardrobe', top: 'yellow', hair: 'blond', style: 'curls', eyes: 'wink', mouth: 'smirk' }),
     man('hias', 'HIAS', {
-        perk: 'fart', shirt: 'check', top: 'green', hair: 'black', hat: 'cabbage', hatColor: [[4, 6, 1], [1, 4, 0]],
-        beard: 'moustache', legwear: 'tan', girth: 3
+        perk: 'fart', build: 'barrel', shirt: 'check', top: 'green', hair: 'black', hat: 'cabbage', hatColor: [[4, 6, 1], [1, 4, 0]],
+        beard: 'moustache', legwear: 'tan', girth: 1
     }),
-    man('wastl', 'WASTL', { perk: 'sleeper', top: 'purple', hair: 'chestnut', style: 'long', hat: 'headband', accent: [7, 7, 0], eyes: 'shut' }),
+    man('wastl', 'WASTL', { perk: 'sleeper', build: 'beanpole', top: 'purple', hair: 'chestnut', style: 'long', hat: 'headband', accent: [7, 7, 0], eyes: 'shut' }),
     man('korbi', 'KORBI', {
-        perk: 'yodel', skin: 'dark', top: 'orange', hair: 'neon', style: 'mohawk', legwear: 'black', strap: [0, 5, 5],
+        perk: 'yodel', build: 'halfPint', skin: 'dark', top: 'orange', hair: 'neon', style: 'mohawk', legwear: 'black', strap: [0, 5, 5],
         mouth: 'sneer'
     }),
     man('girgl', 'GIRGL', {
-        perk: 'lucky', skin: 'tan', top: 'black', hair: 'black', hat: 'tall', hatColor: [[1, 1, 1], [0, 0, 0]], accent: [7, 0, 0],
+        perk: 'lucky', build: 'beanpole', skin: 'tan', top: 'black', hair: 'black', hat: 'tall', hatColor: [[1, 1, 1], [0, 0, 0]], accent: [7, 0, 0],
         mouth: 'grin'
     }),
-    man('alois', 'ALOIS', { perk: 'liver', shirt: 'jacket', top: 'loden', hair: 'white', beard: 'full', glasses: 'thick', girth: 1 })
+    man('alois', 'ALOIS', { perk: 'liver', build: 'halfPint', shirt: 'jacket', top: 'loden', hair: 'white', beard: 'full', glasses: 'thick' })
 ];
 
 export const WOMEN = [
-    woman('vroni', 'VRONI', { perk: 'regular', top: 'red', apron: 'white', hair: 'blond', style: 'braids', accent: [7, 0, 0], mouth: 'gap', strong: true }),
-    woman('resi', 'RESI', { perk: 'turbo', skin: 'tan', top: 'royalBlue', apron: 'pink', hair: 'black', style: 'bun', mouth: 'talk' }),
-    woman('zenzi', 'ZENZI', { perk: 'charmer', top: 'green', apron: 'white', hair: 'ginger', style: 'loose', hat: 'wreath', eyes: 'up' }),
-    woman('gretl', 'GRETL', { perk: 'fart', top: 'pink', apron: 'black', hair: 'chestnut', style: 'palm', accent: [0, 6, 7], eyes: 'side', mouth: 'puffed' }),
-    woman('toni', 'TONI', { perk: 'sleeper', top: 'black', apron: 'yellow', hair: 'black', style: 'bob', socks: [1, 1, 1], glasses: 'shades', mouth: 'flat', strong: true }),
-    woman('mitzi', 'MITZI', { perk: 'yodel', skin: 'dark', top: 'orange', apron: 'teal', hair: 'black', style: 'afro', accent: [7, 7, 0], mouth: 'grin' }),
+    woman('vroni', 'VRONI', { perk: 'regular', build: 'wardrobe', top: 'red', apron: 'white', hair: 'blond', style: 'braids', accent: [7, 0, 0], mouth: 'gap' }),
+    woman('resi', 'RESI', { perk: 'turbo', build: 'beanpole', skin: 'tan', top: 'royalBlue', apron: 'pink', hair: 'black', style: 'bun', mouth: 'talk' }),
+    woman('zenzi', 'ZENZI', { perk: 'charmer', build: 'barrel', top: 'green', apron: 'white', hair: 'ginger', style: 'loose', hat: 'wreath', eyes: 'up' }),
+    woman('gretl', 'GRETL', { perk: 'fart', build: 'beanpole', top: 'pink', apron: 'black', hair: 'chestnut', style: 'palm', accent: [0, 6, 7], eyes: 'side', mouth: 'puffed' }),
+    woman('toni', 'TONI', { perk: 'sleeper', build: 'wardrobe', top: 'black', apron: 'yellow', hair: 'black', style: 'bob', socks: [1, 1, 1], glasses: 'shades', mouth: 'flat' }),
+    woman('mitzi', 'MITZI', { perk: 'yodel', build: 'halfPint', skin: 'dark', top: 'orange', apron: 'teal', hair: 'black', style: 'afro', accent: [7, 7, 0], mouth: 'grin' }),
     woman('liesl', 'LIESL', {
-        perk: 'lucky', top: 'purple', apron: 'white', hair: 'brown', style: 'tucked', hat: 'scarf', hatColor: [[7, 6, 0], [6, 4, 0]],
+        perk: 'lucky', build: 'barrel', top: 'purple', apron: 'white', hair: 'brown', style: 'tucked', hat: 'scarf', hatColor: [[7, 6, 0], [6, 4, 0]],
         accent: [6, 0, 1], eyes: 'wink', mouth: 'grin'
     }),
-    woman('traudl', 'TRAUDL', { perk: 'liver', top: 'teal', apron: 'white', hair: 'lilac', style: 'curlers', accent: [7, 2, 5], glasses: 'heart', girth: 2 })
+    woman('traudl', 'TRAUDL', { perk: 'liver', build: 'halfPint', top: 'teal', apron: 'white', hair: 'lilac', style: 'curlers', accent: [7, 2, 5], glasses: 'heart', girth: 2 })
 ];
 
 export const LOOKS = [...MEN, ...WOMEN];
 export const DEFAULT_LOOK = MEN[0];
 
-export const getLook = (id) => LOOKS.find((look) => look.id === id) || DEFAULT_LOOK;
+/** She brings the beer, in the opening ceremony as at Mass Lift, and is nobody's to pick. */
+export const WAITRESS_LOOK = {
+    ...WOMEN[0], id: 'waitress', build: BUILDS.plain, mouth: 'grin', style: 'braids',
+    hair: [[4, 1, 0], [2, 1, 0]], top: [[1, 3, 6], [0, 2, 4]], apron: [[7, 7, 7], [5, 5, 6]]
+};
+
+/** He sits down where somebody has nobody to sit down with; nobody's to pick, either. */
+export const SMITH_LOOK = man('smith', 'THE SMITH', {
+    build: 'wardrobe', top: 'black', hair: 'black', style: 'bald', beard: 'full', legwear: 'black', mouth: 'flat', girth: 1
+});
+
+/** The innkeeper: referee wherever two of his guests have to be told apart. Also nobody's to pick. */
+export const HOST_LOOK = man('host', 'THE HOST', {
+    build: 'barrel', top: 'white', hair: 'brown', style: 'bald', beard: 'moustache', legwear: 'black', strap: [0, 4, 1], girth: 1
+});
+
+/** One of the judges, on his break. He knows the regulars, and every table from below. */
+export const DIETER_LOOK = man('dieter', 'DIETER', {
+    build: 'barrel', shirt: 'check', top: 'red', hair: 'chestnut', hat: 'alpine', hatColor: [[0, 4, 1], [0, 2, 0]], beard: 'full', mouth: 'grin', girth: 1
+});
+
+/** The fire brigade: ready for action. Only standing up is difficult. */
+export const FIREMEN = ['beanpole', 'barrel'].map((build) => man('fireman', 'THE BRIGADE', {
+    build, top: 'royalBlue', hair: build === 'barrel' ? 'ginger' : 'black', beard: build === 'barrel' ? 'moustache' : null, legwear: 'black', strap: [6, 6, 6]
+}));
+
+export const getLook = (id) => LOOKS.find((look) => look.id === id) ?? (id === SMITH_LOOK.id ? SMITH_LOOK : DEFAULT_LOOK);
 
 /**
  * A free figure for the next player: from the same row as the last one, and if possible

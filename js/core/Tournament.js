@@ -1,4 +1,6 @@
 import { compareRaw } from '../shared/metrics.js';
+import { PORTIONS, strengthOf } from '../shared/athlete/drinks/index.js';
+import { afterwards } from '../shared/promille.js';
 
 /**
  * Turn order, results and promille bookkeeping.
@@ -7,13 +9,20 @@ import { compareRaw } from '../shared/metrics.js';
  * disciplines of the registry) until the group goes back there. A rematch plays
  * an event again and replaces its results; promille stays.
  *
+ * Only drinking adds promille: an event where somebody drinks, or the player's own favourite
+ * between two events (drink()). There is enough of that for three times a tournament.
+ *
+ * An event is played in turns. Most turns belong to one player; where the event is a `duel` two of
+ * them meet, neighbours in the overall table, and whoever is left over gets the event's `opponent`
+ * (a player with `house: true`, who is in no table and has no bottle). The best duel comes last.
+ *
  * Overall table: the judges' scores of all events added up. Equal totals go to
  * whoever won more events.
  *
  * No DOM access on purpose: tested with `npm test`.
  */
+const FULL_JURIES = 4; // turns of an evening: after that everybody knows the three
 const round1 = (value) => Math.round(value * 10) / 10;
-const round2 = (value) => Math.round(value * 100) / 100;
 
 export default class Tournament {
     constructor() {
@@ -21,21 +30,29 @@ export default class Tournament {
         this.events = [];    // the disciplines, in playing order
         this.eventIndex = 0;
         this.history = [];   // ranked results of each event that is over
+        this.turns = [];     // of the event being played: one player each, or two
         this.index = 0;
         this.results = [];   // of the event being played
-        this.pending = null;
+        this.pending = null; // what is with the judges just now, one result per player of the turn
+        this.waiting = [];   // who of this turn has not been behind the tent yet
     }
 
     /** New tournament: everybody starts sober. */
     begin(players, events = []) {
         this.players = players;
-        this.players.forEach((player) => { player.promille = 0; });
+        this.players.forEach((player) => {
+            player.promille = 0;
+            player.introduced = false; // nobody has seen their ritual yet (shared/WarmUp.js)
+        });
         this.events = [...events];
+        this.ropeExplained = false;
+        this.juries = 0;     // how often the three have been seen this evening
         this.restart();
     }
 
-    /** All events from the start, with the same players as drunk as they are. */
+    /** All events from the start, with the same players as drunk as they are, and full bottles. */
     restart() {
+        this.players.forEach((player) => { player.drinks = PORTIONS; });
         this.history = [];
         this.eventIndex = 0;
         this.startEvent();
@@ -44,9 +61,24 @@ export default class Tournament {
     /** The current event from the top: every player gets one turn. */
     startEvent() {
         this.history[this.eventIndex] = [];
-        this.index = 0;
+        this.turns = this.event?.duel ? this.pairs() : this.players.map((player) => [player]);
         this.results = [];
+        this.goTo(0);
+    }
+
+    goTo(turn) {
+        this.index = turn;
         this.pending = null;
+        this.waiting = this.activePlayers.filter((player) => !player.house);
+    }
+
+    /** First against second, third against fourth, the last one against the house; in reverse order. */
+    pairs() {
+        const ranked = this.standings().map(({ player }) => player);
+        const order = [...ranked, ...this.players.filter((player) => !ranked.includes(player))];
+        const pairs = [];
+        for (let i = 0; i < order.length; i += 2) pairs.push([order[i], order[i + 1] ?? this.event.opponent]);
+        return pairs.reverse();
     }
 
     nextEvent() {
@@ -60,33 +92,79 @@ export default class Tournament {
     /** Events that count towards the overall table. */
     get finishedEvents() { return this.history.filter((results) => results.length > 0).length; }
 
-    get activePlayer() { return this.players[this.index] || null; }
-    get isLastPlayer() { return this.index + 1 >= this.players.length; }
-    get isEventOver() { return this.index >= this.players.length; }
+    /** Who has done best in the current event so far: { value, name }, or null. */
+    get leader() {
+        const metric = this.event?.metric;
+        const [first] = [...this.results].sort((a, b) => compareRaw(metric, a.raw_value, b.raw_value));
+        return first ? { value: first.raw_value, name: first.player_name } : null;
+    }
 
-    /** A run is finished: keep the pre-run promille for the judges, then drink. */
-    recordRun(result) {
-        const player = this.activePlayer;
-        result.player_bac = player.promille;
-        player.promille = round2(player.promille + result.promille_added);
-        this.pending = result;
-        return result;
+    /** Whose turn it is: one, or two in a duel. */
+    get activePlayers() { return this.turns[this.index] ?? []; }
+    get activePlayer() { return this.activePlayers[0] ?? null; }
+    get turnName() { return this.activePlayers.map(({ name }) => name).join(' & '); }
+    get isLastTurn() { return this.index + 1 >= this.turns.length; }
+    get isEventOver() { return this.index >= this.turns.length; }
+
+    /** Is there a break before this turn? Between two events, and as long as there is something left. */
+    get hasBreak() { return this.eventIndex > 0 && this.waiting.some(({ drinks }) => drinks > 0); }
+    /** Who goes behind the tent now; two who are about to meet do so one after the other. */
+    get drinker() { return this.waiting.find(({ drinks }) => drinks > 0) ?? this.activePlayer; }
+
+    leaveBreak(player) {
+        this.waiting = this.waiting.slice(this.waiting.indexOf(player) + 1);
+    }
+
+    /** One of their favourites. */
+    drink(player = this.drinker) {
+        if (!player || !(player.drinks > 0)) return;
+        player.drinks--;
+        player.promille = afterwards(player.promille, strengthOf(player));
+    }
+
+    /**
+     * A run is finished: keep the pre-run promille for the judges, then drink, or sweat it out.
+     * @param {object|object[]} outcome the result of the turn, in a duel one for each of the two
+     */
+    recordRun(outcome) {
+        this.pending = [outcome].flat();
+        this.pending.forEach((result, i) => {
+            const player = this.activePlayers[i];
+            result.player_bac = player.promille ?? 0;
+            player.promille = afterwards(player.promille ?? 0, result.promille_added);
+        });
+        return outcome;
+    }
+
+    /** How the jury presents itself (ScoringScreen.show()): in full only until everybody knows them. */
+    juryMode() {
+        const crowd = this.players.length > 1;
+        const first = crowd && !this.ropeExplained;
+        if (crowd) this.ropeExplained = true;
+        this.juries++;
+        return { brisk: this.eventIndex > 0 || this.juries > FULL_JURIES, crowd, first };
     }
 
     /** The judges are done: store the final score and move on. */
-    confirmScore(finalScore, judges) {
-        if (this.pending) {
+    confirmScore(score, judges, tent = 0) { this.confirmScores([{ score, judges, tent }]); }
+
+    /** @param {{score: number, judges: object[], tent: number}[]} scores one for each result of the turn */
+    confirmScores(scores) {
+        (this.pending ?? []).forEach((result, i) => {
+            if (this.activePlayers[i].house) return; // the house keeps no book on itself
+            const { score, judges, tent = 0 } = scores[i];
             this.results.push({
-                ...this.pending,
-                base_score: this.pending.calculated_score,
-                calculated_score: finalScore,
-                judges
+                ...result,
+                base_score: result.calculated_score,
+                calculated_score: score,
+                judges,
+                tent // what the tug of war was worth (shared/tug/)
             });
-        }
+        });
         this.advance();
     }
 
-    /** The active player sits this event out. */
+    /** Whoever's turn it is sits this event out. */
     skipPlayer() {
         this.advance();
     }
@@ -94,13 +172,11 @@ export default class Tournament {
     /** Called off: no results. Back in the lobby this tournament is over anyway. */
     abortEvent() {
         this.results = [];
-        this.pending = null;
-        this.index = this.players.length;
+        this.goTo(this.turns.length);
     }
 
     advance() {
-        this.pending = null;
-        this.index++;
+        this.goTo(this.index + 1);
         if (this.isEventOver) this.rank();
     }
 

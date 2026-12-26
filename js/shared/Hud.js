@@ -1,5 +1,6 @@
 import { rgb } from '../render/palette.js';
-import { drawText } from '../render/PixelFont.js';
+import { drawText, textWidth } from '../render/PixelFont.js';
+import { view } from '../render/view.js';
 import { painted } from '../render/painted.js';
 
 // Parts of the screen every event draws the same way.
@@ -50,37 +51,53 @@ export function drawNamePlate(ctx, player) {
  * The big A and B at both sides, on the heads of two barrels.
  * @param {object} state
  * @param {'BUTTON_A'|'BUTTON_B'|null} state.next the button that is wanted now
- * @param {boolean} state.locked nothing may be pressed: both show HOLD
- * @param {string} [state.lockedLabel] what they say instead of HOLD
+ * @param {boolean} state.locked nothing may be pressed: both show WAIT
+ * @param {string} [state.lockedLabel] what they say instead of WAIT
+ * @param {{a: boolean, b: boolean}} [state.lit] instead of `next`, where both can be wanted
+ * @param {string[]} [state.subs] what stands below A and B, up to 11 characters
+ * @param {number|{a: number, b: number}} [state.waiting] 0..1: how much of a break B still needs, or each of the two
  */
-export function drawActionButtons(ctx, { next, locked, lockedLabel = 'HOLD', flashA, flashB, mobile }) {
-    const draw = (cx, label, sub, isNext, flash) => {
+export function drawActionButtons(ctx, {
+    next = null, locked, lockedLabel = 'WAIT', flashA, flashB, mobile, lit = null, subs = null, waiting = 0
+}) {
+    const draw = (cx, label, sub, isNext, flash, rest = 0) => {
         const cy = 133;
         const pressed = flash > 0.1;
         ctx.drawImage((isNext ? litBarrel : barrel)(), cx - 20, cy - 20);
 
+        if (rest > 0) { // the rim fills up again, clockwise
+            ctx.fillStyle = rgb([1, 1, 1]);
+            for (let i = 0; i < 40 * rest; i++) {
+                const angle = -Math.PI / 2 - (i / 40) * Math.PI * 2;
+                ctx.fillRect(Math.round(cx + Math.cos(angle) * 18) - 1, Math.round(cy + Math.sin(angle) * 18) - 1, 3, 3);
+            }
+        }
+
         // the plate in the middle: white when hit, green when wanted, dark red when forbidden
-        const lit = pressed || isNext;
+        const bright = pressed || isNext;
         const [w, h] = locked ? [28, 13] : [18, 17];
         ctx.fillStyle = '#000000';
         ctx.fillRect(cx - w / 2 - 1, cy - (h >> 1) - 1, w + 2, h + 2);
         ctx.fillStyle = pressed ? '#FFFFFF' : locked ? rgb([3, 0, 0]) : isNext ? rgb([0, 7, 1]) : rgb([2, 1, 0]);
         ctx.fillRect(cx - w / 2, cy - (h >> 1), w, h);
-        ctx.fillStyle = lit ? '#000000' : locked ? rgb([7, 4, 0]) : rgb([5, 4, 3]);
+        ctx.fillStyle = bright ? '#000000' : locked ? rgb([7, 4, 0]) : rgb([5, 4, 3]);
         ctx.font = locked ? 'bold 8px monospace' : 'bold 12px monospace';
         ctx.textAlign = 'center';
         drawText(ctx, locked ? lockedLabel : label, cx + 1, cy + (locked ? 4 : 7));
 
         ctx.font = '6px monospace';
         ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
-        ctx.fillRect(cx - 21, cy + 22, 43, 8);
+        const wide = Math.max(43, textWidth(sub, ctx.font) + 4);
+        ctx.fillRect(cx - (wide >> 1), cy + 22, wide, 8);
         ctx.fillStyle = '#FFFFFF';
         drawText(ctx, sub, cx, cy + 29);
         ctx.textAlign = 'left';
     };
 
-    draw(50, 'A', mobile ? 'TAP A' : 'LEFT / [A]', next === 'BUTTON_A', flashA);
-    draw(270, 'B', mobile ? 'TAP B' : 'RIGHT / [D]', next === 'BUTTON_B', flashB);
+    const [a, b] = subs ?? (mobile ? ['TAP A', 'TAP B'] : ['LEFT / [A]', 'RIGHT / [D]']);
+    const at = view.buttons; // at the edge of a wide screen: that is where the thumbs are
+    draw(at.a, 'A', a, lit ? lit.a : next === 'BUTTON_A', flashA, waiting.a ?? 0);
+    draw(at.b, 'B', b, lit ? lit.b : next === 'BUTTON_B', flashB, waiting.b ?? waiting);
 }
 
 /** The head of a barrel, 41 px across; `lit` turns its hoop green. */

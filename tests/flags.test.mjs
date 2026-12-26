@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { COLOURS, CRESTS, FLAG, flagPicture, MINI, miniPicture } from '../js/shared/flagArt.js';
-import { ripple } from '../js/shared/Flags.js';
+import { clothPhases, fold, PHASES, shades, STRIP, SWING } from '../js/shared/flagCloth.js';
 
 const { sponsors } = JSON.parse(fs.readFileSync(new URL('../data/sponsors.json', import.meta.url), 'utf8'));
 const crestOf = (sponsor) => CRESTS[sponsor.flag.logo_symbol];
@@ -54,15 +54,40 @@ test('from a distance no flag is a red cloth with a white disc and a dark sign o
     }
 });
 
-test('the cloth waves, but stays on the mast', () => {
-    for (const scale of [1, 2]) {
-        for (let time = 0; time < 3; time += 0.05) {
-            assert.ok(ripple(0, time, scale).dy === 0, 'the edge at the mast does not move');
-            for (let x = 0; x < FLAG.w * scale; x++) {
-                const { dy } = ripple(x / scale, time, scale);
-                assert.ok(Math.abs(dy) <= 2 * scale);
-                assert.ok(Math.abs(ripple((x + 1) / scale, time, scale).dy - dy) <= 1, 'the cloth tears');
-            }
+test('the cloth waves in strips, but stays on the mast', () => {
+    const strips = FLAG.w / STRIP;
+    for (let phase = 0; phase < PHASES; phase++) {
+        assert.deepEqual(fold(0, phase), { dy: 0, dark: false }, 'the edge at the mast does not move');
+        for (let n = 1; n < strips; n++) {
+            const { dy } = fold(n, phase);
+            assert.ok(Number.isInteger(dy) && Math.abs(dy) <= SWING);
+            assert.ok(Math.abs(dy - fold(n - 1, phase).dy) <= 1, 'the cloth tears');
+            assert.deepEqual(fold(n, phase + PHASES), fold(n, phase), 'the last phase does not lead to the first');
+        }
+        const moved = Array.from({ length: strips - 5 }, (_, i) => i + 4).filter((n) => fold(n + 1, phase + 1).dy !== fold(n, phase).dy);
+        assert.deepEqual(moved, [], 'the folds do not run away from the mast');
+    }
+});
+
+test('as on the real machine: at most sixteen colours in a flag, whatever phase, all of them 9-bit', () => {
+    for (const [name, crest] of Object.entries(CRESTS)) {
+        const flag = flagPicture(crest);
+        const phases = clothPhases(flag);
+        assert.equal(phases.length, PHASES);
+        const colours = new Set(phases.flatMap((picture) => picture.pixels.filter(Boolean).map(String)));
+        assert.ok(colours.size <= 16, `${name}: ${colours.size} colours`);
+        assert.ok([...colours].every((colour) => /^[0-7],[0-7],[0-7]$/.test(colour)), name);
+        for (const picture of phases) { // no pixel of the cloth is lost at the top or the bottom
+            assert.equal(picture.pixels.filter(Boolean).length, FLAG.w * FLAG.h, name);
+        }
+    }
+});
+
+test('the shade is darker, never another colour', () => {
+    for (const [name, crest] of Object.entries(CRESTS)) {
+        for (const [colour, dark] of shades(flagPicture(crest))) {
+            const [from, to] = [[...colour].map(Number), dark].map(([r, g, b]) => 2 * r + 4 * g + b);
+            assert.ok(to <= from + 2, `${name}: ${colour} becomes ${dark.join('')}`);
         }
     }
 });

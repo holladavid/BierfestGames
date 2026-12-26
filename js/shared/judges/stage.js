@@ -3,37 +3,42 @@
  * cards, their speech bubbles, and the high striker that shows the total.
  */
 import { rgb } from '../../render/palette.js';
-import { painted } from '../../render/painted.js';
+import { paintedWide } from '../../render/painted.js';
 import { drawText } from '../../render/PixelFont.js';
 import { board } from '../Hud.js';
 import { boxOn, bunting, canvasRoof, post, stageFloor, tableCloth } from '../tent/scenery.js';
+import { drawSlip, placesIn } from '../tent/tableLife.js';
+import { view } from '../../render/view.js';
 import { flight, flightTime } from './director.js';
 
 export const DESK = 107;      // its top edge
 const DESK_FOOT = 142;
 const BUBBLE = { y: 145, h: 13, w: 90 };
 const STRIKER = { x: 58, y: 163, w: 204, h: 15, from: 66, to: 191, bell: 198 };
+/** After a duel there is one for each of the two. */
+export const PAIR = [6, 176].map((x) => ({ x, y: 163, w: 138, h: 15, from: x + 7, to: x + 85, bell: x + 92 }));
 
-const backdrop = painted(320, 200, (ctx) => {
+const backdrop = paintedWide(200, (ctx, from, to) => {
     const box = boxOn(ctx);
-    box([1, 0, 1], 0, 24, 320, 148);
-    canvasRoof(box);
-    bunting(box);
+    box([1, 0, 1], from, 24, to - from, 148);
+    canvasRoof(box, from, to);
+    bunting(box, from, to);
     // the lamps are on the judges: roof and crowd stay in the dark behind them
     ctx.fillStyle = 'rgba(10, 4, 40, 0.42)';
-    ctx.fillRect(0, 46, 320, 62);
-    [18, 112, 204, 298].forEach((x) => post(box, x, 24, DESK));
-    stageFloor(box, DESK_FOOT);
+    ctx.fillRect(from, 46, to - from, 62);
+    [-52, 18, 112, 204, 298, 368].forEach((x) => post(box, x, 24, DESK));
+    stageFloor(box, DESK_FOOT, from, to);
 });
 
-const desk = painted(320, DESK_FOOT - DESK, (ctx) => {
+const desk = paintedWide(DESK_FOOT - DESK, (ctx, from, to) => {
     const box = boxOn(ctx);
-    tableCloth(box, 0, 0, 320, DESK_FOOT - DESK);
+    tableCloth(box, from, 0, to - from, DESK_FOOT - DESK);
 });
 
 export function drawBackdrop(ctx, tent) {
-    ctx.drawImage(backdrop(), 0, 0);
+    backdrop(ctx);
     tent.drawFarCrowd(ctx, { up: 8, bottom: DESK });
+    tent.drawHangings(ctx);
     tent.drawBulbs(ctx);
 }
 
@@ -48,8 +53,14 @@ export function drawLamp(ctx, x, strength = 1) {
     ctx.fill();
 }
 
+/** What visitors have pinned to the cloth beside the jury, as far as there is room for it. */
+const SLIPS = [['BRIBES', 'BACK DOOR'], ['QUEUE HERE', 'NO PUSHING'], ['COMPLAINTS', 'ASK THE COW'], ['DIETER', 'IS TAKEN']];
+const SLIP = 48;
+
 export function drawDesk(ctx) {
-    ctx.drawImage(desk(), 0, DESK);
+    desk(ctx, DESK);
+    const places = [...placesIn(view.left + view.edge + 3, 26, SLIP), ...placesIn(294, view.right - view.edge - 3, SLIP)];
+    places.forEach((x, i) => drawSlip(ctx, x, DESK + 9, SLIP, SLIPS[i % SLIPS.length]));
 }
 
 export const cardColour = (score) => (score >= 8.0 ? [0, 6, 1] : score >= 5.0 ? [7, 4, 0] : [7, 0, 0]);
@@ -84,14 +95,25 @@ export function drawCard(ctx, cx, score, turn = 1) {
     ctx.textAlign = 'left';
 }
 
-/** What the player's trick did to a card. */
-export function drawBonusTag(ctx, x, bonus) {
+/** The paddle of limbs.js once more, for whoever has to hold up two of them. */
+export function drawSecondCard(ctx, x, y, { w, h }) {
     ctx.fillStyle = '#000000';
-    ctx.fillRect(x, 115, 21, 11);
+    ctx.fillRect(x, y - 1, w, h + 2);
+    ctx.fillRect(x - 1, y, w + 2, h);
+    ctx.fillStyle = rgb([6, 4, 1]);
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+}
+
+/** What the player's trick did to a card. */
+export function drawBonusTag(ctx, x, bonus, y = 115) {
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(x, y, 21, 11);
     ctx.fillStyle = bonus > 0 ? rgb([3, 7, 2]) : rgb([7, 3, 2]);
     ctx.font = '7px monospace';
     ctx.textAlign = 'center';
-    drawText(ctx, `${bonus > 0 ? '+' : ''}${bonus.toFixed(1)}`, x + 10, 123);
+    drawText(ctx, `${bonus > 0 ? '+' : ''}${bonus.toFixed(1)}`, x + 10, y + 8);
     ctx.textAlign = 'left';
 }
 
@@ -143,15 +165,25 @@ export function drawBubble(ctx, cx, text, letters) {
     ctx.textAlign = 'left';
 }
 
-/** How far the puck has got, `age` seconds after the hammer came down. */
-export const strikerValue = (score, age) => score * flight(age / flightTime(score));
+const SHOVE = { after: 0.3, takes: 0.24 }; // s: the puck rests, then the tent leans on it
+
+/** When the puck has got to the total, in seconds after the hammer came down; and when the tent leans on it. */
+export const shoveAt = (jury) => flightTime(jury) + SHOVE.after;
+export const landsAt = (jury, total = jury) => (total === jury ? flightTime(jury) : shoveAt(jury) + SHOVE.takes);
+
+/** How far it has got: up to what the jury said, and from there to the total. */
+export function strikerValue(jury, age, total = jury) {
+    const shoved = total === jury ? 0 : Math.max(0, Math.min(1, (age - shoveAt(jury)) / SHOVE.takes));
+    return jury * flight(age / flightTime(jury)) + (total - jury) * shoved;
+}
 
 /**
  * The high striker, lying on its side: ten points and a bell. `age` is null as long as
- * nobody has swung the hammer.
+ * nobody has swung the hammer. `jury`: the score before the tent has had its say. `place`: one
+ * of PAIR, where there are two; its puck can have the colour of the player.
  */
-export function drawStriker(ctx, score, age, time) {
-    const { x, y, w, h, from, to, bell } = STRIKER;
+export function drawStriker(ctx, score, age, time, jury = score, place = STRIKER) {
+    const { x, y, w, h, from, to, bell } = place;
     board(ctx, x, y, w, h);
     if (age === null) {
         ctx.fillStyle = rgb([5, 5, 5]);
@@ -161,8 +193,9 @@ export function drawStriker(ctx, score, age, time) {
         ctx.textAlign = 'left';
         return;
     }
-    const value = strikerValue(score, age);
-    const landed = age >= flightTime(score);
+    const value = strikerValue(jury, age, score);
+    const landing = landsAt(jury, score);
+    const landed = age >= landing;
     const at = (points) => Math.round(from + ((to - from) * points) / 10);
     ctx.fillStyle = rgb([3, 1, 0]);
     ctx.fillRect(from - 2, y + 5, to - from + 4, 5);
@@ -178,11 +211,11 @@ export function drawStriker(ctx, score, age, time) {
     // the puck, and the bell waiting for it
     ctx.fillStyle = '#000000';
     ctx.fillRect(at(value) - 3, y + 2, 7, 11);
-    ctx.fillStyle = rgb([7, 6, 1]);
+    ctx.fillStyle = place.puck ?? rgb([7, 6, 1]);
     ctx.fillRect(at(value) - 2, y + 3, 5, 9);
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(at(value) - 2, y + 3, 1, 9);
-    const ringing = landed && score >= 9.5 && age < flightTime(score) + 1.4;
+    const ringing = landed && score >= 9.5 && age < landing + 1.4;
     const swing = ringing ? (Math.floor(age * 16) % 2 ? 1 : -1) : 0;
     ctx.fillStyle = rgb(landed && score >= 9.5 ? [7, 7, 3] : [6, 4, 0]);
     ctx.fillRect(bell + 1 + swing, y + 3, 3, 2);
@@ -190,7 +223,7 @@ export function drawStriker(ctx, score, age, time) {
     ctx.fillRect(bell - 1 + swing, y + 9, 7, 1);
     ctx.fillRect(bell + 2 - swing, y + 10, 1, 2);
 
-    ctx.fillStyle = landed && Math.floor(age * 8) % 2 && age < flightTime(score) + 0.6 ? '#FFFFFF' : rgb(cardColour(value));
+    ctx.fillStyle = landed && Math.floor(age * 8) % 2 && age < landing + 0.6 ? '#FFFFFF' : rgb(cardColour(value));
     ctx.font = 'bold 12px monospace';
     ctx.textAlign = 'right';
     drawText(ctx, value.toFixed(1), x + w - 1, y + 14);

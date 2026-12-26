@@ -22,8 +22,7 @@ Um eine saubere Trennung zwischen Logik-Code und Grafikdaten zu gewährleisten, 
 └── assets/
     ├── gfx/
     │   ├── backgrounds/
-    │   │   ├── intro_title.png    # Startbildschirm (320x200, Raster-Palette)
-    │   │   └── podium_scene.png   # Siegerehrungs-Hintergrund (320x200)
+    │   │   └── intro_title.png    # Startbildschirm (320x200, Raster-Palette)
     │   └── sprites/
     │       ├── judges.png         # Spritesheet der 3 Schiedsrichter (Clara, Dieter, Svetlana)
     │       ├── athletes.png       # Animations-Frames der Athleten-Sprites
@@ -224,7 +223,6 @@ loader.onComplete = () => {
 
 // Registrierung aller benötigten Assets
 loader.loadImage("title_bg", "assets/gfx/backgrounds/intro_title.png");
-loader.loadImage("podium_bg", "assets/gfx/backgrounds/podium_scene.png");
 loader.loadImage("judges", "assets/gfx/sprites/judges.png");
 loader.loadImage("ui", "assets/gfx/sprites/ui_symbols.png");
 ```

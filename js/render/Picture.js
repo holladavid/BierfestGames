@@ -66,11 +66,15 @@ export default class Picture {
         canvas.width = this.width;
         canvas.height = this.height;
         const ctx = canvas.getContext('2d');
-        this.pixels.forEach((colour, i) => {
-            if (!colour) return;
-            ctx.fillStyle = rgb(colour);
-            ctx.fillRect(i % this.width, Math.floor(i / this.width), 1, 1);
-        });
+        for (let y = 0; y < this.height; y++) {
+            for (let x = 0, end; x < this.width; x = end) { // pixels of one colour in one go
+                const colour = this.get(x, y);
+                for (end = x + 1; end < this.width && this.get(end, y) === colour;) end++;
+                if (!colour) continue;
+                ctx.fillStyle = rgb(colour);
+                ctx.fillRect(x, y, end - x, 1);
+            }
+        }
         return canvas;
     }
 }

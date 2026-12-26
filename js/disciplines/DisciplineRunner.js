@@ -1,24 +1,29 @@
-import { drawRulesCard, drawCountdown, drawResultCard } from '../shared/Overlays.js';
+import { HOUSE_RULES, drawRulesCard, drawCountdown, drawResultCard, drawTwoWarmUps, drawWarmUpPlate } from '../shared/Overlays.js';
 import { drawRecordPlate, drawRecordTag, drawRecordCard } from '../shared/RecordViews.js';
 import Particles from '../shared/Particles.js';
+import WarmUp from '../shared/WarmUp.js';
+import { drawDuelCard, drawDuelResult } from '../shared/DuelViews.js';
 import { drawToast, drawNamePlate } from '../shared/Hud.js';
 import { playCountIn } from '../shared/tent/tentSounds.js';
-import { formatValue } from '../shared/metrics.js';
+import { compareRaw, formatValue } from '../shared/metrics.js';
 import { PERKS, perkIdOf } from '../shared/athlete/perks.js';
+import { afterwards } from '../shared/promille.js';
 import { playClang } from '../shared/trickSounds.js';
 
 export const PHASE = {
     INTRO: 'INTRO',
+    WARMUP: 'WARMUP',
     COUNTDOWN: 'COUNTDOWN',
     PLAYING: 'PLAYING',
     FINISHED: 'FINISHED'
 };
 
 const INTRO_LOCK = 0.3;      // the press that started the turn must not skip the rules
+const WARMUP_LOCK = 0.4;     // nor may a double tap skip what comes after them
 const COUNTDOWN_TIME = 2.4;
 const COUNT_FROM = 0.3;      // the tent counts in: "Oans, zwoa, drei", and off we go
 const COUNT_STEP = 0.7;
-const CARD_AFTER = 2.55;     // the finish has the stage to itself first
+const CARD_AFTER = 2.55;     // the finish has the stage to itself first, or for as long as run.finale says
 const NEXT_LOCK = 2.65;
 const RECORD_LOCK = 1.5;     // the toast for a world record must not be tapped away
 const AFTER_RECORD = 0.4;    // nor the result card by the same double tap
@@ -26,9 +31,14 @@ const PARTY_FROM = 6;        // the score from which the band has something to c
 const RECORD_BPM = 132;      // of the toast, if the track is missing
 
 /**
- * Runs one turn of any discipline: rules card, countdown, play, result card. A turn that
- * beats the world record gets a toast before the result card.
+ * Runs one turn of any discipline: rules card, warm-up, countdown, play, result card. A turn that
+ * beats the world record gets a toast before the result card. The warm-up belongs to the figure
+ * (shared/athlete/rituals/) and is left out where the event has nothing to take hold of, or on a tap.
  * The disciplines themselves are listed in registry.js.
+ *
+ * A turn of an event with `duel: true` belongs to two players, A on the left and B on the right.
+ * Both have to say that they are ready, and do what they always have to do first, side by side; after
+ * that the run is on its own, start signal included, because a duel may have several of them.
  */
 export default class DisciplineRunner {
     /**
@@ -47,46 +57,63 @@ export default class DisciplineRunner {
         this.discipline = null;
         this.run = null;
         this.active = false;
-        this.result = null;
+        this.players = [];
+        this.results = [];
         this.done = false;
     }
 
+    /** The player of the turn, in a duel the one on the left; and what the turn brought. */
+    get player() { return this.players[0]; }
+    get result() { return this.results[0] ?? null; }
+    get duel() { return this.players.length > 1; }
+
     /**
      * @param {object} discipline an entry of the registry
-     * @param {object} player whose turn it is
+     * @param {object|object[]} players whose turn it is: one, or the two of a duel
      * @param {number} eventNumber position of the event in the tournament, from 1
+     * @param {{value: number, name: string}|null} best the best result of this event so far
      */
-    start(discipline, player, eventNumber = 1) {
+    start(discipline, players, eventNumber = 1, best = null) {
         this.leave();
         this.musicPlayer?.stop();
         this.discipline = discipline;
-        this.player = player;
+        this.players = [players].flat();
+        this.ready = this.players.map((player) => Boolean(player.house)); // the house always is
         this.eventNumber = eventNumber;
 
         this.enter(PHASE.INTRO);
         this.totalTimer = 0;
         this.actionLock = INTRO_LOCK;
+        this.houseRule = Math.floor(Math.random() * HOUSE_RULES.length);
         this.message = '';
         this.messageTimer = 0;
-        this.result = null;
-        this.rating = '';
-        this.details = '';
+        this.results = [];
+        this.outcomes = [];
         this.done = false;
         this.card = null;        // open after the run: 'record', then 'result'
         this.cardTimer = 0;
         this.target = this.records?.get(discipline) ?? null; // the record to beat
         this.newRecord = null;   // { record, previous } once this turn has beaten it
+        this.champion = 0;       // and which of the players that was
         this.confetti = new Particles();
 
+        const { player } = this;
         this.run = discipline.createRun({
             player,
+            players: this.players,
             synth: this.synth,
             renderer: this.renderer,
             say: (text, seconds) => this.say(text, seconds),
             isMobile: this.isMobile,
-            musicPlayer: this.musicPlayer
+            musicPlayer: this.musicPlayer,
+            best,
+            record: this.target?.value ?? null
         });
         this.active = true;
+        this.warmUp = player.look && discipline.grip ? new WarmUp({
+            look: player.look, short: Boolean(player.introduced), synth: this.synth, ...discipline.grip
+        }) : null;
+        this.holding = false;
     }
 
     /** The turn is over, played to the end or not: the run stops whatever it still has going. */
@@ -94,7 +121,13 @@ export default class DisciplineRunner {
         if (!this.active) return;
         this.active = false;
         this.run.destroy();
-        if (this.partyTrack && this.musicPlayer?.currentTrackId === this.partyTrack.id) this.musicPlayer.stop();
+        const party = this.partySong();
+        if (party && this.musicPlayer?.currentTrackId === party.id) this.musicPlayer.stop();
+    }
+
+    /** What the band plays to a good turn: the event's own song, or the one for all of them. */
+    partySong() {
+        return this.musicPlayer?.getTrack?.(this.discipline.party) ?? this.partyTrack;
     }
 
     enter(phase) {
@@ -117,12 +150,18 @@ export default class DisciplineRunner {
         }
         this.run.animate(dt);
 
-        if (this.phase === PHASE.INTRO) {
+        if (this.phase === PHASE.INTRO && this.duel) {
+            this.waitForBoth(input);
+        } else if (this.phase === PHASE.INTRO) {
             if (this.confirmed(input)) {
                 this.synth.playSelectSFX();
-                this.enter(PHASE.COUNTDOWN);
-                this.counted = -1;
+                if (this.warmUp) this.startWarmUp();
+                else this.startCountdown();
             }
+        } else if (this.phase === PHASE.WARMUP && this.duel) {
+            this.keepBothWarm(dt, input);
+        } else if (this.phase === PHASE.WARMUP) {
+            this.keepWarm(dt, input);
         } else if (this.phase === PHASE.COUNTDOWN) {
             this.countDown();
         } else if (this.phase === PHASE.PLAYING) {
@@ -132,11 +171,66 @@ export default class DisciplineRunner {
         }
     }
 
+    /** Each of the two says so with their own button; START speaks for both. */
+    waitForBoth(input) {
+        if (this.actionLock > 0) return;
+        ['BUTTON_A', 'BUTTON_B'].forEach((button, side) => {
+            if (this.ready[side] || !(input.isJustPressed(button) || input.isJustPressed('START'))) return;
+            this.ready[side] = true;
+            this.synth.playSelectSFX();
+        });
+        if (!this.ready.every(Boolean)) return;
+        if (!this.players.every(({ look }) => look)) return this.beginDuel(); // nobody to be seen doing it
+        this.run.rituals = this.players.map(({ look }) => new WarmUp({ look, kind: null, short: true, synth: this.synth }));
+        this.enter(PHASE.WARMUP);
+        this.actionLock = WARMUP_LOCK;
+    }
+
+    /** Both rituals at once: the best two seconds of each. Whoever is done sits down and waits. */
+    keepBothWarm(dt, input) {
+        const { rituals } = this.run;
+        rituals.forEach((ritual) => ritual.update(dt));
+        if (this.confirmed(input)) this.synth.playSelectSFX();
+        else if (rituals.some(({ over }) => !over)) return;
+        this.run.rituals = null;
+        this.beginDuel();
+    }
+
+    beginDuel() {
+        this.enter(PHASE.PLAYING);
+        this.run.begin();
+    }
+
+    startWarmUp() {
+        this.enter(PHASE.WARMUP);
+        this.player.introduced = true; // from now on the short version will do
+        this.actionLock = WARMUP_LOCK;
+        this.run.warmUp = this.warmUp;
+    }
+
+    /** The figure's own ritual, then the hands take hold. A tap goes straight to the countdown. */
+    keepWarm(dt, input) {
+        this.warmUp.update(dt);
+        const skipped = this.confirmed(input);
+        if (skipped) this.synth.playSelectSFX();
+        if (!this.holding && (skipped || !this.warmUp.acting)) {
+            this.holding = true;
+            this.run.takeHold();
+        }
+        if (skipped || this.warmUp.over) this.startCountdown();
+    }
+
+    startCountdown() {
+        this.run.warmUp = null;
+        this.enter(PHASE.COUNTDOWN);
+        this.counted = -1;
+    }
+
     /** The finish plays out, then the cards: the toast for a record first. */
     afterRun(dt, input) {
         this.run.celebrate(dt, this.phaseTimer);
         if (this.card) this.cardTimer += dt;
-        else if (this.phaseTimer >= CARD_AFTER) {
+        else if (this.phaseTimer >= (this.run.finale ?? CARD_AFTER)) {
             if (this.newRecord) this.openRecordCard();
             else this.openResultCard();
         }
@@ -163,8 +257,9 @@ export default class DisciplineRunner {
     openResultCard() {
         this.card = 'result';
         this.cardTimer = 0;
-        if (this.partyTrack && !this.newRecord && this.result.calculated_score >= PARTY_FROM) {
-            this.musicPlayer?.playTrack({ ...this.partyTrack, gain: (this.partyTrack.gain ?? 1) * 0.7 }, 0);
+        const party = this.partySong();
+        if (party && !this.newRecord && Math.max(...this.results.map((result) => result.calculated_score)) >= PARTY_FROM) {
+            this.musicPlayer?.playTrack({ ...party, gain: (party.gain ?? 1) * 0.7 }, 0);
         }
         if (this.halved()) playClang(this.synth, 0.2); // the iron liver lands on it
     }
@@ -183,7 +278,7 @@ export default class DisciplineRunner {
     }
 
     confirmed(input) {
-        return this.actionLock <= 0 && (input.isJustPressed('START') || input.isJustPressed('BUTTON_A'));
+        return this.actionLock <= 0 && (input.isJustPressed('START') || input.isJustPressed('BUTTON_A') || (this.duel && input.isJustPressed('BUTTON_B')));
     }
 
     /** 0, 1, 2 for "Oans, zwoa, drei"; -1 before that. */
@@ -206,36 +301,46 @@ export default class DisciplineRunner {
     }
 
     /** The player's trick, if it does anything here: the card must not promise more. */
-    trick() {
-        const id = perkIdOf(this.player);
+    trick(player = this.player) {
+        const id = perkIdOf(player);
         const perk = PERKS[id];
         if (!perk) return null;
-        const everywhere = !perk.onPlay && (perk.judges || perk.promille);
-        return everywhere || this.discipline.tricks?.[id] ? perk : null;
+        const everywhere = !perk.onPlay && (perk.judges || (perk.promille && this.discipline.promille > 0));
+        if (!everywhere && !this.discipline.tricks?.[id]) return null;
+        return { ...perk, ...this.discipline.trickTexts?.[id] };
     }
 
     /** True if the player's liver takes less than the event pours in. */
-    halved() {
-        return (PERKS[perkIdOf(this.player)]?.promille ?? 1) < 1;
+    halved(player = this.player) {
+        return this.discipline.promille > 0 && (PERKS[perkIdOf(player)]?.promille ?? 1) < 1;
     }
 
     finish() {
-        const { discipline, player } = this;
-        const outcome = this.run.outcome();
-        const perk = perkIdOf(player);
-        const promille = discipline.promille * (PERKS[perk]?.promille ?? 1);
+        const { discipline } = this;
+        this.outcomes = [this.run.outcome()].flat();
         this.enter(PHASE.FINISHED);
-        this.actionLock = NEXT_LOCK;
+        this.actionLock = this.run.finale ? this.run.finale + NEXT_LOCK - CARD_AFTER : NEXT_LOCK;
         this.say('', 0);
-        this.rating = outcome.rating;
-        this.details = outcome.details;
-        // Saved the moment it happens: whatever becomes of the tournament, the run was made
-        this.newRecord = this.records?.submit(discipline, {
-            value: outcome.value,
-            player_name: player.name,
-            look: player.look ?? null
-        }) ?? null;
-        this.result = {
+        this.results = this.players.map((player, i) => this.resultOf(player, this.outcomes[i]));
+        // Saved the moment it happens: whatever becomes of the tournament, the run was made. Of two
+        // only the better one can have set a record, and the house does not take part in that
+        const book = this.players.map((player, i) => ({ player, i, value: this.outcomes[i].value }))
+            .filter(({ player }) => !player.house)
+            .sort((x, y) => compareRaw(discipline.metric, x.value, y.value));
+        this.champion = book[0]?.i ?? 0;
+        this.newRecord = book.length ? this.records?.submit(discipline, {
+            value: book[0].value,
+            player_name: book[0].player.name,
+            look: book[0].player.look ?? null
+        }) ?? null : null;
+    }
+
+    resultOf(player, outcome) {
+        const { discipline } = this;
+        const perk = perkIdOf(player);
+        const before = player.promille || 0;
+        const change = discipline.promille * (this.halved(player) ? PERKS[perk].promille : 1); // sweat does not ask the liver
+        return {
             discipline_id: discipline.id,
             player_id: player.id,
             player_name: player.name,
@@ -244,16 +349,23 @@ export default class DisciplineRunner {
             raw_value: outcome.value,
             calculated_score: outcome.score,
             mistakes: outcome.mistakes,
-            perk,
+            perk: this.trick(player) ? perk : null, // the judges have only heard of what it does here
             tricks: outcome.tricks ?? {},
-            promille_added: Math.round(promille * 100) / 100
+            promille_added: Math.round((afterwards(before, change) - before) * 100) / 100 // below 0: sweated out
         };
     }
 
     /** What the touch buttons should offer. */
     controls() {
+        if (this.phase === PHASE.INTRO && this.duel) {
+            const [a, b] = this.ready.map((ready) => (ready ? 'READY!' : 'READY?'));
+            return { mode: 'two', labels: { a, start: '—', b, aDim: this.ready[0], bDim: this.ready[1] } };
+        }
         if (this.phase === PHASE.INTRO) {
             return { mode: 'start', labels: { a: '—', start: 'START', b: '—', aDim: true, bDim: true } };
+        }
+        if (this.phase === PHASE.WARMUP) {
+            return { mode: 'start', labels: { a: '—', start: 'SKIP', b: '—', aDim: true, bDim: true } };
         }
         if (this.phase === PHASE.COUNTDOWN) {
             return { mode: 'split', labels: { a: 'WAIT', start: '—', b: 'WAIT', aDim: true, startDim: true, bDim: true } };
@@ -265,22 +377,40 @@ export default class DisciplineRunner {
     }
 
     render(ctx) {
-        const { discipline, player } = this;
+        const { discipline, player, players } = this;
         const blink = Math.floor(this.totalTimer * 3) % 2 === 0;
 
         this.run.render(ctx);
-        this.renderer.renderStatusHeader(discipline.name, `${player.name.slice(0, 10)}`);
+        const names = players.map(({ name }) => name.slice(0, 10));
+        this.renderer.renderStatusHeader(discipline.name, names.join(names.join('').length > 16 ? '-' : ' - '));
         // While playing, the bottom strip belongs to the event's own controls
         if (this.phase === PHASE.PLAYING) {
             if (this.target) drawRecordTag(ctx, this.target, discipline.metric);
+        } else if (this.phase === PHASE.WARMUP && this.duel) {
+            drawTwoWarmUps(ctx, this.run.rituals.map((ritual, i) => (ritual.acting ? { line: ritual.line, accent: players[i].sponsor?.ui_accent || '#FFDB00' } : null)), this.isMobile());
+        } else if (this.phase === PHASE.WARMUP) {
+            drawWarmUpPlate(ctx, { name: player.name, line: this.warmUp.line, mobile: this.isMobile(), accent: player.sponsor?.ui_accent });
+            this.warmUp.drawCloseUp(ctx, this.run.hold);
         } else if (this.target && this.phase !== PHASE.FINISHED) {
             drawRecordPlate(ctx, this.target, discipline.metric);
-        } else {
+        } else if (!this.duel) {
             drawNamePlate(ctx, player);
         }
         if (this.message && this.phase !== PHASE.FINISHED) drawToast(ctx, this.message, this.run.alarmed);
 
-        if (this.phase === PHASE.INTRO) {
+        if (this.phase === PHASE.INTRO && this.duel) {
+            drawDuelCard(ctx, {
+                players,
+                ready: this.ready,
+                eventNumber: this.eventNumber,
+                title: discipline.title,
+                rules: discipline.rules,
+                perks: players.map((each) => this.trick(each)),
+                mobile: this.isMobile(),
+                blink,
+                time: this.totalTimer
+            });
+        } else if (this.phase === PHASE.INTRO) {
             drawRulesCard(ctx, {
                 player,
                 eventNumber: this.eventNumber,
@@ -289,27 +419,37 @@ export default class DisciplineRunner {
                 perk: this.trick(),
                 mobile: this.isMobile(),
                 blink,
-                time: this.totalTimer
+                time: this.totalTimer,
+                houseRule: this.houseRule
             });
         } else if (this.phase === PHASE.COUNTDOWN) {
-            if (this.countStep() >= 0) drawCountdown(ctx, this.countStep());
+            if (this.countStep() >= 0) drawCountdown(ctx, this.countStep(), this.run.signY);
         } else if (this.card === 'record') {
             drawRecordCard(ctx, {
                 ...this.newRecord,
                 metric: discipline.metric,
                 event: discipline.name,
-                player,
+                player: players[this.champion],
                 beat: this.recordBeat(),
                 mobile: this.isMobile(),
                 blink: blink && this.actionLock <= 0
             });
             this.confetti.draw(ctx);
+        } else if (this.card === 'result' && this.duel) {
+            drawDuelResult(ctx, {
+                results: this.results,
+                outcomes: this.outcomes,
+                metric: discipline.metric,
+                record: this.newRecord ? this.champion : null,
+                mobile: this.isMobile(),
+                blink
+            });
         } else if (this.card === 'result') {
             drawResultCard(ctx, {
                 name: player.name,
                 value: formatValue(discipline.metric, this.result.raw_value, { gap: true }),
                 score: this.result.calculated_score,
-                detail: `${this.rating}  |  ${this.details}`,
+                detail: `${this.outcomes[0].rating}  |  ${this.outcomes[0].details}`,
                 promille: this.result.promille_added,
                 record: Boolean(this.newRecord),
                 halved: this.halved(),

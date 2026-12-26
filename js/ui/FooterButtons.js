@@ -1,4 +1,4 @@
-import { drawText } from '../render/PixelFont.js';
+import { drawShelf, drawSign } from '../render/woodwork.js';
 
 /**
  * Labelled buttons in the bottom bar of the result screens, drawn on the canvas
@@ -24,17 +24,10 @@ export function hitFooterButton(buttons, vx, vy) {
     return buttons.find((b) => vx >= b.x && vx <= b.x + b.w)?.id ?? null;
 }
 
+/** Boards on the shelf; the one that a tap anywhere leads to lights up in turn. */
 export function drawFooterButtons(ctx, buttons, { mobile, blink }) {
-    ctx.save();
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 7px monospace';
-    buttons.forEach((b) => {
-        ctx.fillStyle = b.primary ? '#002400' : '#1A1A1A';
-        ctx.fillRect(b.x, 181, b.w, 16);
-        ctx.strokeStyle = b.primary ? '#00DB24' : '#666666';
-        ctx.strokeRect(b.x, 181, b.w, 16);
-        ctx.fillStyle = b.primary ? (blink ? '#00FF00' : '#00B624') : '#CCCCCC';
-        drawText(ctx, `${mobile ? '' : b.key}${b.label}`, b.x + Math.floor(b.w / 2), 192);
+    drawShelf(ctx);
+    buttons.forEach(({ x, w, key, label, primary }) => {
+        drawSign(ctx, { x, y: 181, w, h: 16 }, `${mobile ? '' : key}${label}`, { kind: primary ? 'go' : 'plain', hot: primary && blink });
     });
-    ctx.restore();
 }

@@ -9,8 +9,10 @@
  * 3. Desktop keyboard: pause, abort and back to the title screen.
  * 4. Two events (the second one only exists for the tests): tables, totals,
  *    ceremony and rematch of the whole tournament.
+ * 5. Every shape of screen: how much of the tent it shows, and whether the barrels work.
+ * 6. Full screen: the button on Android, the card on an iPhone, the key on a computer.
  *
- * Env: PLAYERS=2 for a quick run, SHOTS=<dir> to keep screenshots,
+ * Env: PLAYERS=2 for a quick run, ONLY=screens for parts 5 and 6 alone, SHOTS=<dir> to keep screenshots,
  *      ALLOW_MISSING_IMAGES=1 if the binary art is not checked out.
  */
 import assert from 'node:assert/strict';
@@ -23,8 +25,7 @@ const PLAYERS = Number(process.env.PLAYERS || 8);
 const SHOTS = process.env.SHOTS;
 // Art with a drawn fallback in the code: nice to have, not needed to play
 const OPTIONAL_ART = [
-    '/assets/gfx/background/stadium_intro.png',
-    '/assets/gfx/background/podium_scene.png'
+    '/assets/gfx/background/stadium_intro.png'
 ];
 
 const problems = [];
@@ -66,7 +67,35 @@ async function tapButton(page, id) {
     await page.locator(`#${id}`).tap();
     await sleep(120);
 }
-const tapStart = (page) => tapButton(page, 'btn-touch-start');
+
+/**
+ * What START does, the way a player would do it: with the button below the picture, or, on a phone
+ * held sideways, in the picture itself.
+ */
+async function tapStart(page) {
+    if (await page.locator('#btn-touch-start').isVisible()) return tapButton(page, 'btn-touch-start');
+    const [vx, vy] = await page.evaluate(() => {
+        const { menu, stateMachine, lobby: room } = window.app;
+        const middle = (r) => [r.x + r.w / 2, r.y + r.h / 2];
+        if (menu.isOpen) return middle(menu.buttonRect(menu.index));
+        if (stateMachine.currentState !== 'LOBBY') return [160, 100];
+        if (room.mode === 'NEXT') return [60 + 100 * room.nextChoice, 136];
+        return [290, 189]; // PICK
+    });
+    await tapCanvas(page, vx, vy);
+}
+
+/** Puts `window.finger(which, type)` on the page: a finger on barrel A or B, as they are drawn. */
+const giveFingers = (page) => page.evaluate(async () => {
+    const { view } = await import('/js/render/view.js');
+    window.finger = (which, type, id = 41) => {
+        const canvas = document.getElementById('atari-canvas');
+        const box = canvas.getBoundingClientRect();
+        const at = (vx, vy) => [box.x + ((vx - view.left) / view.width) * box.width, box.y + (vy / 200) * box.height];
+        const [clientX, clientY] = at(view.buttons[which], 133);
+        canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: id, pointerType: 'touch', clientX, clientY }));
+    };
+});
 
 /** A lobby value, e.g. the name the new player would get. */
 const lobby = (page, field) => page.evaluate((f) => window.app.lobby[f], field);
@@ -85,38 +114,48 @@ async function tapKeys(page, keys) {
     }
 }
 
-/** Tap a point given in the game's 320x200 coordinates. */
-async function tapCanvas(page, vx, vy) {
+/** Where the picture is on the screen, and how much of the scene it shows (js/render/view.js). */
+async function pictureOf(page) {
+    const view = await page.evaluate(async () => {
+        const { view: v } = await import('/js/render/view.js');
+        return { left: v.left, width: v.width, wing: v.wing, title: v.title, thumbs: v.thumbs, buttons: v.buttons };
+    });
     const box = await page.locator('#atari-canvas').boundingBox();
-    await page.touchscreen.tap(box.x + (vx / 320) * box.width, box.y + (vy / 200) * box.height);
+    return { ...view, box, px: box.width / view.width };
+}
+
+/** Tap a point given in the game's coordinates: the stage is 320x200, wings lie outside. */
+async function tapCanvas(page, vx, vy) {
+    const { box, left, width } = await pictureOf(page);
+    await page.touchscreen.tap(box.x + ((vx - left) / width) * box.width, box.y + (vy / 200) * box.height);
     await sleep(150);
 }
 
-/** Visible controls must never cover the picture. */
+/** Visible controls must never cover the stage. In the wings and in the black header they may. */
 async function assertPictureFree(page, where) {
-    const covering = await page.evaluate(() => {
-        const picture = document.getElementById('atari-canvas').getBoundingClientRect();
-        return ['btn-touch-a', 'btn-touch-start', 'btn-touch-b', 'btn-mute', 'btn-pause'].filter((id) => {
+    const { box, px, wing } = await pictureOf(page);
+    const stage = { left: box.x + wing * px, right: box.x + box.width - wing * px, top: box.y + (wing ? 24 * px : 0), bottom: box.y + box.height };
+    const covering = await page.evaluate((picture) => {
+        return ['btn-touch-a', 'btn-touch-start', 'btn-touch-b', 'btn-mute', 'btn-full', 'btn-pause'].filter((id) => {
             const el = document.getElementById(id);
             const style = getComputedStyle(el);
-            if (el.hidden || style.visibility === 'hidden' || style.display === 'none') return false;
+            if (el.hidden || style.visibility === 'hidden' || style.display === 'none' || style.opacity === '0') return false;
             const r = el.getBoundingClientRect();
             return r.left < picture.right - 1 && r.right > picture.left + 1 &&
                 r.top < picture.bottom - 1 && r.bottom > picture.top + 1;
         });
-    });
+    }, stage);
     assert.deepEqual(covering, [], `controls cover the picture (${where})`);
 }
 
-/** Presses A / B on the real touch buttons shortly after the bar turns green. */
+/** Presses the barrels A / B shortly after the bar turns green. */
 async function startBot(page) {
+    await giveFingers(page);
     await page.evaluate(() => {
         let readySince = null;
-        const press = (id) => {
-            const el = document.getElementById(id);
-            const event = { bubbles: true, pointerId: 41, pointerType: 'touch' };
-            el.dispatchEvent(new PointerEvent('pointerdown', event));
-            setTimeout(() => el.dispatchEvent(new PointerEvent('pointerup', event)), 30);
+        const press = (which) => {
+            window.finger(which, 'pointerdown');
+            setTimeout(() => window.finger(which, 'pointerup'), 30);
         };
         const tick = () => {
             const { run, phase } = window.app.runner;
@@ -127,7 +166,7 @@ async function startBot(page) {
             if (!green) readySince = null;
             else if (readySince === null) readySince = performance.now();
             else if (performance.now() - readySince > 60) {
-                press(run.expectedButton === 'BUTTON_A' ? 'btn-touch-a' : 'btn-touch-b');
+                press(run.expectedButton === 'BUTTON_A' ? 'a' : 'b');
                 readySince = null;
             }
             requestAnimationFrame(tick);
@@ -158,8 +197,26 @@ async function toResultCard(page, { shots = false } = {}) {
 /** The best time of the event, and what the browser has kept as the record. */
 const recordKept = (page) => page.evaluate(() => ({
     best: Math.min(...window.app.tournament.results.map((r) => r.raw_value)),
-    stored: JSON.parse(localStorage.getItem('bierfest-games.records') ?? '{}').trichter_exen ?? null
+    stored: JSON.parse(localStorage.getItem('bierfest-games.records') ?? '{}').trichter_exen_2 ?? null
 }));
+
+/** What the figure does before the countdown: photographed and seen to the end, or skipped with a tap. */
+async function warmUp(page, name = null) {
+    await turnPhase(page, 'WARMUP');
+    if (!name) {
+        await sleep(500);
+        await tapStart(page);
+        assert.notEqual(await page.evaluate(() => window.app.runner.phase), 'WARMUP', 'a tap does not skip the warm-up');
+        return;
+    }
+    await sleep(1500);
+    await assertPictureFree(page, 'ritual');
+    await shot(page, `${name}_ritual`);
+    await page.waitForFunction(() => window.app.runner.warmUp.age > window.app.runner.warmUp.opens + 1);
+    await assertPictureFree(page, 'close-up of the hand');
+    await shot(page, `${name}_grip`);
+    await turnPhase(page, 'COUNTDOWN');
+}
 
 async function playTurn(page, { pauseOnce = false, shots = false } = {}) {
     await inState(page, 'PLAYING');
@@ -167,6 +224,7 @@ async function playTurn(page, { pauseOnce = false, shots = false } = {}) {
     await sleep(400);
     if (shots) await shot(page, '05_turn_intro');
     await tapStart(page);
+    await warmUp(page, shots ? '05' : null);
     await startBot(page);
     await turnPhase(page, 'PLAYING');
     await sleep(900);
@@ -192,12 +250,215 @@ async function playTurn(page, { pauseOnce = false, shots = false } = {}) {
     await toResultCard(page, { shots });
     if (shots) await shot(page, '10_finished');
     await tapStart(page);
+    await throughJury(page, { shots });
+}
+
+/** The whole table pulls while the jury thinks, then somebody taps for the next one. */
+async function throughJury(page, { shots = false } = {}) {
     await inState(page, 'JUDGES_SCORING');
-    await sleep(500);
-    await tapStart(page); // reveal all cards
-    await sleep(450);
+    if (await page.evaluate(() => Boolean(window.app.scoringScreen.tug))) {
+        await page.waitForFunction(() => window.app.scoringScreen.tug.running, null, { timeout: 8000 });
+        for (let i = 0; i < 6; i++) await tapCanvas(page, i % 6 ? 60 : 260, 120); // five for, one against
+        if (shots) await shot(page, '11_tug');
+        const { left, right } = await page.evaluate(() => window.app.scoringScreen.tug.total);
+        assert.deepEqual([left, right], [5, 1], 'not every finger counts');
+        while (!await page.evaluate(() => window.app.scoringScreen.tug.over)) await tapCanvas(page, 60, 120); // the last second decides
+        await page.waitForFunction(() => window.app.scoringScreen.landed, null, { timeout: 12000 });
+        const { jury, total, tent } = await page.evaluate(() => {
+            const { juryScore, finalScore, tug } = window.app.scoringScreen;
+            return { jury: juryScore, total: finalScore, tent: tug.points };
+        });
+        assert.ok(tent > 0 && Math.abs(total - Math.min(10, jury + tent)) < 0.01, `${jury} and ${tent} make ${total}`);
+        await sleep(1100);
+    } else {
+        await sleep(500);
+        await tapStart(page); // reveal all cards
+        await sleep(450);
+    }
     if (shots) await shot(page, '11_judges');
     await tapStart(page); // next
+}
+
+/** Holds the Mass with thumbs on the barrels, and lets go after `seconds`. */
+async function startHoldBot(page, seconds) {
+    await giveFingers(page);
+    await page.evaluate((until) => {
+        const send = (which, type) => window.finger(which, type, which === 'a' ? 43 : 44);
+        let down = false;
+        const tick = () => {
+            const { run, phase } = window.app.runner;
+            if (window.app.stateMachine.currentState !== 'PLAYING' || phase === 'FINISHED') {
+                if (down) send('a', 'pointerup');
+                return;
+            }
+            const busy = phase === 'PLAYING' && !window.app.menu.isOpen && window.app.resumeTimer <= 0;
+            const lift = busy && run.elapsed < until && run.arm.height + run.arm.speed * 0.15 < 0;
+            if (lift !== down) {
+                send('a', lift ? 'pointerdown' : 'pointerup');
+                down = lift;
+            }
+            if (busy && run.cooldown <= 0 && run.arm.steady && run.elapsed > 3) {
+                send('b', 'pointerdown');
+                setTimeout(() => send('b', 'pointerup'), 40);
+            }
+            requestAnimationFrame(tick);
+        };
+        tick();
+    }, seconds);
+}
+
+/** Between two events: behind the tent, for so many drinks, and then on to the event, or to the other one of a duel. */
+async function takeBreak(page, drinks = 0, shots = false) {
+    await inState(page, 'BREAK');
+    await sleep(700);
+    const blood = () => page.evaluate(() => { const { promille, drinks: left } = window.app.breakScreen.player; return [promille, left]; });
+    const [sober, full] = await blood();
+    if (shots) {
+        await assertPictureFree(page, 'behind the tent');
+        assert.equal(await song(page), 'title_waltz', 'no band to be heard from inside');
+        await tapCanvas(page, 250, 90); // the slate is no button
+        assert.equal(await state(page), 'BREAK');
+        await shot(page, '49_behind_the_tent');
+    }
+    for (let i = 0; i < drinks; i++) {
+        await tapCanvas(page, 80, 189); // DRINK
+        await page.waitForFunction(() => window.app.breakScreen.scene);
+        if (shots && i === 0) {
+            await sleep(2000);
+            await shot(page, '49_cheers');
+            await page.waitForFunction(() => !window.app.breakScreen.scene);
+        } else {
+            await sleep(700);
+            await tapStart(page); // seen it
+        }
+        await sleep(450);
+    }
+    const [drunk, left] = await blood();
+    assert.equal(left, full - drinks);
+    assert.ok(drinks ? drunk > sober : drunk === sober, `${sober} -> ${drunk} after ${drinks}`);
+    const who = await page.evaluate(() => window.app.breakScreen.player.id);
+    await tapCanvas(page, left > 0 ? 240 : 160, 189); // TO THE EVENT
+    await page.waitForFunction((id) => window.app.stateMachine.currentState === 'PLAYING' || window.app.breakScreen.player.id !== id, who);
+    return drunk;
+}
+
+/**
+ * Two at one phone: a finger each, held down at the same time. The left one watches the other and
+ * wins, the right one just pulls. Against the Smith there is only the left one.
+ */
+async function duelTurn(page, { shots = false } = {}) {
+    await inState(page, 'PLAYING');
+    await turnPhase(page, 'INTRO');
+    await sleep(400);
+    if (shots) await shot(page, '55_duel_rules');
+    const house = await page.evaluate(() => Boolean(window.app.tournament.activePlayers[1].house));
+    await tapCanvas(page, 60, 120);
+    if (!house) {
+        assert.deepEqual(await page.evaluate(() => [window.app.runner.phase, window.app.runner.ready]), ['INTRO', [true, false]]);
+        await tapCanvas(page, 260, 120);
+    }
+    await turnPhase(page, 'WARMUP');
+    if (shots) {
+        await sleep(900);
+        await assertPictureFree(page, 'during two rituals');
+        await shot(page, '55_two_rituals');
+    }
+    await turnPhase(page, 'PLAYING');
+    if (shots) {
+        await page.waitForFunction(() => window.app.runner.run.closeUpAge > 0.9);
+        await shot(page, '55_hook_up');
+    }
+    await giveFingers(page);
+    await page.evaluate((alone) => {
+        window.bothDown = 0;
+        window.starts = 0;
+        const down = { a: false, b: false };
+        const press = (which, wanted) => {
+            if (down[which] === wanted) return;
+            down[which] = wanted;
+            window.finger(which, wanted ? 'pointerdown' : 'pointerup', which === 'a' ? 51 : 52);
+        };
+        const tick = () => {
+            const { run, phase } = window.app.runner;
+            if (window.app.stateMachine.currentState !== 'PLAYING' || phase === 'FINISHED') {
+                press('a', false);
+                press('b', false);
+                return;
+            }
+            const busy = run.phase === 'PULL' && !window.app.menu.isOpen && window.app.resumeTimer <= 0;
+            const [me, other] = run.bout.pullers;
+            press('a', busy && (me.holding ? me.breath > 0.35 || (!other.holding && me.breath > 0.1) : (!other.holding && me.breath > 0.35) || me.breath > 0.97));
+            press('b', busy && !alone && (other.holding || other.breath > 0.2));
+            if (me.holding && other.holding) window.bothDown++;
+            if (window.app.input.isPressed('START')) window.starts++;
+            requestAnimationFrame(tick);
+        };
+        tick();
+    }, house);
+    await page.waitForFunction(() => window.app.runner.run.phase === 'PULL' && window.app.runner.run.bout.time > 1);
+    await assertPictureFree(page, 'while two are pulling');
+    assert.equal(await song(page), 'holzhackerbuam', 'no march while they pull');
+    if (shots) {
+        await shot(page, '56_pulling');
+        await tapButton(page, 'btn-pause');
+        await sleep(400);
+        await shot(page, '57_duel_pause');
+        assert.equal(await song(page), null, 'the march goes on while paused');
+        await tapStart(page); // RESUME is preselected
+        await page.waitForFunction(() => window.app.resumeTimer <= 0 && !window.app.menu.isOpen);
+    }
+    await turnPhase(page, 'FINISHED', 120000);
+    if (shots) {
+        await sleep(900);
+        await shot(page, '58_duel_won');
+    }
+    await toResultCard(page);
+    if (shots) await shot(page, '59_duel_result');
+    const { wins, both, starts } = await page.evaluate(() => ({ wins: window.app.runner.run.wins, both: window.bothDown, starts: window.starts }));
+    assert.equal(Math.max(...wins), 2);
+    if (!house) assert.equal(wins[0], 2, 'watching the other one does not help'); // a trick may win the other one a round, but not the duel
+    assert.ok(both > 5, 'two fingers at once are not two who pull');
+    assert.equal(starts, 0, 'two fingers at once are not START');
+    await tapStart(page);
+    await throughJury(page, { shots: false });
+    return wins;
+}
+
+/** One turn of Mass Lift, from the rules card to the judges. */
+async function holdTurn(page, seconds, { shots = false } = {}) {
+    await inState(page, 'PLAYING');
+    await turnPhase(page, 'INTRO');
+    await sleep(400);
+    if (shots) await shot(page, '50_lift_rules');
+    await tapStart(page);
+    await warmUp(page, shots ? '50' : null);
+    await startHoldBot(page, seconds);
+    await turnPhase(page, 'PLAYING');
+    await sleep(2500);
+    await assertPictureFree(page, 'while lifting');
+    assert.equal(await song(page), 'mass_lift', 'no song while the Mass is up');
+    if (shots) {
+        await shot(page, '51_lifting');
+        await tapButton(page, 'btn-pause');
+        await sleep(500);
+        assert.equal(await song(page), null, 'the song goes on while paused');
+        await tapStart(page); // RESUME is preselected
+        await page.waitForFunction(() => window.app.resumeTimer <= 0 && !window.app.menu.isOpen);
+        await sleep(400);
+        assert.equal(await song(page), 'mass_lift', 'the song does not come back');
+    }
+    await turnPhase(page, 'FINISHED', 60000);
+    if (shots) {
+        await sleep(2200);
+        await shot(page, '52_um');
+    }
+    await toResultCard(page);
+    const { value, breaths } = await page.evaluate(() => ({ value: window.app.runner.result.raw_value, breaths: window.app.runner.run.breaths }));
+    assert.ok(value >= seconds && value < seconds + 6, `held ${value} s instead of ${seconds}`);
+    assert.ok(breaths > 0, 'the B button does not breathe');
+    await tapStart(page);
+    await throughJury(page);
+    return value;
 }
 
 // --- 1. phone, landscape, touch only ---------------------------------------
@@ -239,8 +500,9 @@ async function landscapeTournament(browser, base) {
         if (i === 1) {
             await assertPictureFree(page, 'figure picker');
             await shot(page, '02_figure_picker');
-            // the B button moves on, a tap picks from the grid (third woman), a second tap takes it
-            await tapButton(page, 'btn-touch-b');
+            assert.ok(await page.locator('#mobile-controls').isHidden(), 'buttons beside the picture');
+            // a tap picks from the grid (second man, third woman), a second tap takes it
+            await tapCanvas(page, 96 + 27 + 13, 45);
             assert.equal(await lobby(page, 'lookIndex'), 1);
             await tapCanvas(page, 96 + 2 * 27 + 13, 85);
             assert.equal(await lobby(page, 'lookIndex'), 10);
@@ -300,6 +562,20 @@ async function landscapeTournament(browser, base) {
         players.map((p, i) => ['AN NA', 'JÜRG'][i] ?? p.figure), 'everybody else keeps the figure\'s name');
     assert.equal(await page.evaluate(() => window.app.lobby.players.length), PLAYERS);
     const looks = await page.evaluate(() => window.app.lobby.players.map((p) => p.look));
+    // DEL PLAYER: a tap on somebody beside the stage marks them, a tap on the card keeps them
+    await tapCanvas(page, 160, 136);
+    await sleep(300);
+    const [seatX, seatY] = await page.evaluate(async (last) => {
+        const { teamSeats } = await import('/js/ui/wings.js');
+        const seat = teamSeats()[last];
+        return [seat.x + 14, seat.y + 18];
+    }, PLAYERS - 1);
+    await tapCanvas(page, seatX, seatY);
+    assert.deepEqual([await lobby(page, 'mode'), await lobby(page, 'deleteIndex')], ['DELETE', PLAYERS - 1]);
+    await shot(page, '03_delete');
+    await tapCanvas(page, 160, 130);
+    assert.deepEqual([await lobby(page, 'mode'), await page.evaluate(() => window.app.lobby.players.length)], ['NEXT', PLAYERS]);
+    await sleep(200);
     assert.equal(looks[0], 'zenzi');
     assert.equal(new Set(looks).size, PLAYERS, `two players share a figure: ${looks}`);
     await assertPictureFree(page, 'lobby');
@@ -317,22 +593,67 @@ async function landscapeTournament(browser, base) {
     await shot(page, '12_standings');
     assert.equal(await page.evaluate(() => window.app.tournament.results.length), PLAYERS);
     const { best, stored } = await recordKept(page);
-    if (best < 4.5) assert.deepEqual([stored?.value, typeof stored?.player_name], [best, 'string']);
+    if (best < 9) assert.deepEqual([stored?.value, typeof stored?.player_name], [best, 'string']);
     else assert.equal(stored, null);
     log(stored ? `world record ${stored.value} s by ${stored.player_name}` : 'world record not beaten');
 
     // A tap on the left half used to start a rematch and wipe the table
     await tapCanvas(page, 40, 100);
+    await inState(page, 'BREAK');
+    assert.deepEqual(await page.evaluate(() => [window.app.tournament.eventNumber, window.app.tournament.history[0].length]), [2, PLAYERS]);
+    log('tap on the table goes on to the next event, results kept');
+
+    const held = [];
+    for (let turn = 0; turn < PLAYERS; turn++) {
+        // everybody a little longer than the one before, so there is always somebody to beat
+        const rival = await page.evaluate(() => window.app.tournament.leader?.value ?? null);
+        assert.equal(rival, held.length ? Math.max(...held) : null);
+        // the first has one, the second none, the third all three of them
+        const before = await takeBreak(page, [1, 0, 3][turn % 3], turn === 0);
+        held.push(await holdTurn(page, 4.5 + turn * 0.5, { shots: turn === 0 }));
+        const after = await page.evaluate((n) => window.app.tournament.players[n].promille, turn);
+        assert.ok(Math.abs(before - 0.1 - after) < 0.001, `holding a Mass is no drinking: ${before} -> ${after}`);
+        log(`Mass Lift ${turn + 1}/${PLAYERS}: ${held.at(-1)} s`);
+    }
+    await inState(page, 'SUMMARY');
+    await sleep(900);
+    await shot(page, '53_lift_table');
+    await tapCanvas(page, 40, 100); // the overall table
+    await page.waitForFunction(() => window.app.standingsPage === 'overall');
+    await sleep(1000);
+    await shot(page, '54_overall');
+    await tapCanvas(page, 40, 100);
+
+    // Finger Pull: two at a time, and both have been behind the tent before
+    const duels = Math.ceil(PLAYERS / 2);
+    for (let turn = 0; turn < duels; turn++) {
+        // whoever has emptied the bottle, and the Smith, do not go there any more
+        await page.waitForFunction(() => ['BREAK', 'PLAYING'].includes(window.app.stateMachine.currentState));
+        const thirsty = await page.evaluate(() => window.app.tournament.activePlayers.filter(({ drinks }) => drinks > 0).length);
+        for (let n = 0; n < thirsty; n++) await takeBreak(page, 0);
+        const pair = await page.evaluate(() => window.app.tournament.turnName);
+        const wins = await duelTurn(page, { shots: turn === 0 });
+        log(`Finger Pull ${turn + 1}/${duels}: ${pair} ${wins.join(':')}`);
+    }
+    await inState(page, 'SUMMARY');
+    await sleep(900);
+    await shot(page, '59b_duel_table');
+    assert.equal(await page.evaluate(() => window.app.tournament.results.length), PLAYERS, 'everybody has a result, the Smith has none');
+    await tapCanvas(page, 40, 100);
+    await page.waitForFunction(() => window.app.standingsPage === 'overall');
+    await sleep(1000);
+    await shot(page, '59c_overall');
+    await tapCanvas(page, 40, 100);
     await inState(page, 'PODIUM');
-    assert.equal(await page.evaluate(() => window.app.tournament.results.length), PLAYERS);
-    log('tap on the table goes on to the ceremony, results kept');
+    assert.equal(await page.evaluate(() => window.app.tournament.finishedEvents), 3);
+    log('three events, the overall table and the ceremony');
     await sleep(1500);
     await shot(page, '13_podium_hoist');
     await sleep(4500);
     await shot(page, '14_podium_party');
 
     // Rematch only through its button, and only after a yes
-    await tapButton(page, 'btn-touch-a');
+    await tapCanvas(page, 50, 189);
     await page.waitForFunction(() => window.app.menu.isOpen);
     await sleep(400);
     await shot(page, '15_rematch_question');
@@ -464,15 +785,11 @@ async function tapTurn(page, taps) {
     await sleep(400);
     await tapStart(page);
     await turnPhase(page, 'PLAYING');
-    for (let i = 0; i < taps; i++) await tapButton(page, 'btn-touch-a');
+    for (let i = 0; i < taps; i++) await tapCanvas(page, 60, 133);
     await turnPhase(page, 'FINISHED');
     await toResultCard(page);
     await tapStart(page);
-    await inState(page, 'JUDGES_SCORING');
-    await sleep(500);
-    await tapStart(page);
-    await sleep(450);
-    await tapStart(page);
+    await throughJury(page);
 }
 
 /** Waits out the lock on a table, then taps the given spot. */
@@ -480,6 +797,70 @@ async function tapTable(page, vx, vy) {
     await inState(page, 'SUMMARY');
     await sleep(1000);
     await tapCanvas(page, vx, vy);
+}
+
+/** The rope with the other two ways to pull it: a keyboard for four hands, and the buttons below the picture. */
+async function allHands(browser, base) {
+    console.log('Tug of war');
+    const toTheRope = (page) => page.evaluate(() => {
+        const { app } = window;
+        app.lobby.players = ['xaver', 'zenzi'].map((look, i) => ({ id: look, name: look.toUpperCase(), sponsor: app.sponsors[i], look, promille: 0 }));
+        app.startTournament();
+        app.runner.startCountdown();
+        app.runner.finish();
+        app.runner.done = true;
+    });
+    const total = (page) => page.evaluate(() => window.app.scoringScreen.tug.total);
+    const running = (page) => page.waitForFunction(() => window.app.scoringScreen.tug?.running, null, { timeout: 15000 });
+
+    let page = await openPage(browser, base, { viewport: { width: 1280, height: 720 } });
+    await toTheRope(page);
+    await running(page);
+    for (const key of ['f', 'd', 'a', 'j', 'm', 'ArrowRight', 'g']) await page.keyboard.down(key); // all held at once
+    await sleep(100);
+    assert.deepEqual(await total(page), { left: 4, right: 3 }, 'the keyboard has two halves');
+    assert.deepEqual(await page.evaluate(() => [Boolean(document.fullscreenElement), window.app.synth.isMuted ?? window.app.synth.muted ?? false]),
+        [false, false], 'F and M are for pulling now');
+    await page.keyboard.press('Space', { delay: 50 });
+    await page.waitForFunction(() => window.app.scoringScreen.finalRevealed);
+    await page.context().close();
+
+    // a duel has the two halves as well, but for holding down
+    page = await openPage(browser, base, { viewport: { width: 1280, height: 720 } });
+    await page.evaluate(async () => {
+        const { default: duel } = await import('/js/disciplines/finger-pull/index.js');
+        const { app } = window;
+        app.lobby.players = ['xaver', 'zenzi'].map((look, i) => ({ id: look, name: look.toUpperCase(), sponsor: app.sponsors[i], look, promille: 0 }));
+        app.tournament.begin(app.lobby.players, [duel]);
+        app.stateMachine.transitionTo('PLAYING');
+    });
+    await sleep(900);
+    await page.keyboard.press('f', { delay: 60 });
+    await page.keyboard.press('m', { delay: 60 });
+    await turnPhase(page, 'PLAYING');
+    await page.waitForFunction(() => window.app.runner.run.phase === 'PULL', null, { timeout: 15000 });
+    await page.keyboard.down('d'); // the B button everywhere else
+    await page.keyboard.down('k');
+    await sleep(150);
+    assert.deepEqual(await page.evaluate(() => window.app.runner.run.bout.pullers.map(({ holding }) => holding)), [true, true]);
+    await page.keyboard.up('d');
+    await sleep(100);
+    assert.deepEqual(await page.evaluate(() => window.app.runner.run.bout.pullers.map(({ holding }) => holding)), [false, true]);
+    assert.deepEqual(await page.evaluate(() => [Boolean(document.fullscreenElement), window.app.synth.isMuted ?? window.app.synth.muted ?? false]), [false, false]);
+    await page.context().close();
+    log('and two of them hold down a key each');
+
+    page = await openPage(browser, base, { viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true });
+    await toTheRope(page);
+    await running(page);
+    assert.deepEqual(await page.evaluate(() => ['a', 'b'].map((id) => document.getElementById(`btn-touch-${id}`).textContent)), ['CHEER', 'BOO']);
+    await tapButton(page, 'btn-touch-b');
+    await tapButton(page, 'btn-touch-b');
+    await tapButton(page, 'btn-touch-a');
+    assert.deepEqual(await total(page), { left: 1, right: 2 });
+    assert.ok(await page.locator('#btn-touch-start').isHidden(), 'a button to hit by mistake');
+    await page.context().close();
+    log('keys and buttons pull the rope, SPACE ends it');
 }
 
 async function twoEvents(browser, base) {
@@ -501,7 +882,8 @@ async function twoEvents(browser, base) {
 
     await page.evaluate(async () => {
         const { DISCIPLINES } = await import('/js/disciplines/registry.js');
-        DISCIPLINES.push((await import('/tests/fixtures/tap-sprint.js')).default);
+        // Mass Lift had its turn above; this one is about any second event
+        DISCIPLINES.splice(1, DISCIPLINES.length, (await import('/tests/fixtures/tap-sprint.js')).default);
         const app = window.app;
         app.stateMachine.transitionTo('LOBBY');
         app.lobby.players = ['ANNA', 'BEN'].map((name, i) =>
@@ -523,11 +905,12 @@ async function twoEvents(browser, base) {
     assert.equal(await state(page), 'SUMMARY');
 
     await tapTable(page, 160, 189); // NEXT EVENT
-    await inState(page, 'PLAYING');
+    await takeBreak(page);
     assert.deepEqual([(await info()).event, (await info()).playing], [2, 'tap_sprint']);
     await sleep(400);
     await shot(page, '42_event2_rules');
     await tapTurn(page, 4);
+    await takeBreak(page, 1);
     await tapTurn(page, 8);
 
     await inState(page, 'SUMMARY');
@@ -551,7 +934,7 @@ async function twoEvents(browser, base) {
     assert.deepEqual(await page.evaluate(() => window.app.ceremonyResults().map((r) => r.look)), ['xaver', 'vroni']);
     await sleep(6000);
     await shot(page, '45_overall_ceremony');
-    await tapButton(page, 'btn-touch-a'); // rematch
+    await tapCanvas(page, 50, 189); // rematch
     await page.waitForFunction(() => window.app.menu.isOpen);
     await sleep(400);
     await tapCanvas(page, 225, 108); // REMATCH
@@ -564,15 +947,207 @@ async function twoEvents(browser, base) {
     await page.context().close();
 }
 
+// --- 5. every shape of screen --------------------------------------------------
+const SCREENS = {
+    'phone 19.5:9': { size: [844, 390], touch: true, wing: [50, 60] },
+    'phone 20:9, browser bar': { size: [915, 350], touch: true, wing: [95, 105] },
+    'phone 16:9': { size: [667, 375], touch: true, wing: [14, 20] },
+    'small phone': { size: [568, 320], touch: true, wing: [14, 20] },
+    'tablet': { size: [1024, 768], touch: true, wing: [0, 0] },
+    'monitor 16:9': { size: [1920, 1080], wing: [14, 20] },
+    'monitor 21:9': { size: [2560, 1080], wing: [70, 80] },
+    'laptop 16:10': { size: [1280, 800], wing: [0, 0] }
+};
+
+async function everyScreen(browser, base) {
+    console.log('Every shape of screen');
+    for (const [name, { size: [width, height], touch = false, wing: [least, most] }] of Object.entries(SCREENS)) {
+        const page = await openPage(browser, base, { viewport: { width, height }, hasTouch: touch, isMobile: touch });
+        await page.evaluate(async () => {
+            const { DISCIPLINES } = await import('/js/disciplines/registry.js');
+            const app = window.app;
+            app.lobby.players = [{ id: 'p0', name: 'MAXIMILIAN', sponsor: app.sponsors[0], look: 'gretl', promille: 0 }];
+            app.tournament.begin(app.lobby.players, DISCIPLINES.slice(1));
+            app.stateMachine.transitionTo('PLAYING');
+        });
+        await sleep(700);
+        const wide = await pictureOf(page);
+        assert.ok(wide.wing >= least && wide.wing <= most, `${name}: ${wide.wing} px beside the stage`);
+        if (wide.wing) {
+            const unused = Math.max(width - wide.box.width, 0) * height;
+            assert.ok(unused / (width * height) < 0.02, `${name}: the picture is only ${wide.box.width} wide`);
+        }
+        assert.ok(Math.abs(wide.box.width / wide.box.height - wide.width / 200) < 0.02, `${name}: the picture is stretched`);
+        // headline and name are between the two buttons in the corners
+        const [pause, corner] = await page.evaluate(() => ['btn-pause', 'corner'].map((id) => {
+            const r = document.getElementById(id).getBoundingClientRect();
+            return { left: r.left, right: r.right, bottom: r.bottom };
+        }));
+        const x = (vx) => wide.box.x + (vx - wide.left) * wide.px;
+        const headline = wide.box.y + 7 * wide.px; // its top
+        assert.ok(pause.right <= x(wide.title) + 1 || pause.bottom <= headline, `${name}: PAUSE covers the headline`);
+        assert.ok(corner.left >= x(256) || corner.bottom <= headline, `${name}: SOUND and full screen cover the name`);
+
+        if (touch) { // the barrels are where they are drawn, and they work
+            await tapCanvas(page, 160, 60);
+            await turnPhase(page, 'PLAYING');
+            const { buttons } = await pictureOf(page);
+            const finger = async (vx, action) => {
+                const at = await pictureOf(page);
+                await page.evaluate(([cx, cy, type]) => document.elementFromPoint(cx, cy)
+                    .dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch', clientX: cx, clientY: cy })),
+                [at.box.x + (vx - at.left) * at.px, at.box.y + 133 * at.px, action]);
+            };
+            await finger(buttons.a, 'pointerdown');
+            await sleep(120);
+            assert.equal(await page.evaluate(() => window.app.runner.run.lifting), true, `${name}: barrel A does nothing`);
+            await finger(buttons.a, 'pointerup');
+            await page.waitForFunction(() => window.app.runner.run.cooldown <= 0);
+            await finger(buttons.b, 'pointerdown');
+            await sleep(120);
+            await finger(buttons.b, 'pointerup');
+            assert.equal(await page.evaluate(() => window.app.runner.run.breaths), 1, `${name}: barrel B does nothing`);
+            await shot(page, `60_${name.replace(/[^a-z0-9]+/gi, '_')}`);
+        }
+        // every other screen is as wide, and its longest headline stays clear of the buttons
+        await page.evaluate(() => {
+            const { app } = window;
+            app.ceremonyResults = () => [{ player_id: 'p0', player_name: 'MAXIMILIAN', sponsor: app.sponsors[0], look: 'gretl', calculated_score: 9 }];
+            app.stateMachine.transitionTo('PODIUM');
+        });
+        await page.waitForFunction(() => !window.app.transition.isRunning);
+        await sleep(100);
+        const podium = await pictureOf(page);
+        assert.equal(podium.wing, wide.wing, `${name}: the ceremony has other wings`);
+        const info = await page.evaluate(async () => {
+            const { view: v } = await import('/js/render/view.js');
+            const { textWidth } = await import('/js/render/PixelFont.js');
+            const text = textWidth('VICTORY PODIUM', '8px monospace');
+            return { from: Math.min(190, v.info - text), to: Math.min(190, v.info - text) + text, title: v.title + textWidth('MEDAL CEREMONY', '8px monospace') };
+        });
+        assert.ok(info.from > info.title, `${name}: the two halves of the header meet`);
+        const edge = await page.evaluate(() => { const r = document.getElementById('corner').getBoundingClientRect(); return { left: r.left, bottom: r.bottom }; });
+        assert.ok(edge.left >= podium.box.x + (info.to - podium.left) * podium.px || edge.bottom <= podium.box.y + 7 * podium.px, `${name}: SOUND covers the header`);
+        if (wide.thumbs) await assertPictureFree(page, `${name}, ceremony`);
+        assert.equal(await page.locator('#mobile-controls').isVisible(), touch && !wide.thumbs, `${name}: buttons below the picture`);
+        await shot(page, `61_${name.replace(/[^a-z0-9]+/gi, '_')}`);
+        await page.context().close();
+        log(`${name}: ${wide.wing} px beside the stage`);
+    }
+}
+
+// --- 6. full screen ------------------------------------------------------------
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
+
+async function fullScreen(browser, base) {
+    console.log('Full screen');
+    const phone = { hasTouch: true, isMobile: true, deviceScaleFactor: 2 };
+    const isOn = (page) => page.evaluate(() => Boolean(document.fullscreenElement));
+    const becomes = (page, on) => page.waitForFunction((want) => Boolean(document.fullscreenElement) === want, on, { timeout: 3000 });
+    const menuOpen = (page) => page.evaluate(() => window.app.menu.isOpen);
+    const play = async (page) => {
+        await page.evaluate(async () => {
+            const { DISCIPLINES } = await import('/js/disciplines/registry.js');
+            const { app } = window;
+            app.lobby.players = [{ id: 'p0', name: 'ANNA', sponsor: app.sponsors[0], look: 'gretl', promille: 0 }];
+            app.tournament.begin(app.lobby.players, DISCIPLINES.slice(1));
+            app.stateMachine.transitionTo('PLAYING');
+        });
+        await sleep(600);
+    };
+
+    // Android: the button, and a pause when the picture changes under a running clock
+    let page = await openPage(browser, base, { ...phone, viewport: { width: 844, height: 390 } });
+    await page.locator('#btn-full').tap();
+    await becomes(page, true);
+    assert.equal(await state(page), 'BOOT', 'the tap also started the game');
+    await play(page);
+    await page.locator('#btn-full').tap();
+    await becomes(page, false);
+    await sleep(100);
+    assert.equal(await menuOpen(page), false, 'a pause menu over the rules card');
+    await tapCanvas(page, 160, 60);
+    await turnPhase(page, 'PLAYING');
+    await page.locator('#btn-full').tap();
+    await becomes(page, true);
+    await page.waitForFunction(() => window.app.menu.isOpen);
+    await assertPictureFree(page, 'full screen, paused');
+    await page.context().close();
+    log('Android: in, out, and the clock stops when it happens during a run');
+
+    // upright: the notice offers to turn the picture
+    page = await openPage(browser, base, { ...phone, viewport: { width: 390, height: 844 } });
+    await page.evaluate(() => {
+        window.turned = [];
+        screen.orientation.lock = async (way) => { window.turned.push(way); };
+    });
+    await page.locator('#btn-rotate-full').tap();
+    await becomes(page, true);
+    await sleep(100);
+    assert.deepEqual(await page.evaluate(() => window.turned), ['landscape']);
+    await page.context().close();
+    log('upright: TURN IT FOR ME');
+
+    // iPhone: no way to fill the screen, so the button explains the home screen, before the game only
+    const context = await browser.newContext({ ...phone, viewport: { width: 844, height: 390 }, userAgent: IPHONE, locale: 'de-DE' });
+    page = await context.newPage();
+    page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
+    await page.addInitScript(() => {
+        Object.defineProperty(Document.prototype, 'fullscreenEnabled', { get: () => undefined });
+        Object.defineProperty(Document.prototype, 'webkitFullscreenEnabled', { get: () => undefined });
+        delete Element.prototype.requestFullscreen;
+        delete Element.prototype.webkitRequestFullscreen;
+    });
+    await page.goto(`${base}/index.html`);
+    await page.waitForFunction(() => window.app?.isLoaded);
+    await sleep(100);
+    await page.locator('#btn-full').tap();
+    await sleep(400);
+    assert.equal(await menuOpen(page), true, 'no card about the home screen');
+    await shot(page, '70_iphone_card');
+    await tapCanvas(page, 160, 6); // anywhere
+    await sleep(100);
+    assert.deepEqual([await menuOpen(page), await state(page)], [false, 'BOOT'], 'the card does not close, or takes the game with it');
+    await play(page);
+    assert.ok(await page.locator('#btn-full').isHidden(), 'sent to the home screen in the middle of a game');
+    await context.close();
+    log('iPhone: the card about the home screen');
+
+    // a computer: [F], and SPACE stays with the game after a click on the button
+    page = await openPage(browser, base, { viewport: { width: 1280, height: 720 } });
+    await page.keyboard.press('f');
+    await becomes(page, true);
+    await page.locator('#btn-full').click();
+    await becomes(page, false);
+    await page.keyboard.press('Space', { delay: 50 });
+    await inState(page, 'INTRO');
+    assert.equal(await isOn(page), false, 'SPACE pressed the button again');
+    await page.evaluate(() => {
+        window.app.stateMachine.transitionTo('LOBBY');
+        window.app.lobby.mode = 'NAME';
+        window.app.input.setTextEntryMode(true);
+    });
+    await page.keyboard.press('f');
+    await sleep(200);
+    assert.equal(await isOn(page), false, 'a name with an F fills the screen');
+    await page.context().close();
+    log('computer: [F] and the button');
+}
+
 const server = await serve();
 const { base } = server;
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 try {
-    await landscapeTournament(browser, base);
-    await portraitNotice(browser, base);
-    await desktopKeyboard(browser, base);
-    await twoEvents(browser, base);
+    if (process.env.ONLY !== 'screens') {
+        await landscapeTournament(browser, base);
+        await portraitNotice(browser, base);
+        await desktopKeyboard(browser, base);
+        await twoEvents(browser, base);
+        await allHands(browser, base);
+    }
+    await everyScreen(browser, base);
+    await fullScreen(browser, base);
 } catch (error) {
     problems.push(error.stack || String(error));
 } finally {

@@ -1,23 +1,27 @@
 import Particles from '../shared/Particles.js';
 
 /**
- * One player's turn at one event.
+ * One turn at one event: one player's, or in an event with `duel: true` that of two.
  *
- * DisciplineRunner handles what every event has (rules card, countdown, result card),
+ * DisciplineRunner handles what every event has (rules card, warm-up, countdown, result card),
  * a run only handles the game itself. See doc/ADDING_A_DISCIPLINE.md.
  */
 export default class DisciplineRun {
     /**
      * @param {object} context
      * @param {object} context.player whose turn it is; `promille` is the value before this run
+     * @param {object[]} [context.players] in a duel both of them, left and right
      * @param {object} context.synth
      * @param {object} context.renderer
      * @param {(text: string, seconds: number) => void} context.say status line under the header
      * @param {() => boolean} context.isMobile touch controls in use
      * @param {object|null} [context.musicPlayer] to see what the band plays; the runner starts the songs
+     * @param {{value: number, name: string}|null} [context.best] the best result of this event so far
+     * @param {number|null} [context.record] the world record, in the event's unit
      */
-    constructor({ player, synth, renderer, say, isMobile, musicPlayer = null }) {
+    constructor({ player, players = [player], synth, renderer, say, isMobile, musicPlayer = null }) {
         this.player = player;
+        this.players = players;
         this.synth = synth;
         this.renderer = renderer;
         this.say = say;
@@ -25,6 +29,10 @@ export default class DisciplineRun {
         this.musicPlayer = musicPlayer;
         this.particles = new Particles();
         this.shakeTimer = 0;
+        /** shared/WarmUp.js while it goes on: as long as `acting`, its drawFigure() is the contestant. */
+        this.warmUp = null;
+        /** The same in a duel, for both: the run draws each with drawFigure() as long as it is `acting`. */
+        this.rituals = null;
     }
 
     /** Every frame from the rules card to the end: timers and things that move by themselves. */
@@ -33,10 +41,18 @@ export default class DisciplineRun {
         this.particles.update(dt);
     }
 
+    /** The ritual is over or was skipped: the contestant takes hold of what the event is about. */
+    takeHold() {}
+
+    /** Where on the screen the hand is that does so, for the close-up; null: it is not said. */
+    get hold() {
+        return null;
+    }
+
     /** The count-in, step 0 to 2: "Oans, zwoa, drei". */
     countIn(_step) {}
 
-    /** The countdown is over. */
+    /** The countdown is over; in a duel there is none: both are ready, and the start signal is up to the run. */
     begin() {}
 
     /**
@@ -50,7 +66,8 @@ export default class DisciplineRun {
     /**
      * Asked once, when play() has returned true.
      * @returns {{value: number, score: number, mistakes: number, rating: string, details: string}}
-     *          value in the unit of the event's metric, score from 1.0 to 10.0
+     *          value in the unit of the event's metric, score from 1.0 to 10.0; in a duel two of them,
+     *          and each says `won` as well
      */
     outcome() {
         throw new Error(`${this.constructor.name} must implement outcome()`);

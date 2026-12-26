@@ -1,5 +1,6 @@
 import { rgb } from '../../render/palette.js';
 import { painted } from '../../render/painted.js';
+import { drawText, textWidth } from '../../render/PixelFont.js';
 
 const outfits = new WeakMap(); // look -> its colours per dim, so that the same person keeps the same object
 
@@ -15,7 +16,7 @@ function dye(look, dim) {
         k: '#000000',
         f: shade([6, 4, 2]), F: shade([5, 3, 1]), e: shade([1, 0, 0]), m: shade([4, 1, 1]),
         w: shade([7, 7, 6]), c: shade([6, 0, 1]), p: shade([7, 7, 7]),
-        y: shade([7, 6, 1]), Y: shade([7, 4, 0]), g: shade([5, 5, 6])
+        y: shade([7, 6, 1]), Y: shade([7, 4, 0]), g: shade([5, 5, 6]), d: shade([2, 1, 0])
     };
     for (const [key, value] of Object.entries(look)) {
         if (Array.isArray(value)) colours[key] = shade(value);
@@ -59,4 +60,21 @@ export function stamp(ctx, rows, x, y, colours, flip = false) {
         dyed.set(colours, [picture(false), picture(true)]);
     }
     ctx.drawImage(dyed.get(colours)[flip ? 1 : 0](), x, y);
+}
+
+/** A speech bubble; (x, y) is its top left corner, `tail` where it points down, or null; so many `letters` are said. */
+export function bubble(ctx, text, x, y, tail = null, letters = Infinity) {
+    ctx.save();
+    ctx.font = '6px monospace';
+    ctx.textAlign = 'left';
+    const wide = textWidth(text, ctx.font) + 5;
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(x, y, wide, 11);
+    if (tail !== null) ctx.fillRect(tail - 1, y + 11, 3, 2);
+    ctx.fillStyle = rgb([7, 7, 7]);
+    ctx.fillRect(x + 1, y + 1, wide - 2, 9);
+    if (tail !== null) ctx.fillRect(tail, y + 10, 1, 2);
+    ctx.fillStyle = '#000000';
+    drawText(ctx, letters < text.length ? text.slice(0, letters) : text, x + 3, y + 8);
+    ctx.restore();
 }

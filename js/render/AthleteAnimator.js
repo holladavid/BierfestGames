@@ -99,8 +99,7 @@ export default class AthleteAnimator {
                         y: f.frame.y,
                         w: f.frame.w,
                         h: f.frame.h,
-                        duration: f.duration || 120,
-                        body: f.body
+                        duration: f.duration || 120
                     });
                 }
             }
@@ -160,11 +159,6 @@ export default class AthleteAnimator {
             this.timer -= frameDuration;
             this.currentFrame = (this.currentFrame + 1) % anim.frameCount;
         }
-    }
-
-    /** Where the upper body is in this frame, for whatever hangs on it: { x, y } in pixels. */
-    get bodyOffset() {
-        return this.animations[this.currentAnim]?.frames?.[this.currentFrame]?.body || { x: 0, y: 0 };
     }
 
     draw(x, y, flipX = false) {

@@ -19,6 +19,7 @@ The judges have no image file: they are drawn pixel by pixel in `js/shared/judge
 | `sounds.js` | Their voices, thinking, reactions; the band's comment on each card; the high striker |
 | `stage.js` | The stand in the tent: desk, cards, speech bubbles, lamps, high striker |
 | `effects.js` | Dots, foam, dust, and the players' tricks at the desk |
+| `../tug/` | The tug of war over the total: `TugOfWar.js` (rules), `pullers.js` (the people), `scene.js`, `sounds.js` |
 | `sprites.js` | Turns a pose into two canvases, once, and keeps them |
 
 * **Placement:** the picture sits at `x = judge.x - 36`, `y = 43`. Behind them is the crowd of the tent, in front the first row (`shared/tent/Festzelt.js`). The desk (top edge `y = 107`) covers everything below it in `back`; `front` (hands, mugs, fans, cards) is drawn after the desk and may rest on it.
@@ -88,7 +89,18 @@ All scores are clamped to **`[0.0, 10.0]`** and rounded to **1 decimal place** (
 
 ### Official Weighted Final Score
 
-$$\text{Final Score} = \text{round}_1\!\left(\text{Clara} \cdot 0.35 + \text{Dieter} \cdot 0.35 + \text{Svetlana} \cdot 0.30\right)$$
+$$\text{Jury} = \text{round}_1\!\left(\text{Clara} \cdot 0.35 + \text{Dieter} \cdot 0.35 + \text{Svetlana} \cdot 0.30\right) \qquad \text{Final Score} = \text{Jury} + \text{Tent}$$
+
+### What the Tent Adds (`shared/tug/TugOfWar.js`)
+
+With two or more players everybody else has a say too: while the three think, the whole table pulls a rope, left for the contestant (`CHEER`), right against them (`BOO`, the Lower Village). The tent adds **`-0.3` to `+0.3`** in tenths; the total stays between 0 and 10.
+
+* **Every tap counts by itself**, however many fingers are on the glass or keys are held down (`canvasMode: 'many'`).
+* **A side's share of the taps decides, not their number.** One friend against two loses a little, one against seven loses it all.
+* **A tap is forgotten after 1.4 s**, so the last second decides. In that time the cards go up and give everybody a reason to pull harder.
+* **After a duel** the rope belongs to the two of them: left is for the one who sat on the left, right for the other, and what one gets the other loses.
+* **Nobody pulls: nothing happens.** Records are never touched, they belong to the clock.
+* The share is kept as `tent` in the result and shown below the table (`JUDGES C:8.9 D:9.0 S:7.5 TENT:+0.2`).
 
 > **Reaction levels** (`levelOf()` in `director.js`): `>= 9.5` **`wild`** · `>= 8.0` **`happy`** · `>= 5.0` **`fair`** · `>= 3.5` **`poor`** · below that **`awful`**.
 
@@ -96,11 +108,27 @@ Promille does not decide Svetlana's card: a perfect run must be able to score 10
 
 ### Base Score for *Chug Siphon* (`ChugSiphonRun.scoreForTime`)
 
-`10.0` up to `4.0 s`, then `-0.6` per second, never below `1.0`, rounded to 1 decimal. A flawless rhythm takes about `3.4 s`.
+`10.0` up to `8 s`, then `-0.6` per second, from `12 s` on only `-0.35`, never below `1.0`, rounded to 1 decimal. A flawless machine needs `6.8 s`.
 
-| Time | `3.4 s` | `4.0 s` | `5.0 s` | `6.0 s` | `8.0 s` | `10.0 s` |
+| Time | `8 s` | `9 s` | `10 s` | `12 s` | `14 s` | `18 s` |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Base** | `10.0` | `10.0` | `9.4` | `8.8` | `7.6` | `6.4` |
+| **Base** | `10.0` | `9.4` | `8.8` | `7.6` | `6.9` | `5.5` |
+
+### Base Score for *Mass Lift* (`MassLiftRun.scoreForTime`)
+
+`1.0` plus `0.3` per second for the first ten seconds, then `4.0` plus `0.2` per second, `10.0` from `40 s` on.
+
+| Held | `5 s` | `10 s` | `20 s` | `30 s` | `32 s` | `40 s` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Base** | `2.5` | `4.0` | `6.0` | `8.0` | `8.4` | `10.0` |
+
+### Base Score for *Finger Pull* (`FingerPullRun.outcome`)
+
+The winner starts at `7.3` (`+0.9` for 2:0), the loser at `3.0` (`+1.6` for a round won, up to `+2.0` for holding out long and getting close). The strongest jerk adds up to `1.6` for the winner and `1.2` for the loser, from `60 kg` to `110 kg`.
+
+### Two at Once
+
+After a duel the jury sits once for both. Every judge holds up two cards, left and right as the two were sitting, there are two high strikers, and the mood of the judges, the crowd and the bell go by the better card. `ScoringScreen.evaluate()` is asked once for each result and knows nothing of the other one.
 
 ### Example Scenarios
 
@@ -121,9 +149,10 @@ Every upcoming discipline automatically integrates by returning `score` and `mis
 | Discipline | `base` Metric | What counts as `mistakes`? |
 | :--- | :--- | :--- |
 | **Chug Siphon** (*Trichter-Exen*) | Finish time (`s`) | Early swallow / wrong key / bubble chokes |
-| *Masskrug-Stemmen* (planned) | Held duration (`s`) | Brief rim-spill / yellow danger dips |
+| **Mass Lift** (*Masskrug-Stemmen*) | Held duration (`s`) | Beer over the rim: the mug above the red end of the post, or jerked |
+| **Finger Pull** (*Fingerhakeln*) | Rounds won, how long the others lasted, strongest jerk (`kg`) | Pulling before the call |
 | *Kronkorken-Flippen* (planned) | Landing sector (`1–10`) | Puddle splashes / bounced obstacles |
-| *Schlangenlinien-Lauf* (planned) | Distance before fall (`m`) | Curb bumps / barstool collisions |
+| *Run across the fairground* (grand finale, an idea so far) | Time over the course | Missed at a station |
 
 ---
 
@@ -131,20 +160,22 @@ Every upcoming discipline automatically integrates by returning `score` and `mis
 
 All the time the judges breathe and blink. While one holds up a card, the others look over.
 
-1. **`0.0 s`:** all three think it over, the lamps search, a clock ticks and a tuba creeps up under it. Each judge picks one of their three ways of thinking at random, with its own sound.
+There are two speeds (`PACES` in `director.js`). The **full** show below is for the first four turns of an evening. From then on, and from the second event on, it is **brisk**: the cards go up at `1.1`, `1.9` and `2.7 s`, the hammer falls at `3.7 s`. The first tug of war is explained for `2.8 s` before anything else starts.
+
+1. **`0.0 s`:** all three think it over, the lamps search. The tent pulls its rope from `0.5` to `5.1 s` ("HAU... RUCK!"); a player who is alone hears a clock tick and a tuba creep up instead. Each judge picks one of their three ways of thinking at random, with its own sound.
 2. **`1.8 s`:** **Clara** holds up her card. The lamp finds her, the band plays what the card is worth (in F), and she says her line in a bubble under the desk, letter by letter in her own voice. The tent cheers or groans.
 3. **`3.1 s`:** **Dieter** holds up his (B flat).
 4. **`3.7 s`:** drum roll; the tent holds its breath.
 5. **`4.6 s`:** **Svetlana** holds up hers (C7, which wants to go home).
-6. **`5.7 s`:** the hammer comes down on the **high striker**: the puck climbs to the total, up to 0.85 s, and only then the band brings it home:
+6. **`5.7 s`:** the hammer comes down on the **high striker**: the puck climbs to what the jury says, up to 0.85 s; then the tent leans on it and shoves it to the total, and only then the band brings it home:
    * `>= 9.5`: Tusch, the bell, confetti, the whole tent on the benches.
    * `>= 8.0`: a shorter Tusch and applause.
    * `5.0 – 7.9`: a polite cadence.
    * `< 5.0`: the sad trombone (`playSadTromboneSFX()`) and a groan.
 7. **`1.1 s` after each card** (`HOLD`): it goes onto the desk (a thud), with the bonus tag of a trick, and the judge starts their reaction, sound included. A trick that reaches a judge takes the place of that reaction.
-8. **Input:** `SPACE` / `START` (or tapping) during the reveal holds up all missing cards at once and swings the hammer; pressing again after `actionLock` goes on to the next challenger or the Standings.
+8. **Input:** `SPACE` during the reveal holds up all missing cards at once and swings the hammer (so does a tap if nobody is there to pull; with a rope on the screen there is no such button, somebody would hit it by mistake); pressing again after `actionLock` goes on to the next challenger or the Standings. After a tug of war the total stays for at least 0.9 s, and taps that are still part of the hammering do not count.
 
-The timing lives in `director.js` (`REVEAL_AT`, `FINAL_AT`, `HOLD`). New sounds go into `sounds.js`; `node tests/e2e/audio.mjs` checks that each of them is loud enough for a phone speaker.
+The timing lives in `director.js` (`PACES`, `HOLD`). New sounds go into `sounds.js`; `node tests/e2e/audio.mjs` checks that each of them is loud enough for a phone speaker.
 
 ### Card Color Coding
 * **Green (`rgb(0, 182, 36)`):** `>= 8.0`

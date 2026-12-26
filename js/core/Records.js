@@ -9,6 +9,9 @@ import { compareRaw } from '../shared/metrics.js';
 export const STORAGE_KEY = 'bierfest-games.records';
 const OLD_KEY = 'drinking-games.records'; // before the game was renamed
 
+/** A discipline whose rules have changed so much that old results say nothing starts a new book. */
+const pageOf = (discipline) => discipline.recordId ?? discipline.id;
+
 const isEntry = (entry) => Boolean(entry) &&
     Number.isFinite(entry.value) &&
     typeof entry.player_name === 'string' &&
@@ -51,7 +54,7 @@ export default class Records {
      */
     get(discipline) {
         if (!Number.isFinite(discipline.record)) return null;
-        const entry = this.entries[discipline.id];
+        const entry = this.entries[pageOf(discipline)];
         if (isEntry(entry) && compareRaw(discipline.metric, entry.value, discipline.record) < 0) return entry;
         return { value: discipline.record, player_name: null, look: null, date: null };
     }
@@ -68,7 +71,7 @@ export default class Records {
         if (compareRaw(discipline.metric, shown, previous.value) >= 0) return null;
 
         const record = { value: shown, player_name, look, date: this.now().toISOString() };
-        this.entries = { ...this.entries, [discipline.id]: record };
+        this.entries = { ...this.entries, [pageOf(discipline)]: record };
         this.save();
         return { record, previous };
     }

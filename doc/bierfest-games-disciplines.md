@@ -32,37 +32,94 @@ interface IDiscipline {
 
 ---
 
-## 2. Spezifikation der 4 Haupt-Disziplinen
+## 2. Spezifikation der Disziplinen
+
+> **Fahrplan:** Trichter-Exen, Masskrug-Stemmen und Fingerhakeln sind spielbar (`v0.6.0`). Als Nächstes kommt das Kronkorken-Flippen, danach zwei bis drei weitere Disziplinen, die noch offen sind, und zum Schluss das große Finale: der Lauf über den Rummelplatz.
+>
+> **Schauplatz und Kolorit** dafür: Vorschlag im [Dorfkolorit](./bierfest-games-dorfkolorit.md#vorschlag-für-kronkorken-flippen-und-finale).
 
 Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entworfen. Die Steuerung ist auf genau **zwei Tasten** (bzw. Touch-Zonen / Gamepad-Buttons) reduziert, erfordert jedoch präzises Timing, Rhythmusgefühl oder Ausdauer.
 
 ### Disziplin 1: „Trichter-Exen“ (Siphon-Sprinting)
-*Inspiriert vom 100m-Sprint in Summer Games [231, 36]. Ein reiner Schnelligkeits- und Rhythmustest.*
+*Rhythmus, Geduld und ein Endspurt: Man trinkt ein Lied.*
 
-> **Stand v0.5.0:** Abwechselnd A und B rund um eine rote Schluckphase (`HOLD`). Wertung `10.0` bis 4,0 s, danach −0,6 je Sekunde; 0,4 ‰ je Durchgang. Dazu kommen die acht Figuren-Tricks (`js/disciplines/chug-siphon/tricks.js`).
+> **Stand:** spielbar, `js/disciplines/chug-siphon/`. Regeln in `ChugSiphonRun.js`, Lied in `sounds.js`, Tricks in `tricks.js`. Geprüft in `tests/chug.test.mjs`, `tests/tricks.test.mjs` und `tests/balance.test.mjs`.
 >
-> **Bühne:** Festzelt mit Gästen, Blaskapelle und erster Reihe (`js/shared/tent/Festzelt.js`), angezählt wird „Oans, zwoa, drei, g'suffa!“. Jeder Schluck spielt den nächsten Ton von *Trink, trink, Brüderlein trink*, ein Huster wirft das Lied an den Anfang der Zeile zurück.
+> **Bühne:** Festzelt mit Gästen, Blaskapelle und erster Reihe (`js/shared/tent/Festzelt.js`), angezählt wird „Oans, zwoa, drei, g'suffa!“.
 
-*   **Szenario:** Der Charakter steht vor einem gefüllten Biertrichter. Sobald das Startsignal ertönt, läuft die Zeit.
-*   **Eingabemechanik (Rhythmisches Button-Mashing):**
-    *   Der Spieler muss abwechselnd die Tasten **BUTTON_A** und **BUTTON_B** drücken.
-    *   **Der Rhythmus-Faktor:** Einfaches, unkontrolliertes Hämmern führt zum „Verschlucken“ (kurze Lähmungsanimation von 1,5 Sekunden, in der keine Eingaben registriert werden). Der Spieler muss einen gleichmäßigen, schnellen Rhythmus finden, um das Getränk optimal herabzuschlucken.
-    *   Die Durchflussgeschwindigkeit erhöht sich proportional zur Frequenz der fehlerfreien Tastenwechsel.
-*   **Siegerehrungs-Relevanz:** Gewertet wird die Gesamtzeit bis zum vollständigen Leeren des Trichters. Eine Zeit unter 4,5 Sekunden führt zu einer Richterwertung nahe 10.0.
-*   **Alkohol-Auswirkung:** Erhöht den Promillewert des Charakters um **0,4 ‰**.
+*   **Ziel:** 1,5 Liter in möglichst kurzer Zeit. Gute Läufe dauern 9 bis 10 Sekunden.
+*   **Steuerung:** **A** und **B** abwechselnd. Rot heißt schlucken (`WAIT`), Grün heißt tippen. Zu früh oder die falsche Seite: Husten, 1,25 s Pause.
+*   **Das Lied gibt den Takt:** Jeder Schluck spielt den nächsten Ton von *Trink, trink, Brüderlein trink* und dauert so lange wie dieser Ton. Lange Töne sind große Schlucke. Wer das Lied im Kopf mitsingt, kennt den Rhythmus. Die Leiste unter der Schluckbahn zeigt die Zeile, ein Huster wirft sie an ihren Anfang zurück.
+*   **Der Fluss:** Schluck für Schluck im Grünen läuft das Bier besser (`combo`, bis 14). Zu spät getippt ist kein Fehler, aber der Fluss ist weg. Hier steckt der Unterschied zwischen gut und meisterhaft.
+*   **Zwei Luftblasen** bei 36 % und 62 %, für alle an derselben Stelle: länger warten, dafür ein großer Schluck.
+*   **Der Endspurt:** Bei den letzten 15 % springt **Karl** aus dem Trichter. Ab dann gibt es kein Rot mehr, nur noch A, B, A, B, so schnell es geht. Zweimal dieselbe Seite macht einen Schluckauf (0,35 s), aber keinen Fehler.
+*   **Wertung:** `10.0` bis 8 s, danach −0,6 je Sekunde, ab 12 s nur noch −0,35. Jeder Huster ist ein Fehler. Startwert des Weltrekords: 9,00 s.
+*   **Wie lange brauchen sie?** Simulierte Spieler (Mitte): erste Runde 17,6 s, Partygast 13,3 s, Stammgast 9,3 s, Champion 8,4 s. Eine fehlerfreie Maschine braucht 6,8 s, wer nur hämmert, über 40 s.
+*   **Alkohol-Auswirkung:** **+0,4 ‰**, denn hier wird getrunken. Gefragt sind **Ausdauer** (kürzeres Husten) und **Technik** (die Kehle trifft den Takt nicht mehr), was nur in einer Revanche eine Rolle spielt: Beim ersten Mal sind alle nüchtern.
 
-### Disziplin 2: „Masskrug-Stemmen“ (Masskrug-Holding)
-*Ein Balance- und Ausdauertest, ähnlich dem Stabhochsprung oder Gewichtheben in klassischen Sportspielen [36].*
+### Disziplin 2: „Masskrug-Stemmen“ (*Mass Lift*)
+*Ein Balance- und Ausdauertest: Wer hält den vollen Masskrug am längsten mit gestrecktem Arm?*
 
-*   **Szenario:** Der Charakter hält einen schweren 1-Liter-Bierkrug mit ausgestrecktem Arm. Ein horizontaler Balken zeigt den „Zittern-Bereich“ und eine Nadel den aktuellen Schwerpunkt des Arms.
-*   **Eingabemechanik (Feinfühliges Gegensteuern):**
-    *   Der Arm sinkt durch die Schwerkraft kontinuierlich nach unten. Gleichzeitig zittert der Arm zufällig (simuliert durch Rauschen / Perlin-Noise).
-    *   Durch kurzes Antippen von **BUTTON_A** steigt der Arm leicht nach oben. Durch Antippen von **BUTTON_B** sinkt er kontrolliert (falls er zu hoch gerät).
-    *   **Der Erschwerungs-Faktor:** Mit fortschreitender Zeit (Sekunden) wird der Arm „schwerer“ (die Abwärtskraft steigt) und das Zittern nimmt unregelmäßig zu. Der grüne Toleranzbereich auf der Anzeige schrumpft.
-*   **Siegerehrungs-Relevanz:** Gewertet wird die gehaltene Zeit in Sekunden, bis der Krug den Toleranzbereich verlässt oder verschüttet wird.
-*   **Alkohol-Auswirkung:** Erhöht den Promillewert des Charakters um **0,1 ‰** (durch gelegentliches Verschütten/Nippen).
+> **Stand:** spielbar, `js/disciplines/mass-lift/`. Das Kräftemodell steht ohne Bild und Ton in `Arm.js`, die Störer in `nuisances.js`, die Tricks in `tricks.js`. Ausgewogenheit: `tests/mass-lift.test.mjs` und `tests/mass-balance.test.mjs`.
 
-### Disziplin 3: „Kronkorken-Flippen“ (Bottlecap-Skeet)
+*   **Szenario:** Zwischen zwei Maibäumen hängt eine weiß-blaue Schnur auf Schulterhöhe. Die Bedienung bringt die Mass, auf „drei!“ geht der Arm hoch.
+*   **Steuerung:**
+    *   **BUTTON_A** halten hebt, loslassen senkt. Nah an der Schnur ermüdet der Arm am wenigsten, weit weg bis zu achtmal so schnell.
+    *   **BUTTON_B** schnauft durch: gibt Kraft zurück und beruhigt das Zittern, höchstens alle 6 s. Der Arm ist dabei kurz schwach, und fern der Schnur bringt es kaum etwas. Der Atem pustet außerdem Wespe und Dackel weg.
+    *   In den ersten vier Sekunden sinkt der Arm langsamer, damit niemand verliert, bevor er die Taste gefunden hat.
+*   **Anzeige:** Der Krug selbst, dazu die Messlatte rechts (Grün, Gelb, Rot) und die Kraft als **Weißwurst**, die kürzer wird.
+*   **Ende:** Der Krug hängt 0,45 s im Roten oder sackt ganz durch. Er zerspringt, das Zelt singt „... oder i fall um!“, und auf „um!“ fällt um, wer unter 8,0 Punkten geblieben ist.
+*   **Störer**, für alle zur selben Sekunde und angekündigt; nach 30 s beginnt die Reihe von vorn:
+
+    | Ab Sekunde | Wer | Was |
+    | :--- | :--- | :--- |
+    | 8 | Der Nachbar | stößt zu fest an, der Krug springt hoch |
+    | 15 | Eine Wespe | der Arm zittert 2,5 s lang stärker |
+    | 23 | Waldi, der Dackel | beißt ein Stück der Weißwurst ab |
+    | 31 | Die Bedienung | schenkt nach, der Krug wird schwerer |
+
+*   **Stimmung:** Das Zelt wird immer leiser: bis 8 s Schunkeln zu *Bier her*, dann dasselbe Lied in Moll auf Zehenspitzen, ab 21 s halten alle die Luft an, ab 25 s zählen sie jede Sekunde laut mit. Der Herzschlag wird schneller, je weniger Kraft übrig ist.
+*   **Wertung:** Grundnote 4,0 bei 10 s, danach +0,2 je Sekunde, 10,0 ab 40 s. Jeder Schwapper ist ein Fehler (gelbe Karte). Startwert des Weltrekords: 32,0 s.
+*   **Wie lange halten sie?** Simulierte Spieler (Mittel bei 0,4 ‰, dem Rest vom Trichter): erste Runde 13 s, Partygast 19 s, Stammgast 30 s, Champion 39 s. Wer nur festhält, schafft 9 bis 10 s, wer nur hämmert, 15 s.
+*   **Alkohol-Auswirkung:** **−0,1 ‰**. Hier wird nur gehalten, ein Teil wird ausgeschwitzt. Gefragt sind **Kraft**, **Ausdauer** und **Balance** (das Zittern): Am besten hält man mit etwa 0,8 bis 1,0 ‰, ab 1,6 ‰ schlechter als vorher.
+
+### Disziplin 3: „Fingerhakeln“ (*Finger Pull*)
+*Ein Duell: Zwei Finger, ein Lederriemen. Wer den anderen über den Tisch zieht, gewinnt.*
+
+> **Stand:** spielbar, `js/disciplines/finger-pull/`. Die Regeln einer Runde stehen ohne Bild und Ton in `Bout.js`, der Kopf des Schmieds in `smith.js`. Wer zieht, steht in `pullers.js`, wer sonst am Tisch ist, in `crew.js`, das Ende einer Runde in `finale.js`. Die Zahlen der Tricks sind in `tricks.js`, ihre Posen in `trickPoses.js`, ihre Bilder in `effects.js`. Geprüft in `tests/duel.test.mjs`, die Ausgewogenheit in `tests/duel-balance.test.mjs`.
+
+*   **Zwei auf einmal:** Das Handy liegt auf dem Tisch, links spielt A, rechts B. Am Rechner gehört jedem eine Hälfte der Tastatur. Es geht los, wenn beide `READY` gedrückt haben.
+*   **Wer gegen wen:** Nachbarn in der Gesamttabelle, der Erste gegen den Zweiten, der Dritte gegen den Vierten. Das Spitzenduell kommt zuletzt. Wer übrig bleibt oder allein spielt, bekommt den **Schmied vom Unterdorf**. Er nimmt nur den kleinen Finger (`handicap`) und steht in keiner Tabelle.
+*   **Steuerung, ein Knopf für jeden:**
+    *   **Halten zieht** und kostet Luft (voll sind knapp drei Sekunden). Wer ganz leer ist, japst 0,7 s lang und kann gar nichts.
+    *   **Loslassen schnauft.** Im ersten Drittel einer Sekunde hängt der Finger fast wehrlos im Riemen, danach hält er mit gut der halben Kraft.
+    *   **Ziehen, während der andere schnauft, ist ein Ruck.** Je schneller man reagiert, desto stärker. Ziehen gegen einen, der zieht, bewegt nichts und kostet zusätzlich Luft.
+    *   Wer 2,2 s lang gar nicht zieht, wird gezogen. Zusehen gewinnt nicht.
+*   **Vorher:** Beide machen gleichzeitig ihre Macke (die besten zwei Sekunden), setzen sich, und eine Nahaufnahme zeigt, wie zwei Finger in den Riemen einhaken. Ein Tipp überspringt die Macken.
+*   **Ablauf:** Zwei gewonnene Runden entscheiden. „Fertig...“, dann nach 0,8 bis 2,0 s „Ziagt's!“. Wer vorher drückt, wird einmal verwarnt, danach kostet es die Runde. Drücken beide zu früh, gibt es nur Schimpfe. Wer den Ruf schneller hört, hat den ersten Ruck. Ab 5 s wird jede Runde schneller, nach **20 s** bricht der Schiedsrichter ab, und wer vorn liegt, gewinnt.
+*   **Schiedsrichter** ist der Wirt, auf einer Bierkiste. Seine **Mass ist die Uhr**: fünf große Schlucke, einer alle vier Sekunden. Ist sie leer, ist die Runde vorbei.
+*   **Anzeige:** Der Ring des Fasses ist die Luft, dazu Gesicht, Farbe und Brustkorb der Figur. Unten liegt der **Tisch von oben**: Kommt der rote Knoten über die rote Linie, ist die Runde gewonnen. Beide Körper lehnen sich mit dem Riemen, ein Ruck geht durch beide.
+*   **Ende einer Runde:** Der Riemen gibt nach. Der Verlierer fliegt bäuchlings über den Tisch, der Sieger rückwärts vom Hocker in die Arme der Feuerwehr. Der Wirt rettet nur sein Bier, die Breze bekommt Waldi. Vor der nächsten Runde geht alles denselben Weg zurück.
+*   **Stimmung:** Bis zum Ruf hält das Zelt die Luft an. Mit „Ziagt's!“ legt die Kapelle mit *Tiroler Holzhackerbuab'n* los, in jeder Runde mit einem anderen Teil, und spielt bis zu 45 % schneller, je näher jemand der Kante ist. Die Gäste klatschen mit. Das Lied ist leiser als sonst, damit man den anderen schnaufen hört.
+*   **Wertung:** Sieger 7,3 (2:0: +0,9), Verlierer 3,0 (+1,6 für eine gewonnene Runde, bis +2,0 für zähen Widerstand). Der stärkste Ruck bringt bis 1,6 oder 1,2 dazu. Ein Fehlstart ist ein Fehler. Es gibt **eine Jury für beide**: Jeder Richter zeigt zwei Karten.
+*   **Die acht Tricks:** Jeder hat seinen **einmal im Duell**, und er kommt von selbst, wenn er am meisten bringt. Zwei Bedingungen gelten für alle: Man sieht am Tisch, was passiert ist (darum liegen zwischen zwei Tricks 1,6 s, nur der Engel wartet nicht), und wer ihn abbekommt, kann danach noch gewinnen.
+
+    | Trick | Wann | Was er tut | Was es kostet | Was man sieht |
+    | :--- | :--- | :--- | :--- | :--- |
+    | **Stammgast** | nach 1,6 s | am Tisch nichts, Dieter gibt wie immer mehr Punkte | nichts | Dieter taucht hinter der Tischkante auf, stößt mit beiden Krügen an, die da stehen, trinkt und taucht wieder ab |
+    | **Turbo-Schlund** | wenn er mit weniger als 40 % Luft loslässt oder leer ist | ein Schnaps: sofort volle Luft (leer: 60 %) | drei Schluckauf mit schwachem Griff | der Hals wird lang, dann kommt eine Stichflamme heraus |
+    | **Charmeur** | beim ersten kräftigen Ruck gegen ihn | der Ruck verpufft | nichts | ein Herz fliegt über den Tisch (bei Zenzi wirft es Gertrud), der Riemen hängt durch |
+    | **Raketenfurz** | wenn der andere schnauft und unter 60 % ist | 1 s lang keine Luft für ihn, dazu ein kleiner Rückstoß | Clara −0,6 | die Wolke zieht unter dem Tisch hinüber, der andere wird grün, der Wirt hält sich die Nase zu |
+    | **Schlaftrinker** | wenn die Luft fast weg ist | schläft 1,2 s, der Finger ist verriegelt, die Luft kommt wieder | wacht mit einem Ruck in die falsche Richtung auf | Schlafmütze, Teddy, Vorhängeschloss am Riemen, der Wirt weckt mit der Kuhglocke |
+    | **Jodler** | wenn beide schon länger ziehen | der andere lässt 0,5 s los | etwas Luft, Svetlana −0,5 | hinter dem Wirt fahren gemalte Alpen hoch, das Echo antwortet, alle halten sich die Ohren zu |
+    | **Glückspilz** | an der Kante | wird einmal bis zur Hälfte zurückgeholt | etwas Luft | der Schutzengel hängt an den Hosenträgern |
+    | **Eisenleber** | das ganze Duell | niemand sieht oder hört, wie viel Luft noch da ist; japst kürzer | man sieht es selbst auch nicht | Pokergesicht mit vier Karten, am Fass steht `? ? ?` |
+
+*   **Weltrekord:** der stärkste Ruck in **Kilo**, Startwert 110,0 kg. Den kann auch der Verlierer aufstellen, der Schmied nicht.
+*   **Wer gewinnt?** Simuliert, je Runde: Wer auf den anderen schaut, schlägt alle, die nur halten, hämmern oder raten, in über 90 % der Fälle (3 bis 10 s). Zwei gleich Gute brauchen 11 bis 14 s. Gegen den Schmied gewinnt ein Anfänger jede dritte Runde, wer schaut, fast jede. Mit einem Trick gewinnt man gegen einen gleich Guten ohne Trick bei den meisten Spielweisen 50 bis 60 % der Duelle. Am meisten helfen Turbo, Furz und Schlaf denen, die nur halten oder raten (bis knapp 70 %). Was die Eisenleber verbirgt, kann die Simulation nicht bewerten: Ihre Spieler schauen nur, ob der andere zieht.
+*   **Alkohol-Auswirkung:** **−0,1 ‰**, denn beide Hände haben zu tun. Gefragt sind **Kraft**, **Ausdauer** (längerer Atem) und **Technik** (der Ruck, und wie lange der Finger wehrlos ist): Bis gut 1 ‰ hilft es ein wenig (52 bis 60 % statt 50 % der Runden), ab 2 ‰ verliert man öfter als nüchtern, und wer sich auf seinen Blick verlässt, schon ab 1,6 ‰.
+
+### Disziplin 4: „Kronkorken-Flippen“ (Bottlecap-Skeet)
 *Ein zweistufiger Präzisionstest mit physikalischen Hindernissen, ähnlich dem Tontaubenschießen [231, 36].*
 
 *   **Szenario:** Der Charakter muss einen Kronkorken über einen langen Kneipentisch schnippen. Auf dem Tisch befinden sich zufällig platzierte Hindernisse (Bierpfützen, leere Gläser, Erdnussschalen). Am Ende des Tisches befindet sich eine Zielzone mit unterschiedlichen Punktebereichen (Sektoren von 1 bis 10).
@@ -71,22 +128,61 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
     *   **Schritt 2 (Kraft):** Ein vertikaler Balken füllt und leert sich rasant. Der Spieler drückt **BUTTON_A** ein zweites Mal, um die Schnipp-Stärke festzulegen.
     *   **Physik-Engine:** Der Korken gleitet über das Canvas-Spielfeld. Bierpfützen bremsen ihn stark ab (Reibungskoeffizient erhöht), Gläser lassen ihn abprallen (elastischer Stoß).
 *   **Siegerehrungs-Relevanz:** Gewertet wird der Sektor, in dem der Kronkorken liegen bleibt. Rutscht er über den Tisch hinaus, gibt es 0 Punkte.
-*   **Alkohol-Auswirkung:** Erhöht den Promillewert um **0,0 ‰** (Präzisionsspiel vor dem Trinken).
+*   **Alkohol-Auswirkung:** **0,0 ‰**, denn hier wird nicht getrunken. Gefragt ist **Technik**: Wer vorher hinter dem Zelt war, zielt schlechter.
 
-### Disziplin 4: „Der Schlangenlinien-Lauf“ (The Drunken Walk)
-*Ein Geschicklichkeits- und Reaktionstest, der die physische Beeinträchtigung durch Alkohol direkt spürbar macht [236].*
+### Das große Finale: „Der Lauf über den Rummelplatz“
+*Laufen, stehen bleiben, ruhige Hand beweisen, weiterlaufen: wie der Biathlon in „Winter Games“, nur mit Weißbier.*
 
-*   **Szenario:** Der Charakter schwankt im Zickzack-Kurs über eine kurvige, schmale Kneipengasse voller Hindernisse (Barhocker, schlafende Gäste, Pfützen).
-*   **Eingabemechanik (Gegenlenken mit simuliertem Input-Lag):**
-    *   Der Charakter läuft automatisch vorwärts und driftet ständig sinusförmig nach links oder rechts ab.
-    *   Der Spieler muss mit **BUTTON_A** (Gegensteuern nach links) und **BUTTON_B** (Gegensteuern nach rechts) die Balance halten.
-    *   **Der Alkohol-Effekt:** Je höher der aktuelle Promillewert des Spielers ist, desto größer ist das **Eingabe-Lag (Input-Lag)**. Ein Tastendruck wird bei 1,5 ‰ erst mit einer Verzögerung von z.B. 400 Millisekunden im Spiel registriert! Dies simuliert eindrucksvoll die verzögerte Reaktionszeit im betrunkenen Zustand [238].
-*   **Siegerehrungs-Relevanz:** Gewertet wird die zurückgelegte Distanz, bis der Charakter stolpert oder den Gehweg verlässt.
-*   **Alkohol-Auswirkung:** Erhöht den Promillewert des Charakters um **0,3 ‰** am Ziel (Strafbier).
+> **Stand:** Idee, noch kein Plan. Fest stehen der Lauf, die Stationen und dass er das Turnier beendet. Alles unter „Vorschlag“ wird mit dem Plan entschieden.
+
+*   **Szenario:** Quer über den Rummelplatz, von Station zu Station.
+*   **Stationen (Sammlung):** Weizenstand, Hau den Lukas, Pinkelpause, Wurst essen, Dosen werfen und andere.
+*   **Vorschlag, was den Lauf zusammenhält:**
+    *   **Der Puls.** Wer rennt, kommt schneller an, aber mit Herzklopfen. An einer Station braucht man eine ruhige Hand. Die Kunst ist, rechtzeitig langsamer zu werden.
+    *   **Die Blase.** Der Weizenstand gibt Kraft und füllt sie. Mit voller Blase läuft es sich schlecht, und die Pinkelpause kostet Zeit.
+    *   **Laufen heißt Schlangenlinien.** Die früher geplante Disziplin *Schlangenlinien-Lauf* geht hier auf: Man läuft im Takt mit **A** und **B** und driftet, je mehr Promille, desto weiter. Zwei Läufe in einem Turnier wären einer zu viel.
+    *   **Stationen prüfen, was man schon kann:** höchstens zehn Sekunden, dieselben zwei Knöpfe, kein neues Regelwerk.
+*   **Alkohol-Auswirkung (Vorschlag):** Als einzige Disziplin fragt das Finale alles ab: Kraft beim Lukas, Technik an den Dosen, Balance und Ausdauer beim Laufen. Was man das ganze Turnier über getrunken hat, zahlt sich hier aus oder rächt sich.
 
 ---
 
-## 3. Datenstrukturen für Disziplinen
+## 3. Promille und Lieblingstrunk
+
+> **Stand:** spielbar. Wirkung in `js/shared/promille.js`, Getränke in `js/shared/athlete/drinks/`, Bildschirm in `js/ui/BreakScreen.js` und `js/ui/behindTheTent.js`, Buchhaltung in `Tournament.js`. Geprüft in `tests/drinks.test.mjs`.
+
+1.  **Der Pegel steigt nur, wo getrunken wird.** In allen anderen Disziplinen bleibt er gleich oder sinkt (`promille` in der Beschreibung der Disziplin, darf negativ sein). Unter 0 geht es nicht.
+2.  **Jeder Athlet hat seinen Lieblingstrunk dabei**, genug für **drei Portionen je Turnier**. Getrunken wird **zwischen den Disziplinen**, hinter dem Zelt, unmittelbar bevor man an der Reihe ist. Vor einem Duell gehen beide, einer nach dem anderen. Wie man die drei verteilt, ist jedem selbst überlassen.
+3.  **Niemand muss.** Wer nicht will, geht mit einem Tipp weiter. Wer nichts mehr hat, kommt gar nicht erst hinter das Zelt.
+4.  Vor der ersten Disziplin gibt es keine Pause: Alle beginnen nüchtern. Eine Revanche füllt nichts nach, ein ganzes neues Turnier schon.
+
+### Was Promille bewirken
+
+Für alle Disziplinen gleich, 1,00 ist nüchtern:
+
+| ‰ | Kraft | Ausdauer | Balance | Technik |
+| :--- | :--- | :--- | :--- | :--- |
+| 0,4 | 1,10 | 1,16 | 0,63 | 0,83 |
+| 0,8 | 1,20 | 1,33 | 0,39 | 0,64 |
+| 1,2 | 1,26 | 1,43 | 0,25 | 0,48 |
+| 1,6 | 1,29 | 1,48 | 0,18 | 0,37 |
+
+Kraft und Ausdauer steigen anfangs und dann kaum noch, Balance und Technik fallen immer weiter. Deshalb lohnt sich nie alles auf einmal, und die Reihenfolge der Disziplinen ist Teil der Taktik:
+
+| Disziplin | Gefragt (`needs`) | Promille danach | Ein Trunk davor |
+| :--- | :--- | :--- | :--- |
+| Trichter-Exen | Ausdauer, Technik | +0,4 | – (erste Disziplin) |
+| Masskrug-Stemmen | Kraft, Ausdauer, Balance | −0,1 | hilft, aber nur einer oder zwei |
+| Fingerhakeln | Kraft, Ausdauer, Technik | −0,1 | hilft ein wenig, aber nur einer |
+| Kronkorken-Flippen (geplant) | Technik | 0 | schadet |
+| Lauf über den Rummelplatz (Finale, Idee) | alle vier | offen | offen |
+
+### Stärke der Getränke
+
+0,2 bis 0,4 ‰ je Portion. Mann und Frau mit demselben Trick haben gleich starke Getränke, eine eiserne Leber (Alois, Traudl) spürt nur die Hälfte. Wer was trinkt, steht bei den [Figuren](./bierfest-games-characters.md#what-they-have-brought-along).
+
+---
+
+## 4. Datenstrukturen für Disziplinen
 
 Für das Speichern und Laden von Turnierzuständen deklariert die Spieldisziplin ihre Ergebnisse in folgender JSON-Struktur, die an das Haupt-Framework zurückgegeben wird:
 

@@ -7,7 +7,10 @@ const METALS = [
     { l: rgb([7, 7, 7]), m: rgb([5, 6, 6]), d: rgb([3, 3, 4]) },
     { l: rgb([7, 5, 2]), m: rgb([6, 3, 0]), d: rgb([3, 1, 0]) }
 ];
-const DISC = ['..kkk..', '.klmmk.', 'klmlmdk', 'kmlmddk', 'kmmdddk', '.kmddk.', '..kkk..'];
+const DISC = [
+    '...kkkkk...', '.kklllmmkk.', '.kllmmmmdk.', 'kllmmlmmddk', 'klmmlllmmdk', 'klmlllllmdk', 'kmmmlllmmdk', 'kmmmlmlmddk', '.kmmmmmddk.', '.kkmmdddkk.', '...kkkkk...'
+];
+const R = 5;
 const RIBBON = rgb([6, 0, 1]);
 const RIBBON_SHADE = rgb([4, 0, 0]);
 
@@ -23,7 +26,7 @@ export const FALL = 0.3;
 export function medalHeight(rank, sinceAnthem) {
     const t = (sinceAnthem - AWARD_AT[rank]) / FALL;
     if (t < 0) return null;
-    return t >= 1 ? 0 : Math.round(26 * (1 - t * t));
+    return t >= 1 ? 0 : Math.round(34 * (1 - t * t));
 }
 
 /** Where a glint is: { sweep: 0..1 } across the metal, then { star: 0..1 }, else null. */
@@ -34,29 +37,33 @@ export function glintAt(rank, time) {
     return null;
 }
 
-/** (x, y) is the middle of the medal. */
+/** (x, y) is the middle of the medal, eleven pixels across; the ribbon goes up another eight. */
 export function drawMedal(ctx, x, y, rank, time) {
     const metal = METALS[rank];
     // the ribbon comes down from both sides of the neck
-    [[-3, -7], [-2, -6], [-2, -5], [-1, -4]].forEach(([dx, dy]) => {
-        ctx.fillStyle = RIBBON;
-        ctx.fillRect(x + dx, y + dy, 2, 1);
-        ctx.fillStyle = RIBBON_SHADE;
-        ctx.fillRect(x - dx - 1, y + dy, 2, 1);
-    });
+    for (let i = 0; i < 8; i++) {
+        const out = Math.round((8 - i) * 0.8);
+        for (const side of [-1, 1]) {
+            const left = side < 0 ? x - out - 2 : x + out - 1;
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(left - 1, y - 13 + i, 5, 1);
+            ctx.fillStyle = side < 0 ? RIBBON : RIBBON_SHADE;
+            ctx.fillRect(left, y - 13 + i, 3, 1);
+        }
+    }
 
     const glint = glintAt(rank, time);
-    const line = glint?.sweep === undefined ? -9 : Math.round(glint.sweep * 12);
+    const line = glint?.sweep === undefined ? -9 : Math.round(glint.sweep * 20);
     DISC.forEach((row, j) => {
         for (let i = 0; i < row.length; i++) {
             const key = row[i];
             if (key === '.') continue;
             const lit = key !== 'k' && Math.abs(i + j - line) <= 1;
             ctx.fillStyle = lit ? '#FFFFFF' : metal[key] || '#000000';
-            ctx.fillRect(x - 3 + i, y - 3 + j, 1, 1);
+            ctx.fillRect(x - R + i, y - R + j, 1, 1);
         }
     });
-    if (glint?.star !== undefined) drawSparkle(ctx, x + 2, y - 2, rank === 0 ? 3 : 2, glint.star);
+    if (glint?.star !== undefined) drawSparkle(ctx, x + 3, y - 3, rank === 0 ? 4 : 3, glint.star);
 }
 
 /** A four-pointed star that opens and closes while `phase` goes from 0 to 1. */

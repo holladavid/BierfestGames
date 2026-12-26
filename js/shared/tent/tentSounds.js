@@ -2,7 +2,7 @@
 // the count-in, and the hum of voices that grows with the excitement.
 
 /** Formants [Hz, Hz] of the vowels a crowd shouts. */
-const VOWELS = { a: [760, 1250], o: [460, 850], e: [520, 1750], u: [380, 760] };
+const VOWELS = { a: [760, 1250], o: [460, 850], e: [520, 1750], u: [380, 760], i: [340, 2100] };
 
 /**
  * Many throats at once. pitch in Hz and where it ends (`to`), length and volume, a vowel.
@@ -77,6 +77,17 @@ export function playCountIn(synth, step) {
 /** One "EX!" of the chant. */
 export const playChant = (synth, pan = 0) => shout(synth, 0.03, { pitch: 196, length: 0.09, volume: 0.17, vowel: 'e', pan });
 
+/** The tent counts the seconds, a little higher every time. */
+export const playCount = (synth, n = 0) => {
+    const pitch = 175 * 2 ** (Math.min(12, n) / 24);
+    shout(synth, 0, { pitch, length: 0.16, volume: 0.21, vowel: n % 2 ? 'o' : 'a' });
+};
+
+/** "Prost!", from one table. */
+export const playProst = (synth) => {
+    shout(synth, 0.1, { pitch: 220, to: 262, length: 0.3, volume: 0.2, vowel: 'o', pan: 0.5 });
+};
+
 /** "Oooh!": something went down the wrong way. */
 export const playGroan = (synth) => shout(synth, 0.12, { pitch: 262, to: 131, length: 0.65, volume: 0.17, vowel: 'o' });
 
@@ -115,12 +126,14 @@ export class TentHum {
         this.nodes = [];
         this.level = null;
         this.pitch = [];
+        this.synth = null;
     }
 
     start(synth) {
         if (!synth?.ctx || !synth.masterInput || this.nodes.length) return;
         const { ctx } = synth;
         const now = ctx.currentTime;
+        this.synth = synth; // for whoever in the tent has something to say
         this.ctx = ctx;
         this.level = ctx.createGain();
         this.level.gain.setValueAtTime(0.0001, now);
@@ -164,5 +177,6 @@ export class TentHum {
         this.nodes = [];
         this.pitch = [];
         this.level = null;
+        this.synth = null;
     }
 }

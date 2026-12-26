@@ -1,5 +1,8 @@
 import { drawWavingFlag } from '../shared/Flags.js';
 import { drawText } from '../render/PixelFont.js';
+import { drawShelf, drawShelfHint, drawSign, drawWall } from '../render/woodwork.js';
+import { board } from '../shared/Hud.js';
+import { drawSpeakers } from './wings.js';
 
 /**
  * Atari ST Sound Monitor / Jukebox Screen (v0.3 Tier 3)
@@ -14,7 +17,9 @@ const BONUS_TRACKS = [
     ['title_waltz', 'TITLE WALTZ', 'SCHUNKEL 3/4'],
     ['bossa_noagerl', 'BOSSA NOAGERL', 'LOBBY LOUNGE'],
     ['intro_theme', 'DRUNKEN SAILOR', 'SEA SHANTY'],
-    ['ein_prosit', 'EIN PROSIT', 'WORLD RECORD']
+    ['ein_prosit', 'EIN PROSIT', 'WORLD RECORD'],
+    ['bier_her', 'BIER HER!', 'MASS LIFT'],
+    ['holzhackerbuam', 'HOLZHACKERBUAM', 'FINGER PULL']
 ];
 
 const SFX_PADS = [
@@ -230,11 +235,13 @@ export default class JukeboxScreen {
         const isChorus = this.musicPlayer?.isChorus?.();
         const section = this.musicPlayer?.getCurrentSection?.() || (this.musicPlayer?.isPlaying ? 'PLAY' : 'PAUSED');
 
-        this.renderer.clear('#04060A');
+        drawWall(ctx);
         this.renderer.renderStatusHeader(
-            'YM2149 JUKEBOX',
+            'THE MUSIC BOX',
             `TRACK ${this.trackIndex + 1}/${Math.max(1, this.tracks.length)}`
         );
+
+        drawSpeakers(ctx, this.levels(), accent);
 
         // 1. Live CRT Oscilloscope & 16-Band FFT Spectrum Box
         this.renderScopeBox(ctx, accent, isChorus, section);
@@ -249,22 +256,18 @@ export default class JukeboxScreen {
         this.renderActionPills(ctx);
 
         // 5. Footer hint
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(0, 179, 320, 21);
-        ctx.fillStyle = this.rgb([0, 6, 1]);
-        ctx.fillRect(0, 179, 320, 1);
-        ctx.textAlign = 'center';
-        ctx.font = 'bold 6px monospace';
-        ctx.fillStyle = '#00FF00';
-        const mobile = Boolean(this.input?.isMobileMode?.());
-        drawText(ctx,
-            mobile
-                ? 'TAP PADS, BAC OR EXIT  |  < / >: TRACKS'
-                : '< / >: TRACK  |  SPACE: +0.8 BAC  |  1-6: SFX  |  ESC: EXIT',
-            160,
-            192
-        );
-        ctx.textAlign = 'left';
+        drawShelf(ctx);
+        drawShelfHint(ctx, this.input?.isMobileMode?.()
+            ? 'TAP PADS, BAC OR EXIT  |  < / >: TRACKS'
+            : '< / >: TRACK  |  SPACE: +0.8 BAC  |  1-6: SFX  |  ESC: EXIT', 160);
+    }
+
+    /** How hard treble, middle and bass push the speakers beside the stage. */
+    levels() {
+        const data = this.musicPlayer?.isPlaying ? this.synth?.getFrequencyData?.() : null;
+        if (!data) return [0, 0, 0];
+        const loudest = (from, to) => Math.max(...data.slice(from, to)) / 255;
+        return [loudest(16, 32), loudest(4, 14), loudest(0, 3)].map((level) => Math.max(0, level * 1.6 - 0.6));
     }
 
     renderScopeBox(ctx, accent, isChorus, section) {
@@ -273,10 +276,7 @@ export default class JukeboxScreen {
         const bw = 300;
         const bh = 56;
 
-        ctx.fillStyle = '#020C04';
-        ctx.fillRect(bx, by, bw, bh);
-        ctx.strokeStyle = isChorus ? this.rgb([7, 6, 1]) : this.rgb([0, 5, 1]);
-        ctx.strokeRect(bx, by, bw, bh);
+        board(ctx, bx + 3, by + 3, bw - 6, bh - 6, '#020C04');
 
         // Subtle oscilloscope grid
         ctx.fillStyle = '#0A240E';
@@ -323,7 +323,7 @@ export default class JukeboxScreen {
         // Tiny monitor tags
         ctx.font = 'bold 6px monospace';
         ctx.fillStyle = '#00FF49';
-        drawText(ctx, this.synth?.getMuted?.() ? 'MUTED' : 'SCOPE: YM2149', bx + 5, by + 8);
+        drawText(ctx, this.synth?.getMuted?.() ? 'MUTED' : 'SYSTEM YM2149. DO NOT KICK.', bx + 5, by + 8);
         ctx.textAlign = 'right';
         ctx.fillStyle = isChorus ? '#FFDB24' : '#AAAAAA';
         drawText(ctx, section, bx + bw - 5, by + 8);
@@ -331,10 +331,7 @@ export default class JukeboxScreen {
     }
 
     renderNowPlayingCard(ctx, entry, accent, section, isChorus) {
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.92)';
-        ctx.fillRect(10, 86, 300, 44);
-        ctx.strokeStyle = accent;
-        ctx.strokeRect(10, 86, 300, 44);
+        board(ctx, 13, 89, 294, 38);
 
         if (!entry) return;
 
@@ -342,8 +339,8 @@ export default class JukeboxScreen {
         const shift = Math.floor(Math.sin(this.timer * 6) * 1.2);
         ctx.fillStyle = accent;
         ctx.font = 'bold 10px monospace';
-        drawText(ctx, '<', 14 - shift, 112);
-        drawText(ctx, '>', 298 + shift, 112);
+        drawText(ctx, '<', 16 - shift, 112);
+        drawText(ctx, '>', 297 + shift, 112);
 
         // Waving sponsor flag OR golden pixel beer mug for bonus tracks
         if (entry.kind === 'sponsor') {
@@ -377,57 +374,27 @@ export default class JukeboxScreen {
     }
 
     renderSfxPads(ctx) {
+        const keys = !this.input?.isMobileMode?.();
         SFX_PADS.forEach((pad, idx) => {
-            const x = 11 + idx * 50;
-            const y = 135;
-            const w = 48;
-            const h = 21;
+            const place = { x: 11 + idx * 50, y: 135, w: 48, h: 21 };
             const hot = this.activePadIndex === idx;
-
-            ctx.fillStyle = hot ? '#FFDB24' : '#151A24';
-            ctx.fillRect(x, y, w, h);
-            ctx.strokeStyle = hot ? '#FFFFFF' : '#496D92';
-            ctx.strokeRect(x, y, w, h);
-
+            drawSign(ctx, place, pad.label, { hot, font: 'bold 7px monospace', base: keys ? 10 : 14 });
+            if (!keys) return;
             ctx.textAlign = 'center';
-            ctx.fillStyle = hot ? '#000000' : '#FFFFFF';
-            ctx.font = 'bold 7px monospace';
-            const mobile = Boolean(this.input?.isMobileMode?.());
-            drawText(ctx, pad.label, x + Math.floor(w / 2), y + (mobile ? 13 : 10));
-            if (!mobile) {
-                ctx.fillStyle = hot ? '#000000' : '#888888';
-                ctx.font = '6px monospace';
-                drawText(ctx, `[${pad.key}]`, x + Math.floor(w / 2), y + 18);
-            }
+            ctx.fillStyle = hot ? '#000000' : this.rgb([5, 4, 2]);
+            ctx.font = '6px monospace';
+            drawText(ctx, `[${pad.key}]`, place.x + 24, place.y + 18);
             ctx.textAlign = 'left';
         });
     }
 
     renderActionPills(ctx) {
-        const pills = [
-            { x: 11,  w: 68, label: '< PREV', bg: '#1A1A1A', fg: '#FFFFFF', border: '#666666' },
-            {
-                x: 83,
-                w: 80,
-                label: `BAC: ${this.bac.toFixed(1)}`,
-                bg: this.bac >= 1.2 ? '#492400' : '#102410',
-                fg: this.bac >= 1.2 ? '#FFDB24' : '#00FF49',
-                border: this.bac >= 1.2 ? '#FF9200' : '#00B624'
-            },
-            { x: 167, w: 68, label: 'NEXT >', bg: '#1A1A1A', fg: '#FFFFFF', border: '#666666' },
-            { x: 239, w: 70, label: 'EXIT',   bg: '#3A0000', fg: '#FF9292', border: '#FF4949' }
-        ];
-
-        pills.forEach(p => {
-            ctx.fillStyle = p.bg;
-            ctx.fillRect(p.x, 159, p.w, 17);
-            ctx.strokeStyle = p.border;
-            ctx.strokeRect(p.x, 159, p.w, 17);
-            ctx.textAlign = 'center';
-            ctx.fillStyle = p.fg;
-            ctx.font = 'bold 7px monospace';
-            drawText(ctx, p.label, p.x + Math.floor(p.w / 2), 170);
-            ctx.textAlign = 'left';
-        });
+        const drunk = this.bac >= 1.2;
+        [
+            [{ x: 11, w: 68 }, '< PREV', {}],
+            [{ x: 83, w: 80 }, `BAC: ${this.bac.toFixed(1)}`, { kind: drunk ? 'plain' : 'go', hot: drunk }],
+            [{ x: 167, w: 68 }, 'NEXT >', {}],
+            [{ x: 239, w: 70 }, 'EXIT', { kind: 'bad' }]
+        ].forEach(([place, label, look]) => drawSign(ctx, { ...place, y: 159, h: 16 }, label, look));
     }
 }

@@ -8,58 +8,20 @@ import DisciplineRunner from '../js/disciplines/DisciplineRunner.js';
 import chugSiphon from '../js/disciplines/chug-siphon/index.js';
 import ScoringScreen from '../js/ui/ScoringScreen.js';
 import { MEN } from '../js/shared/athlete/looks.js';
+import { seeded, throat } from './bots.mjs';
 
 const synth = new Proxy({}, { get: (_, key) => (key === 'ctx' ? null : () => {}) });
-const RUNS = 150;
-// seconds to react to the green bar, chance per gulp to tap too early
-const LEVELS = { pro: [0.05, 0], good: [0.1, 0.03], average: [0.15, 0.07], casual: [0.22, 0.13] };
-
-function seeded(seed) {
-    return () => {
-        seed = (seed + 0x6D2B79F5) | 0;
-        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-}
+const RUNS = 200;
+const IDLE = { isPressed: () => false, isJustPressed: () => false };
 
 /** A whole turn of one bot; returns the judges' final score. */
-function turn(look, [reaction, clumsy], seed) {
-    const dice = seeded(seed * 7 + 1);
+function turn(look, level, seed) {
     const runner = new DisciplineRunner({ synth });
     runner.start(chugSiphon, { id: 'p', name: 'BOT', promille: 0, look });
-    let waited = 0;
-    let gulp = -1;
-    let early = false;
-    let wakes = null;
-    for (let frame = 0; frame < 60 * 60 && runner.phase !== 'FINISHED'; frame++) {
-        const { run } = runner;
-        let press = null;
-        if (runner.phase === 'INTRO' && runner.actionLock <= 0) press = 'START';
-        else if (runner.phase === 'PLAYING' && run.napTimer > 0) {
-            wakes ??= dice() < clumsy * 2; // did not notice the snoring
-            if (wakes && run.napTimer < 0.7) press = run.expectedButton;
-        } else if (runner.phase === 'PLAYING' && run.chokeTimer <= 0) {
-            if (gulp !== run.gulpCount) {
-                gulp = run.gulpCount;
-                early = dice() < clumsy;
-            }
-            const green = run.swallowTimer <= 0 || run.getSwallowProgress() >= run.holdRatio;
-            if (green) {
-                waited += 1 / 60;
-                if (waited >= reaction) {
-                    press = run.expectedButton;
-                    waited = 0;
-                }
-            } else {
-                waited = 0;
-                if (early && run.getSwallowProgress() >= run.holdRatio * 0.75) {
-                    press = run.expectedButton;
-                    early = false;
-                }
-            }
-        }
-        runner.update(1 / 60, { isJustPressed: (action) => action === press });
+    runner.startCountdown();
+    const bot = throat(level, seeded(seed * 7919));
+    for (let frame = 0; frame < 60 * 90 && runner.phase !== 'FINISHED'; frame++) {
+        runner.update(1 / 60, runner.phase === 'PLAYING' ? bot(runner.run) : IDLE);
     }
     assert.equal(runner.phase, 'FINISHED');
     return ScoringScreen.evaluate({ ...runner.result, player_bac: 0 }).finalScore;
@@ -71,7 +33,7 @@ function average(look, level) {
     try {
         for (let seed = 1; seed <= RUNS; seed++) {
             Math.random = seeded(seed);
-            sum += turn(look, LEVELS[level], seed);
+            sum += turn(look, level, seed);
         }
     } finally {
         Math.random = random;
@@ -80,7 +42,7 @@ function average(look, level) {
 }
 
 // how far a trick may move the average score: [worst, best]
-const LIMITS = { pro: [-0.3, 0], good: [-0.2, 0.45], average: [0, 0.55], casual: [0.1, 1.4] };
+const LIMITS = { champion: [-0.35, 0.2], regular: [-0.25, 0.6], guest: [0, 0.6], first: [-0.1, 1.1] };
 
 for (const [level, [worst, best]] of Object.entries(LIMITS)) {
     test(`${level} players: every trick stays within ${worst} and +${best} points`, () => {

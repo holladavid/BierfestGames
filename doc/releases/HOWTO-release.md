@@ -10,7 +10,7 @@ Format: `vMAJOR.MINOR.PATCH` (e.g., `v0.2.0`)
 
 * **PATCH (`0.2.1`):** Bug fixes, tiny pixel/coordinate tweaks, typo fixes.
 * **MINOR (`0.3.0`):** New discipline, major UX/mobile feature, new sponsor, new screen.
-* **MAJOR (`1.0.0`):** Full tournament release (all 4 disciplines + multi-event standings).
+* **MAJOR (`1.0.0`):** Full tournament release (all disciplines and the grand finale).
 
 ---
 
@@ -68,11 +68,15 @@ Then by hand what a script cannot judge (sound, real phones), via VS Code Live S
 - [ ] **Intro:** Audio plays cleanly (no overlap), keg tap works, skipping stops audio immediately.
 - [ ] **Title Screen:** `BIERFEST GAMES` sways to the waltz over the beer, foam and bubbles move, scroller text accurate.
 - [ ] **Lobby:** The bossa plays and makes way for the sponsors, typing names with `A`/`D`/`B` works, all 8 sponsors cycle with flags & anthems, return opens `NEXT` (`START!` pre-selected), delete removes the chosen player.
-- [ ] **Gameplay (`ChugSiphon` + any new event):** Runs cleanly without ghost pixels, passes results into **Judges**, adds promille (`BAC`).
+- [ ] **Warm-Up:** The ritual fits the figure, its noises come on time, the fingers close one after the other, a tap skips it.
+- [ ] **Gameplay (every event, a new one twice):** Runs cleanly without ghost pixels, passes results into **Judges**, changes promille (`BAC`) as announced. `?event=3` starts one of them directly.
+- [ ] **Duel:** Two people at one phone, both fingers down at the same time; with an odd number of players the Smith sits down.
+- [ ] **Jury:** The rope moves for several fingers at once, and nobody skips the total by hammering.
+- [ ] **Behind the Tent:** The drink fits the figure, the slate tells the truth about the next event, one tap leads on.
 - [ ] **Standings & Podium:** Columns aligned, `B` returns to Lobby from Standings, `REMATCH` asks first, a tap elsewhere continues.
 - [ ] **Pause:** `Esc` / `P` / `PAUSE` stops the clock; resume counts in; skip and abort ask first.
 - [ ] **Desktop Mouse:** Left-clicks work on menus, lobby & gameplay **without** showing `#mobile-controls`.
-- [ ] **Mobile Touch (Portrait + Landscape):** Check button labels, buttons beside (not on) the picture, the rotate notice, native name keyboard (no iOS auto-zoom), and WebAudio unlock on first tap.
+- [ ] **Mobile Touch (Portrait + Landscape):** Check button labels, nothing important behind thumbs or camera, the rotate notice, full screen, native name keyboard (no iOS auto-zoom), and WebAudio unlock on first tap.
 - [ ] **Silence:** Nothing plays on while the phone is locked or the pause menu is open; the hum of the tent ends with the turn.
 - [ ] **Browser Console:** Zero red errors / missing asset warnings.
 

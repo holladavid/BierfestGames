@@ -83,5 +83,6 @@ export default {
     mistakes: 'FAULTS',
     judgeLines: { dieter: { wild: ['FLINKE FINGER!'] } },
     promille: 0.2,
+    needs: ['technique'],
     createRun: (context) => new TapSprintRun(context)
 };

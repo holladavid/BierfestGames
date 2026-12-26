@@ -1,6 +1,6 @@
 /**
  * Writes the game's music: the entrance march, the title waltz, the bossa of the lobby, the sea shanty, the toast for a new world
- * record and the eight sponsor anthems.
+ * record, the songs of the events and the eight sponsor anthems.
  * The JSON files in data/music/ are its output, so change a note here and run it again.
  *
  * Usage: node tools/generate_music.mjs
@@ -11,7 +11,8 @@
  * A bar is [chord, melody] or [chord, melody, drums]. "Am G" changes chord half way through.
  * A note is "NAME:beats" (beats are quarter notes), a note without ":beats" lasts as long as
  * the one before it, "R" is a rest and "~" holds the note before it over the bar line.
- * "*NAME" is played by the part's `answer` instrument instead of its lead.
+ * "*NAME" is played by the part's `answer` instrument instead of its lead. A part's `vel` below 1
+ * makes its melody quieter.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -74,7 +75,10 @@ const COMPING = {
         [...BOSSA_BASS, [0, 0.5, 'chord'], [1, 0.5, 'chord'], [2.5, 0.75, 'chord']],
         [...BOSSA_BASS, [0.5, 0.5, 'chord'], [1.5, 0.5, 'chord'], [3, 0.75, 'chord']]
     ],
-    bossaBass: BOSSA_BASS
+    bossaBass: BOSSA_BASS,
+    // on tiptoe, and then only a heart
+    tiptoe: [[0, 0.25, 'root'], [1, 0.25, 'fifth']],
+    pulse: [[0, 0.25, 'root'], [0.5, 0.25, 'root']]
 };
 
 const hits = (step, ...names) => names.map((name, i) => [i * step, name]).filter(([, name]) => name);
@@ -89,6 +93,9 @@ const DRUMS = {
     blocks: hits(0.5, 'woodblock', 'woodblock', 'woodblock', ''),
     lion: hits(0.5, 'kick', 'woodblock', 'kick', 'woodblock'),
     gong: hits(0.5, 'gong', 'woodblock', 'kick', 'woodblock'),
+    clock: [[0, 'woodblock'], [1, 'stick']],
+    clockFast: hits(0.5, 'woodblock', 'stick', 'woodblock', 'stick'),
+    roll2: [[0, 'kick'], ...hits(0.25, '', '', 'snare', 'snare', 'snare', 'snare', 'snare', 'snare')],
     // 3/4
     waltz: hits(1, 'kick', 'rim', 'rim'),
     waltzClap: hits(1, 'kick', 'clap', 'clap'),
@@ -100,6 +107,7 @@ const DRUMS = {
     thump: [[0, 'kick']],
     timpani: [[0, 'snare'], [0.5, 'snare'], [0.75, 'snare'], [1, 'kick'], [1.5, 'kick']],
     snares: hits(0.25, ...Array(8).fill('snare')),
+    chop: [[0, 'kick'], [0.5, 'rim'], [1, 'woodblock'], [1.5, 'woodblock']],
     galop: [[0, 'kick'], [0.5, 'snare'], [1, 'kick'], [1.5, 'snare'], [1.75, 'snare']],
     stinger: [[0, 'kick'], [0.5, 'snare'], [0.75, 'snare'], [1, 'gong']],
     // 4/4
@@ -169,6 +177,64 @@ const PROSIT = [
 ];
 const TRINKT_AUS = [ // "ein, trinkt aus, schenkt ein, trinkt aus!"
     ['D', 'F#4:1 R A4 R'], ['D A7', 'F#4:1 R E4 R'], ['D A7', 'F#4:1 R A4 R'], ['D', 'D5:4']
+];
+
+// "Bier her, Bier her, oder ich fall um", student song, author unknown. The melody is older
+// than the beer: in 1842 it was in a book for nursery schools as "Stille, stille, kein Geräusch
+// gemacht", in 1855 the students had it. Melody and chords as in a MIDI file supplied with the
+// project; the arrangements are ours.
+const BIER_HER = [
+    ['D', 'A4:1 F#4'], ['D', 'A4:1 F#4'], ['A7', 'G4:.75 F#4:.25 G4:.5 A4'], ['D', 'F#4:.5 D5 A4:1'], // "... juchhe!"
+    ['D', 'A4:1 F#4'], ['D', 'A4:1 F#4'], ['A7', 'G4:.75 F#4:.25 G4:.5 E4'], ['D', 'D4:1 R']         // "... oder ich fall um!"
+];
+const IM_KELLER = [ // "Soll das Bier im Keller liegen und ich hier die Ohnmacht kriegen?"
+    ['A7', 'E4:.5 F#4 A4 E4'], ['D', 'F#4:.5 G4 A4 F#4'], ['A7', 'E4:.5 F#4 G4 E4'], ['D', 'F#4:.5 G4 A4 F#4']
+];
+const BIER_FLINK = [ // the same, once the flute has had one
+    ['D', 'A5:.25 B5 A5 G#5 F#5 G5 F#5 E5'], ['D', 'A5:.25 D6 A5 F#5 F#5 A5 F#5 D5'],
+    ['A7', 'G5:.25 A5 G5 F#5 G5 B5 A5 G5'], ['D', 'F#5:.25 A5 D6 C#6 D6:.5 A5'],
+    ['D', 'A5:.25 B5 A5 G#5 F#5 G5 F#5 E5'], ['D', 'A5:.25 D6 A5 F#5 F#5 A5 F#5 D5'],
+    ['A7', 'G5:.25 F#5 G5 A5 G5 F#5 E5 C#5'], ['D', 'D5:.5 A4 D5 R']
+];
+const BIER_HOCH = [ // and up a tone, as every band does it in the end
+    ['E', 'B4:1 G#4'], ['E', 'B4:1 G#4'], ['B7', 'A4:.75 G#4:.25 A4:.5 B4'], ['E', 'G#4:.5 E5 B4:1'],
+    ['E', 'B4:1 G#4'], ['E', 'B4:1 G#4'], ['B7', 'A4:.75 G#4:.25 A4:.5 F#4'], ['E', 'E4:1 R'],
+    ['B7', 'F#4:.5 G#4 B4 F#4'], ['E', 'G#4:.5 A4 B4 G#4'], ['B7', 'F#4:.5 G#4 A4 F#4'], ['E', 'G#4:.5 A4 B4 G#4'],
+    ['E', 'B4:1 G#4'], ['E', 'B4:1 G#4'], ['B7', 'A4:.75 G#4:.25 A4:.5 F#4'], ['E', 'E4:.5 E5 E4 R'], ['A7', 'R:2', 'roll2']
+];
+// Mass Lift: the arm gets heavier, so the song loses first its smile, then its breath.
+const BIER_SCHWER = [ // in the minor, on tiptoe
+    ['A7', 'E4:.5 F4 A4 E4'], ['Dm', 'F4:.5 G4 A4 F4'], ['A7', 'E4:.5 F4 G4 E4'], ['Dm', 'F4:.5 G4 A4 F4'],
+    ['Dm', 'A4:1 F4'], ['Dm', 'A4:1 F4'], ['A7', 'G4:.75 F4:.25 G4:.5 E4'], ['Dm', 'D4:.5 R:1.5']
+];
+const BIER_BANG = [ // "Bier... her?"
+    ['Dm', 'A4:.5 R F4 R'], ['Dm', 'R:2'], ['Dm', 'A4:.5 R F4 R'], ['Bb', 'R:1 D5:.25 C#5 D5:.5'],
+    ['A7', 'A4:.5 R E4 R'], ['A7', 'R:1 C#5:.25 C5 C#5:.5'], ['Bb', 'D5:.5 R F5 R'], ['A7', 'E5:.5 R C#5 R']
+];
+const shiver = (high, low) => `${high}:.25 ${low} ${high} ${low} ${high} ${low} ${high} ${low}`;
+const BIER_STILL = [ // a string that is about to break
+    ['Dm', shiver('A5', 'G#5')], ['Dm', shiver('A5', 'G#5')], ['Bb', shiver('Bb5', 'A5')], ['Bb', shiver('Bb5', 'A5')],
+    ['G7', shiver('B5', 'Bb5')], ['G7', shiver('B5', 'Bb5')], ['A7', shiver('C#6', 'C6')], ['A7', shiver('D6', 'C#6')]
+];
+
+// "Tiroler Holzhackerbuab'n", march by Josef Franz Wagner (1856-1908): the woodcutters at work
+const HOLZ_AUF = [
+    ['G', 'G4:1 B4:.75 B4:.25'], ['G', 'E5:.5 R:.5 E5:1'], ['D7', 'D5:1 C5:.5 F#4'], ['D7', 'A4:1.5 D4:.5'],
+    ['D7', 'D4:1 F#4:.5 A4'], ['D7', 'D4:1 C5'], ['G', 'B4:1 G4:.5 E4'], ['G', 'D4:1.5 D4:.5'],
+    ['G', 'G4:1 B4:.75 B4:.25'], ['G', 'E5:.5 R:.5 E5:1'], ['D7', 'D5:1 C5:.5 F#4'], ['D7', 'A4:1.5 D5:.5'],
+    ['D7', 'D5:1 F#5:.5 A5'], ['D7', 'D5:1 B5'], ['G D7', 'G5:1 F#5:.5 E5:.25 F#5']
+];
+const HOLZ_SAGEN = [ // two at one saw
+    ['A7', 'A4:.75 C#4:.25 C#4:.5 A4'], ['A7', 'G4:1.5 C#4:.25 C#4'], ['D', 'D4:.5 F#4 F#5:.75 F#5:.25'], ['D', 'D5:1.5 D5:.5'],
+    ['A7', 'C#5:.75 G4:.25 G4:.5 C#5'], ['A7', 'A4:1 C#5'], ['D', 'D5:.75 F#4:.25 F#4:.5 B4'], ['D', 'A4:1.5 F#4:.5'],
+    ['A7', 'A4:.75 C#4:.25 C#4:.5 A4'], ['A7', 'G4:1.5 C#4:.25 C#4'], ['D', 'D4:.5 F#4 F#5:.75 F#5:.25'], ['D', 'D5:1.5 D5:.5'],
+    ['A7', 'C#5:.75 G4:.25 G4:.5 C#5'], ['A7', 'A4:1 C#5'], ['D A7', 'D5:.5 F#5:.25 G5 A5:.5 E5:.25 F#5'], ['D', 'D5:.5 A4 D4:1']
+];
+const HOLZ_HACKEN = [ // the axe falls on every long note
+    ['C', 'C4:.75 E4:.25 G4:1'], ['C', 'C4:.75 E4:.25 G4:1'], ['G7', 'F4:.75 G4:.25 E5:1'], ['G7', 'D5:.75 B4:.25 G4:1'],
+    ['G7', 'F4:.75 G4:.25 E5:1'], ['G7', 'D5:.75 B4:.25 G4:1'], ['C', 'E4:.75 G4:.25 D5:1'], ['C', 'C5:.75 A4:.25 G4:1'],
+    ['C', 'C4:.75 E4:.25 G4:1'], ['C', 'C4:.75 E4:.25 G4:1'], ['G7', 'F4:.75 G4:.25 E5:1'], ['G7', 'D5:.75 B4:.25 G4:1'],
+    ['G7', 'F4:.75 G4:.25 E5:1'], ['G7', 'D5:.75 B4:.25 G4:.5 B4'], ['C', 'C5:2'], ['D7', 'R:1 D4:1', 'roll2']
 ];
 
 // "Drunken Sailor", sea shanty
@@ -380,6 +446,44 @@ const SONGS = [
         ]
     },
     {
+        file: 'data/music/bier_her.json', id: 'bier_her', title: 'Bier her!',
+        meter: '2/4', bpm: 126, gain: 0.79, scale: 'D', chords: 'brass', harmony: 'horn',
+        ym: { bass: 'tri' },
+        parts: [
+            { section: 'CHORUS', lead: 'trumpet', drums: 'oompahClap', harmony: true, bars: [...BIER_HER, ...IM_KELLER, ...BIER_HER.slice(4)] },
+            { section: 'VERSE', lead: 'flute', drums: 'shuffle', bars: BIER_FLINK },
+            { section: 'VERSE', lead: 'accordion', drums: 'shuffle', harmony: true, bars: [...IM_KELLER, ...BIER_HER.slice(4)] },
+            { section: 'CHORUS', lead: 'trumpet', drums: 'oompahClap', harmony: true, bars: BIER_HOCH }
+        ]
+    },
+    {
+        // two beats are a second: the tent counts along
+        file: 'data/music/mass_lift.json', id: 'mass_lift', title: 'Bier her! (Mass Lift)',
+        meter: '2/4', bpm: 120, gain: 0.58, scale: 'D', flats: true, chords: 'pluck', harmony: 'horn',
+        ym: { bass: 'tri', fills: false, hats: false, sid: 'never' },
+        parts: [
+            { once: true, section: 'CHORUS', lead: 'trumpet', drums: 'oompahClap', harmony: true, bars: BIER_HER },
+            { once: true, section: 'VERSE', lead: 'pluck', drums: 'blocks', bars: BIER_SCHWER },
+            { once: true, section: 'VERSE', lead: 'vibes', comping: 'tiptoe', drums: 'clock', bars: BIER_BANG },
+            { section: 'VERSE', lead: 'flute', vel: 0.3, comping: 'pulse', drums: 'clock', bars: BIER_STILL },
+            { section: 'VERSE', lead: 'flute', vel: 0.4, comping: 'pulse', drums: 'clockFast', bars: BIER_STILL }
+        ]
+    },
+    {
+        // Finger Pull starts it with one of its parts and makes it faster and faster
+        file: 'data/music/holzhackerbuam.json', id: 'holzhackerbuam', title: "Tiroler Holzhackerbuab'n",
+        meter: '2/4', bpm: 120, gain: 0.8, scale: 'G', chords: 'brass', harmony: 'horn',
+        ym: { bass: 'tri', fills: false },
+        pickup: 1,
+        parts: [
+            { once: true, lead: 'trumpet', drums: 'thump', comping: 'none', bars: [['D7', 'R:1 D4:1']] },
+            { section: 'CHORUS', lead: 'trumpet', drums: 'oompahClap', harmony: true, bars: [...HOLZ_AUF, ['G', 'G5:1 R:1']] },
+            { section: 'VERSE', lead: 'accordion', drums: 'shuffle', harmony: true, bars: HOLZ_SAGEN },
+            { section: 'CHORUS', lead: 'trumpet', drums: 'galop', harmony: true, bars: [...HOLZ_AUF, ['G', 'G5:1 R:1', 'stinger']] },
+            { section: 'VERSE', lead: 'horn', drums: 'chop', harmony: true, bars: HOLZ_HACKEN }
+        ]
+    },
+    {
         file: 'data/music/intro_theme.json', id: 'intro_theme', title: 'Drunken Sailor',
         meter: '4/4', bpm: 132, gain: 0.79, swing: 0.08, scale: 'Dorian', chords: 'pluck', harmony: 'whistle',
         parts: [
@@ -574,7 +678,7 @@ function build(song) {
         }
         part.bars.forEach(([symbols, melody, drums], index) => {
             const where = `${song.id}, ${part.section || 'lead-in'} bar ${index + 1}`;
-            const inst = part.lead === leadName ? {} : { inst: part.lead };
+            const inst = { ...(part.lead !== leadName && { inst: part.lead }), ...(part.vel && { vel: part.vel }) };
             const lead = [];
             const second = [];
             let at = 0;

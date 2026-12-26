@@ -9,7 +9,7 @@ Dieses Dokument definiert die verbindlichen Grafik- und Pixel-Art-Spezifikatione
 Um das authentische visuelle Gefühl der späten 1980er Jahre zu erreichen, muss das Grafikdesign streng innerhalb der Grenzen der originalen Atari ST Hardware arbeiten:
 
 ### 1.1 Auflösung & Aspect Ratio
-*   **Aktives Spielfeld (Low-Res):** **320 x 200 Pixel**. Das Canvas wird im Browser ohne Weichzeichnung (CSS: `image-rendering: pixelated;`) auf ein 16:9- oder 4:3-Verhältnis gestreckt.
+*   **Aktives Spielfeld (Low-Res):** **320 x 200 Pixel**. Das Canvas wird im Browser ohne Weichzeichnung (CSS: `image-rendering: pixelated;`) vergrößert, nie verzerrt. In den Disziplinen und bei der Jury zeigen breitere Schirme links und rechts der Bühne bis zu 110 Pixel mehr vom Zelt (`js/render/view.js`).
 *   **Statusleiste & Menüs (Medium-Res):** **640 x 200 Pixel** (simuliert durch Verdopplung der horizontalen Pixelauflösung). Dies wird für gestochen scharfe Texte verwendet.
 *   **Virtueller Bildwiederholungs-Takt:** Das Rendering is auf **50 Hz (PAL)** synchronisiert, um butterweiches Scrolling und flackerfreie Animationen zu garantieren.
 
@@ -48,6 +48,9 @@ Um die 16-Farben-Grenze pro Bildschirm zu sprengen, nutzen wir die historische D
 *   **Spielfeld & Judges (Pixel-Zeile 25–170):** Schaltet die Palette auf die Master-Spielfeldpalette um (Hauttöne, Holz, Sponsor-Farben).
 *   **Podest- & Siegerehrung (Pixel-Zeile 171–200):** Schaltet dynamisch auf die Nationalfarben des Sieger-Sponsors um, um dessen Flagge prachtvoll darzustellen.
 
+### 1.4 Licht ist ein Palettenwechsel
+Kein `globalAlpha`, keine Verläufe: Geht irgendwo Licht an oder aus, werden die Farben des Bildes gegen ihre wärmeren, helleren oder dunkleren Geschwister getauscht (9-Bit), und wo zwei Lichter aneinanderstoßen, wird gerastert. Vorbild: `js/ui/opening/painting.js` (das gemalte Zelt der Eröffnung in vier Stimmungen, einmal gemalt und danach nur kopiert).
+
 ---
 
 ## 2. Brand Parodies & Flaggen-Spezifikation (Rechtssicher)
@@ -69,7 +72,7 @@ Alle Sponsoren-Brands sind als humorvolle Verballhornungen realer Marken angeleg
 *   **Ein Wappen, ein Witz:** Jedes Motiv spielt mit dem Namen und zeigt nichts, was die echte Marke verwendet (keine Harfe, kein Stern, kein Hirsch mit Kreuz, keine Krone, keine Fliege, kein Adler).
 *   **Tuch:** **48 x 24 Pixel**, das Wappen füllt die ganze Höhe und hat einen schwarzen Rand, damit es auf jedem Feld steht. In der Sponsorenwahl wird das Tuch doppelt so groß gezeigt.
 *   **Miniflagge:** **11 x 7 Pixel**, von Hand gezeichnet statt verkleinert: ein Feld und ein Zeichen, mehr erkennt niemand.
-*   **Wehen:** Spaltenweise verschoben, Wappen inklusive; die Wellen laufen vom Mast weg, Licht und Schatten folgen der Steigung.
+*   **Wehen (`js/shared/flagCloth.js`):** Acht vorab gezeichnete Phasen, acht pro Sekunde. Das Tuch hängt in Streifen von 4 Pixeln, höchstens 2 Zeilen höher oder tiefer; die Falten laufen vom Mast weg. Ihr Schatten ist ein dunklerer Palettenton mit harter Kante, nie eine halbdurchsichtige Fläche: **höchstens 16 Farben je Flagge**, alle Phasen zusammen.
 *   **Auf Distanz prüfen:** Kein Motiv darf verkleinert wie ein politisches oder religiöses Zeichen wirken. (Ein weißer Kreis mit dunklem Zeichen auf Rot ist tabu, ebenso Kreuze mit Punkten in den Winkeln.)
 
 ---

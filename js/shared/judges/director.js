@@ -7,6 +7,14 @@
 /** When each card goes up, if nobody taps the screen, and when the total shows. */
 export const REVEAL_AT = [1.8, 3.1, 4.6];
 export const FINAL_AT = 5.7;
+/**
+ * The two ways to show it: in full to whoever sees the jury for the first few times, brisk later.
+ * `tug`: from when to when the tent pulls the rope meanwhile (shared/tug/TugOfWar.js).
+ */
+export const PACES = {
+    full: { cards: REVEAL_AT, total: FINAL_AT, tug: [0.5, FINAL_AT - 0.6] },
+    brisk: { cards: [1.1, 1.9, 2.7], total: 3.7, tug: [0.4, 3.1] }
+};
 /** Seconds a card stays in the hand before it goes onto the desk. */
 export const HOLD = 1.1;
 /** Each judge has three ways of thinking it over. */
