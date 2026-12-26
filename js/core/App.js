@@ -86,7 +86,7 @@ class App {
         this.initPauseControls();
         this.fullScreen = new FullScreen();
         this.fullScreenButton = new FullScreenButton(this.fullScreen, {
-            isTyping: () => this.input.textEntryMode,
+            isTyping: () => this.input.lettersTaken,
             explain: () => { if (!this.menu.isOpen) this.menu.open(homeScreenCard(navigator.language)); },
             onChange: () => this.pauseIfDrinking() // the picture has just changed its size
         });
@@ -356,7 +356,7 @@ render: () => {
                 if (this.runner.done && this.tournament.activePlayer) {
                     const { result } = this.runner;
                     this.tournament.recordRun(result);
-                    this.scoringScreen.show(result, this.tournament.isLastPlayer, this.tournament.event);
+                    this.scoringScreen.show(result, this.tournament.isLastPlayer, this.tournament.event, this.tournament.juryMode());
                     this.stateMachine.transitionTo(STATES.JUDGES_SCORING);
                 }
             },
@@ -369,7 +369,8 @@ render: () => {
                 if (this.scoringScreen.isFinished()) {
                     this.tournament.confirmScore(
                         this.scoringScreen.getFinalScore(),
-                        this.scoringScreen.getJudgeBreakdown()
+                        this.scoringScreen.getJudgeBreakdown(),
+                        this.scoringScreen.getTentPoints()
                     );
                     this.showNextTurn();
                 }
@@ -471,7 +472,7 @@ render: () => {
 
         // Keyboard shortcut 'M' (ignored while typing a player name in Lobby!)
         window.addEventListener('keydown', (e) => {
-            if (e.code === 'KeyM' && !this.input.textEntryMode && e.target?.tagName !== 'INPUT') {
+            if (e.code === 'KeyM' && !this.input.lettersTaken && e.target?.tagName !== 'INPUT') {
                 this.synth.resume();
                 this.synth.toggleMute();
                 updateLabel();
@@ -883,8 +884,7 @@ render: () => {
             const { mode, labels } = this.runner.controls();
             set(mode, labels);
         } else if (s === STATES.JUDGES_SCORING) {
-            const label = this.scoringScreen?.finalRevealed ? 'NEXT' : 'REVEAL';
-            set('start', { a: '—', start: label, b: '—', aDim: true, bDim: true });
+            set(...this.scoringScreen.controls());
         } else if (s === STATES.SUMMARY) {
             const next = this.afterStandings === 'NEXT EVENT' ? 'NEXT' : this.afterStandings;
             set('start', { a: 'REMATCH', start: next, b: 'LOBBY' }); // canvas tap = continue

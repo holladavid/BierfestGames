@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    direct, glanceOf, HOLD, levelOf, reactionCues, REVEAL_AT, thinkingCues, VARIANTS
+    direct, glanceOf, HOLD, levelOf, PACES, reactionCues, REVEAL_AT, thinkingCues, VARIANTS
 } from '../js/shared/judges/director.js';
 import { LINES, lineFor } from '../js/shared/judges/lines.js';
-import { strikerValue, wrap } from '../js/shared/judges/stage.js';
+import { landsAt, strikerValue, wrap } from '../js/shared/judges/stage.js';
 import { PERKS } from '../js/shared/athlete/perks.js';
 import ScoringScreen from '../js/ui/ScoringScreen.js';
 import * as sounds from '../js/shared/judges/sounds.js';
@@ -128,11 +128,24 @@ test('their words fit into the bubbles, and an event can add its own', () => {
     assert.equal(lineFor('clara', 'wild', 0.99, { clara: { wild: ['STEADY HANDS!'] } }), LINES.clara.wild.at(-1));
 });
 
-test('the puck stops exactly at the score', () => {
+test('the puck stops exactly at the score, and the tent shoves it from there to the total', () => {
     for (const score of [0, 1.8, 7.7, 10]) {
         assert.equal(strikerValue(score, 0), 0);
         assert.ok(Math.abs(strikerValue(score, 2) - score) < 1e-9);
+        const total = score === 0 ? 0.3 : score - 0.3;
+        assert.ok(Math.abs(strikerValue(score, landsAt(score) + 0.1, total) - score) < 1e-9, 'first the jury, then the tent');
+        assert.ok(Math.abs(strikerValue(score, landsAt(score, total), total) - total) < 1e-9);
     }
+});
+
+test('brisk is the same show in two thirds of the time', () => {
+    const { full, brisk } = PACES;
+    for (const { cards, total, tug } of [full, brisk]) {
+        assert.ok(cards[0] < cards[1] && cards[1] < cards[2] && cards[2] + 0.6 < total);
+        assert.ok(tug[0] < cards[0] && tug[1] > cards[2], 'the cards go up while the rope is pulled');
+        assert.ok(tug[1] + 0.5 < total, 'time to fall over');
+    }
+    assert.ok(brisk.total < full.total * 0.67);
 });
 
 /** The whole screen, without a picture and without a sound. */

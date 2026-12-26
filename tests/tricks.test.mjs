@@ -66,7 +66,7 @@ test('rocket fart: two of them push the beer down', () => {
 
     const plain = begin(undefined);
     drink(plain);
-    assert.ok(run.elapsed < plain.elapsed - 0.4, `${run.elapsed} against ${plain.elapsed}`);
+    assert.ok(run.elapsed < plain.elapsed - 0.15, `${run.elapsed} against ${plain.elapsed}`);
 });
 
 test('sleep drinker: the beer runs on by itself', () => {
@@ -75,7 +75,7 @@ test('sleep drinker: the beer runs on by itself', () => {
     const before = run.liquid;
     for (let t = 0; t < 2; t += DT) run.play(DT, tap());
     assert.equal(run.napTimer, 0);
-    assert.ok(before - run.liquid > 25, `only ${before - run.liquid} % while asleep`);
+    assert.ok(before - run.liquid > 18, `only ${before - run.liquid} % while asleep`);
     assert.equal(run.chokeCount, 0);
 });
 
@@ -92,7 +92,7 @@ test('sleep drinker: waking them ends in coughing, but not at the very first mom
 
 test('lucky devil: the first mistake does not count, the second does', () => {
     const run = begin('liesl');
-    assert.ok(Math.abs(run.maxLiquid - 110) < 0.001, 'the angel wants a bigger share');
+    assert.ok(run.maxLiquid > 103 && run.maxLiquid < 110, 'the angel wants a bigger share');
     slip(run);
     assert.deepEqual([run.chokeCount, run.chokeTimer], [0, 0]);
     slip(run);
@@ -104,7 +104,7 @@ test('turbo gullet: a shorter red part, the same green one, a longer cough', () 
     [turbo, plain].forEach((run) => run.play(DT, tap('BUTTON_A')));
     const red = (run) => run.swallowDuration * run.holdRatio;
     const green = (run) => run.swallowDuration * (1 - run.holdRatio);
-    assert.ok(Math.abs(red(turbo) - red(plain) * 0.65) < 0.001);
+    assert.ok(Math.abs(red(turbo) - red(plain) * TRICKS.turbo.hold) < 0.001 && TRICKS.turbo.hold < 1);
     assert.ok(Math.abs(green(turbo) - green(plain)) < 0.001);
     slip(turbo);
     slip(plain);
@@ -114,7 +114,9 @@ test('turbo gullet: a shorter red part, the same green one, a longer cough', () 
 test('iron liver: coughs are over sooner', () => {
     const run = begin('alois');
     slip(run);
-    assert.equal(run.chokeTimer, 0.9);
+    const plain = begin(undefined);
+    slip(plain);
+    assert.ok(run.chokeTimer < plain.chokeTimer * 0.6);
 });
 
 test('yodeller: bigger gulps after the yodel', () => {

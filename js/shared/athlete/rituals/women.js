@@ -19,6 +19,7 @@ const CURLS = [[0.3, -1], [0.75, 1], [1.2, -1], [1.65, 1]]; // when, and which a
 const vroni = {
     line: 'JUST 23 KILOS',
     seconds: 3.8,
+    highlight: [2.0, 3.8],
     pose(t) {
         const lift = (side) => {
             const curl = Math.max(0, ...CURLS.filter(([, which]) => which === side).map(([from]) => hump(t, from, 0.55)));
@@ -53,6 +54,7 @@ const KNOCKS = [1.75, 2.2, 2.75];
 const resi = {
     line: 'GOING, GOING...',
     seconds: 3.7,
+    highlight: [1.9, 3.7],
     pose(t) {
         const knock = KNOCKS.findIndex((from) => t > from - 0.22 && t < from + 0.14);
         const up = knock < 0 ? 0 : 1 - ease(span(t, KNOCKS[knock] - 0.1, KNOCKS[knock]));
@@ -87,6 +89,7 @@ const resi = {
 const zenzi = {
     line: 'GERTRUD IS THIRSTY',
     seconds: 4.2,
+    highlight: [2.2, 4.0],
     pose(t) {
         const grown = Math.round(ease(span(t, 1, 2.4)) * 5) - (t > 2.75 ? Math.round(ease(span(t, 2.75, 2.95)) * 5) : 0) + (t > 2.5 && t < 2.75 ? flip(t, 16) : 0);
         const pose = { act: { grown }, eyes: 'up', mouth: t > 2.4 && t < 3 ? 'oh' : 'smile' };
@@ -127,6 +130,7 @@ const zenzi = {
 const gretl = {
     line: 'WIND RELIEVING POSE',
     seconds: 4.2,
+    highlight: [2.3, 4.0],
     pose(t) {
         const pose = { eyes: 'shut', mouth: 'smile' };
         const stands = t > 0.5 && t < 3.25;
@@ -154,6 +158,7 @@ const gretl = {
 const toni = {
     line: 'SECURITY CHECK',
     seconds: 4,
+    highlight: [2.0, 3.9],
     pose(t) {
         if (t < 1.1) return { mouth: 'snore', tilt: 0, bob: flip(t, 1.8), eyes: 'shut' };
         if (t < 1.3) return { mouth: 'flat', bob: -1, brows: 'angry' };
@@ -201,6 +206,7 @@ function heap(ctx, high) {
 const mitzi = {
     line: 'A CAREFUL YODEL',
     seconds: 4.3,
+    highlight: [2.2, 4.2],
     pose(t) {
         const pose = { act: { goggles: t > 0.35 && t < 3.9 ? 5 : 0 } };
         if (t < 0.5) pose.free = path(t, [[0, -15, 10], [0.25, -7, -15], [0.5, -7, -11]]);
@@ -262,6 +268,7 @@ function lot(ctx, t, from, eaten, text, colour, hand) {
 const liesl = {
     line: 'THE LUCKY TICKET',
     seconds: 4.4,
+    highlight: [2.5, 4.4],
     pose(t) {
         const pose = { act: {} };
         const gives = [[1.15, 1.42], [3, 3.55]]; // Gustl leans over and helps himself
@@ -301,6 +308,7 @@ const DROPS = [0.55, 1, 1.45];
 const traudl = {
     line: 'JUST THREE DROPS',
     seconds: 4.2,
+    highlight: [2.0, 3.9],
     pose(t) {
         const kick = t > 2.55 && t < 3.55;
         const pose = { act: { spring: kick ? 5 + Math.round(Math.sin(t * 26) * 5 * (1 - span(t, 2.6, 3.55))) + (t < 2.75 ? 4 : 0) : 0 } };

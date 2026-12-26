@@ -197,7 +197,7 @@ async function toResultCard(page, { shots = false } = {}) {
 /** The best time of the event, and what the browser has kept as the record. */
 const recordKept = (page) => page.evaluate(() => ({
     best: Math.min(...window.app.tournament.results.map((r) => r.raw_value)),
-    stored: JSON.parse(localStorage.getItem('bierfest-games.records') ?? '{}').trichter_exen ?? null
+    stored: JSON.parse(localStorage.getItem('bierfest-games.records') ?? '{}').trichter_exen_2 ?? null
 }));
 
 /** What the figure does before the countdown: photographed and seen to the end, or skipped with a tap. */
@@ -250,10 +250,31 @@ async function playTurn(page, { pauseOnce = false, shots = false } = {}) {
     await toResultCard(page, { shots });
     if (shots) await shot(page, '10_finished');
     await tapStart(page);
+    await throughJury(page, { shots });
+}
+
+/** The whole table pulls while the jury thinks, then somebody taps for the next one. */
+async function throughJury(page, { shots = false } = {}) {
     await inState(page, 'JUDGES_SCORING');
-    await sleep(500);
-    await tapStart(page); // reveal all cards
-    await sleep(450);
+    if (await page.evaluate(() => Boolean(window.app.scoringScreen.tug))) {
+        await page.waitForFunction(() => window.app.scoringScreen.tug.running, null, { timeout: 8000 });
+        for (let i = 0; i < 6; i++) await tapCanvas(page, i % 6 ? 60 : 260, 120); // five for, one against
+        if (shots) await shot(page, '11_tug');
+        const { left, right } = await page.evaluate(() => window.app.scoringScreen.tug.total);
+        assert.deepEqual([left, right], [5, 1], 'not every finger counts');
+        while (!await page.evaluate(() => window.app.scoringScreen.tug.over)) await tapCanvas(page, 60, 120); // the last second decides
+        await page.waitForFunction(() => window.app.scoringScreen.landed, null, { timeout: 12000 });
+        const { jury, total, tent } = await page.evaluate(() => {
+            const { juryScore, finalScore, tug } = window.app.scoringScreen;
+            return { jury: juryScore, total: finalScore, tent: tug.points };
+        });
+        assert.ok(tent > 0 && Math.abs(total - Math.min(10, jury + tent)) < 0.01, `${jury} and ${tent} make ${total}`);
+        await sleep(1100);
+    } else {
+        await sleep(500);
+        await tapStart(page); // reveal all cards
+        await sleep(450);
+    }
     if (shots) await shot(page, '11_judges');
     await tapStart(page); // next
 }
@@ -353,11 +374,7 @@ async function holdTurn(page, seconds, { shots = false } = {}) {
     assert.ok(value >= seconds && value < seconds + 6, `held ${value} s instead of ${seconds}`);
     assert.ok(breaths > 0, 'the B button does not breathe');
     await tapStart(page);
-    await inState(page, 'JUDGES_SCORING');
-    await sleep(500);
-    await tapStart(page);
-    await sleep(450);
-    await tapStart(page);
+    await throughJury(page);
     return value;
 }
 
@@ -493,7 +510,7 @@ async function landscapeTournament(browser, base) {
     await shot(page, '12_standings');
     assert.equal(await page.evaluate(() => window.app.tournament.results.length), PLAYERS);
     const { best, stored } = await recordKept(page);
-    if (best < 4.5) assert.deepEqual([stored?.value, typeof stored?.player_name], [best, 'string']);
+    if (best < 9) assert.deepEqual([stored?.value, typeof stored?.player_name], [best, 'string']);
     else assert.equal(stored, null);
     log(stored ? `world record ${stored.value} s by ${stored.player_name}` : 'world record not beaten');
 
@@ -668,11 +685,7 @@ async function tapTurn(page, taps) {
     await turnPhase(page, 'FINISHED');
     await toResultCard(page);
     await tapStart(page);
-    await inState(page, 'JUDGES_SCORING');
-    await sleep(500);
-    await tapStart(page);
-    await sleep(450);
-    await tapStart(page);
+    await throughJury(page);
 }
 
 /** Waits out the lock on a table, then taps the given spot. */
@@ -680,6 +693,45 @@ async function tapTable(page, vx, vy) {
     await inState(page, 'SUMMARY');
     await sleep(1000);
     await tapCanvas(page, vx, vy);
+}
+
+/** The rope with the other two ways to pull it: a keyboard for four hands, and the buttons below the picture. */
+async function allHands(browser, base) {
+    console.log('Tug of war');
+    const toTheRope = (page) => page.evaluate(() => {
+        const { app } = window;
+        app.lobby.players = ['xaver', 'zenzi'].map((look, i) => ({ id: look, name: look.toUpperCase(), sponsor: app.sponsors[i], look, promille: 0 }));
+        app.startTournament();
+        app.runner.startCountdown();
+        app.runner.finish();
+        app.runner.done = true;
+    });
+    const total = (page) => page.evaluate(() => window.app.scoringScreen.tug.total);
+    const running = (page) => page.waitForFunction(() => window.app.scoringScreen.tug?.running, null, { timeout: 15000 });
+
+    let page = await openPage(browser, base, { viewport: { width: 1280, height: 720 } });
+    await toTheRope(page);
+    await running(page);
+    for (const key of ['f', 'd', 'a', 'j', 'm', 'ArrowRight', 'g']) await page.keyboard.down(key); // all held at once
+    await sleep(100);
+    assert.deepEqual(await total(page), { left: 4, right: 3 }, 'the keyboard has two halves');
+    assert.deepEqual(await page.evaluate(() => [Boolean(document.fullscreenElement), window.app.synth.isMuted ?? window.app.synth.muted ?? false]),
+        [false, false], 'F and M are for pulling now');
+    await page.keyboard.press('Space', { delay: 50 });
+    await page.waitForFunction(() => window.app.scoringScreen.finalRevealed);
+    await page.context().close();
+
+    page = await openPage(browser, base, { viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true });
+    await toTheRope(page);
+    await running(page);
+    assert.deepEqual(await page.evaluate(() => ['a', 'b'].map((id) => document.getElementById(`btn-touch-${id}`).textContent)), ['CHEER', 'BOO']);
+    await tapButton(page, 'btn-touch-b');
+    await tapButton(page, 'btn-touch-b');
+    await tapButton(page, 'btn-touch-a');
+    assert.deepEqual(await total(page), { left: 1, right: 2 });
+    assert.ok(await page.locator('#btn-touch-start').isHidden(), 'a button to hit by mistake');
+    await page.context().close();
+    log('keys and buttons pull the rope, SPACE ends it');
 }
 
 async function twoEvents(browser, base) {
@@ -963,6 +1015,7 @@ try {
         await portraitNotice(browser, base);
         await desktopKeyboard(browser, base);
         await twoEvents(browser, base);
+        await allHands(browser, base);
     }
     await everyScreen(browser, base);
     await fullScreen(browser, base);

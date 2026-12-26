@@ -489,9 +489,11 @@ export default class Festzelt {
 
     // --- In front of the event -------------------------------------------------
 
-    drawFront(ctx) {
+    /** `free`: [from, to] of the first row where nobody is to be seen, or null. */
+    drawFront(ctx, free = null) {
         const { doing, time, pulseAge } = this;
         people().backs.forEach((back, i) => {
+            if (free && back.x + 8 > free[0] && back.x < free[1]) return;
             const side = i % 2 ? 1 : -1;
             const lean = doing === 'sway' ? swayOffset(this.musicBeat, 3) : 0;
             const bob = pulseAge < 0.14 ? 2 : 0;

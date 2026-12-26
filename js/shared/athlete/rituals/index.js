@@ -8,6 +8,7 @@ import { WOMEN } from './women.js';
  *
  *   line     what the sign below the stage says, up to 20 letters
  *   seconds  how long it takes, about four
+ *   highlight  [from, to] of the best two seconds: what is left of it from the second time on
  *   pose(t)  what is different from standing there, as drawFrontFigure() wants it
  *   behind(ctx, t, at), front(ctx, t, at)   the things that go with it, behind and in front of the
  *            figure, in the coordinates of front.js; `at` says where head, mouth, hand and fist are

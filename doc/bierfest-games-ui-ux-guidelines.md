@@ -26,6 +26,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 | **`PAUSE`** | `Escape`, `P` | `#btn-pause` | `#btn-pause` | Select / Back (`8`) |
 
 ### Mandatory Input Rules
+* **Everybody at Once (`canvasMode: 'many'`):** the phone lies on the table and the whole round hammers on it. Taps are counted one by one (`input.takeTaps()`), A and B are not pressed meanwhile. On a keyboard the left half pulls left and the right half right, by position and not by letter; only `Space`, `Enter`, `Esc` and `P` keep their jobs. The shortcuts `F` and `M` are off (`input.lettersTaken`), also for 1.5 s after it, and a screen that follows must not take the last taps for a "next".
 * **Direct Audio Unlock (`onUserGesture`):** `synth.resume()` MUST be triggered synchronously inside real `pointerdown` / `keydown` handlers so WebAudio unlocks reliably on iOS Safari and Android Chrome.
 * **Mouse vs. Touch Separation:**
   * Left mouse clicks (`e.pointerType === 'mouse'`, `e.button === 0`) trigger canvas actions and `onCanvasTap(vx, vy)` just like touch.
@@ -117,7 +118,8 @@ All physical input devices map onto four virtual actions with edge detection (`i
 | **`PLAYING` (`COUNTDOWN`, count-in after pause)** | `'split'` | `WAIT` *(dim)* | *(hidden)* | `WAIT` *(dim)* | Ignored |
 | **`PLAYING` (active *Chug Siphon*)** | `'split'` | **`A`** | *(hidden)* | **`B`** | Left half = `A`, right half = `B` |
 | **`PLAYING` (active *Mass Lift*)** | `'split'` | **`LIFT`** (hold) | *(hidden)* | **`BREATHE`** / `WAIT` *(dim)* | Left half held = lift, right half = breathe |
-| **`JUDGES_SCORING`** | `'start'` | *(hidden)* | **`REVEAL` / `NEXT`** | *(hidden)* | Fast-forwards reveal / continues |
+| **`JUDGES_SCORING` (two or more players, cards going up)** | `'many'` | **`CHEER`** | *(hidden)* | **`BOO`** | Left half = pull for the contestant, right half = against; every finger counts. `Space` shows all scores at once |
+| **`JUDGES_SCORING` (alone, or the total is up)** | `'start'` | *(hidden)* | **`REVEAL` / `NEXT`** | *(hidden)* | Fast-forwards reveal / continues |
 | **`SUMMARY`** | `'start'` | **`REMATCH`** | **`PODIUM`** (with several events also `TOTALS` / `NEXT`) | **`LOBBY`** | `REMATCH` / `LOBBY` buttons in the picture; anywhere else continues |
 | **`PODIUM`** | `'start'` | **`REMATCH`** | **`LOBBY`** | *(hidden)* | `REMATCH` button in the picture; anywhere else returns to the lobby |
 | **Menu / Question open** | `'start'` | **`<`** | **`OK`** | **`>`** | Tap a choice; taps elsewhere are ignored |

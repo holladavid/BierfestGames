@@ -48,6 +48,7 @@ async function measure([files, fading]) {
     const { DRINKS } = await import('/js/shared/athlete/drinks/index.js');
     const hand = await import('/js/shared/athlete/rituals/sounds.js');
     const { default: Intro } = await import('/js/ui/IntroAnimation.js');
+    const rope = await import('/js/shared/tug/sounds.js');
     const animals = await import('/js/ui/opening/sounds.js');
     const inn = await import('/js/shared/inn/sounds.js');
     const { playAnnouncement } = await import('/js/shared/inn/announcements.js');
@@ -132,6 +133,9 @@ async function measure([files, fading]) {
         'ready tick': (s) => chug.playReadyTick(s),
         'gulp': (s) => chug.playGulp(s, 0, false),
         'perfect gulp': (s) => chug.playGulp(s, 6, true),
+        'the rush, first': (s) => chug.playRush(s, 0),
+        'the rush, last': (s) => chug.playRush(s, 11),
+        'hiccup in the rush': (s) => chug.playHiccup(s),
         'count-in oans': (s) => tent.playCountIn(s, 0),
         'count-in drei': (s) => tent.playCountIn(s, 2),
         "g'suffa": (s) => tent.playCountIn(s, 3),
@@ -176,6 +180,12 @@ async function measure([files, fading]) {
         'total: fair': (s) => jury.total(s, 0, 6),
         'total: poor': (s) => jury.total(s, 0, 3),
         ...Object.fromEntries(Object.entries(jury).map(([name, play]) => [`jury ${name}`, (s) => play(s)])),
+        'rope: hau': (s) => rope.playHeave(s, 0, 0.3),
+        'rope: ruck': (s) => rope.playHeave(s, 1, 1),
+        'rope: ours win': (s) => rope.playTumble(s, 0.2),
+        'rope: theirs win': (s) => rope.playTumble(s, -0.2),
+        'rope: shove up': (s) => rope.playShove(s, 0.2),
+        'rope: shove down': (s) => rope.playShove(s, -0.2),
         'crowd: count': (s) => tent.playCount(s, 5),
         'crowd: prost': (s) => tent.playProst(s),
         'lift heart, fresh': (s) => mass.playHeart(s, 0.075),

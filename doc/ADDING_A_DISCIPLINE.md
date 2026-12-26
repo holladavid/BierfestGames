@@ -75,7 +75,8 @@ better result for the world record.
 Pick `record` so that a good run beats it and an average one does not; bots like the ones in
 `tests/chug.test.mjs` tell you what is possible. The runner does the rest: `outcome().value`
 is compared with the record, and only a strictly better result, as displayed with
-`metric.decimals`, replaces it. Keep the `id` once players have records under it.
+`metric.decimals`, replaces it. Keep the `id` once players have records under it. If you change the
+rules so much that old results say nothing any more, add `recordId: '<id>_2'`: the records start anew.
 
 ## 3. One turn (`DisciplineRun`)
 
@@ -87,7 +88,7 @@ event: `bodyAt(player.promille)` in `js/shared/promille.js` returns factors for 
 `stamina`, `balance` and `technique`, 1 being sober. Apply those the event is about and list them as
 `needs`: from the second event on the players can have a drink before their turn, and the slate
 behind the tent shows them what it would change for this event (`js/ui/BreakScreen.js`). One or two
-may help, three never should; `tests/drinks.test.mjs` shows how to measure that with bots.
+may help, three strong ones never should (three weak ones may, as long as nothing comes after it); `tests/drinks.test.mjs` shows how to measure that with bots.
 `say(text, seconds)` puts a short message under the header.
 
 | Method | When | Must |
@@ -129,7 +130,8 @@ With `grip` in the description a turn has a warm-up between the rules card and t
 first the habit of the figure (`shared/athlete/rituals/`), then its hand from close up, which takes
 hold of a `'handle'` or a `'hose'` finger by finger (`shared/athlete/closeUp.js`). `after` is the
 time the event needs in between, for a waitress or a few steps. For another thing to hold add a
-picture to `things` in `closeUp.js`.
+picture to `things` in `closeUp.js`. From a contestant's second turn on only the best two seconds
+are shown (`highlight` of the ritual), and the hand closes at once.
 
 While it goes on, `run.warmUp` is there, and as long as it is `acting` it draws the contestant:
 
@@ -158,7 +160,8 @@ is called in any case, once, before `countIn(0)`.
 ```
 
 `mode: 'split'` maps the two halves of the picture to A and B, `mode: 'start'` makes any tap
-on the picture START. A label of `—` hides that button. On a phone in landscape there are no
+on the picture START. (`'many'` counts every single tap for a whole table, see
+`input.takeTaps()`; the tug of war in front of the jury uses it.) A label of `—` hides that button. On a phone in landscape there are no
 buttons with labels: there the barrels of `drawActionButtons` are the buttons, so draw them, with a caption.
 
 ## 5. Drawing

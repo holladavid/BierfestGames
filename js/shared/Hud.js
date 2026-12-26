@@ -51,14 +51,14 @@ export function drawNamePlate(ctx, player) {
  * The big A and B at both sides, on the heads of two barrels.
  * @param {object} state
  * @param {'BUTTON_A'|'BUTTON_B'|null} state.next the button that is wanted now
- * @param {boolean} state.locked nothing may be pressed: both show HOLD
- * @param {string} [state.lockedLabel] what they say instead of HOLD
+ * @param {boolean} state.locked nothing may be pressed: both show WAIT
+ * @param {string} [state.lockedLabel] what they say instead of WAIT
  * @param {{a: boolean, b: boolean}} [state.lit] instead of `next`, where both can be wanted
  * @param {string[]} [state.subs] what stands below A and B, up to 11 characters
  * @param {number} [state.waiting] 0..1: how much of a break B still needs
  */
 export function drawActionButtons(ctx, {
-    next = null, locked, lockedLabel = 'HOLD', flashA, flashB, mobile, lit = null, subs = null, waiting = 0
+    next = null, locked, lockedLabel = 'WAIT', flashA, flashB, mobile, lit = null, subs = null, waiting = 0
 }) {
     const draw = (cx, label, sub, isNext, flash, rest = 0) => {
         const cy = 133;

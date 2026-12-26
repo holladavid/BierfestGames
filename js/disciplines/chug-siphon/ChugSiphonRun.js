@@ -12,11 +12,23 @@ import { drawTelemetry, drawSwallowBar } from './hud.js';
 import * as sounds from './sounds.js';
 import * as trickSounds from '../../shared/trickSounds.js';
 
+/** s of a swallow by the beats of its note: first the red part, then the green one. */
+const SWALLOWS = { 1: [0.21, 0.17], 3: [0.43, 0.19], 4: [0.52, 0.2] };
+const BUBBLE = [0.62, 0.25];
+const HURRY = 0.12;         // so much shorter are the red parts at the end of the song than at its start
+const MOUTHFUL = { 1: 1, 3: 1.55, 4: 1.8 }; // a long note is a big gulp
+const FLOW = 14;            // gulps in the green until it cannot run any better
+const RUSH = 1.25;          // percent of the beer to a tap by then
+const HICCUP = 0.35;        // s lost for tapping the same side twice in the rush
+const QUICKEST = 0.065;     // s between two taps that count: thumbs, not a loose contact
+
 /**
  * Chug Siphon: 1.5 litres through a funnel, against the clock.
  * - Two buttons in turn; wait while the bar is red, tap when it is green
- * - Every gulp plays the next note of the title waltz, the band moves with it, and the tent
- *   claps, chants and groans along (shared/tent/Festzelt.js)
+ * - Every gulp plays the next note of the title waltz and is as long as that note. Gulp after gulp
+ *   in the green gets the beer flowing; the band moves with it, and the tent claps, chants and
+ *   groans along (shared/tent/Festzelt.js)
+ * - Two air bubbles want patience, and when Karl leaves the funnel the rest goes down in one rush
  * - The belly grows, the burp at the end clears the room, and the Tusch brings it back
  */
 export default class ChugSiphonRun extends DisciplineRun {
@@ -57,15 +69,20 @@ export default class ChugSiphonRun extends DisciplineRun {
         this.flowRate = 0;
         this.expectedButton = 'BUTTON_A';
 
-        // Calmer, smoother swallow-phase rhythm state
+        // The swallow that is going on
         this.swallowTimer = 0;
-        this.swallowDuration = 0.42;
-        this.holdRatio = 0.52;
+        this.swallowDuration = 0.38;
+        this.holdRatio = 0.55;
         this.readyTickPlayed = true;
         this.isBubbleSwallow = false;
 
-        // Scripted air-bubble traps in final 30%
-        this.bubbleTriggers = [72, 88];
+        // The last mouthfuls
+        this.rush = null;       // taps since Karl has left; null before that
+        this.rushedAt = -1;
+        this.hiccup = 0;
+
+        // Two air bubbles, in the same places for everybody
+        this.bubbleTriggers = [36, 62];
         this.triggeredBubbles = 0;
         this.bubbleWarnTimer = 0;
         this.funnelShake = 0;
@@ -97,11 +114,12 @@ export default class ChugSiphonRun extends DisciplineRun {
     }
 
     /**
-     * Base score for a run time: 10.0 up to 4.0 s, then -0.6 per second, never below 1.0.
-     * A flawless bot needs about 3.4 s, so the 10.0 takes real reflexes.
+     * Base score for a run time: 10.0 up to 8 s, then -0.6 per second, from 12 s on only -0.35, and
+     * never below 1.0: whoever does it for the first time has enough to cough about.
+     * A flawless machine needs 6.8 s, so the 10.0 is for whoever has the song in their throat.
      */
     static scoreForTime(time) {
-        const raw = time <= 4.0 ? 10.0 : 10.0 - (time - 4.0) * 0.6;
+        const raw = 10.0 - Math.max(0, Math.min(4, time - 8)) * 0.6 - Math.max(0, time - 12) * 0.35;
         return Math.round(Math.max(1.0, raw) * 10) / 10;
     }
 
@@ -154,7 +172,7 @@ export default class ChugSiphonRun extends DisciplineRun {
 
         // Smooth beer surface catch-up & lively damped wave physics
         this.displayLiquid += (this.liquid - this.displayLiquid) * Math.min(1, dt * 8.5);
-        if (this.karlLeft === null && this.displayLiquid / this.maxLiquid < LEAVES_AT) {
+        if (this.karlLeft === null && this.liquid / this.maxLiquid <= LEAVES_AT) {
             this.karlLeft = this.time;
             sounds.playLeap(this.synth);
         }
@@ -206,7 +224,8 @@ export default class ChugSiphonRun extends DisciplineRun {
     bandNotes() {
         if (this.finishedFor !== null) return sounds.fanfareNotes(this.finishedFor - 0.35);
         if (!this.lastGulp) return null;
-        return sounds.gulpNotes(this.lastGulp.step, this.time - this.lastGulp.at, this.lastGulp.perfect);
+        const { step, at, perfect, rush } = this.lastGulp;
+        return sounds.gulpNotes(step, this.time - at, perfect, rush);
     }
 
     play(dt, input) {
@@ -254,6 +273,7 @@ export default class ChugSiphonRun extends DisciplineRun {
         const justB = input.isJustPressed('BUTTON_B');
         if (justA) this.flashA = 1;
         if (justB) this.flashB = 1;
+        if (this.rush !== null) return this.gulpDown(dt, justA, justB);
 
         if (justA && justB) {
             this.triggerChoke('BOTH KEYS!');
@@ -265,7 +285,7 @@ export default class ChugSiphonRun extends DisciplineRun {
 
     /** One clean press; returns true when it empties the funnel. */
     press(pressed) {
-        // 1. Pressing ANY button while still swallowing in red HOLD zone = CHOKE!
+        // 1. Pressing ANY button while still swallowing in the red = CHOKE!
         if (this.swallowTimer > 0 && this.getSwallowProgress() < this.holdRatio) {
             this.triggerChoke(this.isBubbleSwallow ? 'BURP-CHOKE!' : 'TOO EARLY! COUGH!');
             return false;
@@ -277,30 +297,32 @@ export default class ChugSiphonRun extends DisciplineRun {
             return false;
         }
 
-        // 3. Clean gulp: check PERFECT zone boost!
+        // 3. Clean gulp: in the green the beer keeps flowing, too late and it has to start again
         const hitPerfect = this.swallowTimer > 0 && this.getSwallowProgress() >= this.holdRatio;
         const prevBubble = this.isBubbleSwallow;
 
         this.expectedButton = pressed === 'BUTTON_A' ? 'BUTTON_B' : 'BUTTON_A';
         this.gulpCount++;
-        this.combo = Math.min(14, this.combo + 1);
+        this.combo = hitPerfect ? Math.min(FLOW, this.combo + 1) : 0;
         this.throatBob = 1.0;
 
         // Slosh beer waves dynamically left/right on every gulp!
         this.waveDir = pressed === 'BUTTON_A' ? -1 : 1;
         this.waveEnergy = Math.min(1.6, this.waveEnergy + (hitPerfect ? 0.95 : 0.62));
 
-        let drainBurst = 5.4;
+        const mouthful = MOUTHFUL[sounds.beatsOf(this.tuneStep)];
+        let drainBurst = 1.7 * mouthful;
         if (hitPerfect) {
             this.perfectCount++;
-            drainBurst = prevBubble ? 8.0 : 6.9;
-            this.flowRate = Math.min(14, 8.2 + this.combo * 0.45);
+            drainBurst = (2.05 + this.combo * 0.075) * mouthful + (prevBubble ? 1.6 : 0);
+            this.flowRate = 3 + this.combo * 0.18;
             this.perfectFlash = 1.0;
-            const praise = this.perfectCount >= 3 ? `PERFECT x${this.combo}!` : 'PERFECT!';
+            const praise = this.combo >= 3 ? `PERFECT x${this.combo}!` : 'PERFECT!';
             if (this.time >= this.lineUntil) this.say(prevBubble ? 'CLUTCH GULP!' : praise, 0.58);
             this.spawnFunnelSplash(3);
         } else {
-            this.flowRate = Math.min(9, 4.8 + this.combo * 0.22);
+            this.flowRate = 2.4;
+            if (this.gulpCount > 1 && this.time >= this.lineUntil) this.say('TOO LATE!', 0.5);
             this.spawnFunnelSplash(1);
         }
 
@@ -308,7 +330,7 @@ export default class ChugSiphonRun extends DisciplineRun {
         this.liquid = Math.max(0, this.liquid - drainBurst);
         this.hosePulses.push({ t: 0.0, isAir: false });
         sounds.playGulp(this.synth, this.tuneStep, hitPerfect);
-        this.lastGulp = { step: this.tuneStep, at: this.time, perfect: hitPerfect };
+        this.lastGulp = { step: this.tuneStep, at: this.time, perfect: hitPerfect, rush: null };
         this.tuneStep = (this.tuneStep + 1) % sounds.TUNE.length;
         this.tent.pulse();
         if (this.tent.doing === 'chant' && this.gulpCount % 2 === 0) voices.playChant(this.synth, this.gulpCount % 4 ? -0.5 : 0.5);
@@ -319,8 +341,50 @@ export default class ChugSiphonRun extends DisciplineRun {
 
         if (this.liquid > 0) this.playTrick();
         if (this.liquid <= 0) return this.runDry();
-        if (this.napTimer <= 0) this.startNextSwallow();
+        if (this.liquid <= this.maxLiquid * LEAVES_AT && this.napTimer <= 0) this.startRush();
+        else if (this.napTimer <= 0) this.startNextSwallow();
         return false;
+    }
+
+    /** Karl is out: no more waiting. */
+    startRush() {
+        this.rush = 0;
+        this.rushedAt = this.time;
+        this.swallowTimer = 0;
+        this.isBubbleSwallow = false;
+        this.say('EX!! AS FAST AS YOU CAN!', 1.6);
+        this.lineUntil = this.time + 1.6;
+        this.tent.act = null;
+        this.tent.call('EX! EX! EX!', 2.4);
+        voices.playChant(this.synth, 0);
+    }
+
+    /** One frame of the rush: left, right, left, right. */
+    gulpDown(dt, justA, justB) {
+        this.hiccup = Math.max(0, this.hiccup - dt);
+        if (!(justA || justB) || this.hiccup > 0 || this.time - this.rushedAt < QUICKEST) return false;
+        const right = this.expectedButton === 'BUTTON_A' ? justA : justB;
+        if (!right) {
+            this.hiccup = HICCUP;
+            this.flowRate = 0;
+            this.say('HIC! OTHER SIDE!', 0.5);
+            sounds.playHiccup(this.synth);
+            return false;
+        }
+        this.waveDir = this.expectedButton === 'BUTTON_A' ? -1 : 1;
+        this.expectedButton = this.expectedButton === 'BUTTON_A' ? 'BUTTON_B' : 'BUTTON_A';
+        this.gulpCount++;
+        this.throatBob = 1;
+        this.waveEnergy = Math.min(1.6, this.waveEnergy + 0.5);
+        this.hosePulses.push({ t: 0.0, isAir: false });
+        sounds.playRush(this.synth, this.rush);
+        this.lastGulp = { step: this.tuneStep, at: this.time, perfect: true, rush: this.rush };
+        this.rush++;
+        this.rushedAt = this.time;
+        this.tent.pulse();
+        if (this.rush % 4 === 0) voices.playChant(this.synth, this.rush % 8 ? -0.5 : 0.5);
+        this.liquid = Math.max(0, this.liquid - RUSH * (this.played.yodel ? this.trick.drain : 1));
+        return this.liquid <= 0 && this.runDry();
     }
 
     /** After a gulp: is it time for the player's trick? */
@@ -477,39 +541,31 @@ export default class ChugSiphonRun extends DisciplineRun {
         if (nextBubble !== undefined && pct >= nextBubble) {
             this.triggeredBubbles++;
             this.isBubbleSwallow = true;
-            this.swallowDuration = 0.85; // ~0.58s HOLD, ~0.27s golden clutch OK!
-            this.holdRatio = 0.68;
+            this.setSwallow(...BUBBLE);
             this.bubbleWarnTimer = 0.85;
             this.funnelShake = 0.65;
             this.waveEnergy = 1.5;
             this.spawnFunnelSplash(5);
-            this.say('BUBBLE! HOLD!', 0.82);
+            this.say('BUBBLE! WAIT!', 0.82);
             this.hosePulses.push({ t: 0.0, isAir: true });
             sounds.playBubble(this.synth);
             voices.playGasp(this.synth);
             if (!this.tent.act) this.tent.react('gasp', 0.62);
         } else {
             this.isBubbleSwallow = false;
-            if (pct < 35) {
-                // Phase 1: Relaxed, super readable (~200ms green window)
-                this.swallowDuration = 0.42;
-                this.holdRatio = 0.52;
-            } else if (pct < 70) {
-                // Phase 2: Gentle variable rhythm (~150-220ms green)
-                const wave = Math.sin(this.gulpCount * 1.4) * 0.08;
-                this.swallowDuration = 0.46 + wave + (Math.random() - 0.5) * jitter;
-                this.holdRatio = 0.60;
-            } else {
-                // Phase 3: Final crunch (~150-210ms green)
-                const wave = Math.cos(this.gulpCount * 1.9) * 0.09;
-                this.swallowDuration = 0.52 + wave + (Math.random() - 0.5) * jitter;
-                this.holdRatio = 0.66;
-            }
+            const [red, green] = SWALLOWS[sounds.beatsOf(this.tuneStep)];
+            this.setSwallow(red * (1 - HURRY * pct / 100) + (Math.random() - 0.5) * jitter, green);
         }
 
         if (this.trick.hold) this.shortenHold(this.trick.hold);
         this.swallowTimer = this.swallowDuration;
         this.readyTickPlayed = false;
+    }
+
+    /** `red` s in which nothing may be tapped, and `green` s in which it should be. */
+    setSwallow(red, green) {
+        this.swallowDuration = red + green;
+        this.holdRatio = red / this.swallowDuration;
     }
 
     /** A quicker swallow: the red part gets shorter, the green window stays as it is. */
@@ -680,7 +736,7 @@ export default class ChugSiphonRun extends DisciplineRun {
             return { mode: 'split', labels: { a: 'SHH', start: '—', b: 'SHH', aDim: true, startDim: true, bDim: true } };
         }
         if (this.isSwallowLocked()) {
-            return { mode: 'split', labels: { a: 'HOLD', start: '—', b: 'HOLD', aDim: true, startDim: true, bDim: true } };
+            return { mode: 'split', labels: { a: 'WAIT', start: '—', b: 'WAIT', aDim: true, startDim: true, bDim: true } };
         }
         return super.controls();
     }
@@ -706,7 +762,7 @@ export default class ChugSiphonRun extends DisciplineRun {
         drawActionButtons(ctx, {
             next: this.running && this.chokeTimer <= 0 && !locked ? this.expectedButton : null,
             locked,
-            lockedLabel: asleep ? 'SHH' : 'HOLD',
+            lockedLabel: asleep ? 'SHH' : 'WAIT',
             flashA: this.flashA,
             flashB: this.flashB,
             mobile: this.isMobile()

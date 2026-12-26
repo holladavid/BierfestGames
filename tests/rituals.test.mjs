@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import DisciplineRunner from '../js/disciplines/DisciplineRunner.js';
+import Tournament from '../js/core/Tournament.js';
 import { DISCIPLINES } from '../js/disciplines/registry.js';
 import { textWidth } from '../js/render/PixelFont.js';
 import WarmUp from '../js/shared/WarmUp.js';
@@ -166,4 +167,39 @@ test('every sound is heard once', () => {
     const all = warmUp.cues.map(([at]) => at);
     while (!warmUp.over) warmUp.update(1 / 60);
     assert.deepEqual(heard, all);
+});
+
+test('whoever has been seen before gets to the point: the best two seconds and a grip', () => {
+    for (const { id } of LOOKS) {
+        const { highlight: [from, to], seconds, cues } = RITUALS[id];
+        assert.ok(from > 0 && to <= seconds && to - from >= 1.6 && to - from <= 2.1, `${id}: ${from} to ${to}`);
+        assert.ok(cues.some(([at]) => at >= from && at < to), `${id}: the best of it is silent`);
+        const full = new WarmUp({ look: id, kind: 'handle', after: 0.4, synth });
+        const short = new WarmUp({ look: id, kind: 'handle', after: 0.4, short: true, synth });
+        assert.ok(short.seconds < full.seconds * 0.66, `${id}: ${short.seconds}`);
+        assert.ok(short.cues.length < full.cues.length);
+        assert.ok(short.cues.every(([at], i) => at >= 0 && at <= short.seconds && (i === 0 || at >= short.cues[i - 1][0])), id);
+        short.update(0.1);
+        assert.ok(short.acting);
+        short.update(to - from);
+        assert.ok(!short.acting && !short.over);
+    }
+});
+
+test('the full ritual is shown once per contestant and evening', () => {
+    const runner = new DisciplineRunner({ synth });
+    const player = { id: 'p1', name: 'BOT', sponsor: null, look: 'sepp', promille: 0 };
+    const tournament = new Tournament();
+    tournament.begin([player], DISCIPLINES);
+    const seen = DISCIPLINES.map((discipline) => {
+        runner.start(discipline, player);
+        step(runner, 0.5);
+        step(runner, 0.1, 'START');
+        return runner.warmUp.short;
+    });
+    assert.deepEqual(seen, [false, true]);
+    tournament.restart();
+    assert.equal(player.introduced, true, 'a rematch: everybody knows him');
+    tournament.begin([player], DISCIPLINES);
+    assert.equal(player.introduced, false, 'a new evening');
 });

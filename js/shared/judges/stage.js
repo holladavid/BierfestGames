@@ -152,14 +152,23 @@ export function drawBubble(ctx, cx, text, letters) {
     ctx.textAlign = 'left';
 }
 
-/** How far the puck has got, `age` seconds after the hammer came down. */
-export const strikerValue = (score, age) => score * flight(age / flightTime(score));
+const SHOVE = { after: 0.3, takes: 0.24 }; // s: the puck rests, then the tent leans on it
+
+/** When the puck has got to the total, in seconds after the hammer came down; and when the tent leans on it. */
+export const shoveAt = (jury) => flightTime(jury) + SHOVE.after;
+export const landsAt = (jury, total = jury) => (total === jury ? flightTime(jury) : shoveAt(jury) + SHOVE.takes);
+
+/** How far it has got: up to what the jury said, and from there to the total. */
+export function strikerValue(jury, age, total = jury) {
+    const shoved = total === jury ? 0 : Math.max(0, Math.min(1, (age - shoveAt(jury)) / SHOVE.takes));
+    return jury * flight(age / flightTime(jury)) + (total - jury) * shoved;
+}
 
 /**
  * The high striker, lying on its side: ten points and a bell. `age` is null as long as
- * nobody has swung the hammer.
+ * nobody has swung the hammer. `jury`: the score before the tent has had its say.
  */
-export function drawStriker(ctx, score, age, time) {
+export function drawStriker(ctx, score, age, time, jury = score) {
     const { x, y, w, h, from, to, bell } = STRIKER;
     board(ctx, x, y, w, h);
     if (age === null) {
@@ -170,8 +179,9 @@ export function drawStriker(ctx, score, age, time) {
         ctx.textAlign = 'left';
         return;
     }
-    const value = strikerValue(score, age);
-    const landed = age >= flightTime(score);
+    const value = strikerValue(jury, age, score);
+    const landing = landsAt(jury, score);
+    const landed = age >= landing;
     const at = (points) => Math.round(from + ((to - from) * points) / 10);
     ctx.fillStyle = rgb([3, 1, 0]);
     ctx.fillRect(from - 2, y + 5, to - from + 4, 5);
@@ -191,7 +201,7 @@ export function drawStriker(ctx, score, age, time) {
     ctx.fillRect(at(value) - 2, y + 3, 5, 9);
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(at(value) - 2, y + 3, 1, 9);
-    const ringing = landed && score >= 9.5 && age < flightTime(score) + 1.4;
+    const ringing = landed && score >= 9.5 && age < landing + 1.4;
     const swing = ringing ? (Math.floor(age * 16) % 2 ? 1 : -1) : 0;
     ctx.fillStyle = rgb(landed && score >= 9.5 ? [7, 7, 3] : [6, 4, 0]);
     ctx.fillRect(bell + 1 + swing, y + 3, 3, 2);
@@ -199,7 +209,7 @@ export function drawStriker(ctx, score, age, time) {
     ctx.fillRect(bell - 1 + swing, y + 9, 7, 1);
     ctx.fillRect(bell + 2 - swing, y + 10, 1, 2);
 
-    ctx.fillStyle = landed && Math.floor(age * 8) % 2 && age < flightTime(score) + 0.6 ? '#FFFFFF' : rgb(cardColour(value));
+    ctx.fillStyle = landed && Math.floor(age * 8) % 2 && age < landing + 0.6 ? '#FFFFFF' : rgb(cardColour(value));
     ctx.font = 'bold 12px monospace';
     ctx.textAlign = 'right';
     drawText(ctx, value.toFixed(1), x + w - 1, y + 14);

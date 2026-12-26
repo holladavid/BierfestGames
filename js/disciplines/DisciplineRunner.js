@@ -96,7 +96,9 @@ export default class DisciplineRunner {
             record: this.target?.value ?? null
         });
         this.active = true;
-        this.warmUp = player.look && discipline.grip ? new WarmUp({ look: player.look, synth: this.synth, ...discipline.grip }) : null;
+        this.warmUp = player.look && discipline.grip ? new WarmUp({
+            look: player.look, short: Boolean(player.introduced), synth: this.synth, ...discipline.grip
+        }) : null;
         this.holding = false;
     }
 
@@ -153,6 +155,7 @@ export default class DisciplineRunner {
 
     startWarmUp() {
         this.enter(PHASE.WARMUP);
+        this.player.introduced = true; // from now on the short version will do
         this.actionLock = WARMUP_LOCK;
         this.run.warmUp = this.warmUp;
     }

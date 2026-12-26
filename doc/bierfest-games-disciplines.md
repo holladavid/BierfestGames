@@ -39,19 +39,21 @@ interface IDiscipline {
 Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entworfen. Die Steuerung ist auf genau **zwei Tasten** (bzw. Touch-Zonen / Gamepad-Buttons) reduziert, erfordert jedoch präzises Timing, Rhythmusgefühl oder Ausdauer.
 
 ### Disziplin 1: „Trichter-Exen“ (Siphon-Sprinting)
-*Inspiriert vom 100m-Sprint in Summer Games [231, 36]. Ein reiner Schnelligkeits- und Rhythmustest.*
+*Rhythmus, Geduld und ein Endspurt: Man trinkt ein Lied.*
 
-> **Stand v0.5.0:** Abwechselnd A und B rund um eine rote Schluckphase (`HOLD`). Wertung `10.0` bis 4,0 s, danach −0,6 je Sekunde; +0,4 ‰ je Durchgang. Dazu kommen die acht Figuren-Tricks (`js/disciplines/chug-siphon/tricks.js`).
+> **Stand:** spielbar, `js/disciplines/chug-siphon/`. Regeln in `ChugSiphonRun.js`, Lied in `sounds.js`, Tricks in `tricks.js`. Geprüft in `tests/chug.test.mjs`, `tests/tricks.test.mjs` und `tests/balance.test.mjs`.
 >
-> **Bühne:** Festzelt mit Gästen, Blaskapelle und erster Reihe (`js/shared/tent/Festzelt.js`), angezählt wird „Oans, zwoa, drei, g'suffa!“. Jeder Schluck spielt den nächsten Ton von *Trink, trink, Brüderlein trink*, ein Huster wirft das Lied an den Anfang der Zeile zurück.
+> **Bühne:** Festzelt mit Gästen, Blaskapelle und erster Reihe (`js/shared/tent/Festzelt.js`), angezählt wird „Oans, zwoa, drei, g'suffa!“.
 
-*   **Szenario:** Der Charakter steht vor einem gefüllten Biertrichter. Sobald das Startsignal ertönt, läuft die Zeit.
-*   **Eingabemechanik (Rhythmisches Button-Mashing):**
-    *   Der Spieler muss abwechselnd die Tasten **BUTTON_A** und **BUTTON_B** drücken.
-    *   **Der Rhythmus-Faktor:** Einfaches, unkontrolliertes Hämmern führt zum „Verschlucken“ (kurze Lähmungsanimation von 1,5 Sekunden, in der keine Eingaben registriert werden). Der Spieler muss einen gleichmäßigen, schnellen Rhythmus finden, um das Getränk optimal herabzuschlucken.
-    *   Die Durchflussgeschwindigkeit erhöht sich proportional zur Frequenz der fehlerfreien Tastenwechsel.
-*   **Siegerehrungs-Relevanz:** Gewertet wird die Gesamtzeit bis zum vollständigen Leeren des Trichters. Eine Zeit unter 4,5 Sekunden führt zu einer Richterwertung nahe 10.0.
-*   **Alkohol-Auswirkung:** **+0,4 ‰**, denn hier wird getrunken. Gefragt sind **Ausdauer** (kürzeres Husten) und **Technik** (der Schluckrhythmus schwankt), was nur in einer Revanche eine Rolle spielt: Beim ersten Mal sind alle nüchtern.
+*   **Ziel:** 1,5 Liter in möglichst kurzer Zeit. Gute Läufe dauern 9 bis 10 Sekunden.
+*   **Steuerung:** **A** und **B** abwechselnd. Rot heißt schlucken (`WAIT`), Grün heißt tippen. Zu früh oder die falsche Seite: Husten, 1,25 s Pause.
+*   **Das Lied gibt den Takt:** Jeder Schluck spielt den nächsten Ton von *Trink, trink, Brüderlein trink* und dauert so lange wie dieser Ton. Lange Töne sind große Schlucke. Wer das Lied im Kopf mitsingt, kennt den Rhythmus. Die Leiste unter der Schluckbahn zeigt die Zeile, ein Huster wirft sie an ihren Anfang zurück.
+*   **Der Fluss:** Schluck für Schluck im Grünen läuft das Bier besser (`combo`, bis 14). Zu spät getippt ist kein Fehler, aber der Fluss ist weg. Hier steckt der Unterschied zwischen gut und meisterhaft.
+*   **Zwei Luftblasen** bei 36 % und 62 %, für alle an derselben Stelle: länger warten, dafür ein großer Schluck.
+*   **Der Endspurt:** Bei den letzten 15 % springt **Karl** aus dem Trichter. Ab dann gibt es kein Rot mehr, nur noch A, B, A, B, so schnell es geht. Zweimal dieselbe Seite macht einen Schluckauf (0,35 s), aber keinen Fehler.
+*   **Wertung:** `10.0` bis 8 s, danach −0,6 je Sekunde, ab 12 s nur noch −0,35. Jeder Huster ist ein Fehler. Startwert des Weltrekords: 9,00 s.
+*   **Wie lange brauchen sie?** Simulierte Spieler (Mitte): erste Runde 17,6 s, Partygast 13,3 s, Stammgast 9,3 s, Champion 8,4 s. Eine fehlerfreie Maschine braucht 6,8 s, wer nur hämmert, über 40 s.
+*   **Alkohol-Auswirkung:** **+0,4 ‰**, denn hier wird getrunken. Gefragt sind **Ausdauer** (kürzeres Husten) und **Technik** (die Kehle trifft den Takt nicht mehr), was nur in einer Revanche eine Rolle spielt: Beim ersten Mal sind alle nüchtern.
 
 ### Disziplin 2: „Masskrug-Stemmen“ (*Mass Lift*)
 *Ein Balance- und Ausdauertest: Wer hält den vollen Masskrug am längsten mit gestrecktem Arm?*

@@ -15,7 +15,7 @@ const KARL = [
 const COLOURS = { k: rgb([3, 0, 0]), o: rgb([7, 2, 0]), w: rgb([7, 7, 7]) };
 const FUNNEL = { x: 160, top: 42, bottom: 82 };
 export const BOWL = { x: 123, floor: 172 };
-export const LEAVES_AT = 0.14; // of the beer
+export const LEAVES_AT = 0.15; // of the beer: from then on it is only about speed
 const LEAP = 0.75;             // s
 
 /** In the beer: where he is `time` seconds into the evening, `fill` 0..1 of it left. */

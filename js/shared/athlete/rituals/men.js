@@ -18,6 +18,7 @@ const bounces = (t) => (t > 2.5 && t < 3.2 ? [0, -3, 0, -2][Math.floor((t - 2.5)
 const sepp = {
     line: 'THE CUSHION TEST',
     seconds: 3.9,
+    highlight: [1.5, 3.5],
     pose(t) {
         const down = Math.round(sits(t) * 9 + bounces(t));
         const pose = { crouch: down, knees: down > 3 ? [-2, 2] : [0, 0] };
@@ -68,6 +69,7 @@ function sword(ctx, x, y, lips = 999) {
 const xaver = {
     line: 'FIRST, DESSERT',
     seconds: 4.1,
+    highlight: [1.8, 3.8],
     pose(t) {
         const pose = { act: { drawn: t > 0.35 && t < 3.75 } };
         if (t < 1.25) pose.free = path(t, [[0, -15, 10], [0.35, -14, -6], [0.75, -22, -8], [1.25, -6, -13]]);
@@ -108,6 +110,7 @@ const ROSES = [[2.15, -80, 122, 128], [2.35, 90, 60, 190], [2.5, -100, 90, 172],
 const flori = {
     line: 'THE HAIR. THE WINK.',
     seconds: 4,
+    highlight: [1.9, 3.7],
     pose(t) {
         const pose = {};
         if (t < 1.55) pose.free = path(t, [[0, -15, 10], [0.25, -10, -15], [0.5, -3, -17], [0.65, -11, -14], [0.9, -3, -17], [1.05, -11, -14], [1.3, -3, -17], [1.55, -15, 10]]);
@@ -155,6 +158,7 @@ function leaf(ctx, x, y, left) {
 const hias = {
     line: 'A LEAF FOR LUNCH',
     seconds: 4.1,
+    highlight: [2.2, 3.9],
     pose(t) {
         const pose = { act: { noFlies: t > 2.45 && t < 3.85 } };
         const bite = BITES.some((from) => t > from && t < from + 0.14);
@@ -190,6 +194,7 @@ const hias = {
 const wastl = {
     line: 'INNER PEACE... ZZZ',
     seconds: 4.3,
+    highlight: [2.5, 4.3],
     pose(t) {
         const up = ease(span(t, 0.7, 1.9)) * (1 - span(t, 2.95, 3.08) ** 2);
         const air = Math.round(up * 17 + (up > 0.98 ? Math.sin(t * 4) * 1.5 : 0));
@@ -249,6 +254,7 @@ function guitar(ctx, x, y, up, hand = null, skin = null) {
 const korbi = {
     line: 'THREE CHORDS, AND...',
     seconds: 4,
+    highlight: [1.5, 3.4],
     pose(t) {
         const pose = { right: { x: 23, y: 1 } };
         if (t < 0.4) return { free: { x: -18, y: -8 }, right: { x: 18, y: -8 }, eyes: 'up', mouth: 'grin' };
@@ -288,6 +294,7 @@ const korbi = {
 const girgl = {
     line: 'HA... HAA...',
     seconds: 4.2,
+    highlight: [1.5, 3.3],
     pose(t) {
         const breath = [0.35, 0.85, 1.35].findIndex((from) => t > from && t < from + 0.32);
         const pose = { act: { clean: t > 1.85 && t < 3.35 } };
@@ -324,6 +331,7 @@ const girgl = {
 const alois = {
     line: 'WHERE IS THE BUS?',
     seconds: 4.4,
+    highlight: [1.9, 3.9],
     pose(t) {
         const pose = {};
         if (t < 1.5) Object.assign(pose, { arms: 'stretch', angle: -0.25 + ease(span(t, 0, 0.35)) * 0.25, mouth: 'flat' }); // the watch

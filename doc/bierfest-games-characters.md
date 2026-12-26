@@ -55,7 +55,7 @@ Behind the figure that is highlighted in the picker stands the place its story t
 
 ## What they have to do first
 
-Before a turn each of them goes through a ritual of about four seconds (`js/shared/athlete/rituals/`), and then the hand is seen from close up (`js/shared/athlete/closeUp.js`):
+Before a turn each of them goes through a ritual of about four seconds (`js/shared/athlete/rituals/`), and then the hand is seen from close up (`js/shared/athlete/closeUp.js`). In full it is shown once per contestant and evening; from their second turn on it is the best two seconds of it (`highlight` in the ritual) and a grip without the playing about:
 
 | | The ritual | The fingers |
 | :--- | :--- | :--- |

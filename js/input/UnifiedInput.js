@@ -1,10 +1,20 @@
 import { view } from '../render/view.js';
 
+// By position, not by letter: the same halves on a German and on an English keyboard. P pauses.
+const LEFT_HALF = /^(Digit[1-5]|Key[QWERTASDFGZXCV]|ArrowLeft|ShiftLeft|Tab|Backquote|CapsLock|IntlBackslash)$/;
+const RIGHT_HALF = /^(Digit[67890]|Key[YUIOHJKLBNM]|Arrow(Right|Up|Down)|ShiftRight|Comma|Period|Slash|Semicolon|Quote|Bracket(Left|Right)|Backslash|Minus|Equal|Numpad\d)$/;
+
+const AFTERMATH = 1500; // ms: so long do some go on hammering
+
+/** Which half of the keyboard a key is on: 'left', 'right', or null for keys with another job. */
+export const halfOfKeyboard = (code) => (LEFT_HALF.test(code) ? 'left' : RIGHT_HALF.test(code) ? 'right' : null);
+
 /**
  * Unified Input Controller (Desktop Keyboard + Mobile Touch Pad + Gamepad)
  * - Supports dedicated tactile buttons (#btn-touch-a / #btn-touch-start / #btn-touch-b)
  * - Supports canvas tap fallback (mode: 'start' for menus, 'split' for A/B gameplay)
  * - Latches ultra-fast taps so no input is ever dropped between animation frames
+ * - Counts every finger and every key on its own where the whole table plays (mode: 'many')
  * - Fires onUserGesture() directly inside real pointer/touch events to unlock WebAudio
  */
 export default class UnifiedInput {
@@ -31,7 +41,9 @@ export default class UnifiedInput {
         this.pointerSets = []; // active pointers per button / canvas, cleared on focus loss
 
         this.textEntryMode = false;
-        this.canvasMode = 'split'; // 'split' | 'start'
+        this.canvasMode = 'split'; // 'split' | 'start' | 'many'
+        this.manyUntil = 0;
+        this.taps = { left: 0, right: 0 }; // 'many': every single finger and key since takeTaps()
         this.onUserGesture = null;
 
         this.isTouchDevice = this.detectTouchDevice();
@@ -71,7 +83,23 @@ export default class UnifiedInput {
     }
 
     setCanvasMode(mode) {
-        this.canvasMode = mode === 'start' ? 'start' : 'split';
+        if (this.canvasMode === 'many' && mode !== 'many') this.manyUntil = performance.now() + AFTERMATH;
+        this.canvasMode = ['start', 'many'].includes(mode) ? mode : 'split';
+    }
+
+    /** Letters are typed or hammered on right now: no shortcut may listen to them. */
+    get lettersTaken() {
+        return this.textEntryMode || this.canvasMode === 'many' || performance.now() < this.manyUntil;
+    }
+
+    /**
+     * Mode 'many': how often each half of the screen, of the keyboard or of the button bar was hit
+     * since the last call. A and B are not pressed meanwhile; START still is.
+     */
+    takeTaps() {
+        const taps = this.taps;
+        this.taps = { left: 0, right: 0 };
+        return taps;
     }
 
     /**
@@ -117,6 +145,7 @@ export default class UnifiedInput {
         this.keyPulse = {};
         this.uiTouch = { a: false, b: false, start: false };
         this.canvasTouch = { left: false, right: false, start: false };
+        this.taps = { left: 0, right: 0 };
         this.clearPulses();
         this.pointerSets.forEach((pointers) => pointers.clear());
         [this.btnA, this.btnStart, this.btnB].forEach((btn) => btn?.classList.remove('is-pressed'));
@@ -145,7 +174,11 @@ export default class UnifiedInput {
         window.addEventListener('keydown', (e) => {
             if (e.target && e.target.tagName === 'INPUT') return;
             this.keysDown[e.code] = true;
-            if (!e.repeat) this.keyPulse[e.code] = true;
+            if (!e.repeat) {
+                this.keyPulse[e.code] = true;
+                const side = halfOfKeyboard(e.code);
+                if (this.canvasMode === 'many' && side) this.taps[side]++;
+            }
             this.triggerGesture();
 
             if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
@@ -172,9 +205,13 @@ export default class UnifiedInput {
 
                 try { btn.setPointerCapture(e.pointerId); } catch (_) {}
                 activePointers.add(e.pointerId);
+                btn.classList.add('is-pressed');
+                if (this.canvasMode === 'many' && key !== 'start') {
+                    this.taps[key === 'a' ? 'left' : 'right']++;
+                    return;
+                }
                 this.uiTouch[key] = true;
                 this.pendingPulse[key] = true;
-                btn.classList.add('is-pressed');
             };
 
             const release = (e) => {
@@ -240,10 +277,15 @@ export default class UnifiedInput {
                 return;
             }
 
+            const midX = rect.left + rect.width / 2;
+            if (this.canvasMode === 'many') {
+                this.taps[e.clientX < midX ? 'left' : 'right']++;
+                return;
+            }
+
             try { this.canvas.setPointerCapture(e.pointerId); } catch (_) {}
             activePointers.set(e.pointerId, e.clientX);
 
-            const midX = rect.left + rect.width / 2;
             if (this.canvasMode === 'start') {
                 this.pendingPulse.start = true;
             } else if (e.clientX < midX) {
@@ -285,11 +327,17 @@ export default class UnifiedInput {
         this.prevState = { ...this.state };
 
         const gp = this.pollGamepad();
+        const many = this.canvasMode === 'many';
+        if (many) {
+            if (gp.a && !this.padWas?.a) this.taps.left++;
+            if (gp.b && !this.padWas?.b) this.taps.right++;
+        }
+        this.padWas = gp;
         const allowKeyActions = !this.textEntryMode;
         const key = (code) => allowKeyActions && Boolean(this.keysDown[code] || this.keyPulse[code]);
         const pulse = this.pendingPulse;
 
-        this.state.BUTTON_A = Boolean(
+        this.state.BUTTON_A = !many && Boolean(
             key('KeyA') || key('ArrowLeft') ||
             this.uiTouch.a ||
             this.canvasTouch.left ||
@@ -297,7 +345,7 @@ export default class UnifiedInput {
             gp.a
         );
 
-        this.state.BUTTON_B = Boolean(
+        this.state.BUTTON_B = !many && Boolean(
             key('KeyD') || key('KeyB') || key('ArrowRight') ||
             this.uiTouch.b ||
             this.canvasTouch.right ||

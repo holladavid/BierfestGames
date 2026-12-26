@@ -4,7 +4,8 @@ export { playHeartbeat } from '../../shared/bodySounds.js';
 const hertz = (midi) => 440 * 2 ** ((midi - 69) / 12);
 
 /**
- * Every gulp plays the next note of the title waltz, so whoever drinks cleanly drinks a song:
+ * Every gulp plays the next note of the title waltz and takes as long as that note, so whoever
+ * drinks cleanly drinks a song, and whoever knows the song knows when to swallow:
  * "Trink, trink, Brüderlein trink, lass doch die Sorgen zu Haus" and the line after it.
  * (Wilhelm Lindemann, free in the EU since 2012, see doc/bierfest-games-sponsors-audio.md)
  */
@@ -13,6 +14,9 @@ export const TUNE = [
     70, 70, 70, 67, 64, 60, 60, 62, 64, 65, 67, 68, 69
 ];
 export const LINE = 13; // notes to a line; whoever coughs starts the line again
+/** Beats of each note, in both lines the same: long, long, short short short, long ... and a breath. */
+const BEATS = [3, 3, 1, 1, 1, 3, 1, 1, 1, 1, 1, 1, 4];
+export const beatsOf = (step) => BEATS[step % LINE];
 
 /** F major under the first line, C7 under the second: bass notes and the third below. */
 const harmonyAt = (step) => (step % TUNE.length < 12 || step % TUNE.length === 25
@@ -37,6 +41,27 @@ export function playGulp(synth, step, isPerfect) {
     synth.playTone(hertz(midi + 12), now + 0.01, 0.12, 0.17, 0, 'whistle');
     chord.forEach((tone) => synth.playTone(hertz(tone), now + 0.01, 0.10, 0.07, 0, 'brass'));
     synth.playDrum(260, now, 0.06, 0.12, null, 'clap');
+}
+
+/** The last mouthfuls: no song any more, only up and up. `n` counts them. */
+export const rushMidi = (n) => 60 + [0, 2, 4, 5, 7, 9, 10, 12][Math.min(7, n >> 1)] + (n % 2) * 12;
+
+export function playRush(synth, n) {
+    if (!synth) return;
+    synth.resume();
+    if (!synth.ctx) return;
+    const now = synth.ctx.currentTime;
+    synth.playTone(330 + n * 14, now, 0.03, 0.2, 0, 'marimba', null, 0, { echo: 0 });
+    synth.playTone(hertz(rushMidi(n)), now, 0.09, 0.38, 0, 'trumpet', null, 0, { echo: 0 });
+    synth.playDrum(n % 2 ? 260 : 110, now, 0.06, 0.24, null, n % 2 ? 'clap' : 'kick');
+}
+
+/** Two on one side: it goes down the wrong way, but only a little. */
+export function playHiccup(synth) {
+    if (!synth?.ctx) return;
+    const now = synth.ctx.currentTime;
+    synth.playTone(420, now, 0.05, 0.24, 0, 'whistle', null, 0, { echo: 0 });
+    synth.playTone(740, now + 0.05, 0.07, 0.24, 0, 'whistle', null, 0, { echo: 0 });
 }
 
 /** The trombone's comment on a cough. */
@@ -125,9 +150,9 @@ export function fanfareNotes(age) {
 }
 
 /** The same for gulp number `step`, `age` seconds ago. */
-export function gulpNotes(step, age, isPerfect) {
+export function gulpNotes(step, age, isPerfect, rush = null) {
     if (age > 0.22) return null;
-    const note = { age, midi: TUNE[step % TUNE.length] };
+    const note = { age, midi: rush === null ? TUNE[step % TUNE.length] : rushMidi(rush) };
     return {
         melody: { ...note, inst: 'trumpet' }, second: isPerfect ? { ...note, inst: 'horn' } : null,
         low: { ...note, role: step % 2 ? 'stab' : 'bass' }, drum: { ...note, inst: isPerfect ? 'kick' : 'hat' }

@@ -110,9 +110,9 @@ Wer schon da ist, wird wiederverwendet. Ein bekanntes Gesicht an einem neuen Ort
 
 | Wer | Wo | Eigenart |
 | :--- | :--- | :--- |
-| **Waldi**, der Dackel | Eröffnung und Disziplinen, unterm Tisch; beim Maßkrugstemmen auch auf der Bühne | Ist wegen der Wurst da. In der Eröffnung liegt er trotz Hundeverbot im Zelt und jault am Ende jeder Strophe. |
+| **Waldi**, der Dackel | Eröffnung und Disziplinen, unterm Tisch; beim Maßkrugstemmen auch auf der Bühne; vor der Jury zieht er als Letzter an unserem Tau | Ist wegen der Wurst da. In der Eröffnung liegt er trotz Hundeverbot im Zelt und jault am Ende jeder Strophe. |
 | **Das Huhn** | Tisch der Disziplinen (`tent/tableLife.js`) | Geht auf und ab, pickt, flattert bei Lärm, bleibt bei Spannung stehen. |
-| **Karl**, der Goldfisch | Trichter (`chug-siphon/karl.js`) | Zieht vor dem letzten Schluck um. Es wurde noch nie ein Karl verschluckt. |
+| **Karl**, der Goldfisch | Trichter (`chug-siphon/karl.js`) | Zieht um, bevor es eng wird, und gibt damit das Zeichen zum Endspurt. Es wurde noch nie ein Karl verschluckt. |
 | **Die Schnecke** | Maßkrugstemmen (`mass-lift/scene.js`) | Tritt gegen den Weltrekord an. |
 | **Die Kuh** | Eröffnung und hinter dem Zelt | Hat bezahlt. Drinnen sieht man, was vorne ist, draußen den Rest. |
 | **Die Katze** | auf der Ergebnistafel | Schläft. |
@@ -139,7 +139,7 @@ Ein laufender Witz wird **weitergedreht, nicht wiederholt**: Jede neue Stelle er
 | **Die Feuerwehr** | Braucht ihren Schlauch zurück (er hängt am Trichter), ist bereit, kann aber schlecht stehen | Es brennt nie. |
 | **Die Tuba** | Hat immer recht, ist bewohnt | Wer darin wohnt, bleibt offen. |
 | **Der Bürgermeister** | Darf nicht gefüttert werden, muss kehren | Er kommt nie selbst ins Bild. |
-| **Das Unterdorf** | Hält seit vier Uhr das Tau fest, obwohl das Tauziehen vorbei ist | Man hört nur von ihm. |
+| **Das Unterdorf** | Hält seit vier Uhr das Tau fest, obwohl das Tauziehen vorbei ist | Es lässt nicht los. Lange hörte man nur von ihm, jetzt steht es vor der Jury und zieht. |
 
 ---
 
@@ -299,15 +299,14 @@ Viel ist nur dort gut, wo man Zeit zum Schauen hat.
 
 ## 12. Noch nicht aus einem Guss
 
-Stand 26.12.2026, beim Schreiben dieses Dokuments im Code gefunden. Die rechte Spalte ist jeweils ein **Vorschlag**.
+Stand 26.12.2026, beim Schreiben dieses Dokuments im Code gefunden. Die rechte Spalte ist jeweils ein **Vorschlag**. Die Jury ist inzwischen erledigt: Vor ihr ziehen das Dorf (mit Waldi) und das Unterdorf (mit Geiß) am Tau.
 
 | Wo | Was nicht passt | Vorschlag |
 | :--- | :--- | :--- |
 | **Siegerehrung** | Außer der Kapelle ist niemand aus dem Dorf da, die Überschrift (`MEDAL CEREMONY`) klingt nach Fernsehen | Frau Huber überreicht die Medaillen, Waldi bewacht die Breze, der Lautsprecher stellt vor |
 | **Weltrekordkarte** | Schiefer mit Glühbirnen, sonst nichts Dörfliches | Eine Urkunde mit Bierrand, die Frau Huber abstempelt |
 | **Musikbox** | Holz ja, aber keine Eigenart | Münzschlitz, ein Zettel („Do not feed“), jemand hört zu |
-| **Jury** | Zettel am Tischtuch nur auf breiten Schirmen, sonst kein Bewohner | Waldi unter dem Jurytisch |
 | **Beschriftungen** | Unter den Fässern A/B und bei `TOP MUG` und `RED LANTERN` stehen noch schwarze Kästen | Kleine Holzschilder |
-| **Trichtersaufen** | Der Schluckbalken (`HOLD`, `OK!`) ist ein nackter Farbbalken | Farben behalten, aber als Kehle oder Schlauch zeichnen |
+| **Trichtersaufen** | Die Schluckbahn (`WAIT`, `A!`, `B!`) ist ein nackter Farbbalken | Farben behalten, aber als Kehle oder Schlauch zeichnen |
 | **Licht** | Durchsichtige Schleier bei Jury, Scheinwerfern und Abdunklung der Disziplinen, Geruchswolken, Musikbox und vergebenen Figuren | Palettenwechsel und Raster wie in der Eröffnung |
 | **Wortwahl** | Der Knopf heißt `LOBBY`, der Ort dahinter `SIGN-UP DESK` | Ein Wort für beides |

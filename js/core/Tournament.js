@@ -17,6 +17,7 @@ import { afterwards } from '../shared/promille.js';
  *
  * No DOM access on purpose: tested with `npm test`.
  */
+const FULL_JURIES = 4; // turns of an evening: after that everybody knows the three
 const round1 = (value) => Math.round(value * 10) / 10;
 
 export default class Tournament {
@@ -33,8 +34,13 @@ export default class Tournament {
     /** New tournament: everybody starts sober. */
     begin(players, events = []) {
         this.players = players;
-        this.players.forEach((player) => { player.promille = 0; });
+        this.players.forEach((player) => {
+            player.promille = 0;
+            player.introduced = false; // nobody has seen their ritual yet (shared/WarmUp.js)
+        });
         this.events = [...events];
+        this.ropeExplained = false;
+        this.juries = 0;     // how often the three have been seen this evening
         this.restart();
     }
 
@@ -96,14 +102,24 @@ export default class Tournament {
         return result;
     }
 
+    /** How the jury presents itself (ScoringScreen.show()): in full only until everybody knows them. */
+    juryMode() {
+        const crowd = this.players.length > 1;
+        const first = crowd && !this.ropeExplained;
+        if (crowd) this.ropeExplained = true;
+        this.juries++;
+        return { brisk: this.eventIndex > 0 || this.juries > FULL_JURIES, crowd, first };
+    }
+
     /** The judges are done: store the final score and move on. */
-    confirmScore(finalScore, judges) {
+    confirmScore(finalScore, judges, tent = 0) {
         if (this.pending) {
             this.results.push({
                 ...this.pending,
                 base_score: this.pending.calculated_score,
                 calculated_score: finalScore,
-                judges
+                judges,
+                tent // what the tug of war was worth (shared/tug/)
             });
         }
         this.advance();

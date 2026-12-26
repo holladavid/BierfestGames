@@ -8,6 +8,7 @@ import { drawText } from '../render/PixelFont.js';
 import { view } from '../render/view.js';
 import { chalkLine } from '../render/woodwork.js';
 import { SLATE, drawAnnouncement, drawColumns, drawDoodles, drawSlate, drawTentWall } from './standingsBoard.js';
+import { signed } from '../shared/tug/TugOfWar.js';
 import { drawBestAndLast } from './wings.js';
 
 // The two tables between the turns: one event, and the whole tournament.
@@ -193,7 +194,7 @@ export function drawEventTable(renderer, { discipline, results, players, time, m
         const judged = Array.isArray(leader.judges) && leader.judges.length === 3;
         drawLeader(ctx, {
             name: leader.player_name,
-            line: judged ? `JUDGES ${leader.judges.map(j => `${j.name[0]}:${j.score.toFixed(1)}`).join('  ')}` : '',
+            line: judged ? `JUDGES ${leader.judges.map(j => `${j.name[0]}:${j.score.toFixed(1)}`).join('  ')}${leader.tent ? `  TENT:${signed(leader.tent)}` : ''}` : '',
             note: 'BAC IN PERMILLE',
             points: `${leader.calculated_score.toFixed(1)} PTS`
         });

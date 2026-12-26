@@ -4,7 +4,7 @@ import { getLook } from '../shared/athlete/looks.js';
 import { PERKS } from '../shared/athlete/perks.js';
 import { drawPortrait } from '../shared/athlete/portrait.js';
 import {
-    direct, FINAL_AT, flightTime, glanceOf, HOLD, LETTER, levelOf, reactionCues, REVEAL_AT, thinkingCues, VARIANTS
+    direct, glanceOf, HOLD, LETTER, levelOf, PACES, reactionCues, thinkingCues, VARIANTS
 } from '../shared/judges/director.js';
 import { drawEffects, drawTrick } from '../shared/judges/effects.js';
 import { CARD } from '../shared/judges/limbs.js';
@@ -15,6 +15,9 @@ import * as stage from '../shared/judges/stage.js';
 import { formatValue } from '../shared/metrics.js';
 import Festzelt from '../shared/tent/Festzelt.js';
 import * as voices from '../shared/tent/tentSounds.js';
+import { drawCall, drawSlates, drawTentSign, drawTug, HEAVE } from '../shared/tug/scene.js';
+import { playHeave, playShove, playTumble } from '../shared/tug/sounds.js';
+import TugOfWar from '../shared/tug/TugOfWar.js';
 import { drawText } from '../render/PixelFont.js';
 import Particles from '../shared/Particles.js';
 import { playClink, playFart, playSmooch, playYodel } from '../shared/trickSounds.js';
@@ -29,6 +32,10 @@ const PICTURE_HALF = 36;
 const SKIP_LOCK = 0.4;    // after a tap has turned all cards at once
 const STAGGER = 0.4;      // then the judges react one after the other
 const CLOCK = 0.5;        // the ticking between the cards
+const CALL = 2.8;         // the first tug of war of an evening is explained first
+const CALM = 0.9;         // after a tug of war the total stays at least so long
+const ROPE_ROOM = [44, 290]; // whoever has a seat there in the first row is at the rope
+const HANDS_OFF = { after: 0.4, until: 2.2 }; // whoever is still hammering does not mean "next", for a while
 
 /** What the tent makes of a card, and of the total. */
 const TENT = { wild: ['toast', 1.0], happy: ['polite', 0.8], fair: ['polite', 0.4], poor: ['groan', 0.8], awful: ['groan', 1.1] };
@@ -36,7 +43,8 @@ const TENT = { wild: ['toast', 1.0], happy: ['polite', 0.8], fair: ['polite', 0.
 /**
  * The jury of three (Clara, Dieter, Svetlana) in front of the tent: they think it over, hold
  * up their cards one after the other and react to what they gave; then the total goes up the
- * high striker. Scores are worked out here; what the judges do when is in
+ * high striker. Meanwhile everybody else pulls a rope over it (shared/tug/), which moves the total
+ * by up to three tenths. Scores are worked out here; what the judges do when is in
  * shared/judges/director.js, how their stand looks in shared/judges/stage.js.
  */
 export default class ScoringScreen {
@@ -49,8 +57,10 @@ export default class ScoringScreen {
         this.discipline = null;
         this.isLastPlayer = false;
         this.judges = [];
-        this.finalScore = 0;
+        this.juryScore = 0;      // what the three of them make of it
+        this.finalScore = 0;     // ...and with what the tent adds
         this.tent = null;
+        this.tug = null;         // null: nobody else is there
 
         this.timer = 0;
         this.revealedCount = 0;
@@ -60,6 +70,8 @@ export default class ScoringScreen {
         this.actionLock = 0;
         this.finished = false;
     }
+
+    static tenths(v) { return Math.round(v * 10) / 10 || 0; }
 
     static round1(v) {
         return Math.round(Math.max(0, Math.min(10, v)) * 10) / 10;
@@ -110,34 +122,52 @@ export default class ScoringScreen {
         };
     }
 
-    show(result, isLastPlayer, discipline) {
+    /**
+     * @param {object} [mode]
+     * @param {boolean} [mode.brisk] everybody knows the three by now: the short version
+     * @param {boolean} [mode.crowd] there are others who want to have a say: the tug of war
+     * @param {boolean} [mode.first] ...and they have to be told how that works
+     */
+    show(result, isLastPlayer, discipline, { brisk = false, crowd = false, first = false } = {}) {
         this.leave();
         this.result = result;
         this.discipline = discipline;
         this.isLastPlayer = isLastPlayer;
         const evaluation = ScoringScreen.evaluate(result);
         this.judges = evaluation.judges;
-        this.finalScore = evaluation.finalScore;
+        this.juryScore = this.finalScore = evaluation.finalScore;
+        const pace = PACES[brisk ? 'brisk' : 'full'];
+        this.lead = crowd && first ? CALL : 0;
+        this.cardsAt = pace.cards.map((at) => at + this.lead);
+        this.totalAt = pace.total + this.lead;
+        this.tug = crowd ? new TugOfWar({ from: pace.tug[0] + this.lead, to: pace.tug[1] + this.lead }) : null;
+        this.heave = 0;          // the next "HAU" or "RUCK"
+        this.flash = { left: 0, right: 0 };
+        this.untouched = Infinity;
+        this.shoved = true;
         this.tent = new Festzelt({ player: result });
         this.tent.hum.start(this.synth);
         this.particles = new Particles();
 
         // each judge picks one of their ways of thinking and a line; sounds wait for their moment
         this.cues = [];
-        this.judges.forEach((judge) => {
+        this.judges.forEach((judge, seat) => {
             judge.since = null;
             judge.level = levelOf(judge.score);
             judge.variant = Math.floor(Math.random() * VARIANTS);
             judge.comment = judge.said ?? lineFor(judge.id, judge.level, Math.random(), discipline?.judgeLines);
-            thinkingCues(judge.id, judge.variant).forEach((cue) => this.cues.push({ ...cue, thinking: true }));
+            thinkingCues(judge.id, judge.variant).filter(({ at }) => at < this.cardsAt[seat])
+                .forEach((cue) => this.cues.push({ ...cue, thinking: true }));
         });
-        const roll = REVEAL_AT[2] - 0.9;
-        for (let step = 0, at = 0.3; at < roll; step++, at += CLOCK) {
-            if (REVEAL_AT.every((card) => at < card - 0.1 || at > card + 0.5)) {
+        const roll = this.cardsAt[2] - 0.9;
+        // the clock is for the silence: a tent that pulls a rope has a beat of its own
+        for (let step = 0, at = 0.3; at < roll && !this.tug; step++, at += CLOCK) {
+            if (this.cardsAt.every((card) => at < card - 0.1 || at > card + 0.5)) {
                 this.cues.push({ at, sound: 'clock', arg: step, thinking: true });
             }
         }
         this.cues.push({ at: roll, sound: 'drumroll', thinking: true });
+        if (this.tug) this.cues.push({ at: this.tug.from - 0.2, sound: 'referee', thinking: true });
 
         this.timer = 0;
         this.revealedCount = 0;
@@ -186,7 +216,42 @@ export default class ScoringScreen {
     strike() {
         this.finalRevealed = true;
         this.finalSince = this.timer;
-        jury.climb(this.synth, 0, this.finalScore);
+        this.endTug();
+        jury.climb(this.synth, 0, this.juryScore);
+    }
+
+    /** The whistle: the ribbon is where it is, and that is what the tent has to say. */
+    endTug() {
+        if (!this.tug) return;
+        this.tug.stop();
+        this.finalScore = ScoringScreen.round1(this.juryScore + this.tug.points);
+        this.shoved = this.finalScore === this.juryScore;
+    }
+
+    /** Tenths that count: nobody gets more than 10 or less than 0. */
+    getTentPoints() { return ScoringScreen.tenths(this.finalScore - this.juryScore); }
+
+    pullRope(dt, taps) {
+        const { tug, flash } = this;
+        const running = tug.running;
+        for (const side of ['left', 'right']) {
+            flash[side] = taps[side] > 0 ? 0.07 : Math.max(0, flash[side] - dt);
+            if (taps[side] > 0) this.untouched = 0;
+        }
+        const was = tug.over;
+        tug.update(dt, taps);
+        if (!running) {
+            this.heave = Math.floor(this.timer / HEAVE) + 1;
+        } else if (this.timer >= this.heave * HEAVE) {
+            const side = this.heave % 2;
+            const strength = tug.strength[side ? 'right' : 'left'];
+            if (strength > 0.6) playHeave(this.synth, side, Math.min(1, strength / 14));
+            this.heave++;
+        }
+        if (tug.over && !was) {
+            jury.referee(this.synth, 0);
+            if (tug.points !== 0) playTumble(this.synth, tug.points);
+        }
     }
 
     /** The puck has reached the score. */
@@ -217,17 +282,24 @@ export default class ScoringScreen {
 
     update(dt, input) {
         this.timer += dt;
+        this.untouched += dt;
         if (this.actionLock > 0) this.actionLock = Math.max(0, this.actionLock - dt);
+        if (this.tug && !this.tug.over) this.pullRope(dt, input.takeTaps());
 
-        while (this.revealedCount < 3 && this.timer >= REVEAL_AT[this.revealedCount]) {
+        while (this.revealedCount < 3 && this.timer >= this.cardsAt[this.revealedCount]) {
             this.reveal(this.judges[this.revealedCount]);
             this.revealedCount++;
         }
-        if (!this.finalRevealed && this.timer >= FINAL_AT) this.strike();
-        if (this.finalRevealed && !this.landed && this.timer - this.finalSince >= flightTime(this.finalScore)) this.land();
+        if (!this.finalRevealed && this.timer >= this.totalAt) this.strike();
+        const flying = this.finalRevealed ? this.timer - this.finalSince : 0;
+        if (!this.shoved && this.finalRevealed && flying >= stage.shoveAt(this.juryScore)) {
+            this.shoved = true;
+            playShove(this.synth, this.finalScore - this.juryScore);
+        }
+        if (this.finalRevealed && !this.landed && flying >= stage.landsAt(this.juryScore, this.finalScore)) this.land();
 
         // hold your breath for the last card
-        if (this.revealedCount === 2 && !this.finalRevealed && !this.tent.act && this.timer > REVEAL_AT[2] - 0.9) {
+        if (this.revealedCount === 2 && !this.finalRevealed && !this.tent.act && this.timer > this.cardsAt[2] - 0.9) {
             this.tent.react('gasp', 0.95);
         }
         this.tent.update(dt, { heat: this.finalRevealed ? 0.35 : 0.1 });
@@ -238,7 +310,11 @@ export default class ScoringScreen {
         this.cues = this.cues.filter((cue) => cue.at > this.timer);
         due.forEach((arg, sound) => jury[sound](this.synth, 0, arg));
 
-        if (this.actionLock <= 0 && (input.isJustPressed('START') || input.isJustPressed('BUTTON_A'))) {
+        if (!input.isJustPressed('START') && !input.isJustPressed('BUTTON_A')) return;
+        const hammering = this.stillHammering();
+        this.untouched = 0;
+        if (hammering) return;
+        if (this.actionLock <= 0) {
             if (!this.finalRevealed) {
                 this.cues = this.cues.filter((cue) => !cue.thinking);
                 this.judges.slice(this.revealedCount)
@@ -251,6 +327,13 @@ export default class ScoringScreen {
                 this.finished = true;
             }
         }
+    }
+
+    /** The rope is gone and the total is up, but the fingers have not noticed yet. */
+    stillHammering() {
+        if (!this.tug?.pulled || !this.finalRevealed) return false;
+        const shown = this.timer - this.finalSince - stage.landsAt(this.juryScore, this.finalScore);
+        return shown < CALM || (shown < HANDS_OFF.until && this.untouched < HANDS_OFF.after);
     }
 
     rgb(triplet) {
@@ -289,15 +372,31 @@ export default class ScoringScreen {
             if (judge.since !== null && judge.trick) drawTrick(ctx, judge.trick, judge.x, this.timer - judge.since);
         });
 
-        this.tent.drawFront(ctx);
+        const pulling = this.tug && !this.finalRevealed;
+        if (pulling) drawTug(ctx, this.tug, this.timer, [reveals[0] !== null, reveals[2] !== null]);
+        this.tent.drawFront(ctx, pulling ? ROPE_ROOM : null);
         this.judges.forEach((judge) => {
             if (judge.since === null) return;
             const letters = Math.floor((this.timer - judge.since - 0.35) / LETTER);
             if (letters > 0) stage.drawBubble(ctx, judge.x, judge.comment, this.finalRevealed ? Infinity : letters);
         });
-        stage.drawStriker(ctx, this.finalScore, this.finalSince === null ? null : this.timer - this.finalSince, this.timer);
+        if (pulling) {
+            drawSlates(ctx, this.tug, this.flash);
+            if (this.timer < this.lead) drawCall(ctx, Boolean(this.input?.isMobileMode()));
+            return;
+        }
+        const age = this.finalSince === null ? null : this.timer - this.finalSince;
+        stage.drawStriker(ctx, this.finalScore, age, this.timer, this.juryScore);
+        if (this.finalRevealed && this.shoved && this.getTentPoints() !== 0) drawTentSign(ctx, this.getTentPoints());
         this.particles.draw(ctx);
         stage.drawPrompt(ctx, this.prompt(), Math.floor(this.timer * 3) % 2 === 0);
+    }
+
+    /** What the touch buttons should offer: [mode, labels]. */
+    controls() {
+        // no button between the two: sooner or later somebody would hit it in the heat of the moment
+        if (this.tug && !this.finalRevealed) return ['many', { a: 'CHEER', start: '—', b: 'BOO' }];
+        return ['start', { a: '—', start: this.finalRevealed ? 'NEXT' : 'REVEAL', b: '—', aDim: true, bDim: true }];
     }
 
     prompt() {
