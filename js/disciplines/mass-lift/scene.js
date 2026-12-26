@@ -4,6 +4,7 @@ import { spun } from '../../render/spun.js';
 import { drawFrontFigure } from '../../shared/athlete/front.js';
 import { drawGrip, fistAt } from '../../shared/athlete/effort.js';
 import { getLook } from '../../shared/athlete/looks.js';
+import { stamp } from '../../shared/tent/pixelMaps.js';
 import { angleOf, hasMass, poseOf } from './figure.js';
 import { FINALE } from './timing.js';
 import { drawMass } from './mug.js';
@@ -52,6 +53,34 @@ export function drawSet(ctx) {
         put(ctx, '#000000', x, y + 1, 1, 1);
         put(ctx, Math.floor(x / 4) % 2 ? [7, 7, 7] : [2, 4, 7], x, y, 1, 1);
     }
+}
+
+const SNAIL = ['.k.k.....', '.w.w.kk..', '.f.fkbbk.', '.fffkbkbk', '.ffkbkkbk', 'ffffkbbbk', '.ffffffff'];
+const SNAIL_COLOURS = { k: '#000000', w: rgb([7, 7, 7]), f: rgb([6, 5, 3]), b: rgb([6, 3, 1]) };
+
+const RACE = { from: 108, to: 200, y: 176 };
+
+/**
+ * A snail on the board below the stage. She sets out with the clock and reaches the flag on the
+ * second of the world record: whoever still holds the Mass by then has beaten her.
+ */
+export const snailAt = (elapsed, record) => Math.round(RACE.from + (RACE.to - RACE.from) * Math.min(1, elapsed / record));
+
+export function drawSnail(ctx, run) {
+    const { to, y } = RACE;
+    const record = run.record ?? 32;
+    const there = run.elapsed >= record;
+    // the finish
+    const [fx, waves] = [to + 11, Math.floor(run.time * (there ? 8 : 2)) % 2];
+    put(ctx, '#000000', fx, y - 12, 2, 12);
+    put(ctx, '#000000', fx + 1, y - 13 + waves, 9, 7);
+    for (let i = 0; i < 12; i++) put(ctx, (i + Math.floor(i / 4)) % 2 ? '#FFFFFF' : [1, 1, 1], fx + 2 + (i % 4) * 2, y - 12 + waves + Math.floor(i / 4) * 2, 2, 2);
+
+    const x = snailAt(run.elapsed, record);
+    const creeps = run.running && Math.floor(run.time * 2.5) % 2;
+    if (creeps) put(ctx, SNAIL_COLOURS.f, x - 1, y - 1, 1, 1);
+    stamp(ctx, SNAIL, x, y - SNAIL.length, SNAIL_COLOURS, true);
+    if (there && Math.floor(run.time * 4) % 2) put(ctx, [7, 6, 1], x + 4, y - 11, 1, 2); // she cannot believe it
 }
 
 /** The post on the right says how far off the cord the mug is; the pointer is a little hand. */

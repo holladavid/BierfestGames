@@ -47,7 +47,7 @@ bierfest-games/
 │   │   ├── registry.js          # Liste aller Disziplinen in Spielreihenfolge
 │   │   ├── DisciplineRunner.js  # Regelkarte, Anzählen, Ergebniskarte für jede Disziplin
 │   │   ├── DisciplineRun.js     # Basisklasse für den Durchgang eines Spielers
-│   │   ├── chug-siphon/         # Disziplin: Trichter-Exen (ein Ordner je Disziplin)
+│   │   ├── chug-siphon/         # Disziplin: Trichter-Exen (ein Ordner je Disziplin; karl.js = der Goldfisch)
 │   │   └── mass-lift/           # Disziplin: Masskrug-Stemmen (Arm.js = Kräftemodell, visitors.js = wer dabei stört)
 │   ├── input/
 │   │   └── UnifiedInput.js      # Tastatur-, Touchscreen-Zweizonen- & HTML5-Gamepad-Mapper
@@ -56,12 +56,14 @@ bierfest-games/
 │   │   ├── PixelFont.js         # Eigene Bitmap-Schrift (Zeichen in glyphs.js)
 │   │   ├── view.js              # Wie viel vom Zelt ein breiter Schirm neben der Bühne zeigt
 │   │   ├── painted.js           # Einmal gemalte, danach nur noch kopierte Bilder
+│   │   ├── woodwork.js          # Woraus die Menüs sind: Balken, Bretter, Schiefer, Holzwand
 │   │   ├── spun.js              # Gedrehte Bilder in ganzen Pixeln
 │   │   └── Transition.js        # Jalousie-Übergang zwischen den Bildschirmen
 │   ├── shared/                  # Von allen Disziplinen genutzt: HUD, Karten, Flaggen, Figuren
 │   │   ├── WarmUp.js            # Vor dem Start: erst die Macke, dann der Griff in Nahaufnahme
 │   │   ├── athlete/             # Die 16 Figuren: Aussehen, Markenzeichen, Macken (rituals/), Hand (closeUp.js)
-│   │   ├── tent/                # Das Festzelt: Tisch (frontTable.js), Gäste, Stammgäste (regulars.js), Bedienung, Blaskapelle, Stimmen (Festzelt.js = Bühne der Disziplinen)
+│   │   ├── inn/                 # Das Wirtshaus: Papier & Bierdeckel, Frau Huber, Wirt & Häusl, Durchsagen, Töne
+│   │   ├── tent/                # Das Festzelt: Tisch (frontTable.js), Gäste, Stammgäste (regulars.js), Leben an den Tischen (tableLife.js), Zwischenrufe, Bedienung, Blaskapelle, Stimmen (Festzelt.js = Bühne der Disziplinen)
 │   │   └── judges/              # Die drei Schiedsrichter: im Code gezeichnet, Regie, Sprüche, Töne, ihr Stand im Zelt
 │   └── ui/
 │       ├── FullScreenButton.js  # Knopf neben SOUND, Taste F, „TURN IT FOR ME“
@@ -73,6 +75,9 @@ bierfest-games/
 │       ├── GoldenBeer.js        # Die Krüge mit dem flüssigen Gold
 │       ├── fullScreenHelp.js    # Hinweis beim Start & iPhone-Karte „Zum Home-Bildschirm“
 │       ├── LobbyManager.js      # Spieler-Registrierung, Sponsoren-Auswahl & sample-Trigger
+│       ├── signUpDesk.js        # Anmeldetisch: Gästebuch, Festbüro, Bierdeckel als Tasten
+│       ├── standingsBoard.js    # Die große Schiefertafel im Zelt, auf die Standings.js schreibt
+│       ├── inTheBeer.js         # Was im Bier des Titelbilds schwimmt
 │       ├── nameKeyboard.js      # QWERTZ-Bildschirmtastatur: Tasten, Cursor, erlaubte Zeichen
 │       ├── ScoringScreen.js     # Visualisierung der Schiedsrichter-Noten & Animationen
 │       └── VictoryPodium.js     # Siegerehrungs-Ablauf, Flaggen-Hissen & verlangsamtes Audio

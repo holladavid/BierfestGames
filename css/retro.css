@@ -43,6 +43,15 @@ html, body {
 /* The picture: 320x200, crisp, and wider where the screen is (js/render/view.js sets --aspect). */
 :root {
     --aspect: 1.6;
+
+    /* What the buttons beside the picture are made of: the boards of js/render/woodwork.js */
+    --wood: #922400;
+    --wood-light: #db9224;
+    --wood-dark: #492400;
+    --cream: #ffdb92;
+    --gold: #ffdb24;
+    --enamel: #006d24;
+    --enamel-light: #49b649;
 }
 
 canvas#atari-canvas {
@@ -100,39 +109,30 @@ body.mobile-active canvas#atari-canvas {
 .touch-btn {
     flex: 1;
     min-height: 68px;
-    background: #141414;
-    color: #00ff00;
-    border: 3px solid #00b624;
-    border-radius: 6px;
+    background: var(--wood);
+    color: var(--cream);
+    border: 3px solid #000000;
+    border-radius: 4px;
     font-family: 'Courier New', Courier, monospace;
     font-size: 13px;
     font-weight: bold;
     letter-spacing: 0.5px;
     text-transform: uppercase;
     touch-action: none;
-    box-shadow: inset 0 -4px 0 #000000, 0 2px 0 #004900;
+    box-shadow: inset 3px 3px 0 var(--wood-light), inset -3px -3px 0 var(--wood-dark);
     transition: transform 0.04s ease, background-color 0.04s ease;
 }
 
-.touch-btn-a {
+.touch-btn-a,
+.touch-btn-b {
     color: #ffffff;
-    border-color: #00db24;
-    background: #0d2210;
 }
 
 .touch-btn-start {
     flex: 1.2;
-    color: #ffdb24;
-    border-color: #ffdb24;
-    background: #221b00;
-    box-shadow: inset 0 -4px 0 #000000, 0 2px 0 #6d4900;
-}
-
-.touch-btn-b {
-    color: #ffffff;
-    border-color: #6db6ff;
-    background: #0d1a2c;
-    box-shadow: inset 0 -4px 0 #000000, 0 2px 0 #002449;
+    color: #dbff92;
+    background: var(--enamel);
+    box-shadow: inset 3px 3px 0 var(--enamel-light), inset -3px -3px 0 #002400;
 }
 
 .touch-btn.is-pressed {
@@ -206,10 +206,10 @@ body.mobile-active.name-entry-active #mobile-controls {
     min-width: 0;
     min-height: 48px;
     padding: 8px 12px;
-    background: #111111;
-    color: #ffffff;
-    border: 3px solid #ffdb24;
-    border-radius: 6px;
+    background: #ffffb6;
+    color: #242492;
+    border: 3px solid #000000;
+    border-radius: 0;
     font-family: 'Courier New', Courier, monospace;
     font-size: 16px; /* Prevents iOS Safari auto-zoom on focus! */
     font-weight: bold;
@@ -221,8 +221,8 @@ body.mobile-active.name-entry-active #mobile-controls {
 }
 
 #mobile-name-input:focus {
-    border-color: #00ff00;
-    background: #0a180a;
+    border-color: var(--wood-light);
+    background: #ffffdb;
 }
 
 #btn-name-ok {
@@ -243,7 +243,7 @@ body.mobile-active.name-entry-active #mobile-controls {
     }
 }
 
-/* Top right: full screen, sound. The row lies above the picture or in its black header. */
+/* Top right: full screen, sound. The row lies above the picture or on the beam of its header. */
 #corner {
     position: fixed;
     top: max(8px, env(safe-area-inset-top));
@@ -258,9 +258,10 @@ body.mobile-active.name-entry-active #mobile-controls {
 #corner button {
     pointer-events: auto;
     padding: 5px 9px;
-    background: rgba(0, 0, 0, 0.85);
-    border: 2px solid;
-    border-radius: 4px;
+    background: var(--wood);
+    border: 2px solid #000000;
+    border-radius: 3px;
+    box-shadow: inset 2px 2px 0 var(--wood-light), inset -2px -2px 0 var(--wood-dark);
     font-family: 'Courier New', Courier, monospace;
     font-size: 11px;
     font-weight: bold;
@@ -269,16 +270,14 @@ body.mobile-active.name-entry-active #mobile-controls {
 }
 
 #corner #btn-mute {
-    color: #00ff00;
-    border-color: #00b624;
+    color: var(--cream);
 }
 
 #corner #btn-full {
     display: flex;
     align-items: center;
     padding: 0 7px;
-    color: #92dbff;
-    border-color: #6db6ff;
+    color: var(--cream);
     -webkit-touch-callout: none;
 }
 
@@ -302,8 +301,9 @@ body.mobile-active.name-entry-active #mobile-controls {
 }
 
 #corner #btn-mute.is-muted {
-    color: #ff4949;
-    border-color: #ff4949;
+    color: #ffffff;
+    background: #920000;
+    box-shadow: inset 2px 2px 0 #db4924, inset -2px -2px 0 #490000;
 }
 
 #btn-pause {
@@ -312,10 +312,11 @@ body.mobile-active.name-entry-active #mobile-controls {
     left: max(8px, env(safe-area-inset-left));
     z-index: 40;
     padding: 5px 9px;
-    background: rgba(0, 0, 0, 0.85);
-    color: #ffdb24;
-    border: 2px solid #ffdb24;
-    border-radius: 4px;
+    background: var(--wood);
+    color: var(--gold);
+    border: 2px solid #000000;
+    border-radius: 3px;
+    box-shadow: inset 2px 2px 0 var(--wood-light), inset -2px -2px 0 var(--wood-dark);
     font-family: 'Courier New', Courier, monospace;
     font-size: 11px;
     font-weight: bold;
@@ -351,14 +352,15 @@ body.mobile-active.name-entry-active #mobile-controls {
     gap: 16px;
     padding: 24px;
     text-align: center;
-    background: #000000;
-    color: #ffdb24;
+    background: repeating-linear-gradient(90deg, #6d2400 0 46px, #240000 46px 49px, #492400 49px 95px, #240000 95px 98px);
+    color: #ffffb6;
+    text-shadow: 2px 2px 0 #000000;
     font-size: 18px;
     font-weight: bold;
 }
 
 #rotate-hint .rotate-sub {
-    color: #cccccc;
+    color: var(--cream);
     font-size: 14px;
     font-weight: normal;
 }

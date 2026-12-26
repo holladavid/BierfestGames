@@ -67,6 +67,10 @@ const scaffold = painted(320, 200, (ctx) => {
         ctx.fillRect(114 + i, 47 - i, 2, 2);
         ctx.fillRect(204 - i, 47 - i, 2, 2);
     }
+    ctx.font = '6px monospace'; // the authorities insist
+    ctx.textAlign = 'center';
+    ctx.fillStyle = rgb([7, 6, 4]);
+    drawText(ctx, 'MAX. 1.5 L  -  COWS: 60 L', 160, 40);
 });
 
 export function drawScaffold(ctx) {

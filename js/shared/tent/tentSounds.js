@@ -126,12 +126,14 @@ export class TentHum {
         this.nodes = [];
         this.level = null;
         this.pitch = [];
+        this.synth = null;
     }
 
     start(synth) {
         if (!synth?.ctx || !synth.masterInput || this.nodes.length) return;
         const { ctx } = synth;
         const now = ctx.currentTime;
+        this.synth = synth; // for whoever in the tent has something to say
         this.ctx = ctx;
         this.level = ctx.createGain();
         this.level.gain.setValueAtTime(0.0001, now);
@@ -175,5 +177,6 @@ export class TentHum {
         this.nodes = [];
         this.pitch = [];
         this.level = null;
+        this.synth = null;
     }
 }

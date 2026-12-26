@@ -5,6 +5,7 @@ import { drawActionButtons } from '../../shared/Hud.js';
 import { perkIdOf } from '../../shared/athlete/perks.js';
 import { LINES, SHOWERS, TRICKS } from './tricks.js';
 import { drawTrickEffects } from './effects.js';
+import { LEAVES_AT, drawKarl, drawLeap } from './karl.js';
 import { drawScaffold, drawFunnelAndHose, drawChugger, drawBurpBubble } from './scene.js';
 import { drawTelemetry, drawSwallowBar } from './hud.js';
 import * as sounds from './sounds.js';
@@ -80,6 +81,8 @@ export default class ChugSiphonRun extends DisciplineRun {
         this.flashA = 0;
         this.flashB = 0;
 
+        this.karlLeft = null; // when Karl moved out of the funnel
+
         // Finish burp animation state
         this.burpRumblePlayed = false;
         this.burpSfxPlayed = false;
@@ -149,6 +152,10 @@ export default class ChugSiphonRun extends DisciplineRun {
 
         // Smooth beer surface catch-up & lively damped wave physics
         this.displayLiquid += (this.liquid - this.displayLiquid) * Math.min(1, dt * 8.5);
+        if (this.karlLeft === null && this.displayLiquid / this.maxLiquid < LEAVES_AT) {
+            this.karlLeft = this.time;
+            sounds.playLeap(this.synth);
+        }
         this.wavePhase += dt * (4.5 + this.waveEnergy * 5.2) * this.waveDir;
         this.waveEnergy = Math.max(0.08, this.waveEnergy - dt * 1.45);
 
@@ -681,7 +688,9 @@ export default class ChugSiphonRun extends DisciplineRun {
             this.tent.drawBack(ctx);
             drawScaffold(ctx);
             drawFunnelAndHose(ctx, this);
+            drawKarl(ctx, this);
             drawChugger(ctx, this);
+            drawLeap(ctx, this);
             this.tent.drawFront(ctx);
             this.particles.draw(ctx);
             if (!this.warmUp?.acting) drawTrickEffects(ctx, this); // they belong to the place under the hose

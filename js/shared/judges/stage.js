@@ -7,6 +7,8 @@ import { paintedWide } from '../../render/painted.js';
 import { drawText } from '../../render/PixelFont.js';
 import { board } from '../Hud.js';
 import { boxOn, bunting, canvasRoof, post, stageFloor, tableCloth } from '../tent/scenery.js';
+import { drawSlip, placesIn } from '../tent/tableLife.js';
+import { view } from '../../render/view.js';
 import { flight, flightTime } from './director.js';
 
 export const DESK = 107;      // its top edge
@@ -49,8 +51,14 @@ export function drawLamp(ctx, x, strength = 1) {
     ctx.fill();
 }
 
+/** What visitors have pinned to the cloth beside the jury, as far as there is room for it. */
+const SLIPS = [['BRIBES', 'BACK DOOR'], ['QUEUE HERE', 'NO PUSHING'], ['COMPLAINTS', 'ASK THE COW'], ['DIETER', 'IS TAKEN']];
+const SLIP = 48;
+
 export function drawDesk(ctx) {
     desk(ctx, DESK);
+    const places = [...placesIn(view.left + view.edge + 3, 26, SLIP), ...placesIn(294, view.right - view.edge - 3, SLIP)];
+    places.forEach((x, i) => drawSlip(ctx, x, DESK + 9, SLIP, SLIPS[i % SLIPS.length]));
 }
 
 export const cardColour = (score) => (score >= 8.0 ? [0, 6, 1] : score >= 5.0 ? [7, 4, 0] : [7, 0, 0]);

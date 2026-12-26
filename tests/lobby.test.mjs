@@ -15,7 +15,7 @@ const { default: LobbyManager } = await import('../js/ui/LobbyManager.js');
 
 const silent = () => {};
 function openLobby() {
-    const synth = { playSelectSFX: silent, playConfirmSFX: silent, playErrorSFX: silent };
+    const synth = { playSelectSFX: silent, playConfirmSFX: silent, playErrorSFX: silent, resume: silent };
     const music = { stop: silent, playSponsorAnthem: silent };
     const input = { setTextEntryMode: silent, isMobileMode: () => false };
     const lobby = new LobbyManager({}, synth, music, [{ name: 'Brew' }], input);
@@ -138,7 +138,7 @@ test('the lobby has its own tune, which makes way for the sponsors and then goes
         playTrack(track, _bac, { startAtBeat }) { this.play(track.id, startAtBeat); },
         playSponsorAnthem(sponsor) { this.play(sponsor.name, 0); }
     };
-    const synth = { playSelectSFX: silent, playConfirmSFX: silent, playErrorSFX: silent };
+    const synth = { playSelectSFX: silent, playConfirmSFX: silent, playErrorSFX: silent, resume: silent };
     const input = { setTextEntryMode: silent, isMobileMode: () => false };
     const lobby = new LobbyManager({}, synth, music, [{ name: 'Brew' }], input, { id: 'bossa' });
     lobby.enter();

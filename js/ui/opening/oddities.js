@@ -1,9 +1,9 @@
 import { rgb } from '../../render/palette.js';
-import { drawText } from '../../render/PixelFont.js';
 import { painted } from '../../render/painted.js';
 import { STAGE, view } from '../../render/view.js';
 import { bubble, coloursOf, stamp } from '../../shared/tent/pixelMaps.js';
 import { HEADS } from '../../shared/tent/schunkelSprites.js';
+import { drawSparrow, drawWaySign, drawWolpertinger } from '../../shared/tent/curiosities.js';
 import { swayOffset } from '../../shared/tent/sway.js';
 
 // What there is to see in the tent of a village fair besides the ceremony: a cuckoo clock, a cow
@@ -63,18 +63,13 @@ export function drawClock(ctx, { mood, time, beat, sinceMiss }) {
 
 // --- Two sparrows on the beam ---------------------------------------------------------------
 
-const SPARROW = [
-    '...kkk...', '..kbbbk..', '.kkbkbbk.', 'yykbbbbkk', '.kwwbbBBk', '.kwwwBBBk', '..kwwBBkk', '...kkkk..', '...k.k...'
-];
-const SPARROW_COLOURS = { k: BLACK, b: rgb([5, 3, 1]), B: rgb([3, 1, 0]), w: rgb([6, 5, 4]), y: rgb([6, 5, 1]) };
-
 /** She came for the crumbs, he for her. He has dressed for the occasion. */
 export function drawSparrows(ctx, { time, beat, mood }) {
     const y = 47;
     const hop = beat === null ? 0 : flip(beat, 1);
     const near = mood === 'party' ? 1 : flip(time, 0.25);
-    stamp(ctx, SPARROW, 32, y - hop, SPARROW_COLOURS);
-    stamp(ctx, SPARROW, 16 + near * 5, y - (beat === null ? 0 : 1 - hop), SPARROW_COLOURS, true);
+    drawSparrow(ctx, 32, y - hop);
+    drawSparrow(ctx, 16 + near * 5, y - (beat === null ? 0 : 1 - hop), true);
     const hat = { x: 18 + near * 5, y: y - (beat === null ? 0 : 1 - hop) };
     box(ctx, BLACK, hat.x, hat.y - 3, 5, 4);
     box(ctx, rgb([0, 4, 1]), hat.x + 1, hat.y - 2, 3, 2);
@@ -216,44 +211,10 @@ export function drawOverflow(ctx, { mood, time, sinceTap }) {
 
 // --- On the posts of a wide tent --------------------------------------------------------------------
 
-const WOLPERTINGER = [
-    '.t..t.....t..t.',
-    '.tt.t.....t.tt.',
-    '..ttt.....ttt..',
-    '...tt.kkk.tt...',
-    'kk..kkbbbkk..kk',
-    'kbkkbbbbbbbkkbk',
-    '.kbpbbbbbbbpbk.',
-    '..kkbwwbwwbkk..',
-    '...kbwwbwwbk...',
-    '...kbbbpbbbk...',
-    '....kbbkbbk....',
-    '....kbwwwbk....',
-    '.....kwkwk.....',
-    '......kkk......'
-];
-const TROPHY_COLOURS = { k: BLACK, b: rgb([4, 3, 1]), t: rgb([6, 5, 3]), w: WHITE, p: rgb([6, 3, 3]) };
-
 /** The left post has a stuffed Wolpertinger, and he misses nothing. The right one points to the toilet. */
 export function drawPostThings(ctx, { runnerX, time, beat }) {
     if (view.wing < 16) return;
     const [x, y] = [-15, 104];
-    box(ctx, BLACK, x + 1, y + 1, 13, 16);
-    box(ctx, rgb([5, 3, 1]), x + 2, y + 2, 11, 14); // the shield
-    stamp(ctx, WOLPERTINGER, x, y, TROPHY_COLOURS);
-    const look = runnerX < x - 4 ? 0 : 1;
-    if (Math.floor(time * 2) % 9) for (const dx of [5, 8]) box(ctx, BLACK, x + dx + look, y + 7 + (beat !== null && flip(beat, 1) ? 0 : 1), 1, 1);
-    else box(ctx, TROPHY_COLOURS.b, x + 5, y + 7, 5, 2); // he has blinked. Has he?
-
-    const [sx, sy] = [319, 108];
-    box(ctx, BLACK, sx, sy, 17, 19);
-    box(ctx, rgb([6, 5, 3]), sx + 1, sy + 1, 15, 17);
-    box(ctx, rgb([4, 3, 1]), sx + 1, sy + 17, 15, 1);
-    ctx.font = '6px monospace';
-    ctx.textAlign = 'left';
-    ctx.fillStyle = BLACK;
-    drawText(ctx, 'WC', sx + 4, sy + 7);
-    drawText(ctx, '2KM', sx + 2, sy + 16);
-    box(ctx, BLACK, sx + 4, sy + 9, 9, 1);
-    box(ctx, BLACK, sx + 11, sy + 8, 1, 3);
+    drawWolpertinger(ctx, x, y, { time, look: runnerX < x - 4 ? 0 : 1, down: beat !== null && flip(beat, 1) ? 0 : 1 });
+    drawWaySign(ctx, 319, 108);
 }

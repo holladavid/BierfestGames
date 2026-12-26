@@ -1,4 +1,4 @@
-import { drawRulesCard, drawCountdown, drawResultCard, drawWarmUpPlate } from '../shared/Overlays.js';
+import { HOUSE_RULES, drawRulesCard, drawCountdown, drawResultCard, drawWarmUpPlate } from '../shared/Overlays.js';
 import { drawRecordPlate, drawRecordTag, drawRecordCard } from '../shared/RecordViews.js';
 import Particles from '../shared/Particles.js';
 import WarmUp from '../shared/WarmUp.js';
@@ -71,6 +71,7 @@ export default class DisciplineRunner {
         this.enter(PHASE.INTRO);
         this.totalTimer = 0;
         this.actionLock = INTRO_LOCK;
+        this.houseRule = Math.floor(Math.random() * HOUSE_RULES.length);
         this.message = '';
         this.messageTimer = 0;
         this.result = null;
@@ -338,7 +339,8 @@ export default class DisciplineRunner {
                 perk: this.trick(),
                 mobile: this.isMobile(),
                 blink,
-                time: this.totalTimer
+                time: this.totalTimer,
+                houseRule: this.houseRule
             });
         } else if (this.phase === PHASE.COUNTDOWN) {
             if (this.countStep() >= 0) drawCountdown(ctx, this.countStep(), this.run.signY);

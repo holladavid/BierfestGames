@@ -62,8 +62,8 @@ export function stamp(ctx, rows, x, y, colours, flip = false) {
     ctx.drawImage(dyed.get(colours)[flip ? 1 : 0](), x, y);
 }
 
-/** A speech bubble; (x, y) is its top left corner, `tail` where it points down, or null. */
-export function bubble(ctx, text, x, y, tail = null) {
+/** A speech bubble; (x, y) is its top left corner, `tail` where it points down, or null; so many `letters` are said. */
+export function bubble(ctx, text, x, y, tail = null, letters = Infinity) {
     ctx.save();
     ctx.font = '6px monospace';
     ctx.textAlign = 'left';
@@ -75,6 +75,6 @@ export function bubble(ctx, text, x, y, tail = null) {
     ctx.fillRect(x + 1, y + 1, wide - 2, 9);
     if (tail !== null) ctx.fillRect(tail, y + 10, 1, 2);
     ctx.fillStyle = '#000000';
-    drawText(ctx, text, x + 3, y + 8);
+    drawText(ctx, letters < text.length ? text.slice(0, letters) : text, x + 3, y + 8);
     ctx.restore();
 }

@@ -49,7 +49,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 ### B. Mobile Portrait (`pointer: coarse`, `hover: none`, or `body.mobile-active`)
 * Uses `100dvh` and `viewport-fit=cover` with `env(safe-area-inset-*)` padding (handles notches & home bars).
 * Canvas fills viewport width (`max-height: calc(100dvh - 118px)`), leaving room beneath for tactile controls.
-* **`#mobile-controls`:** 3 chunky retro Atari-styled buttons (`min-height: 68px`) placed directly in the black space below the canvas — never covering the pixel art.
+* **`#mobile-controls`:** 3 chunky wooden buttons (`min-height: 68px`) placed directly in the black space below the canvas — never covering the pixel art.
 * **`#mobile-name-bar`:** Replaces `#mobile-controls` while renaming a player (lobby mode `NAME`, `body.name-entry-active`). Uses **`font-size: 16px`** on `<input>` to prevent iOS Safari auto-zoom on focus.
 * `touch-action: manipulation` / `none`, `user-select: none`, and `overscroll-behavior: none` prevent accidental pinch-zoom, double-tap zoom, text selection, and pull-to-refresh.
 * **`#rotate-hint`:** Portrait phones (`max-width: 520px`, coarse pointer) see "Turn your phone sideways" once. `PLAY UPRIGHT` dismisses it; `TURN IT FOR ME` (where the browser can) goes to the full screen and locks it to landscape, which also helps people whose rotation is locked. Turning upright during a run pauses the game.
@@ -59,7 +59,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 * **Events:** the barrels `A` and `B` stand out at the edges, under the thumbs, but clear of the camera (`env(safe-area-inset-*)`). Every tap in the left or right half counts as well, so nobody has to aim.
 * **Menus:** whatever the `START` button does in portrait needs a place in the picture. In the lobby that is the `PICK >` pill at the bottom right; elsewhere a tap anywhere, or a button drawn on the canvas.
 * `#mobile-name-bar` docks at the **top**: the native keyboard takes the bottom half, and the lobby's back button and hints live there.
-* `SOUND` and full screen sit top right (`#corner`), `PAUSE` top left, in the black header of the picture. Where they would touch its text, the text makes way (`view.title`, `view.info`).
+* `SOUND` and full screen sit top right (`#corner`), `PAUSE` top left, on the beam of the header. Where they would touch its text, the text makes way (`view.title`, `view.info`).
 
 ### D. Wide Pictures (`js/render/view.js`)
 * The stage is always `320x200`. What a screen has to spare beyond `16:10` becomes two equal **wings** of up to `110` pixels: more tables, more guests, hearts and pretzels. Beyond that the margins are black.
@@ -125,7 +125,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 ### Pause, Skip, Abort, Rematch
 * `PAUSE` works while playing and while the judges score. Hiding the tab or turning the phone upright pauses too.
 * The pause menu offers **Resume** (preselected), **Skip Player** (only while a run is unfinished) and **Abort Event** (`END GAME` when there are several events). Resuming mid-run counts in for 1.5 s.
-* With several events, leaving early (**Abort**, or **Lobby** on a table) asks `END TOURNAMENT?`.
+* With several events, leaving early (**Abort**, or **Lobby** on a table) asks `CLOSING TIME?`.
 * **Skip**, **Abort** and **Rematch** ask first, with the harmless answer preselected. A tap on a result screen only ever means "continue".
 * A new menu ignores input for `0.25s`, so the press that opened it cannot pick an option.
 
@@ -133,7 +133,20 @@ All physical input devices map onto four virtual actions with edge detection (`i
 
 ## 5. Visual Design, Readability & Typography Rules
 
-1. **High Contrast Over Animated Backgrounds:** Always wrap text sitting over copperbars or textured pixel scenes in dark plates (`rgba(0, 0, 0, 0.84–0.94)`) or thick solid `#000000` outlines + drop shadows.
+0. **Everything Is a Thing:** No screen may look like a computer menu. Whatever carries text is something that lies about in a beer tent, from the kit in `js/render/woodwork.js` and `js/shared/inn/`:
+
+   | Purpose | Thing | Function |
+   | :--- | :--- | :--- |
+   | Headline | Painted on a beam | `drawBeam()` (via `renderStatusHeader()`) |
+   | Button | Board with two nails: `plain` wood, `go` green, `bad` red, `off` | `drawSign()`; `hot` is the cursor |
+   | Rules, results, questions | Slate in a wooden frame, chalk | `board()`, `chalkDust()`, `chalkLine()` |
+   | Lists people sign | The book | `drawBook()` |
+   | News, house rules, posters | Paper with a pin | `drawNote()` |
+   | Keys | Beer mats | `drawMat()` |
+   | Row of buttons at the bottom | A shelf | `drawShelf()`, `drawShelfHint()` |
+
+   Buttons beside the picture (HTML) use the same colours: `--wood`, `--cream`, `--enamel` in `css/retro.css`. A joke may stand in a headline or an aside, never on a button that somebody has to understand in a hurry.
+1. **High Contrast Over Animated Backgrounds:** Text over a textured scene stands on slate, paper or a board, or has a solid `#000000` drop shadow as on the beam.
 2. **Own Pixel Fonts Only:** All canvas text goes through `drawText()` (`js/render/PixelFont.js`), never `ctx.fillText()`: `3x5` capitals up to `7px`, `5x7` from `8px`, doubled and tripled for large sizes. A character without a glyph shows as `?` (no emojis). Give text in a fixed box a `maxWidth`.
 3. **Aligned Tabular Data:** Never align scoreboard columns with manual spaces inside a single string. Define one shared column-coordinate object (`col = { ... }`) and use `textAlign: 'right'` for numeric columns (`TIME`, `SCORE`, `BAC`, `ERR`).
 4. **Always-Readable Blinking Prompts:** Alternate between bright primary and dimmer shade (e.g., `#00FF00` ↔ `rgb(0, 146, 36)`) rather than toggling completely invisible.
@@ -152,7 +165,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 * **Rename Only If Wanted:** `RENAME` on the sponsor screen (arrow up, D-pad up) opens the on-screen keyboard in the German **QWERTZ** layout with `Ä Ö Ü ß` (`js/ui/nameKeyboard.js`); a physical or the phone's own keyboard works too. The figure's name starts selected, so the first letter replaces it. `OK` keeps the new name (empty falls back to the figure's), `Esc` / `< BACK` drops it.
 * **Way Back:** Every lobby mode has a `< TITLE` / `< BACK` button bottom left (`Esc` on desktop). It steps back one mode; only the keyboard's own changes are dropped.
 * **No Forced Registration on Return:** Returning to the Lobby with `>= 1` player opens the **`NEXT`** hub with **`START!`** pre-selected so groups can immediately rematch, add players, or delete anyone.
-* **Safe Deletion:** Deleting a player uses an explicit blinking red target highlight in the `2x4` roster plus a `CANCEL` option (`ESC` on desktop). Deleting the final player seamlessly returns to the figure picker.
+* **Safe Deletion:** `CROSS OUT` shows the red pencil on the name in the book first, and there is always `KEEP EVERYBODY` (`ESC` on desktop). Deleting the final player seamlessly returns to the figure picker.
 * **Full 8-Player Parity:** Always keep **8 unique parody sponsors** available so a full lobby can assign distinct colors, flags, and anthems to every player.
 
 ---

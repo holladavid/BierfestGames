@@ -133,7 +133,7 @@ test('a good turn gets the waltz while its card is open, a poor one does not', (
 
 /** A canvas that takes anything but a colour nobody defined. */
 function fakeContext() {
-    const target = { calls: 0 };
+    const target = { calls: 0, createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) };
     return new Proxy(target, {
         get: (_, key) => (key === 'calls' ? target.calls : key in target ? target[key] : (...args) => {
             target.calls++;

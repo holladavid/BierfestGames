@@ -381,10 +381,6 @@ export default class VictoryPodium {
     }
 
     renderFooter(ctx) {
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(view.left, 179, view.width, 21);
-        ctx.fillStyle = rgb([7, 5, 0]);
-        ctx.fillRect(view.left, 178, view.width, 1);
         drawFooterButtons(ctx, PODIUM_BUTTONS, {
             mobile: Boolean(this.input?.isMobileMode()),
             blink: Math.floor(this.timer * 3) % 2 === 0

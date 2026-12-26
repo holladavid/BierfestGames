@@ -203,3 +203,14 @@ export function playMegaBurp(synth) {
 
     playFanfare(synth, FANFARE_DELAY);
 }
+
+/** Karl jumps, and arrives: up, and a plop. */
+export function playLeap(synth) {
+    if (!synth?.ctx) return;
+    synth.resume();
+    const now = synth.ctx.currentTime;
+    [660, 880, 1175].forEach((pitch, i) => synth.playTone(pitch, now + i * 0.05, 0.05, 0.10, 0, 'whistle', null, 0, { echo: 0 }));
+    synth.playTone(420, now + 0.74, 0.05, 0.2, 0, 'whistle', null, 0, { echo: 0 });
+    synth.playTone(760, now + 0.79, 0.07, 0.16, 0, 'whistle', null, 0, { echo: 0 });
+    synth.playNoise(now + 0.74, 0.09, 0.14, null, 1500, 'bandpass', 2);
+}

@@ -10,7 +10,9 @@ import LobbyManager from '../ui/LobbyManager.js';
 import DisciplineRunner from '../disciplines/DisciplineRunner.js';
 import { DISCIPLINES } from '../disciplines/registry.js';
 import { drawGetReady } from '../shared/Overlays.js';
-import { drawEventTable, drawOverallTable } from '../ui/Standings.js';
+import { drawEventTable, drawOverallTable, writingTime } from '../ui/Standings.js';
+import { ANNOUNCEMENTS, playAnnouncement } from '../shared/inn/announcements.js';
+import { playChalk } from '../shared/inn/sounds.js';
 import ScoringScreen from '../ui/ScoringScreen.js';
 import VictoryPodium from '../ui/VictoryPodium.js';
 import JukeboxScreen from '../ui/JukeboxScreen.js';
@@ -26,6 +28,9 @@ import { view } from '../render/view.js';
 import FullScreen from './FullScreen.js';
 import FullScreenButton from '../ui/FullScreenButton.js';
 import { drawFullScreenTip, homeScreenCard } from '../ui/fullScreenHelp.js';
+
+/** What is to be heard from the little house while the game is paused. */
+const FROM_THE_HOUSE = ['OCCUPIED!', 'NO PAPER!!', 'WHO TOOK THE LIGHT?', 'IS IT MY TURN?', 'THERE IS A GOOSE IN HERE!'];
 
 /** localStorage, or null where the browser refuses it (private mode, blocked site data). */
 function browserStorage() {
@@ -143,14 +148,14 @@ render: () => {
                 ctx.font = 'bold 8px monospace';
                 drawText(ctx, `SYSTEM REVISION ${this.version}`, 160, 54);
 
-                // Retro system check lines (gives authentic 1988 TOS boot vibe)
+                // A system check, as every computer of 1988 did one. This one runs a village fair.
                 ctx.font = '7px monospace';
                 ctx.textAlign = 'left';
                 const checks = [
-                    { label: 'SHIFTER 320x200 9-BIT', done: true },
-                    { label: 'YM2149 PSG AUDIO CHIP', done: true },
-                    { label: 'ASSETS & SPRITESHEETS', done: progress >= 1 },
-                    { label: '8 PARODY SPONSORS',     done: this.sponsors.length > 0 }
+                    { label: 'TENT POLES', state: 'STANDING', done: true },
+                    { label: 'BEER', state: 'COLD', done: progress >= 0.5 },
+                    { label: 'BRASS BAND', state: 'NEARLY IN TUNE', done: progress >= 1 },
+                    { label: '3 JUDGES', state: 'BRIBED', done: this.sponsors.length > 0 }
                 ];
                 checks.forEach((chk, i) => {
                     const y = 70 + i * 9;
@@ -158,7 +163,7 @@ render: () => {
                     drawText(ctx, chk.label, 52, y);
                     ctx.fillStyle = chk.done ? green : amber;
                     ctx.textAlign = 'right';
-                    drawText(ctx, chk.done ? 'OK' : '...', 268, y);
+                    drawText(ctx, chk.done ? chk.state : '...', 268, y);
                     ctx.textAlign = 'left';
                 });
 
@@ -361,6 +366,10 @@ render: () => {
             },
             update: (dt, input) => {
                 this.summaryTimer += dt;
+                if (this.summaryTimer >= this.newsAt) {
+                    this.newsAt = Infinity;
+                    playAnnouncement(this.synth);
+                }
                 if (this.summaryLockTimer > 0) this.summaryLockTimer = Math.max(0, this.summaryLockTimer - dt);
                 if (this.summaryLockTimer <= 0) {
                     if (input.isJustPressed('BUTTON_A')) {
@@ -588,14 +597,15 @@ render: () => {
         if (inRun) this.runner.run.onPause();
         else this.scoringScreen.onPause();
         this.menu.open({
-            title: 'PAUSED',
-            note: inRun ? `${name}'S TURN` : 'THE JUDGES ARE WAITING',
+            title: 'PEE BREAK',
+            note: inRun ? `THE CLOCK WAITS FOR ${name}` : 'THE JUDGES WOULD LIKE TO GO, TOO',
+            caller: { who: 'house', says: FROM_THE_HOUSE[Math.floor(Math.random() * FROM_THE_HOUSE.length)] },
             options: [
                 { label: 'RESUME', run: () => this.resume() },
                 // A finished run already counts; only an unfinished one can be skipped
                 ...(inRun && this.runner.phase !== 'FINISHED'
                     ? [{ label: 'SKIP PLAYER', run: () => this.confirmSkip() }] : []),
-                { label: this.tournament.events.length > 1 ? 'END GAME' : 'ABORT EVENT', run: () => this.confirmAbort() }
+                { label: this.tournament.events.length > 1 ? 'END GAME' : 'ABORT EVENT', run: () => this.confirmAbort(), bad: true }
             ],
             onCancel: () => this.resume()
         });
@@ -610,12 +620,14 @@ render: () => {
     confirmSkip() {
         const back = () => this.openPauseMenu();
         this.menu.open({
-            title: 'SKIP PLAYER?',
-            note: `${this.tournament.activePlayer?.name ?? ''} GETS NO SCORE THIS ROUND`,
+            title: `SKIP ${this.tournament.activePlayer?.name ?? 'PLAYER'}?`,
+            note: 'NO SCORE FOR THIS TURN. THE BAND DRINKS THE BEER.',
+            caller: { who: 'host', says: 'LEGS GONE ALREADY?' },
             options: [
-                { label: 'CANCEL', run: back },
+                { label: 'NO, STAY', run: back },
                 {
                     label: 'SKIP',
+                    bad: true,
                     run: () => {
                         this.tournament.skipPlayer();
                         this.showNextTurn();
@@ -630,12 +642,14 @@ render: () => {
         const back = () => this.openPauseMenu();
         const several = this.tournament.events.length > 1;
         this.menu.open({
-            title: several ? 'END TOURNAMENT?' : 'ABORT EVENT?',
-            note: several ? 'ALL SCORES ARE DROPPED, BACK TO THE LOBBY' : 'SCORES ARE DROPPED, BACK TO THE LOBBY',
+            title: 'CLOSING TIME?',
+            note: several ? 'ALL SCORES ARE WIPED, BACK TO THE SIGN-UP BOOK' : 'THE SCORES ARE WIPED, BACK TO THE SIGN-UP BOOK',
+            caller: { who: 'host', says: 'AND WHO PAYS FOR ALL THIS?' },
             options: [
-                { label: 'CANCEL', run: back },
+                { label: 'ONE MORE ROUND', run: back },
                 {
-                    label: 'ABORT',
+                    label: 'END IT',
+                    bad: true,
                     run: () => {
                         this.tournament.abortEvent();
                         this.stateMachine.transitionTo(STATES.LOBBY);
@@ -653,14 +667,15 @@ render: () => {
     confirmRematch() {
         const several = this.tournament.events.length > 1;
         const whole = several && this.stateMachine.currentState === STATES.PODIUM;
-        let note = 'THIS RESULT TABLE WILL BE CLEARED';
+        let note = 'THE SLATE IS WIPED CLEAN';
         if (several) note = whole ? 'ALL EVENTS START OVER' : `${this.tournament.event.name} IS PLAYED AGAIN`;
         this.menu.open({
-            title: 'REMATCH?',
+            title: 'ANOTHER ROUND?',
             note,
+            caller: { who: 'host', says: 'I HAVE JUST TAPPED A NEW ONE!' },
             options: [
-                { label: 'CANCEL', run: () => {} },
-                { label: 'REMATCH', run: () => this.rematch(whole) }
+                { label: 'NO, THANKS', run: () => {} },
+                { label: 'REMATCH', run: () => this.rematch(whole), bad: true }
             ]
         });
     }
@@ -675,6 +690,10 @@ render: () => {
         this.standingsPage = page;
         this.summaryTimer = 0;
         this.summaryLockTimer = 0.8; // a double tap must not skip the table
+        this.news = Math.floor(Math.random() * ANNOUNCEMENTS.length);
+        const rows = page === 'event' ? this.tournament.results.length : this.tournament.standings().length;
+        playChalk(this.synth, 0.25, rows * 0.16);
+        this.newsAt = rows < 7 ? writingTime(rows) + 0.4 : Infinity; // with more names there is no room for it
     }
 
     continueFromStandings() {
@@ -698,11 +717,12 @@ render: () => {
         }
         const left = this.tournament.events.length - this.tournament.eventNumber;
         this.menu.open({
-            title: 'END TOURNAMENT?',
+            title: 'CLOSING TIME?',
             note: `${left} ${left === 1 ? 'EVENT' : 'EVENTS'} STILL TO PLAY`,
+            caller: { who: 'host', says: 'BUT THE ROAST IS NOT EVEN OUT YET!' },
             options: [
-                { label: 'CANCEL', run: () => {} },
-                { label: 'END', run: () => this.stateMachine.transitionTo(STATES.LOBBY) }
+                { label: 'NO, STAY', run: () => {} },
+                { label: 'END IT', run: () => this.stateMachine.transitionTo(STATES.LOBBY), bad: true }
             ]
         });
     }
@@ -752,7 +772,8 @@ render: () => {
         const page = {
             time: this.summaryTimer || 0,
             mobile: this.input.isMobileMode(),
-            next: this.afterStandings
+            next: this.afterStandings,
+            news: this.news
         };
         const { tournament } = this;
         if (this.standingsPage === 'event') {

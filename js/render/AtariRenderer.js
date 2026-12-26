@@ -1,5 +1,6 @@
 import { rgb } from './palette.js';
-import { drawText, textWidth } from './PixelFont.js';
+import { textWidth } from './PixelFont.js';
+import { drawBeam } from './woodwork.js';
 import { STAGE, view, wingFor } from './view.js';
 
 const TOUCH_BAR = 118; // px that the buttons below the picture take (css/retro.css)
@@ -8,7 +9,7 @@ const PHONE = '(orientation: landscape) and (max-height: 520px)';
 /**
  * Atari ST Shifter Video Chip Emulator
  * Handles 320x200 low-resolution double-buffering (wider on a wide screen, see view.js), 9-bit hardware palette conversions,
- * demoscene raster copperbars, and CRT scanline post-processing.
+ * the beam with the headline, and CRT scanline post-processing.
  */
 export default class AtariRenderer {
     constructor(canvasId) {
@@ -27,13 +28,6 @@ export default class AtariRenderer {
 
         // Scanline intensity for CRT filter (0.0 to 1.0)
         this.scanlineIntensity = 0.3;
-
-        // Dynamic Copperbars (Raster interrupt color sweeps)
-        this.copperBars = [
-            { y: 40, speed: 1.2, height: 18, direction: 1, color: [7, 0, 0] },   // Retro Red
-            { y: 110, speed: -1.5, height: 24, direction: -1, color: [0, 5, 7] }, // Atari Blue
-            { y: 160, speed: 0.9, height: 14, direction: 1, color: [7, 5, 0] }   // Gold/Amber
-        ];
 
         // Disable browser image smoothing for razor-sharp pixel art
         this.ctx.imageSmoothingEnabled = false;
@@ -146,77 +140,10 @@ export default class AtariRenderer {
         this.ctx.fillRect(view.left, 0, view.width, this.height);
     }
 
-    /**
-     * Animates and renders authentic stepped 9-bit Atari ST raster copperbars
-     * (no smooth true-color gradients).
-     */
-    updateAndRenderCopperbars() {
-        // Speeds are tuned in pixels per 60 Hz frame; scale by real elapsed time
-        // so 120 Hz displays do not run the bars twice as fast.
-        const now = performance.now();
-        const frames = Math.min(3, ((now - (this.copperTime ?? now)) / 1000) * 60);
-        this.copperTime = now;
-
-        this.copperBars.forEach((bar) => {
-            bar.y += bar.speed * bar.direction * frames;
-            if (bar.y < 30 || bar.y > 162) {
-                bar.direction *= -1;
-                bar.y = Math.max(30, Math.min(162, bar.y));
-            }
-
-            const [r, g, b] = bar.color;
-            const scale = (factor) => [
-                Math.min(7, Math.round(r * factor)),
-                Math.min(7, Math.round(g * factor)),
-                Math.min(7, Math.round(b * factor))
-            ];
-
-            // Discrete horizontal scanline palette ramp (dark -> mid -> bright -> white core -> reverse)
-            const ramp = [
-                scale(0.30),
-                scale(0.58),
-                scale(0.86),
-                [r, g, b],
-                [Math.min(7, r + 3), Math.min(7, g + 3), Math.min(7, b + 3)],
-                [7, 7, 7],
-                [Math.min(7, r + 3), Math.min(7, g + 3), Math.min(7, b + 3)],
-                [r, g, b],
-                scale(0.86),
-                scale(0.58),
-                scale(0.30)
-            ];
-
-            const topY = Math.floor(bar.y);
-            const bandH = Math.max(1, Math.floor(bar.height / ramp.length));
-            ramp.forEach((triplet, idx) => {
-                this.ctx.fillStyle = this.atari9BitToRgb(triplet);
-                const h = idx === ramp.length - 1
-                    ? Math.max(1, bar.height - bandH * idx)
-                    : bandH;
-                this.ctx.fillRect(view.left, topY + idx * bandH, view.width, h);
-            });
-        });
-    }
-
-    /**
-     * Renders high-contrast Atari ST Medium-Res top status header
-     */
+    /** The headline: painted on the first beam of the tent. */
     renderStatusHeader(titleText, systemText) {
-        // Dark top panel
-        this.ctx.fillStyle = "#0a0a0a";
-        this.ctx.fillRect(view.left, 0, view.width, 24);
-
-        // Gold divider line
-        this.ctx.fillStyle = this.atari9BitToRgb([7, 5, 0]);
-        this.ctx.fillRect(view.left, 23, view.width, 1);
-
-        // Header Text
-        this.ctx.fillStyle = "#ffffff";
-        this.ctx.font = "8px 'Courier New', monospace";
-        drawText(this.ctx, titleText, view.title, 14);
-
-        this.ctx.fillStyle = this.atari9BitToRgb([0, 7, 2]); // Atari Emerald Green
-        drawText(this.ctx, systemText, Math.min(190, view.info - textWidth(systemText, this.ctx.font)), 14);
+        const right = Math.min(190, view.info - textWidth(systemText, '8px monospace'));
+        drawBeam(this.ctx, titleText, systemText, { left: view.title, right });
     }
 
     /**

@@ -18,13 +18,21 @@ import { heart } from '../trickArt.js';
 import BrassBand from './BrassBand.js';
 import { drawHangings } from './hangings.js';
 import { boxOn, bunting, canvasRoof, post, stageFloor, tableCloth } from './scenery.js';
-import { drawGuest, swayOffset } from './SchunkelCrowd.js';
+import { drawGuest, LOOKS, swayOffset } from './SchunkelCrowd.js';
+import { drawSparrow, drawWolpertinger } from './curiosities.js';
+import { HECKLES, playHeckle } from './heckles.js';
+import { drawKnitting, drawSleeper } from './regulars.js';
+import { drawBandName, drawHen, drawPeeper, drawPosters, drawShoes, POSTERS } from './tableLife.js';
 import { TentHum } from './tentSounds.js';
+import { drawWaitress } from './Waitress.js';
 
 const FLOOR = 172;     // the boards of the stage
 const TABLE = 113;     // top of the table and of the bandstand
 const LEFT = 98;       // where the guests end
 const RIGHT = 222;     // where the band begins
+const HEM = 5;         // the cloth ends above the floor: there are shoes
+const AISLE = 129;     // where the waitress walks, between the two tables
+const HECKLE = { from: 1.2, pause: 5.5, seconds: 1.9 }; // s between two of them
 
 /** What the tent does. Anything else means: watch, clap or chant, as the heat commands. */
 export const ACTS = [
@@ -59,11 +67,11 @@ const GUESTS = [
     { row: 'rear', x: 32, seat: 98, look: 'leni' },
     { row: 'rear', x: 52, seat: 98, look: 'franz' },
     { row: 'rear', x: 72, seat: 98, look: 'zenzi' },
-    { row: 'front', x: 3, seat: 114, look: 'vroni' },
+    { row: 'front', x: 3, seat: 114, look: 'oma', habit: 'knits' },
     { row: 'front', x: 22, seat: 114, look: 'sepp' },
     { row: 'front', x: 42, seat: 114, look: 'resi' },
     { row: 'front', x: 62, seat: 114, look: 'alois' },
-    { row: 'front', x: 81, seat: 114, look: 'xaver' }
+    { row: 'front', x: 81, seat: 114, look: 'hansi', habit: 'sleeps' } // nearest to the stage, of all people
 ];
 const FAINTS = 6; // whose heart is the weakest
 
@@ -171,6 +179,10 @@ export default class Festzelt {
         this.pulseAge = 9;
         this.musicBeat = null; // while a song plays they sway to it
         this.shouted = null;   // { text, until, right }
+        this.clock = random() * 60;           // of the hen, who stops when the tent does
+        this.poster = Math.floor(random() * POSTERS.length);
+        this.nextHeckle = HECKLE.from;
+        this.absent = [];      // 'waitress', 'dog': they are on the stage just now
         this.band = new BrassBand(random, { players: MUSICIANS, backY: 98 });
         this.hum = new TentHum();
     }
@@ -210,9 +222,25 @@ export default class Festzelt {
             if (this.actAge >= this.actFor) this.act = null;
         }
         if (this.shouted && this.time > this.shouted.until) this.shouted = null;
+        if (!['hush', 'breath', 'gasp', 'nose'].includes(this.act)) this.clock += dt;
+        this.heckle(dt);
         this.band.update(dt, { notes, beat });
         const loud = { party: this.musicBeat === null ? 1 : 0.4, polite: 0.35, hush: 0.02, gasp: 0.06, groan: 0.2, breath: 0.005, count: 0.03 }[this.act] ?? 0.12 + this.heat * 0.6;
         this.hum.setHeat(loud);
+    }
+
+    /** Nothing is going on up there? Then somebody at the tables has something to say. */
+    heckle(dt) {
+        if (this.doing !== 'watch' && this.doing !== 'polite' && !(this.doing === 'clap' && this.pulseAge > 2)) {
+            this.nextHeckle = Math.max(this.nextHeckle, HECKLE.from);
+            return;
+        }
+        this.nextHeckle -= dt;
+        if (this.nextHeckle > 0 || this.shouted) return;
+        this.nextHeckle = HECKLE.pause + this.random() * 3;
+        const text = HECKLES[Math.floor(this.random() * HECKLES.length)];
+        this.call(text, HECKLE.seconds);
+        playHeckle(this.hum.synth, text);
     }
 
     /** What people do now: the current act, or what the heat makes of them. */
@@ -230,6 +258,7 @@ export default class Festzelt {
         this.drawBulbs(ctx);
         this.drawFarCrowd(ctx);
         this.drawHangings(ctx);
+        this.drawOddities(ctx);
         this.drawBanner(ctx);
 
         const { doing } = this;
@@ -238,7 +267,10 @@ export default class Festzelt {
         ctx.fillStyle = rgb([3, 1, 0]); // their table
         ctx.fillRect(view.left, 98, LEFT + view.wing, 2);
         ctx.fillRect(STAGE.width, 98, view.wing, 2);
+        if (!this.absent.includes('waitress')) drawWaitress(ctx, this.time + 2, AISLE);
         guests.forEach((guest, i) => { if (guest.row === 'front') this.drawOne(ctx, guest, i, doing); });
+
+        drawHen(ctx, this, view.left + view.edge + 4, LEFT - 34, TABLE + 1);
 
         ctx.save();
         if (doing === 'jolt') ctx.translate(0, -this.bump());
@@ -246,6 +278,7 @@ export default class Festzelt {
         this.band.draw(ctx, { beat: this.musicBeat, swaying: this.musicBeat !== null });
         ctx.restore();
         panels(ctx, TABLE);
+        this.drawBelow(ctx, guests);
         if (doing === 'swoon') this.drawFainted(ctx);
         if (this.shouted) this.drawCall(ctx);
         if (doing === 'hush') this.dim(ctx);
@@ -280,6 +313,28 @@ export default class Festzelt {
     /** Hearts and pretzels over the tables beside the stage. */
     drawHangings(ctx) {
         drawHangings(ctx, this.time, ['party', 'pogo', 'jolt', 'duck'].includes(this.doing));
+    }
+
+    /** On the beam and the posts of the bays beside the stage. */
+    drawOddities(ctx) {
+        const { doing, time } = this;
+        if (view.wing < 16) return;
+        drawWolpertinger(ctx, -11, 60, { time, look: 1, down: doing === 'party' ? 0 : 1 });
+        if (view.wing < 44 || ['party', 'pogo', 'jolt', 'duck', 'nose'].includes(doing)) return; // off they are
+        const x = Math.max(view.left + view.edge + 3, -52);
+        const near = Math.floor(time * 0.3) % 2 ? 2 : 0;
+        drawSparrow(ctx, x + 14 - near, 30);
+        drawSparrow(ctx, x, 30 - (Math.floor(time * 2.3) % 5 ? 0 : 1), true);
+    }
+
+    /** The cloths, and what is below and on them. */
+    drawBelow(ctx, guests) {
+        const { doing } = this;
+        const taps = doing === 'sway' ? this.musicBeat % 1 < 0.5 : this.pulseAge < 0.14;
+        drawShoes(ctx, guests.filter(({ row, x }) => row === 'front' && x < LEFT), FLOOR, taps ? 1 : 0);
+        drawPosters(ctx, this.poster, LEFT, TABLE + 9);
+        drawBandName(ctx, 249, TABLE + 14);
+        if (!this.absent.includes('dog')) drawPeeper(ctx, 237, FLOOR, this.time + 3, doing);
     }
 
     /** `up` lifts them, `bottom` is where the furniture in front of them begins. */
@@ -363,10 +418,16 @@ export default class Festzelt {
     drawOne(ctx, guest, i, doing) {
         const pose = this.poseOf(i, doing);
         if (pose.hidden) return;
+        if (guest.habit === 'sleeps') { // whatever happens
+            drawSleeper(ctx, guest, LOOKS[guest.look], pose.toast ? { age: Math.max(1.2, Math.min(5, pose.toast.age)), length: 6 } : null, this.time)();
+            return;
+        }
+        const knits = guest.habit === 'knits' && !pose.hands && !pose.toast; // whenever she has a hand free
         const parts = drawGuest(ctx, {
-            ...guest, x: guest.x + (pose.dx || 0), seat: guest.seat + (pose.dy || 0), arms: !pose.hands
+            ...guest, x: guest.x + (pose.dx || 0), seat: guest.seat + (pose.dy || 0), arms: !pose.hands && !knits
         }, pose.toast || null, doing === 'sway' ? this.musicBeat : null);
         drawFace(ctx, parts, pose, this.time);
+        if (knits) drawKnitting(ctx, guest, parts, this.musicBeat, this.time);
         if (pose.hands) drawHands(ctx, parts, pose);
     }
 
@@ -589,6 +650,7 @@ const tent = paintedWide(200, (ctx, from, to) => {
 /** Table cloth on the left, front of the bandstand on the right. */
 const panels = paintedWide(FLOOR - TABLE, (ctx, from, to) => {
     const box = boxOn(ctx);
-    tableCloth(box, from, 0, LEFT - from, FLOOR - TABLE);
+    tableCloth(box, from, 0, LEFT - from, FLOOR - TABLE - HEM);
+    box([1, 0, 0], from, FLOOR - TABLE - HEM, LEFT - from, HEM);
     tableCloth(box, RIGHT, 0, to - RIGHT, FLOOR - TABLE);
 });

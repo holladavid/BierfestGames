@@ -10,7 +10,7 @@ import { FINALE } from './timing.js';
 import { LINES, TRICKS } from './tricks.js';
 import { drawTrickEffects } from './effects.js';
 import { hasMass } from './figure.js';
-import { drawFigureAndMass, drawFinale, drawLevelPost, drawSet } from './scene.js';
+import { drawFigureAndMass, drawFinale, drawLevelPost, drawSet, drawSnail } from './scene.js';
 import { drawDog, drawNeighbour, drawReferee, drawWaitress, drawWasp } from './visitors.js';
 import { drawSausage, drawTelemetry } from './hud.js';
 import * as sounds from './sounds.js';
@@ -645,6 +645,8 @@ export default class MassLiftRun extends DisciplineRun {
     }
 
     render(ctx) {
+        // whoever is on the stage is not at the tables at the same time
+        this.tent.absent = this.visitors.some(({ kind }) => kind === 'dog') ? ['waitress', 'dog'] : ['waitress'];
         this.withShake(ctx, () => {
             this.tent.drawBack(ctx);
             drawSet(ctx);
@@ -676,7 +678,10 @@ export default class MassLiftRun extends DisciplineRun {
             waiting: this.running ? this.cooldown / BREATH.every : 0,
             mobile
         });
-        if (this.finishedFor === null) drawSausage(ctx, this);
+        if (this.finishedFor === null) {
+            drawSausage(ctx, this);
+            drawSnail(ctx, this);
+        }
         drawDog(ctx, this);
     }
 }

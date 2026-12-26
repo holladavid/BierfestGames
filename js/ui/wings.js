@@ -7,6 +7,7 @@ import { rgb } from '../render/palette.js';
 import { drawText } from '../render/PixelFont.js';
 import { painted } from '../render/painted.js';
 import { STAGE, view } from '../render/view.js';
+import { box as fill } from '../render/woodwork.js';
 import { drawMiniFlag } from '../shared/Flags.js';
 import { drawFrontFigure } from '../shared/athlete/front.js';
 import { drawAura } from '../shared/athlete/quirks.js';
@@ -39,19 +40,17 @@ export const seatAt = (vx, vy) =>
 export function drawTeam(ctx, { players, bust, beat, time, marked = -1 }) {
     teamSeats().forEach(({ x, y }, i) => {
         const player = players[i];
-        const frame = (colour) => {
-            ctx.fillStyle = colour;
-            ctx.fillRect(x, y, SEAT.w, SEAT.h);
-        };
         const red = i === marked && player && Math.floor(time * 6) % 2 === 0;
-        frame(red ? '#FF2424' : player ? (player.sponsor?.ui_accent ?? '#FFFFFF') : '#333333');
-        ctx.fillStyle = player ? rgb([1, 1, 3]) : '#050508';
-        ctx.fillRect(x + 1, y + 1, SEAT.w - 2, SEAT.h - 2);
+        const hang = i % 3 === 1 && !player ? 1 : 0; // nobody has put it straight yet
+        fill(ctx, '#000000', x - 1, y - 1, SEAT.w + 2, SEAT.h + 2);
+        fill(ctx, red ? '#FF2424' : player ? (player.sponsor?.ui_accent ?? '#FFFFFF') : rgb([5, 3, 1]), x, y, SEAT.w, SEAT.h);
+        fill(ctx, player ? [4, 2, 0] : [3, 1, 0], x + 1, y + 1, SEAT.w - 2, SEAT.h - 2);
+        fill(ctx, player ? [1, 1, 3] : [2, 1, 1], x + 2, y + 2 + hang, SEAT.w - 4, SEAT.h - 4 - hang);
         ctx.save();
         ctx.textAlign = 'center';
         if (player) {
             const nod = (beat + i) % 2;
-            ctx.drawImage(bust(player), 0, 1 - nod, 25, SEAT.h - 2, x + 2, y + 1, 25, SEAT.h - 2);
+            ctx.drawImage(bust(player), 0, 1 - nod, 25, SEAT.h - 4, x + 2, y + 2, 25, SEAT.h - 4);
             if (player.sponsor) drawMiniFlag(ctx, player.sponsor, x + SEAT.w - 13, y + SEAT.h - 9);
             ctx.fillStyle = '#000000';
             ctx.fillRect(x + 1, y + 1, 7, 8);
@@ -59,7 +58,7 @@ export function drawTeam(ctx, { players, bust, beat, time, marked = -1 }) {
             ctx.font = 'bold 6px monospace';
             drawText(ctx, String(i + 1), x + 4, y + 7);
         } else {
-            ctx.fillStyle = '#444444';
+            ctx.fillStyle = rgb([4, 3, 2]);
             ctx.font = 'bold 12px monospace';
             drawText(ctx, String(i + 1), x + 14, y + 20);
             ctx.font = '6px monospace';

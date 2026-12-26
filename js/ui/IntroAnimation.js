@@ -10,6 +10,7 @@ import { drawWaitress } from '../shared/tent/Waitress.js';
 import { board } from '../shared/Hud.js';
 import { playSnore } from '../shared/trickSounds.js';
 import { view } from '../render/view.js';
+import { drawBeam } from '../render/woodwork.js';
 import Painting, { drawSmoke } from './opening/painting.js';
 import {
     cutKeg, drawBather, drawClock, drawCow, drawOverflow, drawPostThings, drawSparrows
@@ -1073,11 +1074,7 @@ case INTRO_STATES.RUN_IN: {
     }
 
     renderUI(ctx) {
-        // Top header strip
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(view.left, 0, view.width, 22);
-        ctx.fillStyle = this.renderer.atari9BitToRgb([7, 5, 0]);
-        ctx.fillRect(view.left, 22, view.width, 1);
+        drawBeam(ctx);
 
         const mobile = Boolean(window.app?.input?.isMobileMode());
 

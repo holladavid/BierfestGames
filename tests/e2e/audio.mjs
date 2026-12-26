@@ -48,6 +48,9 @@ async function measure([files, fading]) {
     const hand = await import('/js/shared/athlete/rituals/sounds.js');
     const { default: Intro } = await import('/js/ui/IntroAnimation.js');
     const animals = await import('/js/ui/opening/sounds.js');
+    const inn = await import('/js/shared/inn/sounds.js');
+    const { playAnnouncement } = await import('/js/shared/inn/announcements.js');
+    const { playHeckle } = await import('/js/shared/tent/heckles.js');
 
     // `lead` seconds of silence first: at the very start the compressor is not up yet, and a
     // short sound would come out up to 12 dB quieter than it is in the game
@@ -157,6 +160,12 @@ async function measure([files, fading]) {
         'anvil': (s) => trick.playClang(s),
         'intro keg hit': (s) => Intro.prototype.playTapSFX.call({ synth: s, trackNodes() {} }, 'good'),
         ...Object.fromEntries(Object.entries(animals).map(([name, play]) => [`opening ${name.slice(4).toLowerCase()}`, (s) => play(s)])),
+        'stamp': (s) => inn.playStamp(s),
+        'red pencil': (s) => inn.playStrike(s),
+        'chalk': (s) => inn.playChalk(s, 0, 0.8),
+        'announcement': (s) => playAnnouncement(s),
+        'heckle': (s) => playHeckle(s, 'MORE RADISH!'),
+        'Karl leaps': (s) => chug.playLeap(s),
         // the jury: whatever sounds.js has to offer, and what it does with other settings
         'voice of Dieter': (s) => jury.chatter(s, 0, { id: 'dieter' }),
         'voice of Svetlana': (s) => jury.chatter(s, 0, { id: 'svetlana' }),

@@ -3,8 +3,8 @@ import { athleteSheet } from '../athlete/sheet.js';
 import { WAITRESS_LOOK } from '../athlete/looks.js';
 import { WAITRESS } from '../athlete/sideSheet.js';
 
-// The waitress of the opening ceremony. She is as tall as the man she brings the beer to, and
-// walks in the aisle between the painted tables and the bench at the front.
+// The waitress. She is as tall as everybody else and walks in the aisle between two tables: at the
+// opening ceremony, and behind the front table of the contests.
 
 const TABLE_X = 47;   // how far she walks
 const AISLE = 160;    // where her feet are
@@ -30,8 +30,8 @@ export function waitressAt(time, edge = 0) {
     return null;
 }
 
-/** Behind the front table and everybody who sits at it. */
-export function drawWaitress(ctx, time) {
+/** Behind the front table and everybody who sits at it; `feet` is the floor she walks on. */
+export function drawWaitress(ctx, time, feet = AISLE) {
     const walk = waitressAt(time, view.left);
     if (!walk) return;
     const { image, data } = athleteSheet(WAITRESS_LOOK, WAITRESS);
@@ -43,6 +43,6 @@ export function drawWaitress(ctx, time) {
         ctx.translate(left * 2 + CELL, 0);
         ctx.scale(-1, 1);
     }
-    ctx.drawImage(image, x, y, CELL, CELL, left, AISLE - CELL + 1, CELL, CELL);
+    ctx.drawImage(image, x, y, CELL, CELL, left, feet - CELL + 1, CELL, CELL);
     ctx.restore();
 }
