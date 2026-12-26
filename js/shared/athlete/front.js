@@ -695,7 +695,7 @@ const STANDING = {
     mood: 'normal', arms: 'rest', bob: 0, belly: 0, lift: 0, tilt: 0,
     time: 0, swallowing: false, puff: 0, gulp: null, sweat: false,
     angle: 0, red: 0, flex: 0, free: null, right: null, crouch: 0, knees: [0, 0], feet: [0, 0], air: 0, sway: 0,
-    level: null, rises: 1, neck: null, eyes: null, brows: null, mouth: null, flush: 0, slip: 0, bloom: 0, act: {}, shadow: true, hat: true
+    level: null, rises: 1, neck: null, eyes: null, brows: null, mouth: null, flush: 0, slip: 0, bloom: 0, act: {}, shadow: true, hat: true, mirrored: false
 };
 
 /**
@@ -724,6 +724,8 @@ const STANDING = {
  *   right {x, y}: like `free`, for the right hand, arms 'up', feet [px, px] off the ground, act: what the trademark is doing (quirks.js)
  * and for their favourite drinks (drinks/):
  *   hat: false while they hold it in their hands
+ * and for whoever sits on the other side of a table:
+ *   mirrored: everything the other way round, what is written on them excepted
  * @returns {{head: {x, y}, mouth: {x, y}, fist: {x, y}, hand: {x, y}|null, right: {x, y}|null, belt: {x, y}}} where
  *   these are on the screen: the top left of the face, the middle of the others
  */
@@ -748,6 +750,10 @@ export function drawFrontFigure(ctx, look, x, y, state = {}) {
 
     ctx.save();
     ctx.translate(left, top);
+    if (pose.mirrored) {
+        ctx.translate(2 * CX + 1, 0);
+        ctx.scale(-1, 1);
+    }
 
     if (pose.shadow) { // on the ground; it widens subtly with the belly
         const wide = Math.floor(belly / 2) + build.apart;
@@ -762,7 +768,7 @@ export function drawFrontFigure(ctx, look, x, y, state = {}) {
         chewing: mood === 'normal' && pose.arms !== 'hold' && !pose.mouth,
         act: pose.act, feet: pose.feet,
         crouch: pose.crouch, knees: pose.knees, bloom: pose.bloom, left: { x: 0, y: 0 }, right: { x: 0, y: 0 },
-        out: build.shoulders, floor: FEET + build.legs - pose.crouch, legs: legsOf(look)
+        out: build.shoulders, floor: FEET + build.legs - pose.crouch, legs: legsOf(look), mirrored: pose.mirrored
     };
     if (pose.neck) {
         at.hx += Math.round(pose.neck.x);
@@ -830,15 +836,15 @@ export function drawFrontFigure(ctx, look, x, y, state = {}) {
 
     ctx.restore();
 
-    const [dx, dy] = [left + pose.sway, top + pose.crouch - build.legs - pose.air];
-    const fist = fistAt(look, ty, belly, pose.angle);
+    const [dx, dy] = [pose.sway, top + pose.crouch - build.legs - pose.air];
+    const onScreen = ({ x: px, y: py }) => ({ x: left + (pose.mirrored ? 2 * CX - px - dx : px + dx), y: py + dy });
     return {
-        head: { x: hx + dx, y: hy + dy },
-        mouth: { x: hx + 7 + dx, y: hy + 10 + dy },
-        fist: { x: fist.x + dx, y: fist.y + dy },
-        hand: at.hand ? { x: at.hand.x + dx, y: at.hand.y + dy } : null,
-        right: at.other ? { x: at.other.x + dx, y: at.other.y + dy } : null,
-        belt: { x: CX + dx, y: 142 + dy }
+        head: pose.mirrored ? onScreen({ x: hx + 14, y: hy }) : onScreen({ x: hx, y: hy }),
+        mouth: onScreen({ x: hx + 7, y: hy + 10 }),
+        fist: onScreen(fistAt(look, ty, belly, pose.angle)),
+        hand: at.hand ? onScreen(at.hand) : null,
+        right: at.other ? onScreen(at.other) : null,
+        belt: onScreen({ x: CX, y: 142 })
     };
 }
 

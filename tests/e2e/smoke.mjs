@@ -307,11 +307,11 @@ async function startHoldBot(page, seconds) {
     }, seconds);
 }
 
-/** Between two events: behind the tent, for so many drinks, and then on to the event. */
+/** Between two events: behind the tent, for so many drinks, and then on to the event, or to the other one of a duel. */
 async function takeBreak(page, drinks = 0, shots = false) {
     await inState(page, 'BREAK');
     await sleep(700);
-    const blood = () => page.evaluate(() => { const { promille, drinks: left } = window.app.tournament.activePlayer; return [promille, left]; });
+    const blood = () => page.evaluate(() => { const { promille, drinks: left } = window.app.breakScreen.player; return [promille, left]; });
     const [sober, full] = await blood();
     if (shots) {
         await assertPictureFree(page, 'behind the tent');
@@ -336,9 +336,80 @@ async function takeBreak(page, drinks = 0, shots = false) {
     const [drunk, left] = await blood();
     assert.equal(left, full - drinks);
     assert.ok(drinks ? drunk > sober : drunk === sober, `${sober} -> ${drunk} after ${drinks}`);
+    const who = await page.evaluate(() => window.app.breakScreen.player.id);
     await tapCanvas(page, left > 0 ? 240 : 160, 189); // TO THE EVENT
-    await inState(page, 'PLAYING');
+    await page.waitForFunction((id) => window.app.stateMachine.currentState === 'PLAYING' || window.app.breakScreen.player.id !== id, who);
     return drunk;
+}
+
+/**
+ * Two at one phone: a finger each, held down at the same time. The left one watches the other and
+ * wins, the right one just pulls. Against the Smith there is only the left one.
+ */
+async function duelTurn(page, { shots = false } = {}) {
+    await inState(page, 'PLAYING');
+    await turnPhase(page, 'INTRO');
+    await sleep(400);
+    if (shots) await shot(page, '55_duel_rules');
+    const house = await page.evaluate(() => Boolean(window.app.tournament.activePlayers[1].house));
+    await tapCanvas(page, 60, 120);
+    if (!house) {
+        assert.deepEqual(await page.evaluate(() => [window.app.runner.phase, window.app.runner.ready]), ['INTRO', [true, false]]);
+        await tapCanvas(page, 260, 120);
+    }
+    await turnPhase(page, 'PLAYING');
+    await giveFingers(page);
+    await page.evaluate((alone) => {
+        window.bothDown = 0;
+        window.starts = 0;
+        const down = { a: false, b: false };
+        const press = (which, wanted) => {
+            if (down[which] === wanted) return;
+            down[which] = wanted;
+            window.finger(which, wanted ? 'pointerdown' : 'pointerup', which === 'a' ? 51 : 52);
+        };
+        const tick = () => {
+            const { run, phase } = window.app.runner;
+            if (window.app.stateMachine.currentState !== 'PLAYING' || phase === 'FINISHED') {
+                press('a', false);
+                press('b', false);
+                return;
+            }
+            const busy = run.phase === 'PULL' && !window.app.menu.isOpen && window.app.resumeTimer <= 0;
+            const [me, other] = run.bout.pullers;
+            press('a', busy && (me.holding ? me.breath > 0.35 || (!other.holding && me.breath > 0.1) : (!other.holding && me.breath > 0.35) || me.breath > 0.97));
+            press('b', busy && !alone && (other.holding || other.breath > 0.2));
+            if (me.holding && other.holding) window.bothDown++;
+            if (window.app.input.isPressed('START')) window.starts++;
+            requestAnimationFrame(tick);
+        };
+        tick();
+    }, house);
+    await page.waitForFunction(() => window.app.runner.run.phase === 'PULL' && window.app.runner.run.bout.time > 1);
+    await assertPictureFree(page, 'while two are pulling');
+    if (shots) {
+        await shot(page, '56_pulling');
+        await tapButton(page, 'btn-pause');
+        await sleep(400);
+        await shot(page, '57_duel_pause');
+        await tapStart(page); // RESUME is preselected
+        await page.waitForFunction(() => window.app.resumeTimer <= 0 && !window.app.menu.isOpen);
+    }
+    await turnPhase(page, 'FINISHED', 120000);
+    if (shots) {
+        await sleep(1200);
+        await shot(page, '58_duel_won');
+    }
+    await toResultCard(page);
+    if (shots) await shot(page, '59_duel_result');
+    const { wins, both, starts } = await page.evaluate(() => ({ wins: window.app.runner.run.wins, both: window.bothDown, starts: window.starts }));
+    assert.equal(Math.max(...wins), 2);
+    if (!house) assert.deepEqual(wins, [2, 0], 'watching the other one does not help');
+    assert.ok(both > 5, 'two fingers at once are not two who pull');
+    assert.equal(starts, 0, 'two fingers at once are not START');
+    await tapStart(page);
+    await throughJury(page, { shots: false });
+    return wins;
 }
 
 /** One turn of Mass Lift, from the rules card to the judges. */
@@ -540,9 +611,30 @@ async function landscapeTournament(browser, base) {
     await sleep(1000);
     await shot(page, '54_overall');
     await tapCanvas(page, 40, 100);
+
+    // Finger Pull: two at a time, and both have been behind the tent before
+    const duels = Math.ceil(PLAYERS / 2);
+    for (let turn = 0; turn < duels; turn++) {
+        // whoever has emptied the bottle, and the Smith, do not go there any more
+        await page.waitForFunction(() => ['BREAK', 'PLAYING'].includes(window.app.stateMachine.currentState));
+        const thirsty = await page.evaluate(() => window.app.tournament.activePlayers.filter(({ drinks }) => drinks > 0).length);
+        for (let n = 0; n < thirsty; n++) await takeBreak(page, 0);
+        const pair = await page.evaluate(() => window.app.tournament.turnName);
+        const wins = await duelTurn(page, { shots: turn === 0 });
+        log(`Finger Pull ${turn + 1}/${duels}: ${pair} ${wins.join(':')}`);
+    }
+    await inState(page, 'SUMMARY');
+    await sleep(900);
+    await shot(page, '59b_duel_table');
+    assert.equal(await page.evaluate(() => window.app.tournament.results.length), PLAYERS, 'everybody has a result, the Smith has none');
+    await tapCanvas(page, 40, 100);
+    await page.waitForFunction(() => window.app.standingsPage === 'overall');
+    await sleep(1000);
+    await shot(page, '59c_overall');
+    await tapCanvas(page, 40, 100);
     await inState(page, 'PODIUM');
-    assert.equal(await page.evaluate(() => window.app.tournament.finishedEvents), 2);
-    log('two events, the overall table and the ceremony');
+    assert.equal(await page.evaluate(() => window.app.tournament.finishedEvents), 3);
+    log('three events, the overall table and the ceremony');
     await sleep(1500);
     await shot(page, '13_podium_hoist');
     await sleep(4500);
@@ -720,6 +812,31 @@ async function allHands(browser, base) {
     await page.keyboard.press('Space', { delay: 50 });
     await page.waitForFunction(() => window.app.scoringScreen.finalRevealed);
     await page.context().close();
+
+    // a duel has the two halves as well, but for holding down
+    page = await openPage(browser, base, { viewport: { width: 1280, height: 720 } });
+    await page.evaluate(async () => {
+        const { default: duel } = await import('/js/disciplines/finger-pull/index.js');
+        const { app } = window;
+        app.lobby.players = ['xaver', 'zenzi'].map((look, i) => ({ id: look, name: look.toUpperCase(), sponsor: app.sponsors[i], look, promille: 0 }));
+        app.tournament.begin(app.lobby.players, [duel]);
+        app.stateMachine.transitionTo('PLAYING');
+    });
+    await sleep(900);
+    await page.keyboard.press('f', { delay: 60 });
+    await page.keyboard.press('m', { delay: 60 });
+    await turnPhase(page, 'PLAYING');
+    await page.waitForFunction(() => window.app.runner.run.phase === 'PULL', null, { timeout: 15000 });
+    await page.keyboard.down('d'); // the B button everywhere else
+    await page.keyboard.down('k');
+    await sleep(150);
+    assert.deepEqual(await page.evaluate(() => window.app.runner.run.bout.pullers.map(({ holding }) => holding)), [true, true]);
+    await page.keyboard.up('d');
+    await sleep(100);
+    assert.deepEqual(await page.evaluate(() => window.app.runner.run.bout.pullers.map(({ holding }) => holding)), [false, true]);
+    assert.deepEqual(await page.evaluate(() => [Boolean(document.fullscreenElement), window.app.synth.isMuted ?? window.app.synth.muted ?? false]), [false, false]);
+    await page.context().close();
+    log('and two of them hold down a key each');
 
     page = await openPage(browser, base, { viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true });
     await toTheRope(page);

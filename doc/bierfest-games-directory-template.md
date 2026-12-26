@@ -46,9 +46,10 @@ bierfest-games/
 │   ├── disciplines/             # siehe doc/ADDING_A_DISCIPLINE.md
 │   │   ├── registry.js          # Liste aller Disziplinen in Spielreihenfolge
 │   │   ├── DisciplineRunner.js  # Regelkarte, Anzählen, Ergebniskarte für jede Disziplin
-│   │   ├── DisciplineRun.js     # Basisklasse für den Durchgang eines Spielers
+│   │   ├── DisciplineRun.js     # Basisklasse für einen Auftritt (ein Spieler, im Duell zwei)
 │   │   ├── chug-siphon/         # Disziplin: Trichter-Exen (ein Ordner je Disziplin; karl.js = der Goldfisch)
-│   │   └── mass-lift/           # Disziplin: Masskrug-Stemmen (Arm.js = Kräftemodell, visitors.js = wer dabei stört)
+│   │   ├── mass-lift/           # Disziplin: Masskrug-Stemmen (Arm.js = Kräftemodell, visitors.js = wer dabei stört)
+│   │   └── finger-pull/         # Disziplin: Fingerhakeln, das erste Duell (Bout.js = Regeln einer Runde, smith.js = der Schmied)
 │   ├── input/
 │   │   └── UnifiedInput.js      # Tastatur-, Touchscreen-Zweizonen- & HTML5-Gamepad-Mapper
 │   ├── render/
@@ -60,6 +61,7 @@ bierfest-games/
 │   │   ├── spun.js              # Gedrehte Bilder in ganzen Pixeln
 │   │   └── Transition.js        # Jalousie-Übergang zwischen den Bildschirmen
 │   ├── shared/                  # Von allen Disziplinen genutzt: HUD, Karten, Flaggen, Figuren
+│   │   ├── DuelViews.js         # Regel- und Ergebniskarte für zwei
 │   │   ├── WarmUp.js            # Vor dem Start: erst die Macke, dann der Griff in Nahaufnahme
 │   │   ├── athlete/             # Die 16 Figuren: Aussehen, vier Körperformen (builds.js), Markenzeichen, Macken (rituals/), Lieblingsgetränke (drinks/), Hand (closeUp.js)
 │   │   ├── promille.js          # Was Alkohol mit Kraft, Ausdauer, Balance und Technik macht

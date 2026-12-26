@@ -118,7 +118,9 @@ All physical input devices map onto four virtual actions with edge detection (`i
 | **`PLAYING` (`COUNTDOWN`, count-in after pause)** | `'split'` | `WAIT` *(dim)* | *(hidden)* | `WAIT` *(dim)* | Ignored |
 | **`PLAYING` (active *Chug Siphon*)** | `'split'` | **`A`** | *(hidden)* | **`B`** | Left half = `A`, right half = `B` |
 | **`PLAYING` (active *Mass Lift*)** | `'split'` | **`LIFT`** (hold) | *(hidden)* | **`BREATHE`** / `WAIT` *(dim)* | Left half held = lift, right half = breathe |
-| **`JUDGES_SCORING` (two or more players, cards going up)** | `'many'` | **`CHEER`** | *(hidden)* | **`BOO`** | Left half = pull for the contestant, right half = against; every finger counts. `Space` shows all scores at once |
+| **`PLAYING` (rules card of a duel)** | `'two'` | **`READY?`** | *(hidden)* | **`READY?`** | Each player taps their half; it starts when both have |
+| **`PLAYING` (active *Finger Pull*)** | `'two'` | **`PULL`** (hold) / `WAIT` *(dim)* | *(hidden)* | **`PULL`** (hold) / `WAIT` *(dim)* | Each player holds down their half; both at once are not `START`. On a computer each has a half of the keyboard |
+| **`JUDGES_SCORING` (two or more players, cards going up)** | `'many'` | **`CHEER`** | *(hidden)* | **`BOO`** | Left half = pull for the contestant, right half = against; after a duel each half is for one of the two and carries the name. Every finger counts. `Space` shows all scores at once |
 | **`JUDGES_SCORING` (alone, or the total is up)** | `'start'` | *(hidden)* | **`REVEAL` / `NEXT`** | *(hidden)* | Fast-forwards reveal / continues |
 | **`SUMMARY`** | `'start'` | **`REMATCH`** | **`PODIUM`** (with several events also `TOTALS` / `NEXT`) | **`LOBBY`** | `REMATCH` / `LOBBY` buttons in the picture; anywhere else continues |
 | **`PODIUM`** | `'start'` | **`REMATCH`** | **`LOBBY`** | *(hidden)* | `REMATCH` button in the picture; anywhere else returns to the lobby |
@@ -126,7 +128,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 
 ### Pause, Skip, Abort, Rematch
 * `PAUSE` works while playing and while the judges score. Hiding the tab or turning the phone upright pauses too.
-* The pause menu offers **Resume** (preselected), **Skip Player** (only while a run is unfinished) and **Abort Event** (`END GAME` when there are several events). Resuming mid-run counts in for 1.5 s.
+* The pause menu offers **Resume** (preselected), **Skip Player** (**Skip Duel** where two are playing; only while a run is unfinished) and **Abort Event** (`END GAME` when there are several events). Resuming mid-run counts in for 1.5 s.
 * With several events, leaving early (**Abort**, or **Lobby** on a table) asks `CLOSING TIME?`.
 * **Skip**, **Abort** and **Rematch** ask first, with the harmless answer preselected. A tap on a result screen only ever means "continue".
 * A new menu ignores input for `0.25s`, so the press that opened it cannot pick an option.

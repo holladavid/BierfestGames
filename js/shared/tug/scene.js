@@ -120,8 +120,8 @@ export function drawTug(ctx, tug, time, quiet = [false, false]) {
     }
 }
 
-/** The two halves of whatever is being tapped on, and how things stand between them. */
-export function drawSlates(ctx, tug, flash) {
+/** The two halves of whatever is being tapped on, and how things stand between them. `names`: after a duel, of the two. */
+export function drawSlates(ctx, tug, flash, names = null) {
     const slate = (x, text, colour, lit) => {
         board(ctx, x, 188, 76, 10);
         ctx.fillStyle = lit ? '#FFFFFF' : rgb(colour);
@@ -129,16 +129,16 @@ export function drawSlates(ctx, tug, flash) {
         ctx.fillRect(x, 197, 76, 1);
         ctx.font = 'bold 8px monospace';
         ctx.textAlign = 'center';
-        drawText(ctx, text, x + 38, 197);
+        drawText(ctx, text, x + 38, 197, 74);
     };
-    slate(62, '< CHEER', [1, 7, 1], flash.left > 0);
-    slate(182, 'BOO >', [7, 2, 1], flash.right > 0);
+    slate(62, `< ${names?.[0] ?? 'CHEER'}`, [1, 7, 1], flash.left > 0);
+    slate(182, `${names?.[1] ?? 'BOO'} >`, names ? [7, 6, 1] : [7, 2, 1], flash.right > 0);
     board(ctx, 141, 188, 38, 10);
     const { points } = tug;
     ctx.font = 'bold 8px monospace';
     ctx.textAlign = 'center';
-    ctx.fillStyle = points > 0 ? rgb([3, 7, 2]) : points < 0 ? rgb([7, 3, 2]) : '#FFFFFF';
-    drawText(ctx, signed(points), 160, 197);
+    ctx.fillStyle = points > 0 ? rgb([3, 7, 2]) : points < 0 ? rgb(names ? [7, 6, 1] : [7, 3, 2]) : '#FFFFFF';
+    drawText(ctx, names ? forWhom(points) : signed(points), 160, 197);
     ctx.textAlign = 'left';
     if (tug.running) { // what is left of the time
         ctx.fillStyle = rgb([7, 6, 1]);
@@ -146,8 +146,11 @@ export function drawSlates(ctx, tug, flash) {
     }
 }
 
+/** "<0.2" for the one on the left, "0.2>" for the other. */
+const forWhom = (points) => `${points > 0 ? '<' : ''}${Math.abs(points).toFixed(1)}${points < 0 ? '>' : ''}`;
+
 /** What it is all about, before the first whistle of an evening. */
-export function drawCall(ctx, mobile) {
+export function drawCall(ctx, mobile, names = null) {
     board(ctx, 40, 113, 240, 25);
     ctx.textAlign = 'center';
     ctx.font = 'bold 8px monospace';
@@ -155,23 +158,27 @@ export function drawCall(ctx, mobile) {
     drawText(ctx, mobile ? 'PHONE ON THE TABLE! ALL OF YOU: PULL!' : 'EVERYBODY TO THE KEYS, AND PULL!', 160, 124, 234);
     ctx.font = '7px monospace';
     ctx.fillStyle = '#FFFFFF';
-    drawText(ctx, `${mobile ? 'TAP LEFT' : 'LEFT HALF'}: OUR SIDE   -   ${mobile ? 'TAP RIGHT' : 'RIGHT HALF'}: LOWER VILLAGE`, 160, 134, 234);
+    const [left, right] = names ?? ['OUR SIDE', 'LOWER VILLAGE'];
+    drawText(ctx, `${mobile ? 'TAP LEFT' : 'LEFT HALF'}: ${left}   -   ${mobile ? 'TAP RIGHT' : 'RIGHT HALF'}: ${right}`, 160, 134, 234);
     ctx.textAlign = 'left';
 }
 
-/** Held up beside the high striker by somebody in the first row. */
-export function drawTentSign(ctx, points) {
+/**
+ * Held up beside the high striker by somebody in the first row. After a duel it stands between the
+ * two of them: `side` 0 or 1 says who has got the points.
+ */
+export function drawTentSign(ctx, points, { x = 265, side = null } = {}) {
     ctx.fillStyle = '#000000';
-    ctx.fillRect(265, 160, 27, 19);
-    ctx.fillRect(277, 179, 3, 12);
+    ctx.fillRect(x, 160, 27, 19);
+    ctx.fillRect(x + 12, 179, 3, 12);
     ctx.fillStyle = rgb([7, 7, 6]);
-    ctx.fillRect(266, 161, 25, 17);
+    ctx.fillRect(x + 1, 161, 25, 17);
     ctx.textAlign = 'center';
     ctx.font = '7px monospace';
     ctx.fillStyle = '#000000';
-    drawText(ctx, 'TENT', 279, 168);
-    ctx.font = 'bold 8px monospace';
+    drawText(ctx, 'TENT', x + 14, 168);
+    ctx.font = side === null ? 'bold 8px monospace' : '7px monospace';
     ctx.fillStyle = points > 0 ? rgb([0, 4, 1]) : rgb([6, 0, 1]);
-    drawText(ctx, signed(points), 279, 177);
+    drawText(ctx, side === null ? signed(points) : forWhom(side ? -points : points), x + 14, 177);
     ctx.textAlign = 'left';
 }

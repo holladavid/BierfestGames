@@ -6,13 +6,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import DisciplineRunner from '../js/disciplines/DisciplineRunner.js';
 import Tournament from '../js/core/Tournament.js';
-import { DISCIPLINES } from '../js/disciplines/registry.js';
+import { DISCIPLINES as ALL } from '../js/disciplines/registry.js';
 import { textWidth } from '../js/render/PixelFont.js';
 import WarmUp from '../js/shared/WarmUp.js';
 import { GRIP, HANDS, cuesOf, drawCloseUp, fingerAt } from '../js/shared/athlete/closeUp.js';
 import { LOOKS } from '../js/shared/athlete/looks.js';
 import { RITUALS, drawRitual } from '../js/shared/athlete/rituals/index.js';
 import tapSprint from './fixtures/tap-sprint.js';
+
+const DISCIPLINES = ALL.filter(({ duel }) => !duel); // two at a table have a flow of their own (duel.test.mjs)
 
 /** Notes where everything lands on the screen. */
 function recorder() {

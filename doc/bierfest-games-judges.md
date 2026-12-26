@@ -98,6 +98,7 @@ With two or more players everybody else has a say too: while the three think, th
 * **Every tap counts by itself**, however many fingers are on the glass or keys are held down (`canvasMode: 'many'`).
 * **A side's share of the taps decides, not their number.** One friend against two loses a little, one against seven loses it all.
 * **A tap is forgotten after 1.4 s**, so the last second decides. In that time the cards go up and give everybody a reason to pull harder.
+* **After a duel** the rope belongs to the two of them: left is for the one who sat on the left, right for the other, and what one gets the other loses.
 * **Nobody pulls: nothing happens.** Records are never touched, they belong to the clock.
 * The share is kept as `tent` in the result and shown below the table (`JUDGES C:8.9 D:9.0 S:7.5 TENT:+0.2`).
 
@@ -121,6 +122,14 @@ Promille does not decide Svetlana's card: a perfect run must be able to score 10
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Base** | `2.5` | `4.0` | `6.0` | `8.0` | `8.4` | `10.0` |
 
+### Base Score for *Finger Pull* (`FingerPullRun.outcome`)
+
+The winner starts at `7.3` (`+0.9` for 2:0), the loser at `3.0` (`+1.6` for a round won, up to `+2.0` for holding out long and getting close). The strongest jerk adds up to `1.6` for the winner and `1.2` for the loser, from `60 kg` to `110 kg`.
+
+### Two at Once
+
+After a duel the jury sits once for both. Every judge holds up two cards, left and right as the two were sitting, there are two high strikers, and the mood of the judges, the crowd and the bell go by the better card. `ScoringScreen.evaluate()` is asked once for each result and knows nothing of the other one.
+
 ### Example Scenarios
 
 | Run Description | Base | Mistakes | Pre-Run BAC | Clara (35%) | Dieter (35%) | Svetlana (30%) | **Final Score** |
@@ -141,6 +150,7 @@ Every upcoming discipline automatically integrates by returning `score` and `mis
 | :--- | :--- | :--- |
 | **Chug Siphon** (*Trichter-Exen*) | Finish time (`s`) | Early swallow / wrong key / bubble chokes |
 | **Mass Lift** (*Masskrug-Stemmen*) | Held duration (`s`) | Beer over the rim: the mug above the red end of the post, or jerked |
+| **Finger Pull** (*Fingerhakeln*) | Rounds won, how long the others lasted, strongest jerk (`kg`) | Pulling before the call |
 | *Kronkorken-Flippen* (planned) | Landing sector (`1–10`) | Puddle splashes / bounced obstacles |
 | *Schlangenlinien-Lauf* (planned) | Distance before fall (`m`) | Curb bumps / barstool collisions |
 

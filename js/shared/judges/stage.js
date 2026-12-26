@@ -15,6 +15,8 @@ export const DESK = 107;      // its top edge
 const DESK_FOOT = 142;
 const BUBBLE = { y: 145, h: 13, w: 90 };
 const STRIKER = { x: 58, y: 163, w: 204, h: 15, from: 66, to: 191, bell: 198 };
+/** After a duel there is one for each of the two. */
+export const PAIR = [6, 176].map((x) => ({ x, y: 163, w: 138, h: 15, from: x + 7, to: x + 85, bell: x + 92 }));
 
 const backdrop = paintedWide(200, (ctx, from, to) => {
     const box = boxOn(ctx);
@@ -93,14 +95,25 @@ export function drawCard(ctx, cx, score, turn = 1) {
     ctx.textAlign = 'left';
 }
 
-/** What the player's trick did to a card. */
-export function drawBonusTag(ctx, x, bonus) {
+/** The paddle of limbs.js once more, for whoever has to hold up two of them. */
+export function drawSecondCard(ctx, x, y, { w, h }) {
     ctx.fillStyle = '#000000';
-    ctx.fillRect(x, 115, 21, 11);
+    ctx.fillRect(x, y - 1, w, h + 2);
+    ctx.fillRect(x - 1, y, w + 2, h);
+    ctx.fillStyle = rgb([6, 4, 1]);
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+}
+
+/** What the player's trick did to a card. */
+export function drawBonusTag(ctx, x, bonus, y = 115) {
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(x, y, 21, 11);
     ctx.fillStyle = bonus > 0 ? rgb([3, 7, 2]) : rgb([7, 3, 2]);
     ctx.font = '7px monospace';
     ctx.textAlign = 'center';
-    drawText(ctx, `${bonus > 0 ? '+' : ''}${bonus.toFixed(1)}`, x + 10, 123);
+    drawText(ctx, `${bonus > 0 ? '+' : ''}${bonus.toFixed(1)}`, x + 10, y + 8);
     ctx.textAlign = 'left';
 }
 
@@ -166,10 +179,11 @@ export function strikerValue(jury, age, total = jury) {
 
 /**
  * The high striker, lying on its side: ten points and a bell. `age` is null as long as
- * nobody has swung the hammer. `jury`: the score before the tent has had its say.
+ * nobody has swung the hammer. `jury`: the score before the tent has had its say. `place`: one
+ * of PAIR, where there are two; its puck can have the colour of the player.
  */
-export function drawStriker(ctx, score, age, time, jury = score) {
-    const { x, y, w, h, from, to, bell } = STRIKER;
+export function drawStriker(ctx, score, age, time, jury = score, place = STRIKER) {
+    const { x, y, w, h, from, to, bell } = place;
     board(ctx, x, y, w, h);
     if (age === null) {
         ctx.fillStyle = rgb([5, 5, 5]);
@@ -197,7 +211,7 @@ export function drawStriker(ctx, score, age, time, jury = score) {
     // the puck, and the bell waiting for it
     ctx.fillStyle = '#000000';
     ctx.fillRect(at(value) - 3, y + 2, 7, 11);
-    ctx.fillStyle = rgb([7, 6, 1]);
+    ctx.fillStyle = place.puck ?? rgb([7, 6, 1]);
     ctx.fillRect(at(value) - 2, y + 3, 5, 9);
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(at(value) - 2, y + 3, 1, 9);

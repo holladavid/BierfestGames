@@ -54,7 +54,7 @@ test('a skipped player gets no result and no promille', () => {
     turn(t, 8);
     t.skipPlayer();
     assert.equal(t.activePlayer.name, 'CLEO');
-    assert.ok(t.isLastPlayer);
+    assert.ok(t.isLastTurn);
     turn(t, 9);
     assert.ok(t.isEventOver);
     assert.deepEqual(t.results.map((r) => r.player_name), ['CLEO', 'ANNA']);

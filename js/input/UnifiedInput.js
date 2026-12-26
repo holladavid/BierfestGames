@@ -5,6 +5,7 @@ const LEFT_HALF = /^(Digit[1-5]|Key[QWERTASDFGZXCV]|ArrowLeft|ShiftLeft|Tab|Back
 const RIGHT_HALF = /^(Digit[67890]|Key[YUIOHJKLBNM]|Arrow(Right|Up|Down)|ShiftRight|Comma|Period|Slash|Semicolon|Quote|Bracket(Left|Right)|Backslash|Minus|Equal|Numpad\d)$/;
 
 const AFTERMATH = 1500; // ms: so long do some go on hammering
+const TABLE = ['many', 'two']; // the modes in which more than one of them is at the keys
 
 /** Which half of the keyboard a key is on: 'left', 'right', or null for keys with another job. */
 export const halfOfKeyboard = (code) => (LEFT_HALF.test(code) ? 'left' : RIGHT_HALF.test(code) ? 'right' : null);
@@ -15,6 +16,7 @@ export const halfOfKeyboard = (code) => (LEFT_HALF.test(code) ? 'left' : RIGHT_H
  * - Supports canvas tap fallback (mode: 'start' for menus, 'split' for A/B gameplay)
  * - Latches ultra-fast taps so no input is ever dropped between animation frames
  * - Counts every finger and every key on its own where the whole table plays (mode: 'many')
+ * - Gives each of two players a half of the screen or keyboard to hold down (mode: 'two')
  * - Fires onUserGesture() directly inside real pointer/touch events to unlock WebAudio
  */
 export default class UnifiedInput {
@@ -41,7 +43,7 @@ export default class UnifiedInput {
         this.pointerSets = []; // active pointers per button / canvas, cleared on focus loss
 
         this.textEntryMode = false;
-        this.canvasMode = 'split'; // 'split' | 'start' | 'many'
+        this.canvasMode = 'split'; // 'split' | 'start' | 'many' | 'two'
         this.manyUntil = 0;
         this.taps = { left: 0, right: 0 }; // 'many': every single finger and key since takeTaps()
         this.onUserGesture = null;
@@ -83,13 +85,13 @@ export default class UnifiedInput {
     }
 
     setCanvasMode(mode) {
-        if (this.canvasMode === 'many' && mode !== 'many') this.manyUntil = performance.now() + AFTERMATH;
-        this.canvasMode = ['start', 'many'].includes(mode) ? mode : 'split';
+        if (TABLE.includes(this.canvasMode) && !TABLE.includes(mode)) this.manyUntil = performance.now() + AFTERMATH;
+        this.canvasMode = ['start', ...TABLE].includes(mode) ? mode : 'split';
     }
 
     /** Letters are typed or hammered on right now: no shortcut may listen to them. */
     get lettersTaken() {
-        return this.textEntryMode || this.canvasMode === 'many' || performance.now() < this.manyUntil;
+        return this.textEntryMode || TABLE.includes(this.canvasMode) || performance.now() < this.manyUntil;
     }
 
     /**
@@ -336,9 +338,11 @@ export default class UnifiedInput {
         const allowKeyActions = !this.textEntryMode;
         const key = (code) => allowKeyActions && Boolean(this.keysDown[code] || this.keyPulse[code]);
         const pulse = this.pendingPulse;
+        const two = this.canvasMode === 'two';
+        const half = (side) => two && Object.keys({ ...this.keysDown, ...this.keyPulse }).some((code) => key(code) && halfOfKeyboard(code) === side);
 
         this.state.BUTTON_A = !many && Boolean(
-            key('KeyA') || key('ArrowLeft') ||
+            key('KeyA') || key('ArrowLeft') || half('left') ||
             this.uiTouch.a ||
             this.canvasTouch.left ||
             pulse.a ||
@@ -346,7 +350,7 @@ export default class UnifiedInput {
         );
 
         this.state.BUTTON_B = !many && Boolean(
-            key('KeyD') || key('KeyB') || key('ArrowRight') ||
+            (!two && (key('KeyD') || key('KeyB'))) || key('ArrowRight') || half('right') ||
             this.uiTouch.b ||
             this.canvasTouch.right ||
             pulse.b ||
@@ -357,7 +361,7 @@ export default class UnifiedInput {
             key('Enter') || key('Space') ||
             this.uiTouch.start ||
             this.canvasTouch.start ||
-            (this.canvasTouch.left && this.canvasTouch.right) ||
+            (!two && this.canvasTouch.left && this.canvasTouch.right) || // in the hands of two that means nothing
             pulse.start ||
             gp.start
         );

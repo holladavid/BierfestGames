@@ -20,6 +20,7 @@ import { BLACK, CX, WHITE, ball, box, rect, stick } from './frontPixels.js';
 //     feet [px, px]: how far each foot is off the ground
 //     out: how much wider the shoulders are than on the plain figure (builds.js), px on each side
 //     floor: where the ground is; legs: { x: [left, right], w, sock } of the calves
+//     mirrored: the figure is drawn the other way round
 //     act: what a ritual (rituals/) or a drink (drinks/) does with the trademark; {} most of the time
 
 const WOOD = [rgb([5, 3, 1]), rgb([3, 1, 0])];
@@ -46,6 +47,19 @@ export function clover(ctx, x, y) {
 }
 
 export const QUIRKS = {
+    smith: { // the pride of the Lower Village: a leather apron, and the small hammer
+        body(ctx, { ty }) {
+            const [leather, seam] = [rgb([4, 2, 1]), rgb([2, 1, 0])];
+            box(ctx, leather, CX - 6, ty + 4, 13, 10);
+            box(ctx, leather, CX - 10, ty + 14, 21, 17);
+            rect(ctx, leather, CX - 6, ty + 12, 13, 4);
+            rect(ctx, seam, CX - 10, ty + 14, 21, 1);
+            rect(ctx, seam, CX - 1, ty + 20, 6, 5); // the pocket
+            for (const x of [CX - 9, CX + 7]) rect(ctx, seam, x, ty, 3, 5);
+            stick(ctx, WOOD[0], CX + 1, ty + 13, CX + 1, ty + 21, 2);
+            box(ctx, STEEL[1], CX - 2, ty + 10, 8, 4);
+        }
+    },
     sepp: {
         behind(ctx, { ty: shoulders, act, out }) { // his chair, strapped to his back; now and then it hiccups
             const ty = shoulders - (act.hic ?? 0);
@@ -206,8 +220,12 @@ export const QUIRKS = {
         }
     },
     toni: {
-        body(ctx) { // her place of work, on the apron
+        body(ctx, { mirrored }) { // her place of work, on the apron
             ctx.save();
+            if (mirrored) { // it can be read all the same
+                ctx.translate(2 * CX, 0);
+                ctx.scale(-1, 1);
+            }
             ctx.textAlign = 'center';
             ctx.font = '6px monospace';
             ctx.fillStyle = BLACK;
@@ -271,7 +289,7 @@ export const QUIRKS = {
         }
     },
     liesl: {
-        front(ctx, { hx, hy, ty, time, tilt, lift, act, out }) { // Gustl looks over her shoulder and chews a ticket
+        front(ctx, { hx, hy, ty, time, tilt, lift, act, out, mirrored }) { // Gustl looks over her shoulder and chews a ticket
             const chew = act.gape ? 2 : Math.floor(time * (act.munches ? 9 : 4)) % 2;
             const [x, y] = [CX - 23 - out + (act.reach ?? 0), ty - 15];
             const [coat, shade] = [rgb([7, 7, 6]), rgb([5, 5, 5])];
@@ -289,7 +307,7 @@ export const QUIRKS = {
             if (!act.gape) box(ctx, act.munches === 'gold' ? GOLD : rgb([7, 3, 5]), x - 3, y + 9 + chew, 5, 3);
             box(ctx, WHITE, hx + 10 + tilt, hy - 9 + lift, 4, 7); // her lucky ticket, tucked into the scarf
             rect(ctx, RED, hx + 11 + tilt, hy - 7 + lift, 2, 1);
-            rect(ctx, RED, hx + 12 + tilt, hy - 6 + lift, 1, 3);
+            rect(ctx, RED, hx + (mirrored ? 11 : 12) + tilt, hy - 6 + lift, 1, 3); // number 7, from either side
         }
     },
     alois: {

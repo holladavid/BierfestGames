@@ -60,10 +60,15 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
   * **The tent gets quieter:** it starts with *Bier her!* and goes on in the minor, on tiptoe, until everybody holds their breath and counts the seconds. The heart beats faster the less strength is left. In the end the mug breaks, the tent sings the last line, and on *um!* whoever has not done well falls over.
   * The eight tricks work here too, each with pictures and sounds of its own: a neck long enough for a secret sip, lift-off by Rocket Fart, a nightcap and a padlock for the Sleep Drinker, an avalanche, an angel on the rim.
   * **Score:** `4.0` for 10 seconds, then `0.2` more per second, `10.0` from 40 s on. World record to beat: `32.0 s`.
-* **The Same Tent Everywhere:** in both events a hen walks up and down the table (and falls over when Hias does his trick), one guest sleeps nearest to the stage, a grandmother knits, the waitress squeezes through the aisle, Waldi looks out from under the cloth, shoes tap below it, and there are notes pinned to it (*Lost: teeth, still chewing*). While nothing happens on the stage somebody calls out what he thinks of it. How much there is room for depends on the screen.
+* **Event 3 — Finger Pull (*Fingerhakeln*), the first duel:** two players at one phone, two fingers in one leather strap, best of three. *The rules are all there; its own stage, its song and the eight tricks are still to come.*
+  * One button each: **hold to pull** (that costs breath), **let go to breathe**, and pull while the other one breathes: that is a **jerk**. Whoever watches the other one beats whoever hammers.
+  * *Fertig... Ziagt's!* Too soon is a warning, the second time it costs the round. After 20 seconds the referee has seen enough.
+  * **Neighbours in the table meet**, the best two last. Whoever is left over, or alone, gets the **Smith** of the Lower Village, who only takes his little finger.
+  * One jury for both: two cards from every judge, two high strikers, and each end of the rope pulls for one of the two. World record to beat: a jerk of `110.0 kg`.
+* **The Same Tent Everywhere:** in all events a hen walks up and down the table (and falls over when Hias does his trick), one guest sleeps nearest to the stage, a grandmother knits, the waitress squeezes through the aisle, Waldi looks out from under the cloth, shoes tap below it, and there are notes pinned to it (*Lost: teeth, still chewing*). While nothing happens on the stage somebody calls out what he thinks of it. How much there is room for depends on the screen.
 * **World Records:** every discipline has one; Chug Siphon's starts at `9.00 s`. A run that beats it is saved at once with name, figure, result, date and time, and gets a card of its own while *Ein Prosit* plays. The record to beat is on the rules card and in a corner during play. Records are kept in the browser of the device (`localStorage`, key `bierfest-games.records`); clearing the site's data resets them.
-* **Pause, Skip, Abort:** `Esc` / `P` / the `PAUSE` button (or switching away from the game) stops the clock. From there: resume (with a short count-in), skip the player, or abort the event. Skip, abort and rematch ask first.
-* **Tournament & Promille:** everyone starts a tournament (`START!` in the lobby) at `0.0‰` and plays every registered discipline in turn. Promille only go up where somebody drinks (Chug Siphon: `+0.4‰`, half of it with an iron liver); holding a Mass sweats out `0.1‰`. A rematch carries it on, and going back to the lobby ends the tournament.
+* **Pause, Skip, Abort:** `Esc` / `P` / the `PAUSE` button (or switching away from the game) stops the clock. From there: resume (with a short count-in), skip the player (or the duel), or abort the event. Skip, abort and rematch ask first.
+* **Tournament & Promille:** everyone starts a tournament (`START!` in the lobby) at `0.0‰` and plays every registered discipline in turn. Promille only go up where somebody drinks (Chug Siphon: `+0.4‰`, half of it with an iron liver); holding a Mass or pulling fingers sweats out `0.1‰`. A rematch carries it on, and going back to the lobby ends the tournament.
 * **Behind the Tent:** between two events everybody can have some of what they have brought along: sixteen favourite drinks, each with a scene of its own (Sepp keeps his in a chair leg, Gretl drinks standing on her head, Gertrud goes first), enough for three times a tournament. Promille make you stronger and tougher, and worse at balance and technique; the slate shows what the next one would change for the next event. Nobody has to: one tap leads straight on.
 * **Overall Table:** with two or more disciplines, each event's table is followed by the standings (judges' scores added up, a tie goes to whoever won more events), and the podium honours the overall ranking.
 * **16 Figures to Choose From:** 8 Bavarians in Lederhosen and 8 in Dirndl, each an oddball with a build, a clothing colour, a face and a trademark of its own. There are barrels, beanpoles, wardrobes and half pints (who get a crate of beer to stand on when the hose hangs too high): Sepp carries his chair on his back, Hias wears a cabbage, Toni sleeps behind her shades, a goat looks over Liesl's shoulder. The whole cast: [`doc/bierfest-games-characters.md`](./doc/bierfest-games-characters.md). Picked first in the lobby, never twice; the player takes over the figure's name. Seen again at the Stammtisch, in the tables, above the judges and on the podium.
@@ -83,6 +88,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 | Button A / Left / Prev / Rematch | `A` or `Left Arrow` | Left half of the picture (in game) / buttons in the picture | Barrel `A` or anywhere in the left half (in game), `A` button | D-Pad Left / Button A |
 | Button B / Right / Next / Lobby | `D`, `B`, or `Right Arrow` | Right half of the picture (in game) / buttons in the picture | Barrel `B` or anywhere in the right half (in game), `B` button | D-Pad Right / Button B |
 | Start / Confirm / Continue | `Space` or `Enter` | Click the picture | Tap the picture, or `START` button | Start / Button X |
+| Two at once (Finger Pull: hold; tug of war: hammer) | Any key on your half of the keyboard | Halves of the picture | Halves of the picture, or `A` and `B` | D-Pad Left / Right |
 | Pause (game & judges) | `Esc` or `P` | `PAUSE` | `PAUSE` | Select / Back |
 | Rename (Lobby, sponsor screen) | `Up Arrow` | `RENAME` | `RENAME` | D-Pad Up |
 | Back (Lobby / Jukebox) | `Esc` | `< TITLE`, `< BACK` / `EXIT` | `< TITLE`, `< BACK` / `EXIT` | — |
@@ -102,6 +108,8 @@ See [`doc/bierfest-games-ui-ux-guidelines.md`](./doc/bierfest-games-ui-ux-guidel
 2. Start **Live Server** (configured in `.vscode/settings.json` for port **`5501`**).
 3. Open `http://127.0.0.1:5501` in your browser (or your machine's local IP with `:5501` on your phone).
 
+Add `?event=3` to the address to play only the third event, or `?event=3,1` for two of them in that order.
+
 ### Option 2: Vite Dev Server
 ```bash
 npm install
@@ -117,7 +125,7 @@ There is nothing to build: copy the repository folder to any static web host. It
 
 ```bash
 npm run lint       # ESLint
-npm test           # wide and full screen, judges, lobby and keyboard, simulated runs, the tent and its band, discipline runner, tournament rules, world records, sound chip and music data, figures, flags, trick balance
+npm test           # wide and full screen, judges, lobby and keyboard, simulated runs, the tent and its band, discipline runner, tournament rules, duels, world records, sound chip and music data, figures, flags, trick balance
 npm run test:e2e   # plays a whole tournament in Chromium and checks audio levels (once before: npx playwright install chromium)
 ```
 

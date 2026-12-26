@@ -1,10 +1,21 @@
 import chugSiphon from './chug-siphon/index.js';
+import fingerPull from './finger-pull/index.js';
 import massLift from './mass-lift/index.js';
 
 /**
  * The events of a tournament, in playing order.
  * A new discipline is added here and nowhere else; see doc/ADDING_A_DISCIPLINE.md.
  */
-export const DISCIPLINES = [chugSiphon, massLift];
+export const DISCIPLINES = [chugSiphon, massLift, fingerPull];
 
 export const findDiscipline = (id) => DISCIPLINES.find((discipline) => discipline.id === id) || null;
+
+/**
+ * What a tournament consists of: everything, or what the link asks for. `?event=3` plays only the
+ * third one, `?event=3,1` two of them in that order: for trying something out.
+ */
+export function eventsFor(search = '') {
+    const wanted = (new URLSearchParams(search).get('event') ?? '').split(',').map((n) => DISCIPLINES[Number(n) - 1]);
+    const known = [...new Set(wanted.filter(Boolean))];
+    return known.length ? known : DISCIPLINES;
+}

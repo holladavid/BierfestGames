@@ -147,7 +147,12 @@ export const WAITRESS_LOOK = {
     hair: [[4, 1, 0], [2, 1, 0]], top: [[1, 3, 6], [0, 2, 4]], apron: [[7, 7, 7], [5, 5, 6]]
 };
 
-export const getLook = (id) => LOOKS.find((look) => look.id === id) || DEFAULT_LOOK;
+/** He sits down where somebody has nobody to sit down with; nobody's to pick, either. */
+export const SMITH_LOOK = man('smith', 'THE SMITH', {
+    build: 'wardrobe', top: 'black', hair: 'black', style: 'bald', beard: 'full', legwear: 'black', mouth: 'flat', girth: 1
+});
+
+export const getLook = (id) => LOOKS.find((look) => look.id === id) ?? (id === SMITH_LOOK.id ? SMITH_LOOK : DEFAULT_LOOK);
 
 /**
  * A free figure for the next player: from the same row as the last one, and if possible

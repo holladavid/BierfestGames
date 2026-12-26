@@ -27,7 +27,7 @@ export function drawRulesCard(ctx, { player, eventNumber, title, rules, perk = n
     drawText(ctx, `UP NEXT: ${player.name}`, 60, 56, 168);
 
     // The right side belongs to the player's figure
-    drawFrame(ctx, 226, 44, 60, 86);
+    drawFigureFrame(ctx, 226, 44, 60, 86);
     const stance = stanceAt(player.promille, time);
     drawFrontFigure(ctx, getLook(player.look), 257, 128, { ...stance, sway: Math.max(-2, Math.min(2, stance.sway ?? 0)) }); // there is not much room in it
 
@@ -71,7 +71,7 @@ export function drawRulesCard(ctx, { player, eventNumber, title, rules, perk = n
 }
 
 /** A framed photograph, taken by the brother-in-law. */
-function drawFrame(ctx, x, y, w, h) {
+export function drawFigureFrame(ctx, x, y, w, h) {
     piece(ctx, `frame ${w} ${h}`, x - 2, y - 2, w + 4, h + 4, (sheet) => {
         box(sheet, '#000000', 0, 0, w + 4, h + 4);
         box(sheet, [6, 4, 1], 1, 1, w + 2, h + 2);

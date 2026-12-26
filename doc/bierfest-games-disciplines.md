@@ -81,7 +81,26 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 *   **Wie lange halten sie?** Simulierte Spieler (Mittel bei 0,4 ‰, dem Rest vom Trichter): erste Runde 13 s, Partygast 19 s, Stammgast 30 s, Champion 39 s. Wer nur festhält, schafft 9 bis 10 s, wer nur hämmert, 15 s.
 *   **Alkohol-Auswirkung:** **−0,1 ‰**. Hier wird nur gehalten, ein Teil wird ausgeschwitzt. Gefragt sind **Kraft**, **Ausdauer** und **Balance** (das Zittern): Am besten hält man mit etwa 0,8 bis 1,0 ‰, ab 1,6 ‰ schlechter als vorher.
 
-### Disziplin 3: „Kronkorken-Flippen“ (Bottlecap-Skeet)
+### Disziplin 3: „Fingerhakeln“ (*Finger Pull*)
+*Ein Duell: Zwei Finger, ein Lederriemen. Wer den anderen über den Tisch zieht, gewinnt.*
+
+> **Stand:** spielbarer Kern, `js/disciplines/finger-pull/`. Die Regeln einer Runde stehen ohne Bild und Ton in `Bout.js`, der Kopf des Schmieds in `smith.js`. Es fehlen noch: die eigene Bühne mit sitzenden Figuren und Nahaufnahme, die Musik (*Tiroler Holzhackerbuab'n*) und die acht Tricks. Geprüft in `tests/duel.test.mjs`.
+
+*   **Zwei auf einmal:** Das Handy liegt auf dem Tisch, links spielt A, rechts B. Am Rechner gehört jedem eine Hälfte der Tastatur. Es geht los, wenn beide `READY` gedrückt haben.
+*   **Wer gegen wen:** Nachbarn in der Gesamttabelle, der Erste gegen den Zweiten, der Dritte gegen den Vierten. Das Spitzenduell kommt zuletzt. Wer übrig bleibt oder allein spielt, bekommt den **Schmied vom Unterdorf**. Er nimmt nur den kleinen Finger (`handicap`) und steht in keiner Tabelle.
+*   **Steuerung, ein Knopf für jeden:**
+    *   **Halten zieht** und kostet Luft (voll sind knapp drei Sekunden). Wer ganz leer ist, japst 0,7 s lang und kann gar nichts.
+    *   **Loslassen schnauft.** Im ersten Drittel einer Sekunde hängt der Finger fast wehrlos im Riemen, danach hält er mit gut der halben Kraft.
+    *   **Ziehen, während der andere schnauft, ist ein Ruck.** Je schneller man reagiert, desto stärker. Ziehen gegen einen, der zieht, bewegt nichts und kostet zusätzlich Luft.
+    *   Wer 2,2 s lang gar nicht zieht, wird gezogen. Zusehen gewinnt nicht.
+*   **Ablauf:** Zwei gewonnene Runden entscheiden. „Fertig...“, dann nach 0,8 bis 2,0 s „Ziagt's!“. Wer vorher drückt, wird einmal verwarnt, danach kostet es die Runde. Drücken beide zu früh, gibt es nur Schimpfe. Wer den Ruf schneller hört, hat den ersten Ruck. Ab 5 s wird jede Runde schneller, nach **20 s** bricht der Schiedsrichter ab, und wer vorn liegt, gewinnt.
+*   **Anzeige:** Der Ring des Fasses ist die Luft, dazu Gesicht und Farbe der Figur. Der rote Knoten auf der Leiste unten zeigt, wer vorn liegt.
+*   **Wertung:** Sieger 7,3 (2:0: +0,9), Verlierer 3,0 (+1,6 für eine gewonnene Runde, bis +2,0 für zähen Widerstand). Der stärkste Ruck bringt bis 1,6 oder 1,2 dazu. Ein Fehlstart ist ein Fehler. Es gibt **eine Jury für beide**: Jeder Richter zeigt zwei Karten.
+*   **Weltrekord:** der stärkste Ruck in **Kilo**, Startwert 110,0 kg. Den kann auch der Verlierer aufstellen, der Schmied nicht.
+*   **Wer gewinnt?** Simuliert, je Runde: Wer auf den anderen schaut, schlägt alle, die nur halten, hämmern oder raten, in über 90 % der Fälle (3 bis 10 s). Zwei gleich Gute brauchen 11 bis 14 s. Gegen den Schmied gewinnt ein Anfänger jede dritte Runde, wer schaut, fast jede.
+*   **Alkohol-Auswirkung:** **−0,1 ‰**, denn beide Hände haben zu tun. Gefragt sind **Kraft**, **Ausdauer** (längerer Atem) und **Technik** (der Ruck, und wie lange der Finger wehrlos ist): Bis gut 1 ‰ hilft es ein wenig (52 bis 60 % statt 50 % der Runden), ab 2 ‰ verliert man öfter als nüchtern, und wer sich auf seinen Blick verlässt, schon ab 1,6 ‰.
+
+### Disziplin 4: „Kronkorken-Flippen“ (Bottlecap-Skeet)
 *Ein zweistufiger Präzisionstest mit physikalischen Hindernissen, ähnlich dem Tontaubenschießen [231, 36].*
 
 *   **Szenario:** Der Charakter muss einen Kronkorken über einen langen Kneipentisch schnippen. Auf dem Tisch befinden sich zufällig platzierte Hindernisse (Bierpfützen, leere Gläser, Erdnussschalen). Am Ende des Tisches befindet sich eine Zielzone mit unterschiedlichen Punktebereichen (Sektoren von 1 bis 10).
@@ -92,7 +111,7 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 *   **Siegerehrungs-Relevanz:** Gewertet wird der Sektor, in dem der Kronkorken liegen bleibt. Rutscht er über den Tisch hinaus, gibt es 0 Punkte.
 *   **Alkohol-Auswirkung:** **0,0 ‰**, denn hier wird nicht getrunken. Gefragt ist **Technik**: Wer vorher hinter dem Zelt war, zielt schlechter.
 
-### Disziplin 4: „Der Schlangenlinien-Lauf“ (The Drunken Walk)
+### Disziplin 5: „Der Schlangenlinien-Lauf“ (The Drunken Walk)
 *Ein Geschicklichkeits- und Reaktionstest, der die physische Beeinträchtigung durch Alkohol direkt spürbar macht [236].*
 
 *   **Szenario:** Der Charakter schwankt im Zickzack-Kurs über eine kurvige, schmale Kneipengasse voller Hindernisse (Barhocker, schlafende Gäste, Pfützen).
@@ -110,7 +129,7 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 > **Stand:** spielbar. Wirkung in `js/shared/promille.js`, Getränke in `js/shared/athlete/drinks/`, Bildschirm in `js/ui/BreakScreen.js` und `js/ui/behindTheTent.js`, Buchhaltung in `Tournament.js`. Geprüft in `tests/drinks.test.mjs`.
 
 1.  **Der Pegel steigt nur, wo getrunken wird.** In allen anderen Disziplinen bleibt er gleich oder sinkt (`promille` in der Beschreibung der Disziplin, darf negativ sein). Unter 0 geht es nicht.
-2.  **Jeder Athlet hat seinen Lieblingstrunk dabei**, genug für **drei Portionen je Turnier**. Getrunken wird **zwischen den Disziplinen**, hinter dem Zelt, unmittelbar bevor man an der Reihe ist. Wie man die drei verteilt, ist jedem selbst überlassen.
+2.  **Jeder Athlet hat seinen Lieblingstrunk dabei**, genug für **drei Portionen je Turnier**. Getrunken wird **zwischen den Disziplinen**, hinter dem Zelt, unmittelbar bevor man an der Reihe ist. Vor einem Duell gehen beide, einer nach dem anderen. Wie man die drei verteilt, ist jedem selbst überlassen.
 3.  **Niemand muss.** Wer nicht will, geht mit einem Tipp weiter. Wer nichts mehr hat, kommt gar nicht erst hinter das Zelt.
 4.  Vor der ersten Disziplin gibt es keine Pause: Alle beginnen nüchtern. Eine Revanche füllt nichts nach, ein ganzes neues Turnier schon.
 
@@ -131,6 +150,7 @@ Kraft und Ausdauer steigen anfangs und dann kaum noch, Balance und Technik falle
 | :--- | :--- | :--- | :--- |
 | Trichter-Exen | Ausdauer, Technik | +0,4 | – (erste Disziplin) |
 | Masskrug-Stemmen | Kraft, Ausdauer, Balance | −0,1 | hilft, aber nur einer oder zwei |
+| Fingerhakeln | Kraft, Ausdauer, Technik | −0,1 | hilft ein wenig, aber nur einer |
 | Kronkorken-Flippen (geplant) | Technik | 0 | schadet |
 | Schlangenlinien-Lauf (geplant) | Balance | +0,3 | schadet sehr |
 

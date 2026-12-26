@@ -15,7 +15,8 @@ only has to implement the game itself. Everything around it already exists:
 
 The smallest complete example is `tests/fixtures/tap-sprint.js`. The full ones are
 `js/disciplines/chug-siphon/` (rhythm, one button after the other) and
-`js/disciplines/mass-lift/` (balance, a button that is held).
+`js/disciplines/mass-lift/` (balance, a button that is held). For an event in which two meet, see
+[section 10](#10-two-at-a-time) and `js/disciplines/finger-pull/`.
 
 Before the first line of code, find the event its place in the village: where it happens, which
 regular or animal takes part, which running joke goes on. The recipe is in
@@ -27,7 +28,7 @@ regular or animal takes part, which running joke goes on. The recipe is in
 ```
 js/disciplines/<name>/
   index.js        the description (below)
-  <Name>Run.js    one player's turn, extends DisciplineRun
+  <Name>Run.js    one turn, extends DisciplineRun
   scene.js, hud.js, sounds.js   optional, once the run class gets long
 ```
 
@@ -160,7 +161,7 @@ is called in any case, once, before `countIn(0)`.
 ```
 
 `mode: 'split'` maps the two halves of the picture to A and B, `mode: 'start'` makes any tap
-on the picture START. (`'many'` counts every single tap for a whole table, see
+on the picture START. (`'two'` gives each of two players a half of the picture or keyboard, section 10. `'many'` counts every single tap for a whole table, see
 `input.takeTaps()`; the tug of war in front of the jury uses it.) A label of `—` hides that button. On a phone in landscape there are no
 buttons with labels: there the barrels of `drawActionButtons` are the buttons, so draw them, with a caption.
 
@@ -331,6 +332,7 @@ how loud they are.
 
 ## 9. Tests
 
+*   To try it yourself, open the game with `?event=3` (its place in the registry): a tournament of that event alone.
 *   Keep the game logic free of DOM access, so a bot can play it in Node with a simulated
     clock. See `tests/chug.test.mjs`: it checks the score curve, a perfect run, a poor run
     and that the frame rate makes no difference.
@@ -338,3 +340,31 @@ how loud they are.
 *   `npm run test:e2e` clicks through the whole game in a browser. It plays each turn with
     the steps written for Chug Siphon, so a new event needs its own steps in
     `tests/e2e/smoke.mjs`.
+
+## 10. Two at a time
+
+With `duel: true` in the description a turn belongs to two players, and `opponent` says who sits
+down with whoever is left over:
+
+```js
+duel: true,
+opponent: { id: 'house_smith', name: 'THE SMITH', look: 'smith', sponsor: null, promille: 0, house: true },
+```
+
+`Tournament` pairs neighbours of the overall table, the best two last. A player with `house: true` has
+no bottle, sets no records and appears in no table; how they play is up to the event
+(`finger-pull/smith.js`). What is different for the run:
+
+*   The constructor receives `players` as well, left and right. `player` is the one on the left.
+*   There is no warm-up and no countdown. Both say that they are ready, then comes `begin()`, and the
+    start signal is the event's own business: a duel may need several of them.
+*   `controls()` returns `mode: 'two'`. Then `BUTTON_A` is the left half of the picture or keyboard and
+    `BUTTON_B` the right one, both can be held at the same time without that being `START`, and the
+    letters are no shortcuts. Read them with `isPressed()`.
+*   `outcome()` returns an array of two, and each entry says `won: true` or `false` as well.
+*   `drawFrontFigure(..., { mirrored: true })` turns a figure to the other side; what is written on it
+    can still be read.
+
+The cards before and after (`shared/DuelViews.js`), two cards per judge, the rope between the two and
+the tables need nothing from you. Two buttons on one phone: say with the picture whose side is whose, and
+never let one player's fault cost the other anything.

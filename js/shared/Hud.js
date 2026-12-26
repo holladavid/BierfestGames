@@ -55,7 +55,7 @@ export function drawNamePlate(ctx, player) {
  * @param {string} [state.lockedLabel] what they say instead of WAIT
  * @param {{a: boolean, b: boolean}} [state.lit] instead of `next`, where both can be wanted
  * @param {string[]} [state.subs] what stands below A and B, up to 11 characters
- * @param {number} [state.waiting] 0..1: how much of a break B still needs
+ * @param {number|{a: number, b: number}} [state.waiting] 0..1: how much of a break B still needs, or each of the two
  */
 export function drawActionButtons(ctx, {
     next = null, locked, lockedLabel = 'WAIT', flashA, flashB, mobile, lit = null, subs = null, waiting = 0
@@ -96,8 +96,8 @@ export function drawActionButtons(ctx, {
 
     const [a, b] = subs ?? (mobile ? ['TAP A', 'TAP B'] : ['LEFT / [A]', 'RIGHT / [D]']);
     const at = view.buttons; // at the edge of a wide screen: that is where the thumbs are
-    draw(at.a, 'A', a, lit ? lit.a : next === 'BUTTON_A', flashA);
-    draw(at.b, 'B', b, lit ? lit.b : next === 'BUTTON_B', flashB, waiting);
+    draw(at.a, 'A', a, lit ? lit.a : next === 'BUTTON_A', flashA, waiting.a ?? 0);
+    draw(at.b, 'B', b, lit ? lit.b : next === 'BUTTON_B', flashB, waiting.b ?? waiting);
 }
 
 /** The head of a barrel, 41 px across; `lit` turns its hoop green. */

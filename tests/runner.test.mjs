@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import DisciplineRunner from '../js/disciplines/DisciplineRunner.js';
-import { DISCIPLINES } from '../js/disciplines/registry.js';
+import { DISCIPLINES, eventsFor } from '../js/disciplines/registry.js';
 import { TRAITS } from '../js/shared/promille.js';
 import tapSprint from './fixtures/tap-sprint.js';
 
@@ -113,4 +113,10 @@ test('every registered discipline describes itself completely', () => {
         assert.ok(!ids.has(discipline.id), `${discipline.id} is taken`);
         ids.add(discipline.id);
     }
+});
+
+test('a link can ask for certain events; anything else is the whole evening', () => {
+    assert.deepEqual(eventsFor('?event=3'), [DISCIPLINES[2]]);
+    assert.deepEqual(eventsFor('?event=3,1,3'), [DISCIPLINES[2], DISCIPLINES[0]]);
+    for (const search of ['', '?event=', '?event=0', '?event=99', '?event=beer', '?x=1']) assert.equal(eventsFor(search), DISCIPLINES, search);
 });

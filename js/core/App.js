@@ -8,7 +8,7 @@ import StateMachine, { STATES } from './StateMachine.js';
 import IntroAnimation from '../ui/IntroAnimation.js';
 import LobbyManager from '../ui/LobbyManager.js';
 import DisciplineRunner from '../disciplines/DisciplineRunner.js';
-import { DISCIPLINES } from '../disciplines/registry.js';
+import { eventsFor } from '../disciplines/registry.js';
 import { drawGetReady } from '../shared/Overlays.js';
 import { drawEventTable, drawOverallTable, writingTime } from '../ui/Standings.js';
 import { ANNOUNCEMENTS, playAnnouncement } from '../shared/inn/announcements.js';
@@ -334,29 +334,31 @@ render: () => {
 
         this.stateMachine.registerState(STATES.BREAK, {
             onEnter: () => this.breakScreen.start({
-                player: this.tournament.activePlayer,
+                player: this.tournament.drinker,
                 next: this.tournament.event,
-                drink: () => this.tournament.drink(),
+                drink: (player) => this.tournament.drink(player),
                 track: this.titleTrack()
             }),
             update: (dt, input) => {
                 this.breakScreen.update(dt, input);
-                if (this.breakScreen.done) this.stateMachine.transitionTo(STATES.PLAYING);
+                if (!this.breakScreen.done) return;
+                this.tournament.leaveBreak(this.breakScreen.player);
+                this.startTurn(); // in a duel the other one may be thirsty, too
             },
             render: () => this.breakScreen.render(this.input.isMobileMode())
         });
 
         this.stateMachine.registerState(STATES.PLAYING, {
             onEnter: () => {
-                const { event, activePlayer, eventNumber, leader } = this.tournament;
-                this.runner.start(event, activePlayer, eventNumber, leader);
+                const { event, activePlayers, eventNumber, leader } = this.tournament;
+                this.runner.start(event, activePlayers, eventNumber, leader);
             },
             update: (dt, input) => {
                 this.runner.update(dt, input);
                 if (this.runner.done && this.tournament.activePlayer) {
-                    const { result } = this.runner;
-                    this.tournament.recordRun(result);
-                    this.scoringScreen.show(result, this.tournament.isLastPlayer, this.tournament.event, this.tournament.juryMode());
+                    const { results } = this.runner;
+                    this.tournament.recordRun(results);
+                    this.scoringScreen.show(results, this.tournament.isLastTurn, this.tournament.event, this.tournament.juryMode());
                     this.stateMachine.transitionTo(STATES.JUDGES_SCORING);
                 }
             },
@@ -367,11 +369,7 @@ render: () => {
             update: (dt, input) => {
                 this.scoringScreen.update(dt, input);
                 if (this.scoringScreen.isFinished()) {
-                    this.tournament.confirmScore(
-                        this.scoringScreen.getFinalScore(),
-                        this.scoringScreen.getJudgeBreakdown(),
-                        this.scoringScreen.getTentPoints()
-                    );
+                    this.tournament.confirmScores(this.scoringScreen.getScores());
                     this.showNextTurn();
                 }
             },
@@ -612,7 +610,7 @@ render: () => {
     openPauseMenu() {
         const inRun = this.stateMachine.currentState === STATES.PLAYING;
         const inBreak = this.stateMachine.currentState === STATES.BREAK;
-        const name = this.tournament.activePlayer?.name ?? '';
+        const name = inBreak ? this.breakScreen.player.name : this.tournament.turnName;
         this.resumeTimer = 0;
         if (inRun) this.runner.run.onPause();
         else if (!inBreak) this.scoringScreen.onPause();
@@ -625,7 +623,7 @@ render: () => {
                 { label: 'RESUME', run: () => this.resume() },
                 // A finished run already counts; only an unfinished one can be skipped
                 ...(inBreak || (inRun && this.runner.phase !== 'FINISHED')
-                    ? [{ label: 'SKIP PLAYER', run: () => this.confirmSkip() }] : []),
+                    ? [{ label: this.tournament.activePlayers.length > 1 ? 'SKIP DUEL' : 'SKIP PLAYER', run: () => this.confirmSkip() }] : []),
                 { label: this.tournament.events.length > 1 ? 'END GAME' : 'ABORT EVENT', run: () => this.confirmAbort(), bad: true }
             ],
             onCancel: () => this.resume()
@@ -641,7 +639,7 @@ render: () => {
     confirmSkip() {
         const back = () => this.openPauseMenu();
         this.menu.open({
-            title: `SKIP ${this.tournament.activePlayer?.name ?? 'PLAYER'}?`,
+            title: `SKIP ${this.tournament.turnName || 'PLAYER'}?`,
             note: 'NO SCORE FOR THIS TURN. THE BAND DRINKS THE BEER.',
             caller: { who: 'host', says: 'LEGS GONE ALREADY?' },
             options: [
@@ -816,7 +814,7 @@ render: () => {
 
     /** START! in the lobby: a new tournament, everybody sober again. */
     startTournament() {
-        this.tournament.begin(this.lobby.players, DISCIPLINES);
+        this.tournament.begin(this.lobby.players, eventsFor(window.location.search));
         this.startTurn();
     }
 

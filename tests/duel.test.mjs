@@ -1,0 +1,420 @@
+/**
+ * Two at a time: who meets whom, how a duel gets from the rules card to the jury and into the
+ * tables, and the rules of Finger Pull, the first event of that kind.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import DisciplineRunner from '../js/disciplines/DisciplineRunner.js';
+import Tournament from '../js/core/Tournament.js';
+import Bout, { LIMIT } from '../js/disciplines/finger-pull/Bout.js';
+import fingerPull from '../js/disciplines/finger-pull/index.js';
+import SmithsHead, { SMITH } from '../js/disciplines/finger-pull/smith.js';
+import { LOOKS, SMITH_LOOK, getLook } from '../js/shared/athlete/looks.js';
+import ScoringScreen from '../js/ui/ScoringScreen.js';
+
+const DT = 1 / 60;
+const synth = new Proxy({}, { get: (_, key) => (key === 'ctx' ? null : () => {}) });
+/** The same dice every time. */
+const dice = (seed = 7) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+
+// --- Who meets whom ----------------------------------------------------------------------
+
+const party = (n) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
+const single = { id: 'single' };
+const names = (tournament) => tournament.turns.map((turn) => turn.map(({ name }) => name));
+
+/** A tournament after one ordinary event in which P0 was best, P1 second and so on. */
+function afterOne(n) {
+    const t = new Tournament();
+    t.begin(party(n), [single, fingerPull]);
+    for (let i = 0; i < n; i++) {
+        t.recordRun({ player_id: `p${i}`, player_name: `P${i}`, raw_value: 1, calculated_score: 9 - i, promille_added: 0.4 });
+        t.confirmScore(9 - i, []);
+    }
+    t.nextEvent();
+    return t;
+}
+const outcomeOf = (player, score = 5) => ({ player_id: player.id, player_name: player.name, raw_value: 80, calculated_score: score, promille_added: -0.1 });
+
+test('neighbours in the table meet, the best two last; whoever is left over gets the Smith', () => {
+    assert.deepEqual(names(afterOne(4)), [['P2', 'P3'], ['P0', 'P1']]);
+    assert.deepEqual(names(afterOne(5)), [['P4', SMITH.name], ['P2', 'P3'], ['P0', 'P1']]);
+    assert.deepEqual(names(afterOne(1)), [['P0', SMITH.name]]);
+    assert.equal(afterOne(8).turns.length, 4);
+    const first = new Tournament(); // nobody has any points yet
+    first.begin(party(3), [fingerPull]);
+    assert.deepEqual(names(first), [['P2', SMITH.name], ['P0', 'P1']]);
+    assert.deepEqual(names(afterOne(2)).flat().sort(), ['P0', 'P1']);
+});
+
+test('everybody ends up in the table once, the Smith does not', () => {
+    for (let n = 1; n <= 8; n++) {
+        const t = afterOne(n);
+        while (!t.isEventOver) {
+            const results = t.recordRun(t.activePlayers.map((player) => outcomeOf(player)));
+            assert.ok(results.every(({ player_bac: bac }) => bac === 0.4 || bac === 0));
+            t.confirmScores(results.map((_, i) => ({ score: 8 - i, judges: [], tent: i ? -0.1 : 0.1 })));
+        }
+        assert.equal(t.results.length, n);
+        assert.deepEqual(t.results.map(({ player_name: name }) => name).sort(), party(n).map(({ name }) => name));
+        assert.ok(t.players.every(({ promille }) => promille === 0.3), 'pulling is work');
+        assert.equal(t.standings().length, n);
+        assert.ok(t.standings().every(({ scores }) => scores.length === 2));
+    }
+    assert.equal(SMITH.promille, 0);
+});
+
+test('a duel is skipped as a whole', () => {
+    const t = afterOne(4);
+    assert.equal(t.turnName, 'P2 & P3');
+    t.skipPlayer();
+    assert.equal(t.turnName, 'P0 & P1');
+    assert.ok(t.isLastTurn);
+    t.skipPlayer();
+    assert.ok(t.isEventOver);
+    assert.equal(t.results.length, 0);
+});
+
+test('both go behind the tent before they meet, one after the other', () => {
+    const t = afterOne(3);
+    assert.deepEqual([t.hasBreak, t.drinker.name], [true, 'P2']);
+    t.leaveBreak(t.drinker);
+    assert.equal(t.hasBreak, false, 'the Smith has brought nothing');
+    t.skipPlayer();
+    assert.equal(t.drinker.name, 'P0');
+    t.drink(t.drinker);
+    assert.equal(t.players[0].drinks, 2);
+    t.leaveBreak(t.drinker);
+    assert.deepEqual([t.hasBreak, t.drinker.name], [true, 'P1'], 'one drink does not end the other one\'s break');
+    t.leaveBreak(t.drinker);
+    assert.equal(t.hasBreak, false);
+
+    const dry = afterOne(2);
+    dry.players[0].drinks = 0;
+    assert.equal(dry.drinker.name, 'P1', 'whoever has nothing left does not wait there');
+});
+
+// --- From the card to the result ------------------------------------------------------------
+
+function table(looks = ['sepp', 'gretl'], { records = null, promille = [0, 0] } = {}) {
+    const said = [];
+    const runner = new DisciplineRunner({ synth, records });
+    const players = looks.map((look, i) => (look === 'smith' ? SMITH : { id: `p${i}`, name: `P${i}`, sponsor: null, look, promille: promille[i] }));
+    runner.start(fingerPull, players);
+    const { run } = runner;
+    const say = run.say;
+    run.say = (text, seconds) => { said.push(text); say(text, seconds); };
+    let was = {};
+    const step = (seconds, held = []) => {
+        for (let left = Math.max(1, Math.round(seconds / DT)); left > 0; left--) {
+            const now = Object.fromEntries(['BUTTON_A', 'BUTTON_B', 'START'].map((key) => [key, held.includes(key)]));
+            const before = was;
+            runner.update(DT, { isPressed: (key) => now[key], isJustPressed: (key) => now[key] && !before[key] });
+            was = now;
+        }
+    };
+    const until = (test, held = [], limit = 60) => {
+        for (let t = 0; t < limit; t += DT) {
+            if (test()) return;
+            step(DT, held);
+        }
+        assert.fail(`never happened: ${test}`);
+    };
+    const sitDown = () => {
+        step(0.6);
+        step(0.1, ['START']);
+        until(() => run.phase === 'READY');
+    };
+    return { runner, run, step, until, sitDown, said };
+}
+
+test('it starts when both have said so', () => {
+    const { runner, step } = table();
+    step(0.6);
+    assert.deepEqual(runner.controls().mode, 'two');
+    step(0.1, ['BUTTON_A']);
+    step(0.3);
+    step(0.1, ['BUTTON_A']);
+    assert.deepEqual([runner.phase, runner.ready], ['INTRO', [true, false]], 'nobody can be ready for the other one');
+    step(0.1, ['BUTTON_B']);
+    assert.equal(runner.phase, 'PLAYING');
+
+    const alone = table(['sepp', 'smith']);
+    alone.step(0.6);
+    alone.step(0.1, ['BUTTON_A']);
+    assert.equal(alone.runner.phase, 'PLAYING', 'the Smith has been ready for years');
+});
+
+test('A pulls, B sleeps: two rounds, and both results are there', () => {
+    const submitted = [];
+    const records = { get: () => ({ value: 110 }), submit: (_, entry) => { submitted.push(entry); return null; } };
+    const { runner, run, step, until, sitDown } = table(['sepp', 'gretl'], { records });
+    sitDown();
+    let held = true;
+    for (let t = 0; t < 90 && runner.phase === 'PLAYING'; t += DT) {
+        const puller = run.bout.pullers[0];
+        if (puller.breath < 0.2) held = false;
+        else if (puller.breath > 0.9) held = true;
+        step(DT, run.phase === 'PULL' && held ? ['BUTTON_A'] : []);
+    }
+    assert.deepEqual(run.wins, [2, 0]);
+    const [winner, loser] = runner.results;
+    assert.deepEqual([winner.player_name, loser.player_name], ['P0', 'P1']);
+    assert.ok(winner.calculated_score > loser.calculated_score + 3, `${winner.calculated_score} : ${loser.calculated_score}`);
+    assert.deepEqual([winner.promille_added, winner.mistakes, loser.mistakes], [0, 0, 0]);
+    assert.ok(winner.raw_value > 40 && loser.raw_value === 0);
+    assert.deepEqual(submitted.map(({ player_name: name, value }) => [name, value]), [['P0', winner.raw_value]], 'one entry, for the better one');
+    until(() => runner.card === 'result');
+    step(1);
+    assert.ok(!runner.done);
+    step(0.1, ['BUTTON_B']);
+    assert.ok(runner.done, 'the one on the right can tap it away, too');
+});
+
+test('the judges only know of tricks that do something here', () => {
+    const { runner, sitDown, until } = table(['sepp', 'xaver']); // the regular, and the one who swallows faster
+    sitDown();
+    until(() => runner.phase === 'FINISHED', [], 90);
+    assert.deepEqual(runner.results.map(({ perk }) => perk), ['regular', null]);
+});
+
+test('the Smith sets no records', () => {
+    const submitted = [];
+    const { runner, sitDown, until } = table(['sepp', 'smith'], { records: { get: () => null, submit: (_, entry) => { submitted.push(entry.player_name); return null; } } });
+    sitDown();
+    until(() => runner.phase === 'FINISHED', [], 90);
+    assert.equal(runner.results[1].player_name, SMITH.name);
+    assert.ok(runner.results[1].raw_value > runner.results[0].raw_value);
+    assert.deepEqual(submitted, ['P0']);
+});
+
+test('too soon: a warning first, then it costs the round; both at once only get told off', () => {
+    const { run, step, until, sitDown, said } = table();
+    sitDown();
+    step(DT, ['BUTTON_B']);
+    assert.deepEqual([run.phase, run.faults, run.wins], ['FAULT', [0, 1], [0, 0]]);
+    assert.match(said.at(-1), /TOO SOON, P1/);
+    until(() => run.phase === 'READY');
+    step(DT, ['BUTTON_A', 'BUTTON_B']);
+    assert.deepEqual([run.phase, run.faults, run.wins], ['FAULT', [1, 2], [0, 0]]);
+    until(() => run.phase === 'READY');
+    step(DT, ['BUTTON_A']);
+    assert.deepEqual([run.phase, run.faults, run.wins, run.last], ['WON', [2, 2], [0, 1], { winner: 1, why: 'fault' }]);
+});
+
+test('a button that is still down from before is neither a false start nor a pull', () => {
+    const { run, step, until, sitDown } = table();
+    sitDown();
+    step(DT, ['BUTTON_A']);
+    assert.equal(run.phase, 'FAULT');
+    until(() => run.phase === 'PULL', ['BUTTON_A']); // never lets go
+    assert.deepEqual(run.faults, [1, 0]);
+    step(0.3, ['BUTTON_A']);
+    assert.equal(run.bout.pullers[0].holding, false);
+    step(DT);
+    step(0.1, ['BUTTON_A']);
+    assert.equal(run.bout.pullers[0].holding, true);
+});
+
+test('every phase can be painted, for every figure on either side, in whole pixels', () => {
+    const paint = {
+        font: '', textAlign: '', globalAlpha: 1, save() {}, restore() {}, translate(x, y) { assert.ok(Number.isInteger(x) && Number.isInteger(y)); },
+        scale() {}, beginPath() {}, moveTo() {}, lineTo() {}, arc() {}, fill() {}, rect() {}, clip() {}, clearRect() {}, drawImage() {}, fillText() {},
+        set fillStyle(value) { assert.equal(typeof value, 'string'); },
+        fillRect(...at) { assert.ok(at.every(Number.isFinite), `${at}`); }
+    };
+    globalThis.document ??= { createElement: () => ({ getContext: () => paint }) };
+    const all = [...LOOKS, SMITH_LOOK];
+    all.forEach(({ id }, i) => {
+        const { runner, run, step } = table([id, all[(i + 5) % all.length].id]);
+        run.tent = { drawBack() {}, drawFront() {}, update() {}, react() {}, pulse() {}, hum: { stop() {}, setHeat() {} } };
+        const seen = new Set();
+        step(0.6);
+        step(DT, ['START']);
+        for (let frame = 0; frame < 60 * 60 && runner.phase === 'PLAYING'; frame++) {
+            const early = run.phase === 'READY' && !run.faults.some(Boolean); // the Smith is never early
+            const a = early || (run.phase === 'PULL' && frame % 130 < 90);
+            const b = early || (run.phase === 'PULL' && frame % 97 < 60);
+            step(DT, [a && 'BUTTON_A', b && 'BUTTON_B'].filter(Boolean));
+            if (frame % 6) continue;
+            seen.add(run.phase);
+            run.render(paint);
+        }
+        assert.deepEqual([...seen].sort(), ['FAULT', 'HOOK', 'PULL', 'READY', 'WON'], id);
+    });
+});
+
+test('the Smith can be looked up, but nobody can be him', () => {
+    assert.equal(getLook('smith'), SMITH_LOOK);
+    assert.ok(!LOOKS.includes(SMITH_LOOK));
+});
+
+// --- The jury ----------------------------------------------------------------------------
+
+/** Both results before the jury; `taps` a second for the left and the right end of the rope. */
+function judged(scores, taps = [0, 0], crowd = true) {
+    const screen = new ScoringScreen({}, synth);
+    screen.show(scores.map((score, i) => ({ player_name: `P${i}`, calculated_score: score, mistakes: 0, tricks: {} })), false, { name: 'TEST' }, { crowd });
+    const due = [0, 0];
+    for (let frame = 0; frame < 12 * 60; frame++) {
+        const now = due.map((sum, i) => { due[i] = sum + taps[i] / 60; const n = Math.floor(due[i]); due[i] -= n; return n; });
+        screen.update(DT, { isJustPressed: () => false, takeTaps: () => ({ left: now[0], right: now[1] }) });
+    }
+    return screen;
+}
+
+test('every judge has a card for either of them', () => {
+    const screen = judged([8, 4], [0, 0], false);
+    const alone = [8, 4].map((score) => ScoringScreen.evaluate({ calculated_score: score, mistakes: 0, tricks: {} }));
+    assert.ok(screen.landed);
+    assert.deepEqual(screen.getScores().map(({ score }) => score), alone.map(({ finalScore }) => finalScore));
+    screen.judges.forEach((judge, seat) => {
+        assert.deepEqual(judge.cards.map(({ score }) => score), alone.map(({ judges }) => judges[seat].score));
+    });
+    assert.deepEqual(screen.getScores()[1].judges.map(({ name }) => name), ['CLARA', 'DIETER', 'SVETLANA']);
+    assert.match(screen.prompt(), /NEXT DUEL/);
+});
+
+test('what the rope gives to one it takes from the other', () => {
+    for (const [taps, points] of [[[20, 0], [0.3, -0.3]], [[0, 20], [-0.3, 0.3]], [[0, 0], [0, 0]]]) {
+        const scores = judged([7, 5], taps).getScores();
+        assert.deepEqual(scores.map(({ tent }) => tent), points);
+    }
+    const screen = new ScoringScreen({}, synth);
+    screen.show([{ player_name: 'ANNA', calculated_score: 5 }, { player_name: 'BEN', calculated_score: 6 }], true, { name: 'TEST' }, { crowd: true });
+    assert.deepEqual(screen.controls(), ['many', { a: 'ANNA', start: '—', b: 'BEN' }]);
+});
+
+// --- The rules of a round --------------------------------------------------------------------
+
+/** Heads to play with: what they see of the other one, and hear of the call, is `lag` seconds old. */
+const HEADS = {
+    holds: { lag: 0.25, make: () => (me) => me.holding || me.breath > 0.15 },
+    hammers: { lag: 0.25, make: (random) => { let down = false; return () => { if (random() < 0.2) down = !down; return down; }; } },
+    guesses: { lag: 0.45, make: (random) => { let [until, on] = [0, true]; return (me, other, t) => { if (t > until) { on = !on; until = t + (on ? 0.8 + random() * 1.5 : 0.5 + random() * 0.8); } return on; }; } },
+    reads: {
+        lag: 0.27,
+        make: (random) => {
+            const nerve = 0.25 + random() * 0.15;
+            return (me, other) => (me.holding ? me.breath > nerve || (!other.holding && me.breath > 0.08) : (!other.holding && me.breath > 0.35) || me.breath > 0.97);
+        }
+    },
+    smith: { lag: 0, handicap: SMITH.handicap, make: (random) => { const head = new SmithsHead(random); return (me, other) => head.decide(DT, me, other); } }
+};
+
+function fight(heads, random, promille = [0, 0]) {
+    const bout = new Bout(heads.map((name, i) => ({ promille: promille[i], handicap: HEADS[name].handicap })));
+    const minds = heads.map((name) => HEADS[name].make(random));
+    const memory = [[], []];
+    while (bout.winner === null) {
+        bout.pullers.forEach(({ holding, breath, gasp, since }, i) => memory[i].push({ holding, breath, gasp, since }));
+        const seen = (i) => memory[1 - i][Math.max(0, memory[1 - i].length - 1 - Math.round(HEADS[heads[i]].lag / DT))];
+        bout.update(DT, bout.pullers.map((me, i) => bout.time >= HEADS[heads[i]].lag && minds[i](me, seen(i), bout.time)));
+    }
+    return bout;
+}
+/** How often `one` beats `two`, sitting on either side, and how long that takes. */
+function series(one, two, { n = 200, promille = 0 } = {}) {
+    const random = dice();
+    let [won, seconds] = [0, 0];
+    for (let i = 0; i < n; i++) {
+        const turned = i % 2;
+        const bout = fight(turned ? [two, one] : [one, two], random, turned ? [0, promille] : [promille, 0]);
+        won += bout.winner === turned ? 1 : 0;
+        seconds += bout.time;
+    }
+    return { share: won / n, seconds: seconds / n };
+}
+
+test('pulling costs breath, and whoever runs dry has to gasp', () => {
+    const bout = new Bout([{}, {}]);
+    let done = null;
+    for (let t = 0; t < 4 && done?.act !== 'gasp'; t += DT) [done] = bout.update(DT, [true, true]);
+    assert.equal(done.act, 'gasp');
+    assert.ok(bout.time > 2 && bout.time < 3.5, `${bout.time}`);
+    assert.equal(bout.pull, 0, 'two of the same strength: nothing moves');
+    bout.update(0.3, [true, false]);
+    assert.equal(bout.pullers[0].holding, false, 'no air, no pull');
+});
+
+test('a jerk is strongest the moment the other one lets go', () => {
+    const jerkAfter = (wait) => {
+        const bout = new Bout([{}, {}]);
+        bout.update(DT, [false, true]);
+        bout.update(DT, [false, false]);
+        for (let t = 0; t < wait; t += DT) bout.update(DT, [false, false]);
+        return bout.update(DT, [true, false])[0];
+    };
+    const [at, soon, late, asleep] = [0, 0.25, 0.55, 1.2].map(jerkAfter);
+    assert.ok(at.kilos > soon.kilos && soon.kilos > late.kilos && late.kilos > asleep.kilos, [at, soon, late, asleep].map(({ kilos }) => kilos.toFixed(1)).join(' '));
+    assert.deepEqual([at.home, late.home, asleep.home], [true, true, false]);
+    const blocked = new Bout([{}, {}]);
+    blocked.update(DT, [false, true]);
+    assert.equal(blocked.update(DT, [true, true])[0].act, 'pull', 'against somebody who pulls there is no jerk');
+});
+
+test('whoever pulls has pulled something, jerk or not', () => {
+    const bout = new Bout([{}, {}]);
+    bout.update(DT, [false, true]);
+    for (let t = 0; t < 1; t += DT) bout.update(DT, [true, true]);
+    assert.ok(bout.kilos[0] > 35 && bout.kilos[0] < 43, `${bout.kilos[0]}`);
+    assert.ok(bout.kilos[1] > bout.kilos[0], 'the one who was there first has had a jerk');
+});
+
+test('whoever does nothing is pulled over the table all the same', () => {
+    const bout = new Bout([{}, {}]);
+    for (let t = 0; t < 12 && bout.winner === null; t += DT) {
+        const { breath, holding } = bout.pullers[0];
+        bout.update(DT, [holding ? breath > 0.1 : breath > 0.9, false]);
+    }
+    assert.equal(bout.winner, 0);
+    assert.ok(bout.time < 8, `${bout.time}`);
+});
+
+test('no round takes longer than the referee has patience, and somebody always wins', () => {
+    const bout = new Bout([{}, {}]);
+    while (bout.winner === null) bout.update(DT, [false, false]);
+    assert.ok(Math.abs(bout.time - LIMIT) < 0.1 && bout.timedOut);
+    assert.ok([0, 1].includes(bout.winner));
+});
+
+test('left and right are the same', () => {
+    const [one, two] = [new Bout([{}, { promille: 1 }]), new Bout([{ promille: 1 }, {}])];
+    const random = dice();
+    for (let i = 0; i < 600; i++) {
+        const [a, b] = [random() < 0.7, random() < 0.6];
+        one.update(DT, [a, b]);
+        two.update(DT, [b, a]);
+        assert.ok(Math.abs(one.pull + two.pull) < 1e-9);
+    }
+});
+
+test('looking at the other one beats hammering and hanging on', () => {
+    for (const blunt of ['holds', 'hammers', 'guesses']) {
+        const { share, seconds } = series('reads', blunt);
+        assert.ok(share > 0.9, `reads against ${blunt}: ${share}`);
+        assert.ok(seconds > 2 && seconds < 14, `${blunt}: ${seconds} s`);
+    }
+    const { share, seconds } = series('reads', 'reads');
+    assert.ok(share > 0.4 && share < 0.6 && seconds < 15, `${share}, ${seconds} s`);
+});
+
+test('the Smith can be beaten, but not by hanging on', () => {
+    const chances = Object.fromEntries(['holds', 'guesses', 'reads'].map((head) => [head, series(head, 'smith').share]));
+    assert.ok(chances.holds < 0.1, `${chances.holds}`);
+    assert.ok(chances.guesses > 0.2 && chances.guesses < 0.6, `${chances.guesses}`);
+    assert.ok(chances.reads > 0.75, `${chances.reads}`);
+});
+
+test('a drink or two help a little; too many ruin the moment', () => {
+    const [tipsy, plastered] = [0.6, 2.6].map((promille) => series('reads', 'reads', { n: 600, promille }).share);
+    assert.ok(tipsy > 0.45 && tipsy < 0.68, `${tipsy}`);
+    assert.ok(plastered < 0.38, `${plastered}`);
+});
+
+test('the world record takes a good evening', () => {
+    const random = dice();
+    const best = Array.from({ length: 300 }, () => Math.max(...[0, 1].map(() => fight(['reads', 'guesses'], random).kilos[0]))).sort((a, b) => a - b);
+    const share = best.filter((kilos) => kilos > fingerPull.record).length / best.length;
+    assert.ok(share > 0.01 && share < 0.25, `${share}; ${best[150].toFixed(1)} kg as a rule, ${best.at(-1).toFixed(1)} at best`);
+});
