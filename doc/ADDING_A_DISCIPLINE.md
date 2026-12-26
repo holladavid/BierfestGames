@@ -17,6 +17,11 @@ The smallest complete example is `tests/fixtures/tap-sprint.js`. The full ones a
 `js/disciplines/chug-siphon/` (rhythm, one button after the other) and
 `js/disciplines/mass-lift/` (balance, a button that is held).
 
+Before the first line of code, find the event its place in the village: where it happens, which
+regular or animal takes part, which running joke goes on. The recipe is in
+[`bierfest-games-dorfkolorit.md`](./bierfest-games-dorfkolorit.md#11-rezept-für-eine-neue-disziplin)
+(German).
+
 ## 1. Files
 
 ```
@@ -220,6 +225,7 @@ destroy() { this.tent.hum.stop(); }
 *   `tent.pulse()`: something was done well. They clap, nod and chant on it.
 *   `tent.react(act, seconds, 'WHOA!!')`: something happened. `ACTS` lists what they can do, from
     `toast` to `count`; the text is optional. The matching voices are in `tentSounds.js`.
+*   `tent.absent = ['waitress', 'dog']`: whoever is on the stage cannot be at the tables as well.
 *   `notes` is what the band plays: `{ melody, second, low, drum }`, as `MusicPlayer.getNotes()`
     returns it. With `beat` as well, everybody sways to the song.
 

@@ -133,19 +133,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 
 ## 5. Visual Design, Readability & Typography Rules
 
-0. **Everything Is a Thing:** No screen may look like a computer menu. Whatever carries text is something that lies about in a beer tent, from the kit in `js/render/woodwork.js` and `js/shared/inn/`:
-
-   | Purpose | Thing | Function |
-   | :--- | :--- | :--- |
-   | Headline | Painted on a beam | `drawBeam()` (via `renderStatusHeader()`) |
-   | Button | Board with two nails: `plain` wood, `go` green, `bad` red, `off` | `drawSign()`; `hot` is the cursor |
-   | Rules, results, questions | Slate in a wooden frame, chalk | `board()`, `chalkDust()`, `chalkLine()` |
-   | Lists people sign | The book | `drawBook()` |
-   | News, house rules, posters | Paper with a pin | `drawNote()` |
-   | Keys | Beer mats | `drawMat()` |
-   | Row of buttons at the bottom | A shelf | `drawShelf()`, `drawShelfHint()` |
-
-   Buttons beside the picture (HTML) use the same colours: `--wood`, `--cream`, `--enamel` in `css/retro.css`. A joke may stand in a headline or an aside, never on a button that somebody has to understand in a hurry.
+0. **Everything Is a Thing:** No screen may look like a computer menu. Whatever carries text is something that lies about in a beer tent: a beam, a board with two nails, a slate, a note, a beer mat. Which one is for what, and the functions that draw them, is in the design document on the village ([`bierfest-games-dorfkolorit.md`](./bierfest-games-dorfkolorit.md#4-material-woraus-dialoge-sind), German). A joke may stand in a headline or an aside, never on a button that somebody has to understand in a hurry.
 1. **High Contrast Over Animated Backgrounds:** Text over a textured scene stands on slate, paper or a board, or has a solid `#000000` drop shadow as on the beam.
 2. **Own Pixel Fonts Only:** All canvas text goes through `drawText()` (`js/render/PixelFont.js`), never `ctx.fillText()`: `3x5` capitals up to `7px`, `5x7` from `8px`, doubled and tripled for large sizes. A character without a glyph shows as `?` (no emojis). Give text in a fixed box a `maxWidth`.
 3. **Aligned Tabular Data:** Never align scoreboard columns with manual spaces inside a single string. Define one shared column-coordinate object (`col = { ... }`) and use `textAlign: 'right'` for numeric columns (`TIME`, `SCORE`, `BAC`, `ERR`).
@@ -174,6 +162,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 
 Before merging a new discipline (e.g., Kronkorken-Flippen):
 
+- [ ] Belongs to the village: the checklist in [`bierfest-games-dorfkolorit.md`](./bierfest-games-dorfkolorit.md#prüfliste) is done.
 - [ ] Built as described in [`ADDING_A_DISCIPLINE.md`](./ADDING_A_DISCIPLINE.md): a run class extending `DisciplineRun`, listed in `registry.js`.
 - [ ] Playable using **only `BUTTON_A`, `BUTTON_B`, and `START`** across Keyboard, Mouse, Touch, and Gamepad.
 - [ ] `controls()` returns the right `mode` and button captions while playing (rules card, countdown and result card are handled by `DisciplineRunner`).

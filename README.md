@@ -186,6 +186,7 @@ bierfest-games/
 ## Docs & Specs
 
 * [`doc/ADDING_A_DISCIPLINE.md`](./doc/ADDING_A_DISCIPLINE.md) — how to build the next event
+* [`doc/bierfest-games-dorfkolorit.md`](./doc/bierfest-games-dorfkolorit.md) — the design document for the look, the humour and the people of the village (German): **read this before adding anything**
 * [`doc/bierfest-games-characters.md`](./doc/bierfest-games-characters.md) — the sixteen contestants: trademark, story, reason to enter
 * [`doc/bierfest-games-judges.md`](./doc/bierfest-games-judges.md) — Clara, Dieter & Svetlana design, animations & scoring formulas
 * [`doc/bierfest-games-ui-ux-guidelines.md`](./doc/bierfest-games-ui-ux-guidelines.md) — desktop, mouse, mobile & gamepad UX rules

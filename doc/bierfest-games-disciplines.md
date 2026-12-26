@@ -34,6 +34,8 @@ interface IDiscipline {
 
 ## 2. Spezifikation der 4 Haupt-Disziplinen
 
+> **Schauplatz und Kolorit** der beiden geplanten Disziplinen: Vorschlag im [Dorfkolorit](./bierfest-games-dorfkolorit.md#vorschlag-für-die-beiden-geplanten-disziplinen).
+
 Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entworfen. Die Steuerung ist auf genau **zwei Tasten** (bzw. Touch-Zonen / Gamepad-Buttons) reduziert, erfordert jedoch präzises Timing, Rhythmusgefühl oder Ausdauer.
 
 ### Disziplin 1: „Trichter-Exen“ (Siphon-Sprinting)

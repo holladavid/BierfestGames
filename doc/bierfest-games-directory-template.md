@@ -85,6 +85,7 @@ bierfest-games/
 │   ├── bierfest-games-architecture.md
 │   ├── bierfest-games-asset-workflow.md
 │   ├── bierfest-games-disciplines.md
+│   ├── bierfest-games-dorfkolorit.md   # Designdokument: Ort, Bewohner, Material, Humor, Dosierung
 │   ├── bierfest-games-judges.md
 │   ├── bierfest-games-pixel-art-specifications.md
 │   ├── bierfest-games-programming-conventions.md
