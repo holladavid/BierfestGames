@@ -21,6 +21,7 @@ export default {
     mistakes: 'FAULTS',
     promille: -0.1,    // both hands are busy, and it is hard work
     needs: ['strength', 'stamina', 'technique'],
+    party: 'holzhackerbuam',
     judgeLines: {
         clara: {
             wild: ['WHAT A FINGER!'], happy: ['GOOD TIMING!'], fair: ['BREATHE EARLIER!'], poor: ['NO TECHNIQUE.'], awful: ['DID YOU EVEN PULL?']

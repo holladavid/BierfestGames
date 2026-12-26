@@ -4,7 +4,7 @@ import { QUIRKS, clover } from './quirks.js';
 import { legsOf, puffOf } from './builds.js';
 import { levelled } from './footing.js';
 import {
-    EFFORT_EYES, EFFORT_MOUTHS, LIFTS_MOUSTACHE, drawBrows, drawFreeArm, drawStretchedArm, fistAt
+    EFFORT_EYES, EFFORT_MOUTHS, LIFTS_MOUSTACHE, angleFor, drawBrows, drawFreeArm, drawStretchedArm, fistAt
 } from './effort.js';
 
 // The front view: a figure standing on the ground, about 80 px tall, as the
@@ -125,6 +125,69 @@ function drawDirndlLegs(ctx, look, knees, feet) {
         box(ctx, BLACK, straight + foot.x - (i ? 1 : 2), 167 - foot.up, w + 3, 4);
         rect(ctx, rgb([3, 1, 0]), straight + foot.x + (i ? 1 : 0), 168 - foot.up, w - 1, 1);
     });
+}
+
+/**
+ * Sitting, seen from the front: two thighs that come towards you, and what hangs down from the knees.
+ * `y` is the top of the seat, `hips` where the middle of the body is; the feet are on the ground.
+ */
+function drawTrachtenLap(ctx, look, y, [left, right]) {
+    const { x: calves, w } = legsOf(look);
+    const [main, dark] = look.legwear.map(rgb);
+    const light = rgb(shift(look.legwear[0], 1));
+    calves.forEach((straight, i) => {
+        const x = straight + (i ? right : left);
+        rect(ctx, BLACK, x - 1, y + 2, w + 2, 166 - y - 2);
+        rect(ctx, rgb(look.socks), x, y + 6, w, 160 - y);
+        for (let y2 = y + 7; y2 < 166; y2 += 3) rect(ctx, rgb(shift(look.socks, -1)), x, y2, w, 1);
+        const toe = x + (i ? -1 : -3);
+        rect(ctx, BLACK, toe, 166, w + 5, 6);
+        rect(ctx, BLACK, i ? toe + w + 4 : toe - 1, 168, 2, 4);
+        rect(ctx, rgb([4, 2, 0]), toe + 2, 167, w, 2);
+
+        const [from, wide] = [x - 3 - (i ? 0 : 1), w + 7];
+        rect(ctx, BLACK, from, y - 7, wide, 10);
+        rect(ctx, BLACK, from - 1, y - 5, wide + 2, 7);
+        rect(ctx, main, from + 1, y - 6, wide - 2, 8);
+        rect(ctx, light, from + 2, y - 6, wide - 4, 1);
+        rect(ctx, dark, i ? from + 1 : from + wide - 3, y - 4, 2, 6); // where the two of them meet
+        rect(ctx, BLACK, x - 1, y + 2, w + 2, 5); // the knee
+        rect(ctx, rgb(look.skin.base), x, y + 2, w, 4);
+        rect(ctx, rgb(look.skin.shade), x, y + 5, w, 1);
+    });
+}
+
+function drawDirndlShins(ctx, look, y, [left, right]) {
+    const { x: calves, w } = legsOf(look);
+    calves.forEach((straight, i) => {
+        const x = straight + (i ? right : left);
+        box(ctx, rgb(look.socks), x, y + 4, w, 163 - y);
+        rect(ctx, rgb(shift(look.socks, -2)), x + w - 1, y + 4, 1, 163 - y);
+        box(ctx, BLACK, x - (i ? 1 : 2), 167, w + 3, 4);
+        rect(ctx, rgb([3, 1, 0]), x + (i ? 1 : 0), 168, w - 1, 1);
+    });
+}
+
+function drawDirndlLap(ctx, look, waist, y, right) {
+    const [main, dark] = look.top.map(rgb);
+    const [apron, apronDark] = look.apron.map(rgb);
+    const { x: calves, w } = legsOf(look);
+    const hem = y + 6;
+    const knees = calves[1] + right + w - CX + 3; // half the width of the skirt over them
+    for (let row = y - 12; row <= hem; row++) {
+        const half = row < y - 5 ? Math.round(11 + waist + ((knees - 11 - waist) * (row - y + 12)) / 7) : knees;
+        rect(ctx, BLACK, CX - half - 1, row, half * 2 + 3, 1);
+        rect(ctx, row >= hem - 1 ? dark : main, CX - half, row, half * 2 + 1, 1);
+        rect(ctx, dark, CX - half, row, 2, 1);
+        const bib = Math.min(half - 4, 8 + Math.max(0, Math.round((row - y + 12) * 0.5)));
+        if (row > hem - 3) continue;
+        rect(ctx, row === hem - 3 ? WHITE : apron, CX - bib, row, bib * 2 + 1, 1);
+        rect(ctx, apronDark, CX - bib, row, 1, 1);
+        if (row > y - 3) [-4, 5].forEach((dx) => rect(ctx, apronDark, CX + dx, row, 1, 1)); // it falls over the knees
+    }
+    rect(ctx, dark, CX - knees, y - 4, knees * 2 + 1, 1);
+    rect(ctx, apronDark, CX - Math.min(knees - 4, 12), y - 4, Math.min(knees - 4, 12) * 2 + 1, 1);
+    rect(ctx, BLACK, CX - knees, hem + 1, knees * 2 + 1, 1);
 }
 
 function drawDirndlSkirt(ctx, look, waist) {
@@ -695,7 +758,7 @@ const STANDING = {
     mood: 'normal', arms: 'rest', bob: 0, belly: 0, lift: 0, tilt: 0,
     time: 0, swallowing: false, puff: 0, gulp: null, sweat: false,
     angle: 0, red: 0, flex: 0, free: null, right: null, crouch: 0, knees: [0, 0], feet: [0, 0], air: 0, sway: 0,
-    level: null, rises: 1, neck: null, eyes: null, brows: null, mouth: null, flush: 0, slip: 0, bloom: 0, act: {}, shadow: true, hat: true, mirrored: false
+    level: null, rises: 1, seat: 0, fist: null, neck: null, eyes: null, brows: null, mouth: null, flush: 0, slip: 0, bloom: 0, act: {}, shadow: true, hat: true, mirrored: false
 };
 
 /**
@@ -720,6 +783,9 @@ const STANDING = {
  *   level 'mouth' | 'shoulders': an event with something at a fixed height. Whoever is too long for
  *     it bends the knees, whoever is too short is lifted by levelled(look).crate: that crate of beer
  *     (footing.js) is up to the event. `rises` 0..1: how far they are up there, or down
+ * and for whoever sits down:
+ *   seat: how many px above the ground they sit; crouch comes on top. The stool is up to the event
+ *   fist: the height (canvas y) that the fist of a stretched arm has to be at, instead of `angle`
  * and for the rituals before a turn (rituals/):
  *   right {x, y}: like `free`, for the right hand, arms 'up', feet [px, px] off the ground, act: what the trademark is doing (quirks.js)
  * and for their favourite drinks (drinks/):
@@ -747,6 +813,12 @@ export function drawFrontFigure(ctx, look, x, y, state = {}) {
         pose.knees = [pose.knees[0] - bow, pose.knees[1] + bow];
     }
     const [left, top] = [Math.round(x) - CX, Math.round(y) - FEET - crate];
+    const seat = pose.seat && FEET - Math.round(pose.seat); // its top, in the coordinates of this file
+    if (seat) {
+        pose.crouch += seat - 149 + build.legs;
+        pose.knees = [pose.knees[0] - 3, pose.knees[1] + 3];
+    }
+    if (pose.fist !== null) pose.angle = angleFor(look, ty + pose.crouch - build.legs - pose.air, belly, pose.fist - top);
 
     ctx.save();
     ctx.translate(left, top);
@@ -781,17 +853,28 @@ export function drawFrontFigure(ctx, look, x, y, state = {}) {
     quirk.behind?.(ctx, at);
     ctx.restore();
 
-    if (dirndl) drawDirndlLegs(ctx, look, pose.knees, pose.feet);
-    else drawTrachtenLegs(ctx, look, pose.knees, pose.feet);
-    quirk.legs?.(ctx, at);
+    if (!seat) {
+        if (dirndl) drawDirndlLegs(ctx, look, pose.knees, pose.feet);
+        else drawTrachtenLegs(ctx, look, pose.knees, pose.feet);
+        quirk.legs?.(ctx, at);
+    }
 
     ctx.translate(pose.sway, pose.crouch - build.legs);
+    if (seat) { // the legs come towards you, so they are in front of the trousers, but behind the belly
+        if (!dirndl) drawLederhosen(ctx, look, waist);
+        ctx.save();
+        ctx.translate(-pose.sway, build.legs - pose.crouch);
+        (dirndl ? drawDirndlShins : drawTrachtenLap)(ctx, look, seat, pose.knees);
+        quirk.legs?.(ctx, at);
+        if (dirndl) drawDirndlLap(ctx, look, waist, seat, pose.knees[1]);
+        ctx.restore();
+    }
     if (dirndl) {
-        drawDirndlSkirt(ctx, look, waist);
+        if (!seat) drawDirndlSkirt(ctx, look, waist);
         drawDirndlTop(ctx, look, ty, belly, waist, bob);
         drawPuffSleeves(ctx, look, ty);
     } else {
-        drawLederhosen(ctx, look, waist);
+        if (!seat) drawLederhosen(ctx, look, waist);
         drawShirt(ctx, look, ty, belly, waist);
         drawSuspenders(ctx, look, ty, belly);
     }

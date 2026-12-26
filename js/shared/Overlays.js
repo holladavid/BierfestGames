@@ -85,7 +85,7 @@ export function drawFigureFrame(ctx, x, y, w, h) {
 export const HOUSE_RULES = [
     [1, 'WHO SPILLS, LICKS.'], [4, 'NO COWS ON TABLES.'], [7, 'BURPING IS APPLAUSE.'], [9, 'A BOOT IS NO GLASS.'],
     [11, 'THE TUBA IS RIGHT.'], [12, 'NO YODELLING', 'AFTER YOU FALL OVER.'], [15, 'TEETH GET A GLASS', 'OF THEIR OWN.'], [19, 'GOATS PAY HALF.'],
-    [23, 'WHO FALLS, LIES.'], [27, 'OWN DRINKS STAY OUT.'], [31, 'WATER IS FOR COWS.'], [40, 'LET GRANDPA SLEEP.'], [44, 'SING OR LEAVE.'],
+    [23, 'WHO FALLS, LIES.'], [27, 'OWN DRINKS STAY OUT.'], [31, 'WATER IS FOR COWS.'], [33, 'PULL, DO NOT BITE.'], [40, 'LET GRANDPA SLEEP.'], [44, 'SING OR LEAVE.'],
     [52, 'NO DUELS BEFORE 10.'], [68, 'THE MAYOR SWEEPS.']
 ];
 
@@ -103,6 +103,23 @@ export function drawWarmUpPlate(ctx, { name, line, mobile, accent = '#FFDB00' })
     ctx.textAlign = 'right';
     ctx.fillStyle = rgb([4, 4, 4]);
     drawText(ctx, mobile ? 'TAP: SKIP' : 'SPACE: SKIP', 310, 191);
+    ctx.textAlign = 'left';
+}
+
+/** The same for two at once, each in their own corner: { line, accent }, or null for whoever is done. */
+export function drawTwoWarmUps(ctx, acts, mobile) {
+    board(ctx, 5, 183, 310, 12);
+    ctx.font = 'bold 8px monospace';
+    acts.forEach((act, i) => {
+        if (!act) return;
+        ctx.textAlign = i ? 'right' : 'left';
+        ctx.fillStyle = act.accent;
+        drawText(ctx, act.line, i ? 310 : 10, 192, 130);
+    });
+    ctx.font = '7px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = rgb([4, 4, 4]);
+    drawText(ctx, mobile ? 'SKIP' : 'SPACE', 160, 191);
     ctx.textAlign = 'left';
 }
 

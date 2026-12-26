@@ -106,6 +106,31 @@ test('no bass note gets lost: all of a song are equally loud', () => {
     }
 });
 
+test('the pace of a song can change while it plays: the beat follows, the pitch does not', () => {
+    const march = songs.find((song) => song.id === 'holzhackerbuam');
+    const player = new YmReplayer(march, { sampleRate: RATE, startBeat: 1 });
+    render(player, 2); // 120 beats a minute
+    assert.ok(Math.abs(player.beatAt(2 * RATE) - 5) < 0.01, `${player.beatAt(2 * RATE)}`);
+    player.setPace(1.5);
+    render(player, 2);
+    assert.ok(Math.abs(player.beatAt(RATE) - 3) < 0.01, 'what was played before stays where it was');
+    assert.ok(Math.abs(player.beatAt(4 * RATE) - 11) < 0.01, `${player.beatAt(4 * RATE)}`);
+    player.setPace(1);
+    render(player, 1);
+    assert.ok(Math.abs(player.beatAt(5 * RATE) - 13) < 0.02);
+    const freq = (pace) => { // of the first note of the tune, G4
+        const other = new YmReplayer(march, { sampleRate: RATE, startBeat: 2 });
+        other.setPace(pace);
+        render(other, 0.1);
+        return other.chip.voices[0].freq;
+    };
+    assert.equal(freq(1.6), freq(1));
+    const quick = new YmReplayer(march, { sampleRate: RATE, startBeat: 100, loop: true });
+    quick.setPace(2);
+    render(quick, 9); // 30 beats to the end, then round again
+    assert.ok(Math.abs(quick.beatAt(9 * RATE) - 8) < 0.1, `${quick.beatAt(9 * RATE)}`);
+});
+
 test('a snare roll leads into each chorus', () => {
     const rover = songs.find((song) => song.id === 'grinness');
     const player = new YmReplayer(rover, { sampleRate: RATE, loop: false });

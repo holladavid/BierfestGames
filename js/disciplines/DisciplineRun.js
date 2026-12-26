@@ -31,6 +31,8 @@ export default class DisciplineRun {
         this.shakeTimer = 0;
         /** shared/WarmUp.js while it goes on: as long as `acting`, its drawFigure() is the contestant. */
         this.warmUp = null;
+        /** The same in a duel, for both: the run draws each with drawFigure() as long as it is `acting`. */
+        this.rituals = null;
     }
 
     /** Every frame from the rules card to the end: timers and things that move by themselves. */

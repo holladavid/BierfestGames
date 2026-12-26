@@ -152,6 +152,16 @@ export const SMITH_LOOK = man('smith', 'THE SMITH', {
     build: 'wardrobe', top: 'black', hair: 'black', style: 'bald', beard: 'full', legwear: 'black', mouth: 'flat', girth: 1
 });
 
+/** The innkeeper: referee wherever two of his guests have to be told apart. Also nobody's to pick. */
+export const HOST_LOOK = man('host', 'THE HOST', {
+    build: 'barrel', top: 'white', hair: 'brown', style: 'bald', beard: 'moustache', legwear: 'black', strap: [0, 4, 1], girth: 1
+});
+
+/** The fire brigade: ready for action. Only standing up is difficult. */
+export const FIREMEN = ['beanpole', 'barrel'].map((build) => man('fireman', 'THE BRIGADE', {
+    build, top: 'royalBlue', hair: build === 'barrel' ? 'ginger' : 'black', beard: build === 'barrel' ? 'moustache' : null, legwear: 'black', strap: [6, 6, 6]
+}));
+
 export const getLook = (id) => LOOKS.find((look) => look.id === id) ?? (id === SMITH_LOOK.id ? SMITH_LOOK : DEFAULT_LOOK);
 
 /**

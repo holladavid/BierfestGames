@@ -1,9 +1,12 @@
 import DisciplineRun from '../DisciplineRun.js';
 import Festzelt from '../../shared/tent/Festzelt.js';
 import * as voices from '../../shared/tent/tentSounds.js';
+import { HOOK_CUES, HOOKS } from '../../shared/athlete/closeUp.js';
 import Bout, { LIMIT } from './Bout.js';
-import { drawGauge, drawHud, drawScore } from './hud.js';
-import { drawTable } from './scene.js';
+import { levelAt } from './crew.js';
+import { BACK } from './finale.js';
+import { drawCloseUp, drawGauge, drawHud, drawScore } from './hud.js';
+import { drawScene } from './scene.js';
 import SmithsHead from './smith.js';
 import * as sounds from './sounds.js';
 
@@ -11,12 +14,16 @@ export const PHASE = { HOOK: 'HOOK', READY: 'READY', PULL: 'PULL', FAULT: 'FAULT
 
 const TO_WIN = 2;               // rounds
 const HOOK_TIME = 1.1;          // s: the fingers go into the strap
+const CLOSE_UP = { from: 0.45, seconds: HOOKS.seconds + 0.45 }; // s of it that are seen from close up, before the first round
 const READY_TIME = [0.8, 2.0];  // s from "Fertig" to the call: nobody can count on it
 const FAULT_TIME = 1.6;
-const WON_TIME = 2.6;           // s until the next round
+const WON_TIME = BACK.to + 0.1;  // s until the next round
 const FINALE = 2.8;             // s until the card, after the last one
 const STRAIN = 0.55;            // s between two creaks
 const NEAR = 0.6;               // of the way to the edge: from here on everybody can hear a heart
+
+// The march: every round starts with another part of it, and the closer somebody is to the edge, the faster it goes
+const MARCH = { id: 'holzhackerbuam', starts: [1, 98, 65], faster: 0.45, follows: 3, lookAhead: 0.4, quieter: 0.75 }; // the breath of the other one has to be heard
 
 const clamp = (v, from = 0, to = 1) => Math.max(from, Math.min(to, v));
 
@@ -38,10 +45,31 @@ export default class FingerPullRun extends DisciplineRun {
         this.last = null;        // the last round: { winner, why }
         this.over = false;
         this.started = false;    // before that the two of them just sit there, behind the rules card
+        this.sleeper = Math.random() < 0.5 ? 0 : 1; // one of the two firemen has had a long day
+        this.pretzel = null;     // { at, dir } once it has been swept off the table
+        this.pace = 1;           // of the march
+        this.beat = 0;
+        this.cues = [];          // sounds of the close-up: [s into the phase, play]
         this.newRound();
     }
 
     get round() { return this.wins[0] + this.wins[1] + 1; }
+
+    /** The first round: only then is there something new to see from close up. */
+    get opening() { return this.round === 1 && !this.over; }
+
+    /** Both fingers are in the strap. */
+    get hooked() {
+        if (this.rituals) return false;
+        return this.phase !== PHASE.HOOK || this.age > (this.opening ? CLOSE_UP.from + HOOKS.tight : 0.55);
+    }
+
+    /** Seconds since the picture of the two fingers has opened, or null. */
+    get closeUpAge() {
+        if (this.phase !== PHASE.HOOK || !this.opening || !this.started) return null;
+        const age = this.age - CLOSE_UP.from;
+        return age >= 0 && age < CLOSE_UP.seconds ? age : null;
+    }
 
     newRound() {
         this.bout = new Bout(this.players);
@@ -60,20 +88,52 @@ export default class FingerPullRun extends DisciplineRun {
         super.animate(dt);
         this.time += dt;
         this.age += dt;
+        while (this.cues[0]?.[0] <= this.age) this.cues.shift()[1](this.synth);
         const { pull } = this.bout;
-        this.tent.update(dt, { heat: this.phase === PHASE.PULL ? 0.35 + Math.abs(pull) * 0.6 : this.phase === PHASE.WON ? 0.7 : 0.12 });
+        const song = this.marching ? this.musicPlayer : null;
+        const beat = Math.floor(song?.getCurrentBeat() ?? 0);
+        if (beat !== this.beat) { // they clap along
+            this.beat = beat;
+            this.tent.pulse();
+        }
+        this.tent.update(dt, {
+            heat: this.phase === PHASE.PULL ? 0.35 + Math.abs(pull) * 0.6 : this.phase === PHASE.WON ? 0.7 : 0.12,
+            notes: song?.getNotes() ?? null
+        });
+    }
+
+    get marching() { return Boolean(this.musicPlayer?.isPlaying && this.musicPlayer.currentTrackId === MARCH.id && this.phase === PHASE.PULL); }
+
+    /** The band strikes up with the call; also when the game has been in a pocket meanwhile. */
+    strikeUp() {
+        const track = this.musicPlayer?.getTrack?.(MARCH.id);
+        if (!track) return;
+        this.pace = 1;
+        this.musicPlayer.playTrack({ ...track, gain: (track.gain ?? 1) * MARCH.quieter }, 0, { loop: true, startAtBeat: MARCH.starts[(this.round - 1) % MARCH.starts.length], lookAhead: MARCH.lookAhead });
+    }
+
+    /** Faster and faster towards the edge. */
+    keepPace(dt) {
+        if (!this.musicPlayer) return;
+        if (!this.musicPlayer.isPlaying) this.strikeUp();
+        const wanted = 1 + MARCH.faster * Math.abs(this.bout.pull);
+        this.pace += (wanted - this.pace) * Math.min(1, dt * MARCH.follows);
+        this.musicPlayer.setPace?.(Math.round(this.pace * 50) / 50);
     }
 
     begin() {
         this.started = true;
         this.age = 0;
-        this.say('FINGERS IN THE STRAP!', HOOK_TIME);
-        sounds.playHook(this.synth);
+        this.say('FINGERS IN THE STRAP!', this.hookTime);
+        this.cues = [[0.1, sounds.playSit], ...HOOK_CUES.map(([at, sound]) => [at + CLOSE_UP.from, sound])];
     }
+
+    /** s until the referee has the word. */
+    get hookTime() { return this.opening ? CLOSE_UP.from + CLOSE_UP.seconds : HOOK_TIME; }
 
     play(dt, input) {
         const pressed = this.whoPresses(dt, input);
-        if (this.phase === PHASE.HOOK && this.age >= HOOK_TIME) this.callReady(pressed);
+        if (this.phase === PHASE.HOOK && this.age >= this.hookTime) this.callReady(pressed);
         else if (this.phase === PHASE.READY) this.wait(pressed);
         else if (this.phase === PHASE.FAULT && this.age >= FAULT_TIME) this.callReady(pressed);
         else if (this.phase === PHASE.PULL) this.pull(dt, pressed);
@@ -118,6 +178,7 @@ export default class FingerPullRun extends DisciplineRun {
         this.say("ZIAGT'S!", 0.9);
         this.tent.react('chant', 1);
         sounds.playCall(this.synth, 1);
+        this.strikeUp();
     }
 
     /** The first one is a warning, every further one costs the round. Both at once: only the warning. */
@@ -141,9 +202,15 @@ export default class FingerPullRun extends DisciplineRun {
 
     pull(dt, pressed) {
         const { bout, synth } = this;
+        this.keepPace(dt);
+        const full = levelAt(bout.time);
         bout.update(dt, pressed).forEach((what, i) => { if (what) this.react(i, what); });
         this.kilos = this.kilos.map((best, i) => Math.max(best, bout.kilos[i]));
 
+        if (levelAt(bout.time) < full) { // the innkeeper drinks, and that is the clock
+            sounds.playGulp(synth);
+            if (bout.time > LIMIT * 0.7) this.say(levelAt(bout.time) > 0 ? 'ONE GULP LEFT!' : 'MUG EMPTY!', 1);
+        }
         const close = Math.abs(bout.pull);
         this.strain -= dt;
         if (this.strain <= 0 && bout.pullers.some(({ holding }) => holding)) {
@@ -183,7 +250,13 @@ export default class FingerPullRun extends DisciplineRun {
         this.shakeTimer = why === 'edge' ? 0.3 : 0;
         const { name } = this.players[winner];
         this.say(`${why === 'fault' ? 'FAULT! ' : why === 'time' ? 'TIME! ' : ''}${name} TAKES IT!`, WON_TIME - 0.3);
-        if (why === 'edge') sounds.playSlide(synth);
+        this.musicPlayer?.stop();
+        this.cues = [];
+        if (why === 'edge') {
+            this.pretzel ??= { at: this.time + 0.25, dir: winner ? 1 : -1 };
+            this.cues = [[0, sounds.playSnap], [0.2, sounds.playSlide], [0.45, sounds.playCatch], ...(this.pretzel.at > this.time ? [[1.2, sounds.playBark]] : [])];
+            if (!this.over) this.cues.push([BACK.from, sounds.playBack]);
+        } else sounds.playTime(synth);
         this.tent.react(this.over ? 'party' : 'toast', this.over ? 4 : 1.8);
         voices.playOvation(synth, this.over ? 0.9 : 0.4, 0.25);
         if (this.over) this.particles.confetti(40);
@@ -222,23 +295,27 @@ export default class FingerPullRun extends DisciplineRun {
     render(ctx) {
         this.withShake(ctx, () => {
             this.tent.drawBack(ctx);
-            drawTable(ctx, this);
+            this.tent.absent = drawScene(ctx, this) ? ['dog'] : [];
             this.tent.drawFront(ctx);
         });
         this.particles.draw(ctx);
         if (!this.started) return;
-        drawScore(ctx, this.wins, this.round, this.over);
         drawGauge(ctx, this);
-        if (!this.over) drawHud(ctx, this);
+        const falling = this.phase === PHASE.WON && (this.over || this.age < BACK.from);
+        if (!falling) drawHud(ctx, this); // nothing to press, and somebody needs the room
+        if (this.closeUpAge === null) drawScore(ctx, this.wins, this.round, this.over);
+        else drawCloseUp(ctx, this.players, this.closeUpAge, CLOSE_UP.seconds);
     }
 
     onPause() {
         super.onPause();
         this.tent.hum.setHeat(0);
         this.stale = [true, true];
+        if (this.phase === PHASE.PULL) this.musicPlayer?.stop(); // the next frame of play brings it back
     }
 
     destroy() {
         this.tent.hum.stop();
+        if (this.musicPlayer?.currentTrackId === MARCH.id) this.musicPlayer.stop();
     }
 }

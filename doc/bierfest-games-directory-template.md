@@ -49,7 +49,7 @@ bierfest-games/
 │   │   ├── DisciplineRun.js     # Basisklasse für einen Auftritt (ein Spieler, im Duell zwei)
 │   │   ├── chug-siphon/         # Disziplin: Trichter-Exen (ein Ordner je Disziplin; karl.js = der Goldfisch)
 │   │   ├── mass-lift/           # Disziplin: Masskrug-Stemmen (Arm.js = Kräftemodell, visitors.js = wer dabei stört)
-│   │   └── finger-pull/         # Disziplin: Fingerhakeln, das erste Duell (Bout.js = Regeln einer Runde, smith.js = der Schmied)
+│   │   └── finger-pull/         # Disziplin: Fingerhakeln, das erste Duell (Bout.js = Regeln einer Runde, smith.js = der Schmied, stage.js/pullers.js/crew.js/finale.js = was man sieht)
 │   ├── input/
 │   │   └── UnifiedInput.js      # Tastatur-, Touchscreen-Zweizonen- & HTML5-Gamepad-Mapper
 │   ├── render/
@@ -59,9 +59,11 @@ bierfest-games/
 │   │   ├── painted.js           # Einmal gemalte, danach nur noch kopierte Bilder
 │   │   ├── woodwork.js          # Woraus die Menüs sind: Balken, Bretter, Schiefer, Holzwand
 │   │   ├── spun.js              # Gedrehte Bilder in ganzen Pixeln
+│   │   ├── leaning.js           # Geneigte Bilder: Streifen für Streifen um einen Pixel versetzt
 │   │   └── Transition.js        # Jalousie-Übergang zwischen den Bildschirmen
 │   ├── shared/                  # Von allen Disziplinen genutzt: HUD, Karten, Flaggen, Figuren
 │   │   ├── DuelViews.js         # Regel- und Ergebniskarte für zwei
+│   │   ├── Waldi.js             # Der Dackel, wenn er auf der Bühne ist
 │   │   ├── WarmUp.js            # Vor dem Start: erst die Macke, dann der Griff in Nahaufnahme
 │   │   ├── athlete/             # Die 16 Figuren: Aussehen, vier Körperformen (builds.js), Markenzeichen, Macken (rituals/), Lieblingsgetränke (drinks/), Hand (closeUp.js)
 │   │   ├── promille.js          # Was Alkohol mit Kraft, Ausdauer, Balance und Technik macht

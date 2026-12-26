@@ -84,7 +84,7 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 ### Disziplin 3: „Fingerhakeln“ (*Finger Pull*)
 *Ein Duell: Zwei Finger, ein Lederriemen. Wer den anderen über den Tisch zieht, gewinnt.*
 
-> **Stand:** spielbarer Kern, `js/disciplines/finger-pull/`. Die Regeln einer Runde stehen ohne Bild und Ton in `Bout.js`, der Kopf des Schmieds in `smith.js`. Es fehlen noch: die eigene Bühne mit sitzenden Figuren und Nahaufnahme, die Musik (*Tiroler Holzhackerbuab'n*) und die acht Tricks. Geprüft in `tests/duel.test.mjs`.
+> **Stand:** spielbar, `js/disciplines/finger-pull/`. Die Regeln einer Runde stehen ohne Bild und Ton in `Bout.js`, der Kopf des Schmieds in `smith.js`. Wer zieht, steht in `pullers.js`, wer sonst am Tisch ist, in `crew.js`, das Ende einer Runde in `finale.js`. Es fehlen noch die acht Tricks. Geprüft in `tests/duel.test.mjs`.
 
 *   **Zwei auf einmal:** Das Handy liegt auf dem Tisch, links spielt A, rechts B. Am Rechner gehört jedem eine Hälfte der Tastatur. Es geht los, wenn beide `READY` gedrückt haben.
 *   **Wer gegen wen:** Nachbarn in der Gesamttabelle, der Erste gegen den Zweiten, der Dritte gegen den Vierten. Das Spitzenduell kommt zuletzt. Wer übrig bleibt oder allein spielt, bekommt den **Schmied vom Unterdorf**. Er nimmt nur den kleinen Finger (`handicap`) und steht in keiner Tabelle.
@@ -93,8 +93,12 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
     *   **Loslassen schnauft.** Im ersten Drittel einer Sekunde hängt der Finger fast wehrlos im Riemen, danach hält er mit gut der halben Kraft.
     *   **Ziehen, während der andere schnauft, ist ein Ruck.** Je schneller man reagiert, desto stärker. Ziehen gegen einen, der zieht, bewegt nichts und kostet zusätzlich Luft.
     *   Wer 2,2 s lang gar nicht zieht, wird gezogen. Zusehen gewinnt nicht.
+*   **Vorher:** Beide machen gleichzeitig ihre Macke (die besten zwei Sekunden), setzen sich, und eine Nahaufnahme zeigt, wie zwei Finger in den Riemen einhaken. Ein Tipp überspringt die Macken.
 *   **Ablauf:** Zwei gewonnene Runden entscheiden. „Fertig...“, dann nach 0,8 bis 2,0 s „Ziagt's!“. Wer vorher drückt, wird einmal verwarnt, danach kostet es die Runde. Drücken beide zu früh, gibt es nur Schimpfe. Wer den Ruf schneller hört, hat den ersten Ruck. Ab 5 s wird jede Runde schneller, nach **20 s** bricht der Schiedsrichter ab, und wer vorn liegt, gewinnt.
-*   **Anzeige:** Der Ring des Fasses ist die Luft, dazu Gesicht und Farbe der Figur. Der rote Knoten auf der Leiste unten zeigt, wer vorn liegt.
+*   **Schiedsrichter** ist der Wirt, auf einer Bierkiste. Seine **Mass ist die Uhr**: fünf große Schlucke, einer alle vier Sekunden. Ist sie leer, ist die Runde vorbei.
+*   **Anzeige:** Der Ring des Fasses ist die Luft, dazu Gesicht, Farbe und Brustkorb der Figur. Unten liegt der **Tisch von oben**: Kommt der rote Knoten über die rote Linie, ist die Runde gewonnen. Beide Körper lehnen sich mit dem Riemen, ein Ruck geht durch beide.
+*   **Ende einer Runde:** Der Riemen gibt nach. Der Verlierer fliegt bäuchlings über den Tisch, der Sieger rückwärts vom Hocker in die Arme der Feuerwehr. Der Wirt rettet nur sein Bier, die Breze bekommt Waldi. Vor der nächsten Runde geht alles denselben Weg zurück.
+*   **Stimmung:** Bis zum Ruf hält das Zelt die Luft an. Mit „Ziagt's!“ legt die Kapelle mit *Tiroler Holzhackerbuab'n* los, in jeder Runde mit einem anderen Teil, und spielt bis zu 45 % schneller, je näher jemand der Kante ist. Die Gäste klatschen mit. Das Lied ist leiser als sonst, damit man den anderen schnaufen hört.
 *   **Wertung:** Sieger 7,3 (2:0: +0,9), Verlierer 3,0 (+1,6 für eine gewonnene Runde, bis +2,0 für zähen Widerstand). Der stärkste Ruck bringt bis 1,6 oder 1,2 dazu. Ein Fehlstart ist ein Fehler. Es gibt **eine Jury für beide**: Jeder Richter zeigt zwei Karten.
 *   **Weltrekord:** der stärkste Ruck in **Kilo**, Startwert 110,0 kg. Den kann auch der Verlierer aufstellen, der Schmied nicht.
 *   **Wer gewinnt?** Simuliert, je Runde: Wer auf den anderen schaut, schlägt alle, die nur halten, hämmern oder raten, in über 90 % der Fälle (3 bis 10 s). Zwei gleich Gute brauchen 11 bis 14 s. Gegen den Schmied gewinnt ein Anfänger jede dritte Runde, wer schaut, fast jede.

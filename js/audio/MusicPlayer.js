@@ -84,6 +84,14 @@ export default class MusicPlayer {
         return this.replayer.beatAt(currentTime * sampleRate - this.startFrame);
     }
 
+    /**
+     * Faster (above 1) or slower while the song plays, without changing its pitch. What is on its way
+     * to the speakers stays as it is: whoever wants to hear it soon starts the song with a short `lookAhead`.
+     */
+    setPace(pace) {
+        if (this.isPlaying) this.replayer?.setPace(pace);
+    }
+
     /** The notes that sound right now (see YmReplayer.notesAt), or null while nothing plays. */
     getNotes() {
         if (!this.isPlaying || !this.synth?.ctx || !this.replayer) return null;

@@ -62,6 +62,9 @@ export const HANDS = {
     traudl: { plays: 'posh', nails: [7, 2, 5], ring: true, old: true }
 };
 
+/** The Smith's, for the one event he comes to. */
+const HAND_OF_THE_SMITH = { plays: 'knuckles', wide: true, dirty: true, hairs: true };
+
 /** When the finger `i` is round the bar: index first, the little one last, then the thumb. */
 const closed = (t, i) => clamp((t - GRIP.closes - i * GRIP.every) / 0.16);
 
@@ -184,6 +187,94 @@ function drawFinger(ctx, { y, long }, { lift = 0, curl = 0 }, look, hand, colour
         if (hand.dirty) rect(ctx, rgb(shift(look.skin.base, 1)), KNUCKLES + reach - 1, y - rise - 2, 3, 2);
     }
 }
+
+// --- Two of them, and a strap ----------------------------------------------------------------------
+
+export const HOOK_UP = { w: 140, h: 64 };
+/** Seconds: both hands come, the fingers go in, and the leather gets tight. */
+export const HOOKS = { comes: 0.35, bends: 0.5, tight: 0.85, seconds: 1.55 };
+const RING = { left: 42, right: 97, top: 17, bottom: 46, thick: 8 }; // of the strap, before anybody pulls
+
+const strapRing = (ctx, squeeze) => { // it gets longer and lower
+    const [left, right] = [RING.left - squeeze, RING.right - RING.thick + 1 + squeeze];
+    const [top, bottom] = [RING.top + squeeze * 2, RING.bottom - RING.thick + 1 - squeeze * 2];
+    const [hide, light, dark] = [rgb([5, 2, 0]), rgb([7, 4, 1]), rgb([3, 1, 0])];
+    const across = right + RING.thick - left;
+    const down = bottom + RING.thick - top;
+    for (const y of [top, bottom]) {
+        rect(ctx, BLACK, left - 1, y - 1, across + 2, RING.thick + 2);
+        rect(ctx, hide, left, y, across, RING.thick);
+        rect(ctx, light, left, y, across, 1);
+        rect(ctx, dark, left, y + RING.thick - 2, across, 2);
+        for (let x = left + 5; x < left + across - 4; x += 5) rect(ctx, light, x, y + 3, 2, 1); // the seam
+    }
+    return { left, right, top, down, hide, light, dark };
+};
+const ringEnds = (ctx, { left, right, top, down, hide, light, dark }) => {
+    for (const x of [left, right]) {
+        rect(ctx, BLACK, x - 1, top, RING.thick + 2, down);
+        rect(ctx, hide, x, top + 1, RING.thick, down - 2);
+        rect(ctx, light, x, top + 1, 2, down - 2);
+        rect(ctx, dark, x + RING.thick - 2, top + 1, 2, down - 2);
+    }
+};
+
+/** One hand from the left, a fist but for the middle finger, which goes round the end of the strap. */
+function drawHook(ctx, look, t, pulls) {
+    const hand = HANDS[look.id] ?? HAND_OF_THE_SMITH;
+    const { base, shade } = look.skin;
+    const colours = [rgb(base), rgb(shift(base, 1)), rgb(shade)];
+    const come = 1 - clamp(t / HOOKS.comes);
+    const bent = clamp((t - HOOKS.comes) / (HOOKS.bends - HOOKS.comes + 0.12));
+    ctx.save();
+    ctx.translate(RING.left - BAR - 1 - pulls - Math.round(come * come * 50), 0);
+    drawPalm(ctx, look, hand, colours);
+    drawCuff(ctx, look, hand);
+    [3, 2, 0].forEach((i) => { // these three stay at home
+        const { y } = FINGERS[i];
+        limb(ctx, [[KNUCKLES - 1, y], [KNUCKLES + 5, y], [KNUCKLES + 9, y + 1]], hand.wide ? 5 : 4, colours);
+        rect(ctx, colours[2], KNUCKLES + 6, y - 3, 1, 6);
+    });
+    drawFinger(ctx, FINGERS[1], { lift: 0, curl: 0.35 + bent * 0.65 }, look, hand, colours);
+    limb(ctx, [[24, 20], [36, 15], [KNUCKLES + 11, 22]], hand.wide ? 5 : 4, colours); // the thumb lies on top
+    if (hand.ring) rect(ctx, rgb([7, 6, 1]), KNUCKLES + 2, FINGERS[2].y - 4, 3, 8);
+    ctx.restore();
+}
+
+/** Both of them `t` seconds after the picture has opened, from (0, 0): HOOK_UP.w x HOOK_UP.h. */
+export function drawHookUp(ctx, looks, t) {
+    const at = Math.floor(t * PHASES) / PHASES;
+    const { w, h } = HOOK_UP;
+    rect(ctx, rgb([5, 3, 1]), 0, 0, w, h); // the table from above
+    for (let y = 3; y < h; y += 9) rect(ctx, rgb([4, 2, 0]), 0, y, w, 1);
+    for (const [x, y, long] of [[12, 8, 22], [70, 5, 30], [104, 57, 24], [30, 59, 18], [64, 60, 9]]) rect(ctx, rgb([6, 4, 2]), x, y, long, 1);
+    rect(ctx, WHITE, w >> 1, 0, 1, h);
+    const tight = clamp((at - HOOKS.tight) / 0.2);
+    const pulls = Math.round(tight * 3) + (tight === 1 ? Math.floor(at * PHASES) % 2 : 0);
+    const ring = strapRing(ctx, pulls);
+    ringEnds(ctx, ring);
+    looks.forEach((look, i) => {
+        ctx.save();
+        if (i) {
+            ctx.translate(w - 1, 0);
+            ctx.scale(-1, 1);
+        }
+        drawHook(ctx, look, at, pulls);
+        ctx.restore();
+    });
+    const knot = (w >> 1) - 5;
+    for (const y of [ring.top, ring.top + ring.down - RING.thick]) {
+        rect(ctx, BLACK, knot - 1, y - 3, 12, RING.thick + 6);
+        rect(ctx, rgb([7, 0, 1]), knot, y - 2, 10, RING.thick + 4);
+        rect(ctx, rgb([7, 4, 4]), knot, y - 2, 10, 2);
+    }
+    if (tight === 1 && at < HOOKS.tight + 0.6) { // how tight that is
+        for (const x of [48, 58, 82, 92]) for (const y of [2, h - 8]) rect(ctx, rgb([7, 7, 3]), x, y + (x % 4 ? 1 : 0), 1, 5);
+    }
+}
+
+/** What is heard: [second, sound(synth)]. */
+export const HOOK_CUES = [[HOOKS.comes, snd.pat], [HOOKS.bends, snd.clasp(1)], [HOOKS.bends + 0.08, snd.clasp(2)], [HOOKS.tight, snd.squeeze], [HOOKS.tight + 0.3, snd.creak]];
 
 function drawPalm(ctx, look, hand, [base, light, dark]) {
     const back = [ // left edge, right edge of each row from y = 14

@@ -97,7 +97,8 @@ Wer schon da ist, wird wiederverwendet. Ein bekanntes Gesicht an einem neuen Ort
 | Wer | Wo | Eigenart |
 | :--- | :--- | :--- |
 | **Frau Huber** | Festbüro (`inn/clerk.js`) | Stempelt, streicht durch, hat zu jeder Figur etwas zu sagen. Hasst Papierkram. |
-| **Der Wirt** | Rückfragen (`inn/callers.js`) | Glatze, Schnauzer, beide Hände am Schild. Denkt ans Geschäft. |
+| **Der Wirt** | Rückfragen (`inn/callers.js`), Schiedsrichter beim Fingerhakeln (`finger-pull/crew.js`) | Glatze, Schnauzer, beide Hände am Schild. Denkt ans Geschäft. Fliegt jemand über den Tisch, rettet er sein Bier und sonst nichts. |
+| **Die Feuerwehr** | Fingerhakeln (`finger-pull/crew.js`) | Zwei Mann, ein langer und ein runder, mit den Helmen ihrer Großväter. Fangen den Sieger auf. Einer von beiden schläft immer im Stehen. |
 | **Jemand im Häusl** | Pause (`inn/callers.js`) | Zwei Augen im Herz. Man erfährt nie, wer es ist. |
 | **Die Bedienung** | Eröffnung, Trichtersaufen, Maßkrugstemmen (`tent/Waitress.js`) | Beim Maßkrugstemmen schenkt sie auf der Bühne nach, also fehlt sie an den Tischen. |
 | **Die Blechschädel** | Eröffnung, Disziplinen, Siegerehrung (`tent/BrassBand.js`) | Spielen wirklich, was man hört. |
@@ -110,7 +111,7 @@ Wer schon da ist, wird wiederverwendet. Ein bekanntes Gesicht an einem neuen Ort
 
 | Wer | Wo | Eigenart |
 | :--- | :--- | :--- |
-| **Waldi**, der Dackel | Eröffnung und Disziplinen, unterm Tisch; beim Maßkrugstemmen auch auf der Bühne; vor der Jury zieht er als Letzter an unserem Tau | Ist wegen der Wurst da. In der Eröffnung liegt er trotz Hundeverbot im Zelt und jault am Ende jeder Strophe. |
+| **Waldi**, der Dackel | Eröffnung und Disziplinen, unterm Tisch; beim Maßkrugstemmen und beim Fingerhakeln auch auf der Bühne (dort holt er die Breze); vor der Jury zieht er als Letzter an unserem Tau | Ist wegen der Wurst da. In der Eröffnung liegt er trotz Hundeverbot im Zelt und jault am Ende jeder Strophe. |
 | **Das Huhn** | Tisch der Disziplinen (`tent/tableLife.js`) | Geht auf und ab, pickt, flattert bei Lärm, bleibt bei Spannung stehen. |
 | **Karl**, der Goldfisch | Trichter (`chug-siphon/karl.js`) | Zieht um, bevor es eng wird, und gibt damit das Zeichen zum Endspurt. Es wurde noch nie ein Karl verschluckt. |
 | **Die Schnecke** | Maßkrugstemmen (`mass-lift/scene.js`) | Tritt gegen den Weltrekord an. |
@@ -136,7 +137,7 @@ Ein laufender Witz wird **weitergedreht, nicht wiederholt**: Jede neue Stelle er
 | **Die Kuh** | Schaut ins Zelt, darf 60 Liter, verkauft wird eine mit wenig Milch, nimmt Beschwerden entgegen | Sie wird behandelt wie jeder andere Gast. |
 | **Verbotsschilder** | Unter dem Hundeverbot liegt der Dackel, unter „Own drinks forbidden“ steht die Kiste mit den eigenen Getränken | Was verboten ist, passiert direkt darunter. Niemand zeigt darauf. |
 | **Der Bus** | Haltestelle mit „Next bus: 1962“, er kommt und hält nicht, der letzte fuhr 1987 | Mitgefahren ist noch keiner. |
-| **Die Feuerwehr** | Braucht ihren Schlauch zurück (er hängt am Trichter), ist bereit, kann aber schlecht stehen | Es brennt nie. |
+| **Die Feuerwehr** | Braucht ihren Schlauch zurück (er hängt am Trichter), ist bereit, kann aber schlecht stehen, und schläft beim Fingerhakeln im Dienst | Es brennt nie. |
 | **Die Tuba** | Hat immer recht, ist bewohnt | Wer darin wohnt, bleibt offen. |
 | **Der Bürgermeister** | Darf nicht gefüttert werden, muss kehren | Er kommt nie selbst ins Bild. |
 | **Das Unterdorf** | Hält seit vier Uhr das Tau fest, obwohl das Tauziehen vorbei ist | Es lässt nicht los. Lange hörte man nur von ihm, jetzt steht es vor der Jury und zieht. Beim Fingerhakeln schickt es seinen Schmied, der nur den kleinen Finger nimmt. |

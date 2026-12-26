@@ -17,6 +17,7 @@ const tracks = [
     'data/music/title_waltz.json',
     'data/music/ein_prosit.json',
     'data/music/bossa_noagerl.json',
+    'data/music/holzhackerbuam.json',
     ...sponsors.map((s) => s.anthem_file)
 ];
 

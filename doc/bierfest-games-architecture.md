@@ -83,7 +83,7 @@ The game completely avoids external audio files. The music comes from a software
 ### A. Chip and Replayer
 *   **`js/audio/Ym2149.js`:** three square-wave voices, one noise generator, one envelope generator, the measured logarithmic DAC, plus "SID voice" (timer-switched volume) and digidrums. It runs 8x oversampled and knows nothing about Web Audio.
 *   **`js/audio/YmReplayer.js`:** reads a track from `data/music/` and writes the chip's registers 50 times a second, the way an ST replay routine does: melody on voice A, second voice or chord arpeggio on B, bass, offbeat chords and drums on C.
-*   **`js/audio/MusicPlayer.js`:** streams the rendered sound in pieces of 0.1 s, two seconds ahead of the speakers. The audio thread only ever plays ready-made buffers, so weak phones keep up.
+*   **`js/audio/MusicPlayer.js`:** streams the rendered sound in pieces of 0.1 s, two seconds ahead of the speakers. The audio thread only ever plays ready-made buffers, so weak phones keep up. `setPace()` makes a song faster or slower while it plays, without changing its pitch; an event that uses it starts the song with a short `lookAhead`, or the change is heard two seconds late (Finger Pull).
 
 ### B. Drunken Anthem Engine ("Lall-Effekt")
 During the medal ceremony, the player's customized national chiptune anthem is synthesized [cite: 349]. If the winning player's character has a high **Promillewert (BAC)**, two real-time audio distortions are introduced to simulate a drunken performance [cite: 349]:

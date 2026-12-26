@@ -1,7 +1,7 @@
 import { rgb } from '../render/palette.js';
 import { getLook } from './athlete/looks.js';
 import { CLOSE_UP, GRIP, closeUp, cuesOf } from './athlete/closeUp.js';
-import { RITUALS, drawRitual } from './athlete/rituals/index.js';
+import { drawRitual, ritualOf } from './athlete/rituals/index.js';
 import { board } from './Hud.js';
 
 const AT = { x: 226, y: 85 };       // of the close-up, below the board with the clock
@@ -19,24 +19,24 @@ export default class WarmUp {
     /**
      * @param {object} options
      * @param {string} options.look id of the figure
-     * @param {'handle'|'hose'} options.kind what the event gives them to hold
+     * @param {'handle'|'hose'|null} options.kind what the event gives them to hold; null: that is not seen from close up
      * @param {number} [options.after] seconds between the ritual and the close-up
      * @param {boolean} [options.short] only the best of it, for whoever has been seen before
      */
     constructor({ look, kind, after = 0, short = false, synth }) {
         this.look = getLook(look);
-        this.ritual = RITUALS[this.look.id];
+        this.ritual = ritualOf(this.look);
         this.kind = kind;
         this.synth = synth;
         this.short = short;
         const [from, to] = short ? this.ritual.highlight : [0, this.ritual.seconds];
         this.from = from;
         this.acts = to - from;
-        this.opens = this.acts + after;
-        this.seconds = this.opens + GRIP.seconds - (short ? SHORT_GRIP.skips : 0);
+        this.opens = kind ? this.acts + after : Infinity;
+        this.seconds = kind ? this.opens + GRIP.seconds - (short ? SHORT_GRIP.skips : 0) : this.acts;
         this.age = 0;
         const { at: cut, skips } = SHORT_GRIP;
-        const grip = cuesOf(this.look.id, kind)
+        const grip = !kind ? [] : cuesOf(this.look.id, kind)
             .filter(([at]) => !short || at < cut || at >= cut + skips)
             .map(([at, sound]) => [this.opens + (short && at >= cut ? at - skips : at), sound]);
         this.cues = [

@@ -2,6 +2,7 @@ import { rgb } from '../../render/palette.js';
 import { view } from '../../render/view.js';
 import { drawFrontFigure } from '../../shared/athlete/front.js';
 import { WAITRESS_LOOK } from '../../shared/athlete/looks.js';
+import { drawWaldi } from '../../shared/Waldi.js';
 import { mug, sparks } from '../../shared/trickArt.js';
 import { sausageEnd } from './hud.js';
 import { GROUND } from './scene.js';
@@ -155,31 +156,6 @@ export function drawWasp(ctx, run) {
 
 // --- Waldi, the dachshund ----------------------------------------------------------------
 
-const [COAT, DARK, TAN] = [[5, 2, 0], [3, 1, 0], [7, 4, 1]];
-
-/** (x, y): the ground under his front paws. He looks to the left unless `flip`. */
-function waldi(ctx, x, y, { flip = false, step = 0, down = 0, eager = 0, ears = 0 }) {
-    const at = (colour, dx, dy, w, h) => put(ctx, colour, flip ? x - dx - w : x + dx, y + dy, w, h);
-    const boxed = (colour, dx, dy, w, h) => { at('#000000', dx - 1, dy - 1, w + 2, h + 2); at(colour, dx, dy, w, h); };
-    const wag = eager ? Math.floor(eager * 14) % 2 : 0;
-    boxed(COAT, 24, -12 - wag * 2, 2, 5); // the tail
-    at(COAT, 25 + wag, -14 - wag, 2, 3);
-    [[2, step], [5, 1 - step], [19, 1 - step], [22, step]].forEach(([dx, up], i) => boxed(i % 2 ? DARK : COAT, dx, -4 - up, 2, 4));
-    boxed(COAT, 0, -10, 25, 6);       // as long as he is
-    at(DARK, 2, -10, 22, 1);
-    at(TAN, 1, -5, 20, 1);
-    boxed([6, 0, 1], 0, -11, 2, 5);   // the collar
-    at([7, 6, 0], 0, -6, 2, 2);
-    const hy = -17 + down;
-    boxed(COAT, -8, hy, 8, 7);
-    boxed(TAN, -13, hy + 3, 6, 3);
-    at('#000000', -14, hy + 2, 2, 2); // the nose
-    at('#FFFFFF', -6, hy + 1, 2, 2);
-    at('#000000', -6, hy + 2, 1, 1);
-    boxed(DARK, -3 + ears, hy + 1 - ears, 3, 8 - ears * 2);
-    if (eager && !down) at([7, 2, 3], -11, hy + 6, 2, 3); // and the tongue
-}
-
 /** On the edge of the board, on his way to the end of the sausage. Drawn over the readouts. */
 export function drawDog(ctx, run) {
     const dog = run.visitors.find((one) => one.kind === 'dog');
@@ -192,19 +168,19 @@ export function drawDog(ctx, run) {
         const t = age - dog.gone;
         const from = goal + (start - goal) * (1 - ease(Math.min(1, dog.gone / 1.5)));
         const x = from + t * 130;
-        if (x < view.right + 10) waldi(ctx, x, ground - Math.abs(Math.sin(t * 16)) * 5, { flip: true, step: Math.floor(t * 18) % 2, ears: 2 });
+        if (x < view.right + 10) drawWaldi(ctx, x, ground - Math.abs(Math.sin(t * 16)) * 5, { flip: true, step: Math.floor(t * 18) % 2, ears: 2 });
         return;
     }
     if (age < 1.5) {
-        waldi(ctx, goal + (start - goal) * (1 - ease(age / 1.5)), ground, { step: Math.floor(age * 12) % 2, eager: age });
+        drawWaldi(ctx, goal + (start - goal) * (1 - ease(age / 1.5)), ground, { step: Math.floor(age * 12) % 2, eager: age });
     } else if (age < hits) { // sniff...
-        waldi(ctx, goal, ground, { eager: age, down: 5 + Math.round(Math.sin(age * 16) * 2) });
+        drawWaldi(ctx, goal, ground, { eager: age, down: 5 + Math.round(Math.sin(age * 16) * 2) });
     } else if (age < hits + 0.4) {
-        waldi(ctx, goal, ground, { eager: age, down: 13 });
+        drawWaldi(ctx, goal, ground, { eager: age, down: 13 });
     } else { // ...and away with it
         const t = age - hits - 0.4;
         const x = goal + 14 + t * 105;
-        waldi(ctx, x, ground - Math.abs(Math.sin(t * 13)) * 3, { flip: true, step: Math.floor(t * 16) % 2, eager: age });
+        drawWaldi(ctx, x, ground - Math.abs(Math.sin(t * 13)) * 3, { flip: true, step: Math.floor(t * 16) % 2, eager: age });
         put(ctx, '#000000', x + 9, ground - 13, 9, 6);
         put(ctx, [6, 6, 5], x + 10, ground - 12, 7, 4);
         put(ctx, [7, 7, 7], x + 11, ground - 12, 4, 1);

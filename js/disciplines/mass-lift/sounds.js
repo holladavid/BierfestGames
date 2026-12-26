@@ -1,6 +1,7 @@
 import { shout } from '../../shared/tent/tentSounds.js';
 import { at } from '../../shared/trickSounds.js';
 export { playHeartbeat as playHeart } from '../../shared/bodySounds.js';
+export { playBark } from '../../shared/Waldi.js';
 
 // Everything Mass Lift makes you hear apart from the song (data/music/mass_lift.json).
 // A phone speaker plays little below 400 Hz, so whatever matters has something up there.
@@ -101,15 +102,6 @@ export function playBuzz(synth, seconds) {
     for (let i = 0; i < seconds / 0.09; i++) {
         const near = 0.5 + 0.5 * Math.sin(i * 0.33);
         synth.playTone(430 + near * 70 + (i % 2) * 26, now + i * 0.09, 0.085, 0.05 + near * 0.09, 0, 'lead', null, 0, dry);
-    }
-}
-
-export function playBark(synth, delay = 0) {
-    const now = at(synth, delay);
-    if (now === null) return;
-    for (const start of [0, 0.22]) {
-        [620, 780, 520].forEach((freq, i) => synth.playTone(freq, now + start + i * 0.028, 0.035, 0.26, 0, 'lead', null, 0, dry));
-        synth.playNoise(now + start, 0.09, 0.26, null, 1200, 'bandpass', 1.4);
     }
 }
 

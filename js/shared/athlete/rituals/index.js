@@ -4,6 +4,7 @@ import { CX, FEET } from '../frontPixels.js';
 import { MEN } from './men.js';
 import { WOMEN } from './women.js';
 import { frame } from './props.js';
+import { smith } from './smith.js';
 
 /**
  * What each of the sixteen has to do before a turn can start: the habit their story is about.
@@ -23,10 +24,13 @@ import { frame } from './props.js';
  */
 export const RITUALS = { ...MEN, ...WOMEN };
 
+/** Also for those who only drop in. */
+export const ritualOf = ({ id }) => RITUALS[id] ?? { smith }[id];
+
 const PHASES = 12;
 
 /** (x, y) is the ground under the figure. Returns what drawFrontFigure() returns. */
-export const drawRitual = (ctx, look, x, y, seconds) => drawScene(ctx, RITUALS[look.id], look, x, y, seconds);
+export const drawRitual = (ctx, look, x, y, seconds) => drawScene(ctx, ritualOf(look), look, x, y, seconds);
 
 const HEADSTAND = FEET + 91; // the top of Gretl's hair is where her feet have been
 

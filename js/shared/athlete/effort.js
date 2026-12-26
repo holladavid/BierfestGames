@@ -21,6 +21,12 @@ export function glow([r, g, b], red) {
 /** From the top left of the shoulder; belly pushes it out a little. */
 const shoulder = (look, ty, belly) => ({ x: CX + 10 + look.build.shoulders + Math.floor(belly * 0.6), y: ty + (look.build.arm > 0 ? 0 : 1) });
 
+/** The angle that brings the fist of the stretched arm to the height `y`, in the coordinates of front.js. */
+export function angleFor(look, ty, belly, y) {
+    const from = shoulder(look, ty, belly);
+    return Math.asin(Math.max(-0.9, Math.min(0.9, (from.y + thickness(look) / 2 - y) / (REACH + 1))));
+}
+
 /** Where the fist of the stretched arm is, in the coordinates of front.js: its middle. */
 export function fistAt(look, ty, belly, angle) {
     const from = shoulder(look, ty, belly);

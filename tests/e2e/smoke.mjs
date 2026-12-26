@@ -357,7 +357,17 @@ async function duelTurn(page, { shots = false } = {}) {
         assert.deepEqual(await page.evaluate(() => [window.app.runner.phase, window.app.runner.ready]), ['INTRO', [true, false]]);
         await tapCanvas(page, 260, 120);
     }
+    await turnPhase(page, 'WARMUP');
+    if (shots) {
+        await sleep(900);
+        await assertPictureFree(page, 'during two rituals');
+        await shot(page, '55_two_rituals');
+    }
     await turnPhase(page, 'PLAYING');
+    if (shots) {
+        await page.waitForFunction(() => window.app.runner.run.closeUpAge > 0.9);
+        await shot(page, '55_hook_up');
+    }
     await giveFingers(page);
     await page.evaluate((alone) => {
         window.bothDown = 0;
@@ -387,17 +397,19 @@ async function duelTurn(page, { shots = false } = {}) {
     }, house);
     await page.waitForFunction(() => window.app.runner.run.phase === 'PULL' && window.app.runner.run.bout.time > 1);
     await assertPictureFree(page, 'while two are pulling');
+    assert.equal(await song(page), 'holzhackerbuam', 'no march while they pull');
     if (shots) {
         await shot(page, '56_pulling');
         await tapButton(page, 'btn-pause');
         await sleep(400);
         await shot(page, '57_duel_pause');
+        assert.equal(await song(page), null, 'the march goes on while paused');
         await tapStart(page); // RESUME is preselected
         await page.waitForFunction(() => window.app.resumeTimer <= 0 && !window.app.menu.isOpen);
     }
     await turnPhase(page, 'FINISHED', 120000);
     if (shots) {
-        await sleep(1200);
+        await sleep(900);
         await shot(page, '58_duel_won');
     }
     await toResultCard(page);

@@ -356,14 +356,18 @@ no bottle, sets no records and appears in no table; how they play is up to the e
 (`finger-pull/smith.js`). What is different for the run:
 
 *   The constructor receives `players` as well, left and right. `player` is the one on the left.
-*   There is no warm-up and no countdown. Both say that they are ready, then comes `begin()`, and the
-    start signal is the event's own business: a duel may need several of them.
+*   Both say that they are ready, then both do the best two seconds of their ritual side by side. While
+    that goes on, `run.rituals` holds the two of them; draw each with `drawFigure(ctx, x, y)` as long
+    as it is `acting`. There is no close-up of the grip and no countdown: then comes `begin()`, and
+    the start signal is the event's own business, because a duel may need several of them.
 *   `controls()` returns `mode: 'two'`. Then `BUTTON_A` is the left half of the picture or keyboard and
     `BUTTON_B` the right one, both can be held at the same time without that being `START`, and the
     letters are no shortcuts. Read them with `isPressed()`.
 *   `outcome()` returns an array of two, and each entry says `won: true` or `false` as well.
 *   `drawFrontFigure(..., { mirrored: true })` turns a figure to the other side; what is written on it
-    can still be read.
+    can still be read. `seat: 15` lets it sit that many pixels above the ground, and `fist` puts the fist
+    of a stretched arm at a height of your choice, however tall somebody is.
+*   `leaning()` in `render/leaning.js` bends a drawing to the side while its feet stay where they are.
 
 The cards before and after (`shared/DuelViews.js`), two cards per judge, the rope between the two and
 the tables need nothing from you. Two buttons on one phone: say with the picture whose side is whose, and

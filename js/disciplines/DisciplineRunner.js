@@ -1,4 +1,4 @@
-import { HOUSE_RULES, drawRulesCard, drawCountdown, drawResultCard, drawWarmUpPlate } from '../shared/Overlays.js';
+import { HOUSE_RULES, drawRulesCard, drawCountdown, drawResultCard, drawTwoWarmUps, drawWarmUpPlate } from '../shared/Overlays.js';
 import { drawRecordPlate, drawRecordTag, drawRecordCard } from '../shared/RecordViews.js';
 import Particles from '../shared/Particles.js';
 import WarmUp from '../shared/WarmUp.js';
@@ -37,8 +37,8 @@ const RECORD_BPM = 132;      // of the toast, if the track is missing
  * The disciplines themselves are listed in registry.js.
  *
  * A turn of an event with `duel: true` belongs to two players, A on the left and B on the right.
- * Both have to say that they are ready; after that the run is on its own, start signal included,
- * because a duel may have several of them.
+ * Both have to say that they are ready, and do what they always have to do first, side by side; after
+ * that the run is on its own, start signal included, because a duel may have several of them.
  */
 export default class DisciplineRunner {
     /**
@@ -158,6 +158,8 @@ export default class DisciplineRunner {
                 if (this.warmUp) this.startWarmUp();
                 else this.startCountdown();
             }
+        } else if (this.phase === PHASE.WARMUP && this.duel) {
+            this.keepBothWarm(dt, input);
         } else if (this.phase === PHASE.WARMUP) {
             this.keepWarm(dt, input);
         } else if (this.phase === PHASE.COUNTDOWN) {
@@ -178,6 +180,23 @@ export default class DisciplineRunner {
             this.synth.playSelectSFX();
         });
         if (!this.ready.every(Boolean)) return;
+        if (!this.players.every(({ look }) => look)) return this.beginDuel(); // nobody to be seen doing it
+        this.run.rituals = this.players.map(({ look }) => new WarmUp({ look, kind: null, short: true, synth: this.synth }));
+        this.enter(PHASE.WARMUP);
+        this.actionLock = WARMUP_LOCK;
+    }
+
+    /** Both rituals at once: the best two seconds of each. Whoever is done sits down and waits. */
+    keepBothWarm(dt, input) {
+        const { rituals } = this.run;
+        rituals.forEach((ritual) => ritual.update(dt));
+        if (this.confirmed(input)) this.synth.playSelectSFX();
+        else if (rituals.some(({ over }) => !over)) return;
+        this.run.rituals = null;
+        this.beginDuel();
+    }
+
+    beginDuel() {
         this.enter(PHASE.PLAYING);
         this.run.begin();
     }
@@ -367,6 +386,8 @@ export default class DisciplineRunner {
         // While playing, the bottom strip belongs to the event's own controls
         if (this.phase === PHASE.PLAYING) {
             if (this.target) drawRecordTag(ctx, this.target, discipline.metric);
+        } else if (this.phase === PHASE.WARMUP && this.duel) {
+            drawTwoWarmUps(ctx, this.run.rituals.map((ritual, i) => (ritual.acting ? { line: ritual.line, accent: players[i].sponsor?.ui_accent || '#FFDB00' } : null)), this.isMobile());
         } else if (this.phase === PHASE.WARMUP) {
             drawWarmUpPlate(ctx, { name: player.name, line: this.warmUp.line, mobile: this.isMobile(), accent: player.sponsor?.ui_accent });
             this.warmUp.drawCloseUp(ctx, this.run.hold);

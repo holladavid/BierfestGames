@@ -9,7 +9,15 @@ import Tournament from '../js/core/Tournament.js';
 import Bout, { LIMIT } from '../js/disciplines/finger-pull/Bout.js';
 import fingerPull from '../js/disciplines/finger-pull/index.js';
 import SmithsHead, { SMITH } from '../js/disciplines/finger-pull/smith.js';
+import { levelAt } from '../js/disciplines/finger-pull/crew.js';
+import { BACK, momentOf } from '../js/disciplines/finger-pull/finale.js';
+import { drawSeated } from '../js/disciplines/finger-pull/pullers.js';
+import { SEAT, STRAP } from '../js/disciplines/finger-pull/stage.js';
+import { HOOK_CUES, HOOKS, drawHookUp } from '../js/shared/athlete/closeUp.js';
 import { LOOKS, SMITH_LOOK, getLook } from '../js/shared/athlete/looks.js';
+import { RITUALS, ritualOf } from '../js/shared/athlete/rituals/index.js';
+import { leanAt } from '../js/render/leaning.js';
+import { textWidth } from '../js/render/PixelFont.js';
 import ScoringScreen from '../js/ui/ScoringScreen.js';
 
 const DT = 1 / 60;
@@ -96,9 +104,9 @@ test('both go behind the tent before they meet, one after the other', () => {
 
 // --- From the card to the result ------------------------------------------------------------
 
-function table(looks = ['sepp', 'gretl'], { records = null, promille = [0, 0] } = {}) {
+function table(looks = ['sepp', 'gretl'], { records = null, promille = [0, 0], musicPlayer = null } = {}) {
     const said = [];
-    const runner = new DisciplineRunner({ synth, records });
+    const runner = new DisciplineRunner({ synth, records, musicPlayer });
     const players = looks.map((look, i) => (look === 'smith' ? SMITH : { id: `p${i}`, name: `P${i}`, sponsor: null, look, promille: promille[i] }));
     runner.start(fingerPull, players);
     const { run } = runner;
@@ -137,12 +145,76 @@ test('it starts when both have said so', () => {
     step(0.1, ['BUTTON_A']);
     assert.deepEqual([runner.phase, runner.ready], ['INTRO', [true, false]], 'nobody can be ready for the other one');
     step(0.1, ['BUTTON_B']);
-    assert.equal(runner.phase, 'PLAYING');
+    assert.equal(runner.phase, 'WARMUP');
 
     const alone = table(['sepp', 'smith']);
     alone.step(0.6);
     alone.step(0.1, ['BUTTON_A']);
-    assert.equal(alone.runner.phase, 'PLAYING', 'the Smith has been ready for years');
+    assert.equal(alone.runner.phase, 'WARMUP', 'the Smith has been ready for years');
+});
+
+test('both do what they always do, at the same time; then they sit down, and only then can a finger hook in', () => {
+    const { runner, run, step, until } = table(['sepp', 'gretl']);
+    step(0.6);
+    step(0.1, ['START']);
+    assert.deepEqual(run.rituals.map(({ ritual }) => ritual.line), [RITUALS.sepp.line, RITUALS.gretl.line]);
+    assert.ok(run.rituals.every(({ acting }) => acting) && !run.hooked);
+    assert.equal(runner.controls().labels.start, 'SKIP');
+    const longest = Math.max(...['sepp', 'gretl'].map((id) => RITUALS[id].highlight[1] - RITUALS[id].highlight[0]));
+    step(longest + 0.1);
+    assert.deepEqual([runner.phase, run.phase, run.rituals], ['PLAYING', 'HOOK', null]);
+    let seen = 0;
+    while (run.phase === 'HOOK') {
+        if (run.closeUpAge !== null) seen += DT;
+        step(DT);
+    }
+    assert.ok(run.hooked && seen > HOOKS.seconds, `${seen} s of the close-up`);
+    until(() => run.phase === 'PULL');
+    run.bout.pull = 1;
+    step(DT);
+    until(() => run.phase === 'HOOK');
+    assert.equal(run.round, 2);
+    let again = false;
+    while (run.phase === 'HOOK') {
+        again ||= run.closeUpAge !== null;
+        step(DT);
+    }
+    assert.equal(again, false, 'once is enough');
+
+    const hasty = table();
+    hasty.step(0.6);
+    hasty.step(0.1, ['START']);
+    hasty.step(0.5);
+    hasty.step(0.1, ['BUTTON_B']);
+    assert.equal(hasty.runner.phase, 'PLAYING', 'either of them can skip it');
+});
+
+test('the march starts with the call, runs towards the edge and stops with the round', () => {
+    const heard = [];
+    const musicPlayer = {
+        isPlaying: false, currentTrackId: null, getTrack: (id) => ({ id }), getCurrentBeat: () => 0, getNotes: () => null,
+        playTrack(track, _, options) { this.isPlaying = true; this.currentTrackId = track.id; heard.push(options.startAtBeat); },
+        stop() { this.isPlaying = false; }, setPace(pace) { this.pace = pace; }
+    };
+    const { run, step, until, sitDown } = table(['sepp', 'gretl'], { musicPlayer });
+    sitDown();
+    assert.equal(musicPlayer.isPlaying, false, 'the tent holds its breath');
+    until(() => run.phase === 'PULL');
+    assert.deepEqual([musicPlayer.currentTrackId, heard.length], ['holzhackerbuam', 1]);
+    step(0.2);
+    const calm = musicPlayer.pace;
+    run.bout.pull = 0.9;
+    step(0.6);
+    assert.ok(calm < 1.05 && musicPlayer.pace > 1.2, `${calm} -> ${musicPlayer.pace}`);
+    run.onPause();
+    assert.equal(musicPlayer.isPlaying, false);
+    step(DT);
+    assert.equal(heard.length, 2, 'it comes back after a pause');
+    run.bout.pull = 1;
+    step(DT);
+    assert.deepEqual([run.phase, musicPlayer.isPlaying], ['WON', false]);
+    until(() => run.phase === 'PULL');
+    assert.notEqual(heard.at(-1), heard[0], 'the next round has another part of it');
 });
 
 test('A pulls, B sleeps: two rounds, and both results are there', () => {
@@ -219,7 +291,7 @@ test('a button that is still down from before is neither a false start nor a pul
 test('every phase can be painted, for every figure on either side, in whole pixels', () => {
     const paint = {
         font: '', textAlign: '', globalAlpha: 1, save() {}, restore() {}, translate(x, y) { assert.ok(Number.isInteger(x) && Number.isInteger(y)); },
-        scale() {}, beginPath() {}, moveTo() {}, lineTo() {}, arc() {}, fill() {}, rect() {}, clip() {}, clearRect() {}, drawImage() {}, fillText() {},
+        scale() {}, rotate() {}, beginPath() {}, moveTo() {}, lineTo() {}, arc() {}, fill() {}, rect() {}, clip() {}, clearRect() {}, drawImage() {}, fillText() {},
         set fillStyle(value) { assert.equal(typeof value, 'string'); },
         fillRect(...at) { assert.ok(at.every(Number.isFinite), `${at}`); }
     };
@@ -231,17 +303,75 @@ test('every phase can be painted, for every figure on either side, in whole pixe
         const seen = new Set();
         step(0.6);
         step(DT, ['START']);
-        for (let frame = 0; frame < 60 * 60 && runner.phase === 'PLAYING'; frame++) {
+        for (let frame = 0; frame < 60 * 60 && ['WARMUP', 'PLAYING'].includes(runner.phase); frame++) {
             const early = run.phase === 'READY' && !run.faults.some(Boolean); // the Smith is never early
             const a = early || (run.phase === 'PULL' && frame % 130 < 90);
             const b = early || (run.phase === 'PULL' && frame % 97 < 60);
             step(DT, [a && 'BUTTON_A', b && 'BUTTON_B'].filter(Boolean));
             if (frame % 6) continue;
-            seen.add(run.phase);
+            seen.add(run.rituals ? 'RITUAL' : run.phase);
             run.render(paint);
         }
-        assert.deepEqual([...seen].sort(), ['FAULT', 'HOOK', 'PULL', 'READY', 'WON'], id);
+        assert.deepEqual([...seen].sort(), ['FAULT', 'HOOK', 'PULL', 'READY', 'RITUAL', 'WON'], id);
+        for (let k = 0; k < 40; k++) { run.age += 0.08; run.time += 0.08; run.render(paint); } // the last flight, to the end
     });
+});
+
+test('everybody sits, and every fist is at the height of the strap', () => {
+    const quiet = new Proxy({ font: '', textAlign: '' }, { get: (target, key) => target[key] ?? (() => {}), set: (target, key, value) => { target[key] = value; return true; } });
+    for (const look of [...LOOKS, SMITH_LOOK]) {
+        for (const mirrored of [false, true]) {
+            const at = drawSeated(quiet, look, { x: 100, lean: 0, pose: { seat: SEAT, arms: 'stretch', time: 0, mirrored } });
+            assert.ok(Math.abs(at.y - STRAP) <= 1, `${look.id}: ${at.y}`);
+            assert.ok(mirrored ? at.x < 75 : at.x > 125, `${look.id}: ${at.x}`);
+        }
+    }
+});
+
+test('who leans keeps the feet on the ground', () => {
+    const bow = { lean: -14, from: 16, height: 92 };
+    assert.deepEqual([0, 16, 54, 92].map((up) => leanAt(up, bow)), [0, 0, -7, -14]);
+    let last = 0;
+    for (let up = 0; up < 100; up++) {
+        const now = leanAt(up, bow);
+        assert.ok(Math.abs(now - last) <= 1, 'a gap in the picture');
+        last = now;
+    }
+});
+
+test('the Mass of the innkeeper is the clock: five gulps, and it is empty when the time is up', () => {
+    assert.equal(levelAt(0), 1);
+    assert.ok(levelAt(LIMIT - 0.5) > 0);
+    assert.equal(levelAt(LIMIT), 0);
+    const levels = new Set(Array.from({ length: LIMIT * 60 }, (_, i) => levelAt(i / 60)));
+    assert.equal(levels.size, 6);
+});
+
+test('whoever flew over the table is back on the stool for the next round, and stays there after the last', () => {
+    assert.equal(momentOf(1.4, false), 1.4);
+    assert.equal(momentOf(BACK.to, false), 0);
+    assert.equal(momentOf(4, true), 4);
+    let last = Infinity;
+    for (let t = BACK.from; t <= BACK.to; t += DT) {
+        assert.ok(momentOf(t, false) <= last);
+        last = momentOf(t, false);
+    }
+});
+
+test('the close-up: every hand, from either side, and its sounds in time', () => {
+    let boxes = 0;
+    const pen = { save() {}, restore() {}, translate(x) { assert.ok(Number.isInteger(x)); }, scale() {}, set fillStyle(_) {}, fillRect(...at) { boxes++; assert.ok(at.every(Number.isInteger), `${at}`); } };
+    const all = [...LOOKS, SMITH_LOOK];
+    all.forEach((look, i) => { for (let t = 0; t < HOOKS.seconds; t += 0.1) drawHookUp(pen, [look, all[(i + 3) % all.length]], t); });
+    assert.ok(boxes > 10000);
+    assert.ok(HOOK_CUES.every(([at], i) => at < HOOKS.seconds && (i === 0 || at >= HOOK_CUES[i - 1][0])));
+});
+
+test('the Smith has a habit, too, and its line fits onto the slate like everybody else\'s', () => {
+    const { line, highlight: [from, to], seconds, cues } = ritualOf(SMITH_LOOK);
+    assert.ok(from > 0 && to <= seconds && to - from >= 1.6 && to - from <= 2.1);
+    assert.ok(cues.some(([at]) => at >= from && at < to));
+    for (const each of [line, ...Object.values(RITUALS).map((ritual) => ritual.line)]) assert.ok(textWidth(each, 'bold 8px monospace') <= 130, each);
 });
 
 test('the Smith can be looked up, but nobody can be him', () => {

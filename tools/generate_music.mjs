@@ -107,6 +107,7 @@ const DRUMS = {
     thump: [[0, 'kick']],
     timpani: [[0, 'snare'], [0.5, 'snare'], [0.75, 'snare'], [1, 'kick'], [1.5, 'kick']],
     snares: hits(0.25, ...Array(8).fill('snare')),
+    chop: [[0, 'kick'], [0.5, 'rim'], [1, 'woodblock'], [1.5, 'woodblock']],
     galop: [[0, 'kick'], [0.5, 'snare'], [1, 'kick'], [1.5, 'snare'], [1.75, 'snare']],
     stinger: [[0, 'kick'], [0.5, 'snare'], [0.75, 'snare'], [1, 'gong']],
     // 4/4
@@ -214,6 +215,26 @@ const shiver = (high, low) => `${high}:.25 ${low} ${high} ${low} ${high} ${low} 
 const BIER_STILL = [ // a string that is about to break
     ['Dm', shiver('A5', 'G#5')], ['Dm', shiver('A5', 'G#5')], ['Bb', shiver('Bb5', 'A5')], ['Bb', shiver('Bb5', 'A5')],
     ['G7', shiver('B5', 'Bb5')], ['G7', shiver('B5', 'Bb5')], ['A7', shiver('C#6', 'C6')], ['A7', shiver('D6', 'C#6')]
+];
+
+// "Tiroler Holzhackerbuab'n", march by Josef Franz Wagner (1856-1908): the woodcutters at work
+const HOLZ_AUF = [
+    ['G', 'G4:1 B4:.75 B4:.25'], ['G', 'E5:.5 R:.5 E5:1'], ['D7', 'D5:1 C5:.5 F#4'], ['D7', 'A4:1.5 D4:.5'],
+    ['D7', 'D4:1 F#4:.5 A4'], ['D7', 'D4:1 C5'], ['G', 'B4:1 G4:.5 E4'], ['G', 'D4:1.5 D4:.5'],
+    ['G', 'G4:1 B4:.75 B4:.25'], ['G', 'E5:.5 R:.5 E5:1'], ['D7', 'D5:1 C5:.5 F#4'], ['D7', 'A4:1.5 D5:.5'],
+    ['D7', 'D5:1 F#5:.5 A5'], ['D7', 'D5:1 B5'], ['G D7', 'G5:1 F#5:.5 E5:.25 F#5']
+];
+const HOLZ_SAGEN = [ // two at one saw
+    ['A7', 'A4:.75 C#4:.25 C#4:.5 A4'], ['A7', 'G4:1.5 C#4:.25 C#4'], ['D', 'D4:.5 F#4 F#5:.75 F#5:.25'], ['D', 'D5:1.5 D5:.5'],
+    ['A7', 'C#5:.75 G4:.25 G4:.5 C#5'], ['A7', 'A4:1 C#5'], ['D', 'D5:.75 F#4:.25 F#4:.5 B4'], ['D', 'A4:1.5 F#4:.5'],
+    ['A7', 'A4:.75 C#4:.25 C#4:.5 A4'], ['A7', 'G4:1.5 C#4:.25 C#4'], ['D', 'D4:.5 F#4 F#5:.75 F#5:.25'], ['D', 'D5:1.5 D5:.5'],
+    ['A7', 'C#5:.75 G4:.25 G4:.5 C#5'], ['A7', 'A4:1 C#5'], ['D A7', 'D5:.5 F#5:.25 G5 A5:.5 E5:.25 F#5'], ['D', 'D5:.5 A4 D4:1']
+];
+const HOLZ_HACKEN = [ // the axe falls on every long note
+    ['C', 'C4:.75 E4:.25 G4:1'], ['C', 'C4:.75 E4:.25 G4:1'], ['G7', 'F4:.75 G4:.25 E5:1'], ['G7', 'D5:.75 B4:.25 G4:1'],
+    ['G7', 'F4:.75 G4:.25 E5:1'], ['G7', 'D5:.75 B4:.25 G4:1'], ['C', 'E4:.75 G4:.25 D5:1'], ['C', 'C5:.75 A4:.25 G4:1'],
+    ['C', 'C4:.75 E4:.25 G4:1'], ['C', 'C4:.75 E4:.25 G4:1'], ['G7', 'F4:.75 G4:.25 E5:1'], ['G7', 'D5:.75 B4:.25 G4:1'],
+    ['G7', 'F4:.75 G4:.25 E5:1'], ['G7', 'D5:.75 B4:.25 G4:.5 B4'], ['C', 'C5:2'], ['D7', 'R:1 D4:1', 'roll2']
 ];
 
 // "Drunken Sailor", sea shanty
@@ -446,6 +467,20 @@ const SONGS = [
             { once: true, section: 'VERSE', lead: 'vibes', comping: 'tiptoe', drums: 'clock', bars: BIER_BANG },
             { section: 'VERSE', lead: 'flute', vel: 0.3, comping: 'pulse', drums: 'clock', bars: BIER_STILL },
             { section: 'VERSE', lead: 'flute', vel: 0.4, comping: 'pulse', drums: 'clockFast', bars: BIER_STILL }
+        ]
+    },
+    {
+        // Finger Pull starts it with one of its parts and makes it faster and faster
+        file: 'data/music/holzhackerbuam.json', id: 'holzhackerbuam', title: "Tiroler Holzhackerbuab'n",
+        meter: '2/4', bpm: 120, gain: 0.8, scale: 'G', chords: 'brass', harmony: 'horn',
+        ym: { bass: 'tri', fills: false },
+        pickup: 1,
+        parts: [
+            { once: true, lead: 'trumpet', drums: 'thump', comping: 'none', bars: [['D7', 'R:1 D4:1']] },
+            { section: 'CHORUS', lead: 'trumpet', drums: 'oompahClap', harmony: true, bars: [...HOLZ_AUF, ['G', 'G5:1 R:1']] },
+            { section: 'VERSE', lead: 'accordion', drums: 'shuffle', harmony: true, bars: HOLZ_SAGEN },
+            { section: 'CHORUS', lead: 'trumpet', drums: 'galop', harmony: true, bars: [...HOLZ_AUF, ['G', 'G5:1 R:1', 'stinger']] },
+            { section: 'VERSE', lead: 'horn', drums: 'chop', harmony: true, bars: HOLZ_HACKEN }
         ]
     },
     {

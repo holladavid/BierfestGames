@@ -47,6 +47,35 @@ export function clover(ctx, x, y) {
 }
 
 export const QUIRKS = {
+    host: {
+        body(ctx, { ty }) { // his apron, and the cloth he wipes everything with
+            const [green, dark] = [rgb([0, 3, 1]), rgb([0, 2, 0])];
+            box(ctx, green, CX - 12, ty + 13, 25, 20);
+            rect(ctx, dark, CX - 12, ty + 13, 25, 2);
+            rect(ctx, dark, CX - 12, ty + 15, 2, 18);
+            rect(ctx, rgb([7, 6, 1]), CX - 1, ty + 13, 3, 2);
+            box(ctx, WHITE, CX + 5, ty + 16, 5, 9);
+            rect(ctx, rgb([3, 4, 7]), CX + 5, ty + 22, 5, 1);
+        }
+    },
+    fireman: {
+        body(ctx, { ty }) { // two rows of buttons, and a belt that has carried people
+            for (const x of [CX - 5, CX + 4]) for (let y = ty + 2; y < ty + 11; y += 3) rect(ctx, GOLD, x, y, 2, 2);
+            rect(ctx, BLACK, CX - 12, ty + 11, 25, 4);
+            rect(ctx, rgb([6, 1, 0]), CX - 12, ty + 12, 25, 2);
+            rect(ctx, GOLD, CX - 2, ty + 11, 5, 4);
+        },
+        front(ctx, { hx, hy, tilt, lift }) { // the helmet of his grandfather
+            const [x, y] = [hx + tilt, hy + lift];
+            box(ctx, rgb([6, 0, 1]), x + 6, y - 11, 3, 6);
+            box(ctx, GOLD, x + 1, y - 7, 13, 3);
+            box(ctx, GOLD, x - 1, y - 5, 17, 5);
+            rect(ctx, rgb([7, 7, 5]), x + 2, y - 6, 4, 2);
+            rect(ctx, rgb([5, 3, 0]), x + 12, y - 5, 4, 5);
+            box(ctx, rgb([5, 3, 0]), x - 3, y, 21, 1);
+            rect(ctx, rgb([6, 0, 1]), x + 6, y - 4, 4, 3);
+        }
+    },
     smith: { // the pride of the Lower Village: a leather apron, and the small hammer
         body(ctx, { ty }) {
             const [leather, seam] = [rgb([4, 2, 1]), rgb([2, 1, 0])];
@@ -329,7 +358,7 @@ export const QUIRKS = {
             rect(ctx, RED, hx + 6, bow + 1, 3, 1);
             if (!hands) return;
             const [x, top] = [CX - 21 + (act.leans ? -out : left.x || -out), ty + 12 + (act.leans ? 0 : left.y)];
-            stick(ctx, WOOD[0], x, top, x, floor - 2 + (act.leans ? 0 : left.y), 2); // walking stick with badges
+            stick(ctx, WOOD[0], x, top, x, floor - 2 + (act.leans ? 0 : Math.min(0, left.y)), 2); // walking stick with badges
             stick(ctx, WOOD[0], x - 4, top, x, top, 2);
             [[8, STEEL[0]], [13, GOLD], [18, RED]].forEach(([dy, c]) => rect(ctx, c, x, top + dy, 2, 3));
         }

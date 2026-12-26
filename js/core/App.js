@@ -509,7 +509,8 @@ render: () => {
             bossa_noagerl: './data/music/bossa_noagerl.json',
             ein_prosit: './data/music/ein_prosit.json',
             bier_her: './data/music/bier_her.json',
-            mass_lift: './data/music/mass_lift.json'
+            mass_lift: './data/music/mass_lift.json',
+            holzhackerbuam: './data/music/holzhackerbuam.json'
         };
 
         await Promise.all(

@@ -31,6 +31,7 @@ const tracks = [
     'data/music/ein_prosit.json',
     'data/music/bossa_noagerl.json',
     'data/music/bier_her.json',
+    'data/music/holzhackerbuam.json',
     ...sponsors.map((sponsor) => sponsor.anthem_file.replace(/^\.\//, ''))
 ];
 
@@ -45,7 +46,7 @@ async function measure([files, fading]) {
     const jury = await import('/js/shared/judges/sounds.js');
     const mass = await import('/js/disciplines/mass-lift/sounds.js');
     const pull = await import('/js/disciplines/finger-pull/sounds.js');
-    const { RITUALS } = await import('/js/shared/athlete/rituals/index.js');
+    const { RITUALS, ritualOf } = await import('/js/shared/athlete/rituals/index.js');
     const { DRINKS } = await import('/js/shared/athlete/drinks/index.js');
     const hand = await import('/js/shared/athlete/rituals/sounds.js');
     const { default: Intro } = await import('/js/ui/IntroAnimation.js');
@@ -199,9 +200,9 @@ async function measure([files, fading]) {
         'pull: jerk, weak': (s) => pull.playJerk(s, 0, 0),
         'pull: jerk, strong': (s) => pull.playJerk(s, 1, 1),
         'pull: strap at the edge': (s) => pull.playStrain(s, 1),
-        ...Object.fromEntries(['Fault', 'Hook', 'Strain', 'Thud', 'Puff', 'Dry', 'Slide'].map((name) => [`pull ${name.toLowerCase()}`, (s) => pull[`play${name}`](s, 0)])),
+        ...Object.fromEntries(['Fault', 'Hook', 'Strain', 'Thud', 'Puff', 'Dry', 'Slide', 'Sit', 'Snap', 'Catch', 'Back', 'Gulp', 'Time'].map((name) => [`pull ${name.toLowerCase()}`, (s) => pull[`play${name}`](s, 0)])),
         // before a turn: what each of the sixteen does, and the hand from close up
-        ...Object.fromEntries(Object.entries(RITUALS).flatMap(([id, { cues }]) => cues.map(([at, play]) => [`${id} at ${at.toFixed(2)}`, play]))),
+        ...Object.fromEntries(Object.entries({ ...RITUALS, smith: ritualOf({ id: 'smith' }) }).flatMap(([id, { cues }]) => cues.map(([at, play]) => [`${id} at ${at.toFixed(2)}`, play]))),
         // behind the tent: what each of them drinks
         ...Object.fromEntries(Object.entries(DRINKS).flatMap(([id, { cues }]) => cues.map(([at, play]) => [`${id} drinks ${at.toFixed(2)}`, play]))),
         ...Object.fromEntries([0, 1, 2, 3].flatMap((i) => [

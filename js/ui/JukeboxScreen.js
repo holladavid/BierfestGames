@@ -18,7 +18,8 @@ const BONUS_TRACKS = [
     ['bossa_noagerl', 'BOSSA NOAGERL', 'LOBBY LOUNGE'],
     ['intro_theme', 'DRUNKEN SAILOR', 'SEA SHANTY'],
     ['ein_prosit', 'EIN PROSIT', 'WORLD RECORD'],
-    ['bier_her', 'BIER HER!', 'MASS LIFT']
+    ['bier_her', 'BIER HER!', 'MASS LIFT'],
+    ['holzhackerbuam', 'HOLZHACKERBUAM', 'FINGER PULL']
 ];
 
 const SFX_PADS = [
