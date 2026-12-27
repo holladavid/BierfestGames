@@ -2,6 +2,7 @@ import { box } from '../../../render/woodwork.js';
 import { GUESTS, drawFolk, idlePose } from '../folk.js';
 import { lettering } from '../stalls.js';
 import { LANE, drawGoose } from '../things.js';
+import { TRICKS } from '../tricks.js';
 import { QUEUE } from './Wheat.js';
 
 // What happens at the stations beside the way, where everybody is as small as they are when they run: the queue, the
@@ -10,7 +11,7 @@ import { QUEUE } from './Wheat.js';
 const flip = (time, pace) => Math.floor(time * pace) % 2;
 const SLOT = 21;                // px between two in the queue
 const PASSES = 0.34;            // s, as in the rules
-const STUMP = 18;               // px in front of whoever has the mallet
+export const STUMP = 18;        // px in front of whoever has the mallet
 const BEHIND = 0.85;            // rad that the goose is behind
 const BELL = 55;                // where it hangs
 
@@ -32,14 +33,16 @@ export function stationPose({ id, rules }, time) {
     if (id === 'lukas') {
         const { does, helped, rings } = rules;
         if (helped) return { pose: `dizzy_${flip(time, 3)}` };
+        if (does === 'BOWS') return { pose: rules.age < 0.25 ? 'jog_1' : rules.age < TRICKS.liver.bow - 0.09 ? 'bang_0' : 'bang_1' };
+        if (rules.iron && does === 'RISES' && rules.ends === null) return { pose: 'bang_1' };
         if (rules.ends !== null && rings) return { pose: `win_${flip(time, 6)}` };
         return { pose: { READY: 'idle_0', RAISES: 'windup_0', STRIKES: 'strike_0', RISES: 'strike_0', SINKS: 'miss_0' }[does] };
     }
     if (id === 'loo') return { pose: `squirm_${flip(time, 6)}`, away: true };
     if (id !== 'wheat') return { pose: 'jog_1' };
-    const dx = Math.round((rules.passed + (rules.passing > 0 ? 1 - rules.passing / PASSES : 0)) * SLOT);
+    const dx = Math.round((rules.passed + (rules.passing > 0 ? 1 - rules.passing / (rules.held ? TRICKS.regular.slot : PASSES) : 0)) * SLOT);
     if (rules.phase === 'QUEUE' && rules.stunned > 0) return { pose: `dizzy_${flip(time, 6)}`, dx };
-    return { pose: rules.passing > 0 ? `duck_${Math.floor(time * 14) % 4}` : `jog_${1 + flip(time, 3) * 2}`, dx };
+    return { pose: rules.held ? `jog_${Math.floor(time * 12) % 4}` : rules.passing > 0 ? `duck_${Math.floor(time * 14) % 4}` : `jog_${1 + flip(time, 3) * 2}`, dx };
 }
 
 // --- The queue ---------------------------------------------------------------------------------------------------
@@ -52,6 +55,11 @@ export function queueParts(ctx, { course, station: { rules } }, cam, time, lit) 
         const next = i === rules.passed && rules.phase === 'QUEUE' && !rules.passing;
         const { does } = rules.guest;
         const looks = next && does === 'looks';
+        if (rules.held) { // one steps aside for a judge, and for his friends
+            const past = i < rules.passed || (i === rules.passed && rules.passing > 0);
+            lit(() => drawFolk(ctx, GUESTS[(i * 5 + 1) % GUESTS.length], past ? `clap_${flip(time + i * 0.3, 5)}` : 'stand_0', x, LANE - (past ? 10 : 3), { flip: true }));
+            return;
+        }
         lit(() => drawFolk(ctx, GUESTS[(i * 5 + 1) % GUESTS.length], looks ? (rules.stunned > 0 ? `cheer_${flip(time, 8)}` : 'hold_0') : next && does === 'turns' ? 'stand_1' : idlePose(i * 4, time), x, LANE - 3, { flip: looks || (next && does === 'turns' && flip(time, 9) === 1) }));
         if (!next || does === 'away') return;
         box(ctx, '#000000', x - 6, LANE - 67, 13, 14);

@@ -1,5 +1,6 @@
 // The pit stop. The wheat beer wants out again, the sign says 2 km, and it has always said that. So one runs, knees
 // together, and then somebody is sitting in there. What is left is whatever stands about and is about as high as a hat.
+import { TRICKS } from '../tricks.js';
 
 /** Where one ends up, by the stretch in which one has turned off: whose it is, and how long nobody comes. */
 export const PLACES = {
@@ -22,12 +23,12 @@ const RELIEF = 0.55;            // s for the face
 const between = ([from, to], random) => from + random() * (to - from);
 
 export default class Loo {
-    /** `full`: how full the bladder is; `place`: see above; `forced`: it could not wait for a sign. */
-    constructor({ random = Math.random, full = 1, place = 'geraniums', forced = false } = {}) {
+    /** `full`: how full the bladder is; `place`: see above; `forced`: it could not wait for a sign; `perk`: 'lucky' for whoever knows an angel. */
+    constructor({ random = Math.random, full = 1, place = 'geraniums', forced = false, perk = null } = {}) {
         this.random = random;
         this.place = place;
         this.forced = forced;
-        this.phase = 'SPRINT';  // DOOR, SPOT
+        this.phase = perk === 'lucky' ? 'ANGEL' : 'SPRINT';     // DOOR, SPOT; or THRONE
         this.age = 0;           // s in that
         this.way = 0;           // 0 the sign, 1 the door
         this.full = full;
@@ -36,7 +37,7 @@ export default class Loo {
         this.flows = false;
         this.idle = 0;
         this.stunned = 0;       // s left of being told off
-        this.slips = forced ? 1 : 0;
+        this.slips = forced && perk !== 'lucky' ? 1 : 0;
         this.effort = 0;
         this.ends = null;       // s left of the last moment
         this.over = false;
@@ -50,7 +51,7 @@ export default class Loo {
         this.age = 0;
     }
 
-    /** @returns {string[]} 'rattle', 'occupied', 'found', 'comes', 'caught', 'relief' */
+    /** @returns {string[]} 'rattle', 'occupied', 'found', 'comes', 'caught', 'relief', 'free' */
     update(dt, { a, freshA }) {
         const news = [];
         this.age += dt;
@@ -61,7 +62,18 @@ export default class Loo {
             this.over = this.ends <= 0;
             return news;
         }
-        if (this.phase === 'SPRINT') {
+        if (this.phase === 'ANGEL') {
+            if (this.age < TRICKS.lucky.comes) return news;
+            this.enter('THRONE');
+            news.push('free');
+        } else if (this.phase === 'THRONE') { // it is warm, and there is paper
+            this.flows = true;
+            this.left = Math.max(0, this.left - FLOWS * TRICKS.lucky.flows * dt);
+            if (this.left > 0) return news;
+            this.flows = false;
+            this.ends = RELIEF;
+            news.push('relief');
+        } else if (this.phase === 'SPRINT') {
             this.way = Math.min(1, this.way + (RUNS_BY_ITSELF * dt + (freshA ? TAP : 0)) / (this.forced ? LATE : 1));
             if (freshA) this.effort = 0.012;
             if (this.way < 1) return news;

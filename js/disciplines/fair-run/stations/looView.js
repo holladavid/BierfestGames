@@ -7,6 +7,7 @@ import { bubble } from '../../../shared/trickArt.js';
 import { dithered } from '../backdrop.js';
 import { drawRunner } from '../folk.js';
 import { GROUND, disc, drawBirch, drawPost, lettering } from '../stalls.js';
+import { drawAngelComes, drawThrone } from './heavenView.js';
 import { PANEL, drawPanel } from './panel.js';
 import { COVER, SPOTS } from './spots.js';
 
@@ -129,5 +130,10 @@ export function prepareLoo(n, light) {
 export function drawLoo(ctx, run, { time, lamps, light }) {
     const { rules } = run.runner.station;
     const hides = rules.phase === 'SPOT';
+    const { phase } = rules;
+    if (phase === 'ANGEL' || phase === 'THRONE') {
+        drawPanel(ctx, { picture: () => field(light), age: phase === 'ANGEL' ? rules.age : 1, time, lamps, clipped: () => (phase === 'ANGEL' ? drawAngelComes(ctx, run, rules, field, { time, light }) : drawThrone(ctx, run, rules, { time })) });
+        return;
+    }
     drawPanel(ctx, { picture: () => (hides ? SPOTS[rules.place].behind(light) : field(light)), age: rules.phase === 'SPRINT' ? rules.age : 1, time, lamps, clipped: () => (hides ? drawHiding : drawRunning)(ctx, run, rules, time, light) });
 }

@@ -70,6 +70,8 @@ const SHOW = 172;
 const DECK = 6;                 // px, the stage itself
 /** Third, first and second: [middle, how high her block is, number]. */
 const PLACES = [[32, 12, 3], [86, 22, 1], [140, 16, 2]];
+/** Where the winner stands: her middle from the left edge of the show, and her feet. */
+export const MISS_MILK = { dx: 86, feet: GROUND + 1 - DECK - 22 };
 const BLOCK = 50;
 const podium = plate(SHOW, 116, (ctx) => {
     const floor = 116 - DECK;
@@ -89,9 +91,18 @@ const podium = plate(SHOW, 116, (ctx) => {
     box(ctx, '#000000', 16, 0, SHOW - 32, 14); box(ctx, [1, 3, 6], 17, 1, SHOW - 34, 12);
     ctx.lamp(() => lettering(ctx, 'MISS MILK: THE FINAL', (SHOW >> 1) + 1, 11, [7, 7, 6]));
 });
-export function drawCowShow(ctx, x, { light, time, cheers, lamps }) { // three in the final, and all of them are related
+/** On her block, if she has something better to do. */
+function drawNote(ctx, x) {
+    const y = MISS_MILK.feet;
+    box(ctx, '#000000', x - 2, y - 14, 4, 14); box(ctx, [6, 4, 2], x - 1, y - 14, 2, 13);
+    box(ctx, '#000000', x - 22, y - 35, 45, 22); box(ctx, [7, 7, 6], x - 21, y - 34, 43, 20);
+    lettering(ctx, 'BACK', x + 1, y - 26, [1, 1, 5], { font: 'bold 7px monospace' });
+    lettering(ctx, 'SOON', x + 1, y - 17, [1, 1, 5], { font: 'bold 7px monospace' });
+    for (const [dx, dy] of [[14, -30], [16, -30], [13, -29], [14, -29], [15, -29], [16, -29], [17, -29], [14, -28], [15, -28], [16, -28], [15, -27]]) box(ctx, [7, 0, 2], x + dx, y + dy, 1, 1);
+}
+export function drawCowShow(ctx, x, { light, time, cheers, lamps, away = false }) { // three in the final, and all of them are related
     ctx.drawImage(podium(light), x, GROUND - 115);
-    inLight(ctx, light, () => PLACES.forEach(([dx, high, place], n) => drawCowFront(ctx, x + dx - (FRONT.w >> 1), GROUND + 1 - DECK - high, drawn(time) + n * 1.7, { mood: cheers && place === 1 ? 'moos' : 'chews', flowers: place === 1, swing: cheers ? Math.sin(time * 9 + n) : 0 })));
+    inLight(ctx, light, () => PLACES.forEach(([dx, high, place], n) => (away && place === 1 ? drawNote(ctx, x + dx) : drawCowFront(ctx, x + dx - (FRONT.w >> 1), GROUND + 1 - DECK - high, drawn(time) + n * 1.7, { mood: cheers && place === 1 ? 'moos' : 'chews', flowers: place === 1, swing: cheers ? Math.sin(time * 9 + n) : 0 }))));
     for (let i = 0; i < 23; i++) bulb(ctx, x + 8 + i * 7, GROUND - 101, i, time, lamps);
 }
 

@@ -583,14 +583,15 @@ async function fairTurn(page, { shots = false, first = false } = {}) {
     if (shots) await shot(page, '79f_run_finish');
     await toResultCard(page);
     if (shots) await shot(page, '79g_run_result');
-    const { splits, time, hits, cans, snack, stops, spat } = await page.evaluate(() => { const { splits, time, hits, cans, snack, stops, spat } = window.app.runner.run.runner; return { splits: splits.length, time, hits, cans, snack, stops, spat }; });
+    const { splits, time, hits, cans, snack, stops, spat, perk, tricks } = await page.evaluate(() => { const { splits, time, hits, cans, snack, stops, spat, perk, tricks } = window.app.runner.run.runner; return { splits: splits.length, time, hits, cans, snack, stops, spat, perk, tricks }; });
     assert.equal(splits, 5, 'five stations');
     assert.ok(cans !== null && snack, 'nobody gets past the alley and the sausages');
     assert.ok(stops >= 1, 'what is drunk wants out');
+    assert.ok(perk && tricks[perk] >= 1, `everybody has a trick, and it happens on every run: ${perk}, ${JSON.stringify(tricks)}`);
     assert.ok(time > 75 && time < 170, `${time} s`);
     await tapStart(page);
     await throughJury(page, { shots: false });
-    return `${time.toFixed(1)} s, ${hits} bumps, ${cans} cans left, a ${snack} sausage, ${stops} times to the loo${spat ? ', umbrellas' : ''}`;
+    return `${time.toFixed(1)} s, ${hits} bumps, ${cans} cans left, a ${snack} sausage, ${stops} times to the loo, the trick: ${perk}${spat ? ', umbrellas' : ''}`;
 }
 
 /** Three cans each behind the tent. The left one knows how it is done, the right one has never done it before. */

@@ -1,6 +1,7 @@
 // Station 1, the wheat beer stand. There is a queue, and whoever stands in it will miss the finish: one squeezes past
 // whenever the one in front does not look. Then the glass: beer comes when it is tipped far enough, and foam gets
 // into the nose when it is tipped too far. The emptier the glass, the further it has to be tipped.
+import { TRICKS } from '../tricks.js';
 
 export const QUEUE = 3;         // people
 const AWAY = [0.55, 1.25];      // s that somebody looks at the tap...
@@ -22,8 +23,10 @@ const AAH = 0.45;               // s: the glass comes down again
 const between = ([from, to], random) => from + random() * (to - from);
 
 export default class Wheat {
-    constructor({ random = Math.random } = {}) {
+    /** `perk`: 'regular' if somebody has kept the place. */
+    constructor({ random = Math.random, perk = null } = {}) {
         this.random = random;
+        this.held = perk === 'regular';
         this.phase = 'QUEUE';
         this.age = 0;           // s in that phase
         this.passed = 0;        // of the people in front
@@ -60,6 +63,10 @@ export default class Wheat {
 
     queue(dt, tries, news) {
         const { guest, random } = this;
+        if (this.held && !this.passing) { // nobody says a word: he is a judge
+            guest.does = 'away';
+            this.passing = TRICKS.regular.slot;
+        }
         if (this.passing > 0) {
             this.passing = Math.max(0, this.passing - dt);
             if (this.passing > 0) return;

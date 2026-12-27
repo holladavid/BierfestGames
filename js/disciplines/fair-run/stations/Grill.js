@@ -1,6 +1,7 @@
 // Station 3, half a metre. Or a short one: that is quicker, but the long one gives strength for the high striker and
 // breath for the rest of the way (and lies in the stomach when the carousel starts to turn). It comes straight from the
 // fire: whoever bites while it steams has burnt their tongue. So one blows, and inside it is hot again.
+import { TRICKS } from '../tricks.js';
 
 export const KINDS = {
     short: { bites: 4, breath: 1.1, power: 0, weight: 0.25 },
@@ -18,7 +19,11 @@ const FED = 1.3;                // s: the cook has a big heart, and a fork
 const GREEDY = 0.7;             // s: one more while the mouth is full
 
 export default class Grill {
-    constructor() {
+    /** `perk`: 'turbo' if it goes down in one. */
+    constructor({ perk = null } = {}) {
+        this.turbo = perk === 'turbo';
+        this.chosen = 0;        // s since then
+        this.inhaled = false;
         this.kind = null;       // 'short' or 'long'
         this.age = 0;
         this.eaten = 0;         // bites
@@ -38,7 +43,7 @@ export default class Grill {
     get hot() { return this.heat > HOT; }
     get busy() { return this.burnt > 0 || this.choking > 0; }
 
-    /** @returns {string[]} 'chosen', 'blow', 'bite', 'burnt', 'choke', 'eaten' */
+    /** @returns {string[]} 'chosen', 'blow', 'bite', 'burnt', 'choke', 'eaten', 'inhales' */
     update(dt, { freshA, freshB }) {
         const news = [];
         this.age += dt;
@@ -49,6 +54,8 @@ export default class Grill {
             }
             return news;
         }
+        this.chosen += dt;
+        if (this.turbo) return this.inhale(news);
         for (const what of ['blowing', 'chewing', 'burnt', 'choking']) this[what] = Math.max(0, this[what] - dt);
         this.heat = Math.max(0, this.heat - COOLS * (this.idle > FED ? 5 : 1) * dt);
         if (this.eaten >= this.bites) {
@@ -81,6 +88,20 @@ export default class Grill {
             if (this.eaten % 3 === 0 && this.eaten < this.bites) this.heat = Math.min(1, this.heat + INSIDE);
             news.push('bite');
         }
+        return news;
+    }
+
+    /** No bites, no blowing: it is hot only for a moment, and then it is somewhere else. */
+    inhale(news) {
+        const { waits, takes } = TRICKS.turbo;
+        if (!this.inhaled && this.chosen >= waits) {
+            this.inhaled = true;
+            news.push('inhales');
+        }
+        this.eaten = Math.min(this.bites, Math.floor(Math.max(0, (this.chosen - waits) / takes) * this.bites));
+        if (this.chosen < waits + takes + 0.35) return news;
+        this.over = true;
+        news.push('eaten');
         return news;
     }
 }

@@ -50,18 +50,18 @@ export function drawMap(ctx, run) {
 
 /** The same at a station: what each of the two buttons is good for just now. */
 const AT = {
-    wheat: (rules) => (rules.phase === 'QUEUE' ? [rules.stunned > 0 ? 'SORRY!' : rules.guest.does === 'looks' ? 'WAIT!' : 'PUSH IN', '...']
+    wheat: (rules) => (rules.held && rules.phase === 'QUEUE' ? ['DIETER!', '...'] : rules.phase === 'QUEUE' ? [rules.stunned > 0 ? 'SORRY!' : rules.guest.does === 'looks' ? 'WAIT!' : 'PUSH IN', '...']
         : [rules.ends !== null ? 'AAAH!' : rules.stunned > 0 ? 'ACHOO!' : rules.tilt - rules.need > ROOM * 0.72 ? 'LET GO!' : 'HOLD=TIP', '...']),
     cans: ({ balls, ends }) => [ends === null ? 'THROW' : '...', `${balls} ${balls === 1 ? 'BALL' : 'BALLS'}`],
-    sausages: ({ kind, hot, busy }) => (kind ? [busy ? 'OUCH!' : hot ? 'TOO HOT' : 'BITE', 'BLOW'] : ['SHORT', 'LONG']),
+    sausages: ({ kind, hot, busy, turbo }) => (kind && turbo ? ['SCHLURP!', '...'] : kind ? [busy ? 'OUCH!' : hot ? 'TOO HOT' : 'BITE', 'BLOW'] : ['SHORT', 'LONG']),
     loo: ({ phase, guard, stunned, ends, age }) => [
-        phase === 'SPRINT' ? 'HAMMER!' : phase === 'DOOR' ? (age < 0.42 ? 'KNOCK!' : 'OH NO!') : ends !== null ? 'AAAH!' : stunned > 0 ? 'SORRY!' : { away: 'HOLD', comes: 'STOP!', looks: 'WAIT!' }[guard.does], '...'
+        phase === 'ANGEL' ? 'LOOK UP!' : phase === 'THRONE' ? 'AAAH!' : phase === 'SPRINT' ? 'HAMMER!' : phase === 'DOOR' ? (age < 0.42 ? 'KNOCK!' : 'OH NO!') : ends !== null ? 'AAAH!' : stunned > 0 ? 'SORRY!' : { away: 'HOLD', comes: 'STOP!', looks: 'WAIT!' }[guard.does], '...'
     ],
-    carousel: ({ spits, tower, age, surge, bar, gulped }) => [
+    carousel: ({ spits, tower, age, surge, bar, gulped, asleep }) => (asleep ? ['ZZZ...', 'SHHH!'] : [
         spits > 0 ? 'UMBRELLA!' : tower >= 0 && Math.abs(TOWERS[tower] * BAR - age) < LOOK.good ? 'NOW!' : bar < STOPS ? 'TOWER?' : '...',
         surge === null ? '...' : Math.abs(SURGES[gulped.indexOf(null)] * BAR - age) < GULP ? 'SWALLOW!' : 'WAIT...'
-    ],
-    lukas: ({ does, ends }) => [ends !== null ? 'DING!' : { READY: 'HOLD', RAISES: 'LET GO' }[does] ?? 'HIT!', '...']
+    ]),
+    lukas: ({ does, ends, iron }) => [ends !== null ? 'DING!' : iron ? 'HEAD ON!' : { READY: 'HOLD', RAISES: 'LET GO' }[does] ?? 'HIT!', '...']
 };
 
 /** What the two thumbs should know, in a word each. */
@@ -70,13 +70,17 @@ export function wordsFor(run) {
     if (!run.started) return ['HOLD=RUN', 'JUMP'];
     if (runner.does === DOES.STOPS) return AT[runner.station.id](runner.station.rules);
     if (runner.does === DOES.LAPS) return [runner.speed > 84 ? 'RUN' : 'HOLD=RUN', '...'];
+    if (runner.does === DOES.RIDES) return [runner.kissing === null ? 'GIDDY-UP!' : 'SMOOCH!', '...'];
+    if (runner.does === DOES.ROCKET) return ['WHEEE!', '...'];
+    if (runner.does === DOES.DREAMS) return ['ZZZ...', 'SHHH!'];
+    if (runner.fuse !== null) return ['UH-OH!', '...'];
     const a = { [DOES.STITCH]: 'STITCH!', [DOES.DOWN]: 'OUCH!', [DOES.WAITS]: 'AFTER YOU', [DOES.REELS]: 'WHOA!', [DOES.DONE]: 'MADE IT!' }[runner.does] ?? (runner.pulse > 0.8 ? 'LET GO!' : runner.speed > 84 ? 'RUN' : 'HOLD=RUN');
     return [a, runner.sign ? 'TO THE WC' : runner.bladder >= CROSSED ? 'NO JUMP!' : 'JUMP'];
 }
 
 /** Whether now would be a good moment for A. */
 function litAt({ id, rules }) {
-    if (rules.ends > 0) return false;
+    if (rules.ends > 0 || (rules.held && rules.phase === 'QUEUE') || rules.iron || rules.asleep || (rules.turbo && rules.kind)) return false;
     if (id === 'loo') return rules.phase === 'SPRINT' ? Math.floor(rules.age * 10) % 2 === 0 : rules.phase === 'SPOT' && rules.guard.does === 'away' && !rules.stunned;
     if (id === 'wheat') return rules.phase === 'QUEUE' ? rules.guest.does === 'away' && !rules.stunned : rules.tilt - rules.need < ROOM * 0.72;
     if (id === 'sausages') return !rules.kind || (!rules.hot && !rules.busy && !rules.chewing);
@@ -93,9 +97,9 @@ export function drawHud(ctx, run) {
     const low = runner.does === DOES.RUNS && !runner.flies && runner.nearest('low', 62) !== null;
     const rules = runner.station?.rules;
     const swallows = runner.station?.id === 'carousel' && rules.surge !== null && Math.abs(SURGES[rules.gulped.indexOf(null)] * BAR - rules.age) < GULP;
-    const lit = rules ? { a: litAt(runner.station), b: swallows || Boolean(rules.kind && rules.hot) || rules.kind === null } : { a: run.started && [DOES.RUNS, DOES.LAPS].includes(runner.does) && runner.pulse < 0.8, b: low || Boolean(runner.sign) };
+    const lit = rules ? { a: litAt(runner.station), b: swallows || Boolean(rules.kind && rules.hot && !rules.turbo) || rules.kind === null } : { a: run.started && [DOES.RUNS, DOES.LAPS].includes(runner.does) && runner.pulse < 0.8, b: low || Boolean(runner.sign) };
     drawActionButtons(ctx, {
-        locked: false, flashA: 0, flashB: runner.flies ? 0.2 : 0, mobile: run.isMobile(), lit,
+        locked: false, flashA: 0, flashB: runner.flies && runner.does !== DOES.ROCKET ? 0.2 : 0, mobile: run.isMobile(), lit,
         subs: words, waiting: { a: Math.min(1, runner.pulse), b: runner.station?.id === 'loo' ? runner.station.rules.left : runner.bladder }, ...(view.wing > 40 ? {} : { y: 68, places: { a: view.left + 24, b: view.right - 24 } })
     });
 }

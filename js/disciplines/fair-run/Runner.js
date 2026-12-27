@@ -2,12 +2,13 @@ import { bodyAt } from '../../shared/promille.js';
 import { KINDS, LONG, RUNS, TROTS, blocks, placeOf } from './course.js';
 import { KINDS as SAUSAGES } from './stations/Grill.js';
 import { OPEN } from './stations/index.js';
+import { TRICKS } from './tricks.js';
 
 // Somebody who runs across the fair, without a picture and without a sound: a bot can do it as well. One button
 // is for running, the other one for jumping. Running drives up the pulse, trotting brings it down again; whoever
 // overdoes it gets a stitch in the side.
 
-export const DOES = { READY: 'READY', RUNS: 'RUNS', WAITS: 'WAITS', STITCH: 'STITCH', DOWN: 'DOWN', STOPS: 'STOPS', LAPS: 'LAPS', REELS: 'REELS', DONE: 'DONE' };
+export const DOES = { READY: 'READY', RUNS: 'RUNS', WAITS: 'WAITS', STITCH: 'STITCH', DOWN: 'DOWN', STOPS: 'STOPS', LAPS: 'LAPS', REELS: 'REELS', RIDES: 'RIDES', ROCKET: 'ROCKET', DREAMS: 'DREAMS', DONE: 'DONE' };
 
 const GAINS = 190;              // px/s more every second
 const LOSES = 260;
@@ -25,7 +26,7 @@ export const CROSSED = 0.9;            // ...and here one does not lift a leg an
 const SQUEEZED = 0.9;           // of the speed
 export const WORTH = 0.3;              // below that nobody turns off
 const REELS = { least: 0.5, most: 2.4, speed: 36 };     // s and px/s after the ride: the world still goes round
-const SAFE = 0.9;               // s after a mishap in which nothing else happens
+export const SAFE = 0.9;               // s after a mishap in which nothing else happens
 
 /** What a mishap costs: s, and the speed during that. */
 export const MISHAPS = {
@@ -41,9 +42,9 @@ export default class Runner {
     /**
      * @param {object} player `promille`: more breath, less balance
      * @param {object[]|null} way what is in it (course.js)
-     * @param {object} [options] `course`; `random` for the stations; `open`: which of them, by id
+     * @param {object} [options] `course`; `random` for the stations; `open`: which of them, by id; `perk`: the trick (tricks.js)
      */
-    constructor(player, way = null, { course = LONG, random = Math.random, open = Object.keys(OPEN) } = {}) {
+    constructor(player, way = null, { course = LONG, random = Math.random, open = Object.keys(OPEN), perk = null } = {}) {
         this.course = course;
         way ??= course.obstacles(Math.random);
         const body = bodyAt(player.promille);
@@ -82,6 +83,15 @@ export default class Runner {
         this.kidneys = 0;       // what is still on its way there
         this.stops = 0;         // how often one has been
         this.spat = false;      // it has not stayed down
+        this.perk = perk;
+        this.tricks = {};       // how often: { yodel: 2 }
+        this.sings = 0;         // s left of a yodel
+        this.sangAt = null;     // when it began
+        this.fled = way.map(() => null);    // when each of them has got out of the way because of that
+        this.fuse = null;       // s until the rocket goes off
+        this.hics = null;       // s since the sausage has gone down in one
+        this.kissing = null;    // s left of that
+        this.sheAt = null;      // px: where she has been left
         this.reels = 0;         // s left of not knowing where the ground is
     }
 
@@ -113,7 +123,7 @@ export default class Runner {
      * One frame.
      * @param {boolean} runs the button for running is down
      * @param {boolean} jumps the one for jumping
-     * @returns {string[]} what has happened: 'jump', 'land', 'step', 'stitch', 'waits', 'missed', 'split', 'finish', 'presses', 'off' or 'must' (to the loo), 'crossed' (too late to jump), or a mishap (MISHAPS)
+     * @returns {string[]} what has happened: 'jump', 'land', 'step', 'stitch', 'waits', 'missed', 'split', 'finish', 'presses', 'off' or 'must' (to the loo), 'crossed' (too late to jump), 'trick', 'kiss', 'hic', or a mishap (MISHAPS)
      */
     update(dt, runs, jumps) {
         const news = [];
@@ -126,6 +136,16 @@ export default class Runner {
         this.time += dt;
         if (this.safe > 0) this.safe = Math.max(0, this.safe - dt);
         this.fill(dt, news);
+        if (this.sings > 0) this.sings = Math.max(0, this.sings - dt);
+        if (this.hics !== null) {
+            const before = this.hics;
+            this.hics += dt;
+            if (TRICKS.turbo.hiccups.some((at) => before < at && this.hics >= at)) news.push('hic');
+        }
+        if (this.does === DOES.RIDES || this.does === DOES.ROCKET) {
+            this.carried(dt, news);
+            return news;
+        }
 
         if (this.does === DOES.STOPS) {
             this.visit(dt, { a: runs, b: jumps, freshA, freshB: fresh, pulse: this.pulse }, news);
@@ -141,10 +161,11 @@ export default class Runner {
             this.enter(DOES.RUNS);
         } else if (this.does === DOES.STITCH && this.age >= STITCH.lasts) this.enter(DOES.RUNS);
         else if (this.does === DOES.REELS && this.age >= this.reels) this.enter(DOES.RUNS);
+        if (this.perk && this.does === DOES.RUNS && !this.flies && this.takesOff(dt, news)) return news;
         const { sign } = this;
         if (this.does === DOES.RUNS && !this.flies && (this.bladder >= 1 || (fresh && sign))) {
             const forced = this.bladder >= 1;
-            this.station = { id: 'loo', rules: new OPEN.loo.Rules({ random: this.random, full: this.bladder, place: forced ? this.course.placeNear(this.x) : sign.place, forced }) };
+            this.station = { id: 'loo', rules: new OPEN.loo.Rules({ random: this.random, full: this.bladder, place: forced ? this.course.placeNear(this.x) : sign.place, forced, perk: this.once('lucky', news) }) };
             this.speed = 0;
             this.enter(DOES.STOPS);
             news.push(forced ? 'must' : 'off');
@@ -200,6 +221,7 @@ export default class Runner {
         const wanted = this.does === DOES.DOWN ? MISHAPS[this.mishap.how].speed
             : this.does === DOES.STITCH ? STITCH.speed
                 : this.does === DOES.REELS ? REELS.speed
+                : this.does === DOES.DREAMS ? TRICKS.sleeper.walks // straight on; nobody dares to wake them
                 : this.does === DOES.WAITS ? 0 : runs ? this.top : this.flies ? JUMP.far : TROTS;
         const step = (wanted > this.speed ? GAINS : LOSES) * dt;
         this.speed = Math.abs(wanted - this.speed) <= step ? wanted : this.speed + Math.sign(wanted - this.speed) * step;
@@ -209,7 +231,7 @@ export default class Runner {
         for (const { id, at } of this.course.stations) if (from < at && this.x >= at) {
             this.splits.push(this.time);
             news.push('split');
-            if (this.open.includes(id)) this.arriveAt(id, at);
+            if (this.open.includes(id)) this.arriveAt(id, at, news);
         }
         if (this.x < this.course.length) return;
         this.x = this.course.length;
@@ -217,16 +239,102 @@ export default class Runner {
         news.push('finish');
     }
 
+    // --- Tricks ----------------------------------------------------------------------------------------------------
+
+    /** The trick if it is this one and has not been used yet, or null. */
+    once(id, news) {
+        if (!id || this.perk !== id || this.tricks[id]) return null;
+        this.tricks[id] = 1;
+        news.push('trick');
+        return id;
+    }
+
+    /** Those that do not wait for a station. @returns {boolean} whether somebody has left the ground */
+    takesOff(dt, news) {
+        const show = this.course.props.find(({ what }) => what === 'show');
+        if (this.fuse !== null) {
+            this.fuse -= dt;
+            if (this.fuse <= 0) {
+                this.fuse = null;
+                this.once('fart', news);
+                this.enter(DOES.ROCKET);
+                return true;
+            }
+        }
+        if (this.x >= show.x + show.w * TRICKS.charmer.from && this.x < show.x + show.w + 40 && this.once('charmer', news)) {
+            this.enter(DOES.RIDES);
+            return true;
+        }
+        if (this.perk === 'yodel') this.yodels(news);
+        return false;
+    }
+
+    /** Behind the wheat beer stand, and once more behind the sausages. */
+    yodels(news) {
+        const done = this.tricks.yodel ?? 0;
+        const { times, hears, clears, sings } = TRICKS.yodel;
+        if (done >= times || this.splits.length < [1, 3][done]) return;
+        const near = this.way.some((_, i) => this.met[i] === null && this.at(i) > this.x && this.at(i) - this.x < hears);
+        if (!near) return;
+        this.tricks.yodel = done + 1;
+        this.sings = sings;
+        this.sangAt = this.time;
+        this.way.forEach((_, i) => {
+            if (this.met[i] !== null || this.at(i) < this.x || this.at(i) - this.x > clears) return;
+            this.met[i] = 'missed';
+            this.fled[i] = this.time;
+        });
+        news.push('trick');
+    }
+
+    /** On a cow, or on what is left of the cabbage: nothing gets in the way. */
+    carried(dt, news) {
+        const rides = this.does === DOES.RIDES;
+        const { speed, lasts, kiss = 0, high = 0 } = TRICKS[rides ? 'charmer' : 'fart'];
+        const kisses = rides && this.kissing !== null;
+        if (kisses) {
+            this.kissing -= dt;
+            if (this.kissing > 0) return;
+            this.kissing = null;
+            this.safe = SAFE;
+            this.enter(DOES.RUNS);
+            return;
+        }
+        this.speed = Math.min(speed, this.speed + GAINS * 2 * dt);
+        this.x += this.speed * dt;
+        if (rides) this.pulse = Math.max(0, this.pulse - TRICKS.charmer.calms * dt);
+        else this.z = high * Math.min(1, this.age / 0.3, Math.max(0, (lasts - this.age) / 0.3));
+        this.way.forEach((one, i) => {
+            if (this.met[i] !== null) return;
+            if (this.seen[i] === null && one.x - this.x < SEES) this.seen[i] = this.time;
+            if (this.at(i) + one.w / 2 < this.x - FEET) this.met[i] = 'missed';
+        });
+        const sign = this.course.signs.find(({ from, to }) => to > this.x && from - this.x < 26);
+        const ahead = this.course.stations.find(({ at }) => at > this.x);
+        if (this.age < lasts && !(sign && this.bladder >= WORTH && rides) && ahead.at - this.x > 60) return;
+        this.z = 0;
+        if (rides) {
+            this.kissing = kiss;
+            this.sheAt = this.x;
+            this.speed = 0;
+            news.push('kiss');
+            return;
+        }
+        this.safe = SAFE;
+        this.enter(DOES.RUNS);
+        news.push('land');
+    }
+
     // --- At a station ------------------------------------------------------------------------------------------
 
-    arriveAt(id, at) {
+    arriveAt(id, at, news) {
         const { Rules } = OPEN[id];
         this.x = at;
         this.speed = 0;
         this.z = 0;
         this.rise = 0;
         this.mishap = null;
-        this.station = { id, rules: new Rules({ random: this.random, technique: this.body.technique, strength: this.body.strength, power: SAUSAGES[this.snack]?.power ?? 0, weight: SAUSAGES[this.snack]?.weight ?? 0, balance: this.balance, presses: this.presses }) };
+        this.station = { id, rules: new Rules({ random: this.random, technique: this.body.technique, strength: this.body.strength, power: SAUSAGES[this.snack]?.power ?? 0, weight: (SAUSAGES[this.snack]?.weight ?? 0) + (this.perk === 'turbo' ? TRICKS.turbo.heavier : 0), balance: this.balance, presses: this.presses, perk: this.once({ wheat: 'regular', sausages: 'turbo', lukas: 'liver', carousel: 'sleeper' }[id], news) }) };
         this.enter(DOES.STOPS);
     }
 
@@ -249,7 +357,7 @@ export default class Runner {
             this.spat = rules.spat;
             this.reels = REELS.least + REELS.most * rules.queasy;
             news.push('leaves');
-            this.enter(DOES.REELS);
+            this.enter(rules.asleep ? DOES.DREAMS : DOES.REELS);
             return;
         } else if (id === 'loo') {
             this.bladder = 0;
@@ -257,6 +365,8 @@ export default class Runner {
         } else if (id === 'sausages') {
             this.snack = rules.kind;
             this.breath *= SAUSAGES[rules.kind].breath;
+            if (this.perk === 'turbo') this.hics = 0;
+            if (this.perk === 'fart') this.fuse = TRICKS.fart.fuse;
         } else if (id === 'cans') {
             this.cans = rules.left;
             this.laps = rules.laps;

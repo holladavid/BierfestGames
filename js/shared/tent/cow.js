@@ -144,6 +144,68 @@ export function drawCowFront(ctx, x, feet, time, { mood = 'chews', flowers = fal
     if (flowers) wreath(ctx, hx, hy);
 }
 
+// --- From the side, and in a hurry ------------------------------------------------------------------------
+
+/** `back`: [px from her left edge, px above the ground] where somebody can sit; she looks to the right. */
+export const SIDE = { w: 96, h: 70, back: [36, 44] };
+
+const sideBody = cut(SIDE.w, SIDE.h, (x, y) => {
+    if (inside(x, y, 83, 27.5, 8, 5.4)) return inside(x, y, 83, 27, 6.8, 4.2) ? 'm' : 'M';
+    if (inside(x, y, 61, 15.5, 7, 2.6)) return inside(x, y, 60.5, 16, 4.4, 1.3) ? 'p' : 'B';     // an ear, and it flies behind
+    if (inside(x, y, 73, 20, 9, 9)) return x > 74 && y < 24 && y > 14 ? 'w' : 'b';                 // the face
+    const horn = 71 + (13 - y) * 0.3 - (y < 6 ? (6 - y) * 0.9 : 0);
+    if (y >= 2 && y < 13 && Math.abs(x - horn) < 2 - (12 - y) * 0.09) return y < 5 ? 'C' : 'c';
+    if (inside(x, y, 24, 49, 7, 5.4) || (y > 52 && y < 57 && (x === 21 || x === 22 || x === 26 || x === 27))) return y > 51 ? 'P' : 'p';
+    const neck = x > 48 && x < 72 && y > 24 - (x - 48) * 0.55 && y < 46 - (x - 48) * 0.85;
+    const barrel = inside(x, y, 36, 36, 27, 13) || (x > 14 && x < 56 && y > 25 && y < 45);
+    if (!neck && !barrel) return null;
+    if (inside(x, y, 44, 31, 8, 7) || inside(x, y, 18, 30, 7, 6) || inside(x, y, 30, 45, 6, 4) || inside(x, y, 62, 27, 3.5, 6)) return y > 44 ? 'W' : 'w';
+    return y > 44 || x < 12 ? 'B' : 'b';
+});
+
+/** Four moments of a gallop: how high she is, and [hip, knee, foot] of each leg: far hind, far fore, near hind, near fore. */
+const GALLOP = [
+    { up: 0, legs: [[16, 44, 21, 54, 29, 66], [52, 44, 49, 54, 42, 65], [22, 44, 27, 55, 36, 67], [58, 44, 56, 55, 49, 67]] },
+    { up: 4, legs: [[16, 44, 10, 53, 1, 59], [52, 44, 60, 52, 70, 57], [22, 44, 15, 54, 6, 62], [58, 44, 67, 51, 78, 55]] },
+    { up: 2, legs: [[16, 44, 13, 55, 7, 63], [52, 44, 57, 55, 66, 66], [22, 44, 18, 55, 13, 65], [58, 44, 63, 54, 74, 64]] },
+    { up: 0, legs: [[16, 44, 17, 55, 17, 67], [52, 44, 54, 55, 55, 67], [22, 44, 24, 55, 24, 67], [58, 44, 60, 55, 61, 67]] }
+];
+function leg(ctx, x, y, [hx, hy, kx, ky, fx, fy], near) {
+    for (const [grow, thigh, shin] of [[1, '#000000', '#000000'], [0, near ? HIDE.b : HIDE.B, near ? HIDE.w : HIDE.W]]) {
+        const bone = (ax, ay, bx, by, wide, colour) => {
+            const n = Math.max(Math.abs(bx - ax), Math.abs(by - ay));
+            for (let i = 0; i <= n; i++) box(ctx, colour, x + Math.round(ax + ((bx - ax) * i) / n) - (wide >> 1) - grow, y + Math.round(ay + ((by - ay) * i) / n) - grow, wide + grow * 2, 2 + grow * 2);
+        };
+        bone(hx, hy, kx, ky, 7, thigh);
+        bone(kx, ky, fx, fy - 3, 4, shin);
+        box(ctx, grow ? '#000000' : HIDE.h, x + fx - 2 - grow, y + fy - 3 - grow, 6 + grow * 2, 4 + grow * 2);
+    }
+}
+
+/** (x, feet): her left edge and the ground. `step` 0..3 of a gallop, 3 is standing; `swing` -1..1 for the bell. */
+export function drawCowSide(ctx, x, feet, time, { step = 3, flowers = false, swing = 0, happy = false } = {}) {
+    const { up, legs } = GALLOP[step];
+    const y = feet - SIDE.h + 2 - up;
+    const fast = step !== 3 || happy;
+    const wave = Math.sin(Math.floor(time * 12) / 12 * 9);
+    for (const [grow, colour] of [[1, '#000000'], [0, HIDE.B]]) for (let i = 0; i < 20; i++) box(ctx, colour, x + 10 - Math.round(i * (fast ? 0.85 : 0.2)) - grow, y + 27 + Math.round(fast ? -i * 0.45 + wave * (i / 20) * 4 : i) - grow, 2 + grow * 2, 2 + grow * 2);
+    const [tx, ty] = fast ? [x - 10, y + 15 + Math.round(wave * 4)] : [x + 4, y + 46];
+    box(ctx, '#000000', tx - 1, ty - 1, 7, 7); box(ctx, HIDE.w, tx, ty, 5, 5);
+    legs.slice(0, 2).forEach((one) => leg(ctx, x, y, one, false));
+    legs.slice(2).forEach((one) => leg(ctx, x, y, one, true));
+    ctx.drawImage(sideBody(), x - 1, y - 1);
+    // the strap and the bell; she rings it herself
+    for (let i = 0; i < 17; i++) { box(ctx, '#000000', x + 57 + Math.round(i * 0.7) - 1, y + 21 + i - 1, 5, 3); }
+    for (let i = 0; i < 17; i++) box(ctx, [6, 0, 1], x + 57 + Math.round(i * 0.7), y + 21 + i, 3, 1);
+    const bell = x + 65 + Math.round(swing * 4);
+    box(ctx, '#000000', bell - 1, y + 37, 12, 11); box(ctx, [7, 5, 0], bell, y + 38, 10, 9); box(ctx, [7, 7, 3], bell + 1, y + 38, 2, 8); box(ctx, '#000000', bell + 3 + Math.round(swing * 2), y + 47, 4, 3);
+    // an eye with lashes, shut if she is happy
+    if (happy) { box(ctx, '#000000', x + 74, y + 19, 5, 1); box(ctx, '#000000', x + 73, y + 18, 1, 1); box(ctx, '#000000', x + 79, y + 18, 1, 1); }
+    else { box(ctx, '#000000', x + 75, y + 17, 4, 4); box(ctx, '#FFFFFF', x + 77, y + 18, 1, 1); box(ctx, '#000000', x + 74, y + 16, 1, 1); }
+    box(ctx, HIDE.n, x + 87, y + 25, 2, 2); box(ctx, '#000000', x + 81, y + 31, 8, 1);
+    if (flowers) for (let i = 0; i < 6; i++) { const [fx, fy] = [x + 63 + i * 2.4, y + 13 - Math.round(Math.sin((i / 5) * Math.PI) * 3)]; box(ctx, '#000000', Math.round(fx) - 1, fy - 1, 5, 5); box(ctx, [[7, 1, 1], [7, 7, 7], [7, 6, 1]][i % 3], Math.round(fx), fy, 3, 3); }
+}
+
 /** What she thinks of it. `age` in seconds since it fell. */
 export function drawCowpat(ctx, x, floor, age) {
     if (age < 0) return;

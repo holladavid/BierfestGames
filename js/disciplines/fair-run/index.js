@@ -1,6 +1,7 @@
 import { rgb } from '../../render/palette.js';
 import FairRun from './FairRun.js';
 import { COACH } from './coach.js';
+import { TRICKS, TRICK_TEXTS } from './tricks.js';
 
 /** The finale: the Fair Run ("Volksfestlauf"), one after the other, the leader last. */
 export default {
@@ -18,11 +19,13 @@ export default {
     metric: { label: 'TIME', unit: 's', decimals: 1, better: 'lower' },
     counts: 2,         // it is the finale
     record: 86,        // world record to beat, in the metric's unit, until a player does better
-    mistakes: 'BUMPS',
+    mistakes: 'STAINS', // what the jury sees of the bumps
     promille: 0.5,     // one wheat beer, in one go and in the middle of a run
     needs: ['strength', 'stamina', 'balance', 'technique'],
     grip: { kind: null }, // nothing to hold on to; but everybody does what they always do first
     party: 'cancan',
+    tricks: TRICKS,
+    trickTexts: TRICK_TEXTS,
     judgeLines: {
         clara: {
             wild: ['THAT WAS A RUN!', 'THE BELL STILL RINGS!'], happy: ['GOOD LEGS!'], fair: ['KNEES HIGHER!'], poor: ['GRASS ON YOUR NOSE.', 'THERE WAS A QUEUE!', 'WASH YOUR HANDS.'], awful: ['THE GOOSE WAS FASTER.']

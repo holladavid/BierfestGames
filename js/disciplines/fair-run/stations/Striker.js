@@ -1,6 +1,7 @@
 // Station 4, the high striker, and the Smith holds the mallet out to you. Hold to raise it, let go at the right moment:
 // too early it is only a tap, too late the arms are tired. Here a racing heart helps, and so does half a metre of
 // sausage. One hits until the bell rings.
+import { TRICKS } from '../tricks.js';
 
 const BEST = 0.62;              // s of holding: then it is all the way up
 const TIRES = 0.75;             // s after that it is only worth as much as LAZY
@@ -19,7 +20,9 @@ const EFFORT = 0.1;             // more pulse for every stroke
 export const MARKS = [[0.2, 'GRANDMA'], [0.4, 'A FLY'], [0.55, 'THE CLERK'], [0.7, 'THE BAKER'], [0.82, 'AN OX'], [BELL, 'A BULL']];
 
 export default class Striker {
-    constructor({ strength = 1, power = 0 } = {}) {
+    /** `perk`: 'liver' for whoever does it with the forehead. */
+    constructor({ strength = 1, power = 0, perk = null } = {}) {
+        this.iron = perk === 'liver';
         this.strength = strength ** 0.6;
         this.power = power;     // from the sausage
         this.does = 'READY';    // RAISES, STRIKES, RISES, SINKS
@@ -53,7 +56,7 @@ export default class Striker {
         this.age = 0;
     }
 
-    /** @returns {string[]} 'raise', 'strike', 'bell', 'mark', 'smith' */
+    /** @returns {string[]} 'raise', 'strike', 'bell', 'mark', 'smith', 'bows', 'clang' */
     update(dt, { a, freshA, pulse }) {
         const news = [];
         this.age += dt;
@@ -63,7 +66,16 @@ export default class Striker {
             this.over = this.ends <= 0;
             return news;
         }
-        if (this.does === 'READY' && (this.age > SMITH || this.strokes >= ENOUGH)) {
+        if (this.iron && this.does === 'READY') {
+            this.force = 1.2;
+            this.strokes = 1;
+            this.enter('BOWS');
+            news.push('bows');
+        } else if (this.does === 'BOWS') {
+            if (this.age < TRICKS.liver.bow) return news;
+            this.enter('RISES');
+            news.push('clang');
+        } else if (this.does === 'READY' && (this.age > SMITH || this.strokes >= ENOUGH)) {
             this.slips++;
             this.helped = true;
             this.force = 1;

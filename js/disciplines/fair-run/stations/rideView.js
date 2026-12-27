@@ -4,7 +4,7 @@ import { rgb } from '../../../render/palette.js';
 import { box, grainAt } from '../../../render/woodwork.js';
 import { drawFrontFigure } from '../../../shared/athlete/front.js';
 import { getLook } from '../../../shared/athlete/looks.js';
-import { bubble, note } from '../../../shared/trickArt.js';
+import { bubble, nightcap, note, snoreBubble } from '../../../shared/trickArt.js';
 import { dithered } from '../backdrop.js';
 import { GUESTS } from '../folk.js';
 import { disc, lettering, line } from '../stalls.js';
@@ -83,6 +83,7 @@ function drawPeople(ctx, at, time, wet) {
 
 /** What the ring round the tower says: now. */
 function drawRing(ctx, rules) {
+    if (rules.asleep) return; // somebody else can look
     const [x, y] = [X + RING.x, Y + RING.y];
     const { last, age, tower } = rules;
     const since = last ? age - last.at : 9;
@@ -154,11 +155,19 @@ export function drawRide(ctx, run, { time, lamps, light }) {
         const gulps = since < 0.35 && last.what === 'gulp';
         const up = since < 0.5 && last.what === 'up';
         const bad = queasy > 0.62 || spits > 0;
-        const face = spits > 0 ? { eyes: 'strain', mouth: 'wail', puff: 1 } : up ? { eyes: 'wide', mouth: 'grit', puff: 5 } : gulps ? { eyes: 'strain', mouth: 'flat', gulp: { at: since / 0.35 } }
+        const face = rules.asleep ? { eyes: 'shut', mouth: 'snore' } : spits > 0 ? { eyes: 'strain', mouth: 'wail', puff: 1 } : up ? { eyes: 'wide', mouth: 'grit', puff: 5 } : gulps ? { eyes: 'strain', mouth: 'flat', gulp: { at: since / 0.35 } }
             : rises > 0.25 ? { eyes: 'wide', mouth: 'flat', puff: Math.round(rises * 5) } : bad ? { eyes: 'dizzy', mouth: 'grit' } : queasy > 0.38 ? { eyes: 'chase', mouth: 'flat' } : { eyes: 'mug', mouth: 'yodel' };
         box(ctx, '#000000', sx - 18, seat - 1, 37, 6); box(ctx, litStyle(rgb([5, 3, 1]), light), sx - 17, seat, 35, 4);
         const figure = inLight(ctx, light, () => drawFrontFigure(ctx, look, sx, sy, { time, seat: 27, sick: bad, shadow: false, right: { x: 17, y: 0 }, free: { x: -17, y: 0 }, bob: spits > 0 ? flip(time, 12) * 2 : 0, sway: 0, flush: 0, sweat: bad, ...face }));
         box(ctx, '#000000', sx - 19, seat - 9, 39, 3); box(ctx, steel, sx - 18, seat - 8, 37, 1); // the bar across the lap: it is only a bar
+        if (rules.asleep && figure) {
+            const { head, mouth } = figure;
+            nightcap(ctx, head.x, head.y, flip(time, 1.6));
+            snoreBubble(ctx, mouth.x + 9, mouth.y - 3, 2 + Math.round((Math.sin(time * 4.6) + 1) * 2.5));
+            for (let i = 0; i < 3; i++) { const t = (time * 0.45 + i / 3) % 1; const [zx, zy] = [Math.round(head.x + 24 + t * 30), Math.round(head.y - 2 - t * 26)]; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) lettering(ctx, 'Z', zx + dx, zy + dy, '#000000'); lettering(ctx, 'Z', zx, zy, '#FFFFFF'); }
+            const n = Math.floor(time * 0.9) % 3; // the whole village tiptoes
+            if (time % 1.11 < 0.8) bubble(ctx, 'SHHH!', X + 96 + n * 24, Y + PEOPLE - 28, 36, '#000000');
+        }
         if (spits > 0 && figure) spray(ctx, figure.mouth, 1.2 - spits, Math.sign(speed) || 1);
         drawCanopy(ctx, rounds, time, lamps);
         drawGullet(ctx, rules, time);

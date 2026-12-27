@@ -34,7 +34,7 @@ interface IDiscipline {
 
 ## 2. Spezifikation der Disziplinen
 
-> **Fahrplan:** Trichter-Exen, Masskrug-Stemmen und Fingerhakeln sind spielbar (`v0.6.0`), das Kronkorkenschnippen und das Dosenstechen auch. Das Finale, der Volksfestlauf, ist ganz da, bis auf die acht Tricks; ein bis zwei weitere Disziplinen kommen später davor.
+> **Fahrplan:** Trichter-Exen, Masskrug-Stemmen und Fingerhakeln sind spielbar (`v0.6.0`), das Kronkorkenschnippen und das Dosenstechen auch. Das Finale, der Volksfestlauf, ist ganz da; ein bis zwei weitere Disziplinen kommen später davor.
 >
 > **Training:** Jede Disziplin lässt sich einzeln üben (Titelbild, `TRAINING` oder Taste `T`): Figur, Pegel (nüchtern, 0,8 ‰, 1,6 ‰) und bei Fingerhakeln, Kronkorken und Dosenstechen ein Freund sind frei wählbar. Gewertet wird mit denselben Punkten wie am Abend, aber ohne Jury. Weltrekorde zählen nicht, der eigene Bestwert schon. Logik in `js/core/Training.js`, geprüft in `tests/training.test.mjs`.
 >
@@ -214,7 +214,7 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 ### Disziplin 6, das Finale: „Der Volksfestlauf“ (*The Fair Run*)
 *Laufen, stehen bleiben, ruhige Hand beweisen, weiterlaufen: wie der Biathlon in „Winter Games“, nur mit Weißbier. Los geht es um Mitternacht, im Ziel geht die Sonne auf.*
 
-> **Stand:** Der Lauf ist spielbar, `js/disciplines/fair-run/`. Die Regeln stehen ohne Bild und Ton in `course.js` (Strecke, lang und kurz, Hindernisse) und `Runner.js` (Beine, Puls, Missgeschicke), der Ablauf in `FairRun.js`. Was man sieht: `backdrop.js` (Himmel, Alpen, Dorf), `rides.js` (Fahrgeschäfte), `stalls.js` und `sights.js` (Buden und Sehenswürdigkeiten), `ground.js` (der Weg), `things.js` (was im Weg ist), `folk.js` (alle Figuren von der Seite), `scene.js` (alles zusammen), `finish.js` (hinter der Ziellinie), `hud.js`. Die Stationen liegen in `stations/`. Geprüft in `tests/fair-run.test.mjs`, simulierte Läufer in `tests/run-bots.mjs`.
+> **Stand:** Der Lauf ist spielbar, `js/disciplines/fair-run/`. Die Regeln stehen ohne Bild und Ton in `course.js` (Strecke, lang und kurz, Hindernisse) und `Runner.js` (Beine, Puls, Missgeschicke), der Ablauf in `FairRun.js`. Was man sieht: `backdrop.js` (Himmel, Alpen, Dorf), `rides.js` (Fahrgeschäfte), `stalls.js` und `sights.js` (Buden und Sehenswürdigkeiten), `ground.js` (der Weg), `things.js` (was im Weg ist), `folk.js` (alle Figuren von der Seite), `scene.js` (alles zusammen), `finish.js` (hinter der Ziellinie), `hud.js`. Die Stationen liegen in `stations/`. Die acht Tricks: `tricks.js` (Zahlen und Texte), `trickViews.js` und `stations/heavenView.js` (Bilder), `trickNoises.js` (Geräusche). Geprüft in `tests/fair-run.test.mjs` und `tests/run-tricks.test.mjs`, simulierte Läufer in `tests/run-bots.mjs`.
 
 *   **Einer nach dem anderen**, der Letzte der Gesamttabelle zuerst, der Führende zuletzt (`chase: true`).
 *   **Zwei Knöpfe:** **A halten** = rennen (118 px/s), loslassen = traben (62 px/s). **B** = springen, 0,6 s in der Luft.
@@ -234,8 +234,8 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 *   **Laternen** stehen in den Lücken (`Course.lampPoles()`), nie unter einem Dach oder Wagen, und an Start und Ziel hängen sie am Tor.
 *   **Licht:** neun Stufen von Mitternacht bis Sonnenaufgang, jede nur eine andere Palette (`fair0` bis `fair8`, `far0` bis `far8` in `render/light.js`, Bilder in `render/plate.js`). Beim Training ist es Vormittag.
 *   **Musik:** Offenbachs *Höllengalopp*, so schnell wie der Puls (`MusicPlayer.setPace()`). Im Karussell die Drehorgel mit *Über den Wellen*, und im Rückwärtsgang von hinten nach vorn (`wellen_retour`).
-*   **Wertung:** `1 + 8,8 · e^(−(Zeit − 90) / 24)`: 90 s sind 9,8, 97 s 7,6, 103 s 6,1, 117 s 3,9 Punkte; auf der kurzen Strecke mit 70 und 19. Wer im Karussell nicht alles bei sich behält: ein Punkt Abzug. **Das Finale zählt doppelt** (`counts: 2`). Fehler sind Zusammenstöße, Seitenstechen und Patzer an den Stationen. **Weltrekord:** 86,0 s.
-*   **Wie viele schaffen sie?** Simulierte Läufer (Mitte): Anfänger 117 s, Partygast 103 s, Stammgast 99 s, Champion 97 s (kurze Strecke: 90, 81, 78, 77 s). Auf beide Knöpfe hämmern: 149 s. Nur den Knopf halten: 176 s. Nichts tun: 213 s, und auch so kommt man ins Ziel.
+*   **Wertung:** `1 + 8,8 · e^(−(Zeit − 91) / 21,5)`: 91 s sind 9,8, 97 s 7,7, 103 s 6,0, 117 s 3,6 Punkte; auf der kurzen Strecke mit 70,5 und 16,5. Wer im Karussell nicht alles bei sich behält: ein Punkt Abzug. **Das Finale zählt doppelt** (`counts: 2`). **Fehler zählen als Flecken:** Jeder Zusammenstoß, jedes Seitenstechen und jeder Patzer hat schon Zeit gekostet. Die Jury sieht nur, was davon auf dem Hemd geblieben ist: je vier einen Fleck, höchstens zwei (`stainsOf`). **Weltrekord:** 86,0 s.
+*   **Wie viele schaffen sie?** Simulierte Läufer (Mitte): Anfänger 117 s, Partygast 103 s, Stammgast 99 s, Champion 97 s (kurze Strecke: 90, 81, 78, 76 s). Mit den Tricks sind es 113, 102, 98, 96 s. Auf beide Knöpfe hämmern: 149 s. Nur den Knopf halten: 176 s. Nichts tun: 213 s, und auch so kommt man ins Ziel.
 *   **Alkohol-Auswirkung:** +0,5 ‰, das Weizen. Ausdauer lässt den Puls langsamer steigen, schlechte Balance macht das Tempo kleiner, schlechte Technik den Ring beim Dosenwerfen größer, und Kraft hilft am Lukas.
 
 **Die fünf Stationen** (Regeln ohne Bild in `stations/`, die Uhr läuft weiter, der Puls sinkt derweil):
@@ -274,9 +274,21 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 
 **Hinter der Ziellinie** (`finish.js`): noch zwei Schritte mit den Armen oben, dann die Knie, dann das Gras. Dort liegen schon alle, die an dem Abend vorher dran waren (`evening.field`). Die Feuerwehr kommt mit der Schubkarre, deckt zu und stellt eine Mass daneben, falls jemand aufwacht.
 
-**Beschlossen, noch zu bauen:**
+**Die acht Tricks** (`tricks.js`): Jeder hat seinen auf jedem Lauf, lang oder kurz, und er kommt von selbst, immer an derselben Stelle. Einen dritten Knopf braucht niemand.
 
-1.  **Acht Tricks:** Dieter hält den Platz am Weizenstand frei, die Wurst in einem Zug, ein Ritt auf der verliebten Kuh, eine Rakete über alles hinweg, im Karussell einschlafen, ein Jodler macht den Weg frei, der Engel lässt ein eigenes Häusl herunter, der Lukas mit der Stirn.
+| Trick | Wo | Was er tut | Was es kostet | Was man sieht |
+| :--- | :--- | :--- | :--- | :--- |
+| Stammgast (Sepp, Vroni) | Weizenstand | Die Schlange tritt zur Seite, das Glas trinkt man selber | nichts | Dieter steht seit vier Uhr ganz vorn und winkt mit dem Weizen („HERE!“). Über der Theke hängt sein Handtuch |
+| Turboschlund (Xaver, Resi) | Würstchen | Die ganze Wurst in einem Zug, ohne Pusten | Sie liegt im Karussell schwerer im Magen, und man hat viermal Schluckauf | SCHLURP!, Senf und Servietten fliegen hinterher, und der Koch hängt noch an der Gabel. HIC! mit Luftsprung |
+| Charmeur (Flori, Zenzi) | *Miss Milk: The Final* | Die Siegerin springt vom Podest und trägt einen gut vier Sekunden im Galopp, über alles, was im Weg liegt. Vor einem WC-Schild hält sie an, wenn die Blase es braucht | Sie will ein Bussi, 0,7 s | Blumenkranz, Glocke, Herzen, eine Zunge wie ein Fußabstreifer. Auf dem Podest steht ein Schild: BACK SOON |
+| Raketenfurz (Hias, Gretl) | gleich nach der Wurst | Zweieinhalb Sekunden Tiefflug über alle Hindernisse | Clara hält sich die Nase zu | Kraut trifft Wurst: Feuer, grüne Wolken, und ein Huhn, das nebenher fliegt und sich wundert |
+| Schläfer (Wastl, Toni) | Karussell, ab dem Rückwärtsgang | Schläft, und im Schlaf kommt nichts mehr hoch | Rennen kann man im Schlaf nicht: Er schlafwandelt ins Ziel | Zipfelmütze und Schnarchblase, unten legt das ganze Dorf den Finger auf den Mund. Dann mit der Kerze in der Hand zur Linie, wo der Hahn kräht: GOOD MORNING! |
+| Jodler (Korbi, Mitzi) | nach dem Weizen und nach der Wurst | Was im Weg ist, hüpft über die Absperrung, auch die Pfütze | Svetlana hasst es | beide Hände am Mund, Ringe, und die Alpen antworten: DIO... DIO.. DI. |
+| Glückspilz (Girgl, Liesl) | am ersten WC-Schild | Der Engel lässt an zwei Seilen ein eigenes Häusl herunter. Kein Spurt, kein Verstecken | nichts, aber nur einmal | Es ist aus Gold, es ist frei, es gibt Papier und eine Zeitung |
+| Eisenleber (Alois, Traudl) | Hau den Lukas | Ein Schlag mit der Stirn, und die Glocke läutet | nichts | Nieten auf der Stirn, Funken, und daneben lehnt der Hammer, den keiner gebraucht hat |
+
+*   **Was die Tricks bringen:** Simuliert auf beiden Strecken: bis zu 4 s, meistens 1 bis 3. Mit dem, was die Jury dafür gibt oder nimmt, sind das 0 bis gut 1 Punkt. Am wenigsten hat ein Champion vom Schläfer, denn dem wird es auch wach nicht schlecht; ein Anfänger spart damit in jedem zweiten Lauf den Punktabzug.
+*   **Der Schatten** des Schnellsten reitet mit, wenn der Schnellste geritten ist.
 
 ---
 

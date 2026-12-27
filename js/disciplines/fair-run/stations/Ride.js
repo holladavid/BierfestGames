@@ -2,6 +2,7 @@
 // church tower comes past, and whoever looks at it on the first beat feels better. Three times something comes up all the
 // same, and then one swallows. Half way through it goes backwards. The ride takes the same time for everybody; only
 // what one makes of it is different.
+import { TRICKS } from '../tricks.js';
 
 export const BAR = 0.9;         // s, three beats
 /** The bars on whose first beat the tower is there. */
@@ -37,8 +38,9 @@ export function roundsAt(b) {
 }
 
 export default class Ride {
-    /** `weight`: what the sausage weighs (Grill.js), `balance`: 1 is sober, `presses`: the bladder has come along. */
-    constructor({ weight = 0, balance = 1, presses = false } = {}) {
+    /** `weight`: what the sausage weighs (Grill.js), `balance`: 1 is sober, `presses`: the bladder has come along; `perk`: 'sleeper'. */
+    constructor({ weight = 0, balance = 1, presses = false, perk = null } = {}) {
+        this.sleepy = perk === 'sleeper';
         this.age = 0;
         this.queasy = STARTS + weight * HEAVY + (presses ? FULL : 0); // 1: out with it
         this.grows = GROWS * (1 + (1 - balance) * 0.7);
@@ -53,6 +55,8 @@ export default class Ride {
     }
 
     get bar() { return this.age / BAR; }
+    /** Since it goes backwards; whoever sleeps does not know which way is up, and neither does the sausage. */
+    get asleep() { return this.sleepy && this.bar >= TURNS; }
     get rounds() { return roundsAt(this.bar); }
     /** Which way it goes, and how fast: rounds a bar. */
     get speed() { return (roundsAt(this.bar + 0.05) - roundsAt(this.bar - 0.05)) * 10; }
@@ -79,7 +83,7 @@ export default class Ride {
         news.push('spat');
     }
 
-    /** @returns {string[]} 'great', 'good', 'missed', 'cow', 'rises', 'gulp', 'dry', 'up', 'backwards', 'stops', 'spat' */
+    /** @returns {string[]} 'great', 'good', 'missed', 'cow', 'rises', 'gulp', 'dry', 'up', 'backwards', 'stops', 'spat', 'sleeps' */
     update(dt, { freshA, freshB }) {
         const news = [];
         const before = this.bar;
@@ -93,6 +97,13 @@ export default class Ride {
             return news;
         }
         if (this.spits > 0) this.spits = Math.max(0, this.spits - dt);
+        if (this.asleep) {
+            if (passes(TURNS)) news.push('sleeps');
+            this.queasy = Math.max(0, this.queasy - TRICKS.sleeper.calms * dt);
+            this.seen = this.seen.map((what) => what ?? 'slept');
+            this.gulped = this.gulped.map((what) => what ?? 'slept');
+            return news;
+        }
         if (bar < STOPS) this.feels(this.grows * dt, news);
         this.look(freshA, news);
         this.swallow(freshB, news, passes);

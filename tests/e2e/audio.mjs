@@ -57,6 +57,7 @@ async function measure([files, fading]) {
     const outside = await import('/js/disciplines/can-stab/trickNoises.js');
     const race = await import('/js/disciplines/fair-run/sounds.js');
     const stops = await import('/js/disciplines/fair-run/stations/sounds.js');
+    const jokes = await import('/js/disciplines/fair-run/trickNoises.js');
     const training = await import('/js/shared/training/sounds.js');
     const morning = await import('/js/shared/tent/morningSounds.js');
     const { RITUALS, ritualOf } = await import('/js/shared/athlete/rituals/index.js');
@@ -253,6 +254,7 @@ async function measure([files, fading]) {
         'cans: the silo burps': (s) => cans.playBurp(s, 1),
         // across the fair
         ...Object.fromEntries(['Start', 'Jump', 'Land', 'Fall', 'Slide', 'Mugs', 'Hug', 'Boing', 'Sticky', 'Honk', 'Stitch', 'Hopp', 'Pant', 'Barrow', 'Cloth'].map((name) => [`run ${name.toLowerCase()}`, (s) => race[`play${name}`](s)])),
+        ...Object.fromEntries(Object.entries(jokes).filter(([name]) => name !== 'playSnore').map(([name, play]) => [`trick run ${name.slice(4).toLowerCase()}`, (s) => play(s)])),
         'run: a foot, trotting': (s) => race.playFoot(s, 0, false),
         'run: a foot, running': (s) => race.playFoot(s, 1, true),
         'run: a station, faster': (s) => race.playSplit(s, true),
