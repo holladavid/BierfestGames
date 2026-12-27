@@ -51,6 +51,16 @@ Um die 16-Farben-Grenze pro Bildschirm zu sprengen, nutzen wir die historische D
 ### 1.4 Licht ist ein Palettenwechsel
 Kein `globalAlpha`, keine Verläufe: Geht irgendwo Licht an oder aus, werden die Farben des Bildes gegen ihre wärmeren, helleren oder dunkleren Geschwister getauscht (9-Bit), und wo zwei Lichter aneinanderstoßen, wird gerastert. Vorbild: `js/ui/opening/painting.js` (das gemalte Zelt der Eröffnung in vier Stimmungen, einmal gemalt und danach nur kopiert).
 
+Für alles, was im Code gezeichnet wird, gibt es dasselbe als Hülle: `inLight(ctx, 'night', () => ...)` aus `js/render/light.js`. Was darin gezeichnet oder gestempelt wird, bekommt die Farben dieses Lichts, ohne davon zu wissen. Einmal Gemaltes (`litPainted()`) hebt sich je Licht ein Bild auf.
+
+| Licht | Wofür | Wirkung |
+| :--- | :--- | :--- |
+| `dusk` | Saal und Kapelle, solange die Bühne wichtiger ist; die Kulisse immer | etwa 20 % dunkler, Braun bleibt Braun |
+| `night` | alles außer Fass und Spotlicht beim Trommelwirbel | halb so hell, bläulich, Haut bleibt Haut |
+| `gold` | der Saal nach dem Anstich | wärmer, sonst nichts |
+
+**Wie im Theater:** Die Bühne ist vor dem Anstich die hellste Stelle im Bild, der Saal bekommt, was übrig bleibt. Ein **Verfolger** (`renderSpotlights()`, `inOval()`) geht mit dem mit, der gerade die Szene hat: ein Fleck auf den Dielen und ein Kreis auf der Kulisse, beide aus ganzen Pixeln, der weiche Rand aus einer zweiten Stufe. Wer auf der Bühne steht, hat einen **Schatten unter den Füßen** (`shadow()`, aus dem dunklen Bild kopiert). Hauptrollen stehen immer in vollem Licht oder einer Stufe darunter, nie zwei.
+
 ---
 
 ## 2. Brand Parodies & Flaggen-Spezifikation (Rechtssicher)

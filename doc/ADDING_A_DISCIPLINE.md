@@ -278,7 +278,8 @@ you draw on top stays with the figure. `mass-lift/figure.js` turns the state of 
 pose, and that is all there is to its animations.
 
 For a figure seen from the side (running, striking, cheering), `athleteSheet(look)` from
-`sheet.js` returns a 12-pose sprite sheet for `render/AthleteAnimator.js`. For a list,
+`sheet.js` returns a 12-pose sprite sheet and its frames. Somebody who is not on the list of players brings poses and
+a drawing of their own: `ui/opening/leads.js` with `ui/opening/Actor.js` shows how. For a list,
 `drawPortrait(ctx, look, x, y)` draws a 9 × 9 head.
 
 A new hairstyle, hat or colour belongs in `looks.js` and in the three files that draw it

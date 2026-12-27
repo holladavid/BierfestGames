@@ -105,7 +105,7 @@ test('what lives in the tent has all its colours, whatever the moment', () => {
 test('the posts are drawn after everybody who walks past them', () => {
     const source = fs.readFileSync(new URL('../js/ui/IntroAnimation.js', import.meta.url), 'utf8');
     const render = source.slice(source.indexOf('\n    render() {'), source.indexOf('\n    renderFlash('));
-    const order = ['this.painting.draw(', 'drawBays(', 'this.crowd.draw(', 'this.dirndlAnimator.draw(', 'this.animator.draw(', 'this.particles', 'drawPosts(', 'this.renderUI('].map((call) => render.indexOf(call));
+    const order = ['this.painting.draw(', 'drawBays(', 'this.crowd.draw(', 'this.renderLeads(', 'this.particles', 'drawPosts(', 'this.renderUI('].map((call) => render.indexOf(call));
     assert.ok(order.every((at, i) => at > (order[i - 1] ?? 0)), order.join());
 });
 

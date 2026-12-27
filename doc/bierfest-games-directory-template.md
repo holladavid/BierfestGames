@@ -76,7 +76,7 @@ bierfest-games/
 │   │   └── tug/                 # Das Tauziehen vor der Jury: Regeln, die beiden Mannschaften, Szene, Töne
 │   └── ui/
 │       ├── FullScreenButton.js  # Knopf neben SOUND, Taste F, „TURN IT FOR ME“
-│       ├── opening/             # Eröffnung: das Licht im gemalten Zelt (painting.js), Kauziges (oddities.js), Tierstimmen
+│       ├── opening/             # Eröffnung: Drehbuch (script.js), die zwei Hauptrollen (leads.js, Actor.js), Bühnenlicht (painting.js), Saal (hall.js), Herzen (feelings.js), Kauziges (oddities.js), Tierstimmen
 │       ├── backdrops/           # Woher die Figuren kommen: die Kulissen in der Auswahl
 │       ├── TrainingScreen.js    # Training: Disziplin, Figur, Pegel und Gegner aussuchen
 │       ├── BreakScreen.js       # Zwischen den Disziplinen: trinken oder weiter
@@ -166,7 +166,7 @@ Verwendet ausschließlich moderne, ressourcenschonende Tools für die lokale Ent
     "retro-game",
     "party-game"
   ],
-  "author": "Gemini Notebook Developer Team",
+  "author": "Albhörnchen",
   "license": "MIT",
   "devDependencies": {
     "vite": "^5.0.0",

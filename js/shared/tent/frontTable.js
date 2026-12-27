@@ -4,7 +4,7 @@
  * One stands in every bay of the hall (bays.js); all coordinates are those of the painted one.
  */
 import { rgb } from '../../render/palette.js';
-import { painted } from '../../render/painted.js';
+import { litPainted } from '../../render/light.js';
 import { coloursOf, stamp } from './pixelMaps.js';
 import { LEGS } from './schunkelSprites.js';
 
@@ -27,7 +27,7 @@ const dot = (ctx, colour, x, y, w = 1, h = 1) => {
 };
 /** Painted once, and copied into every bay. */
 const sheet = (paint) => {
-    const picture = painted(SHEET.w, SHEET.h, (ctx) => { ctx.translate(-SHEET.x, -SHEET.y); paint(ctx); });
+    const picture = litPainted(SHEET.w, SHEET.h, (ctx) => { ctx.translate(-SHEET.x, -SHEET.y); paint(ctx); });
     return (ctx, shift = 0) => {
         if (typeof document === 'undefined') paint(ctx); // a test without a page
         else ctx.drawImage(picture(), SHEET.x + shift, SHEET.y);

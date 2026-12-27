@@ -20,7 +20,6 @@ If you edited any script in `tools/`, regenerate its output (`I8` PNG + JSON, or
 
 ```bash
 node tools/generate_music.mjs
-node tools/generate_dirndl_sheet.mjs
 node tools/generate_app_icons.mjs
 ```
 

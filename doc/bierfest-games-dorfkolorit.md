@@ -98,6 +98,8 @@ Wer schon da ist, wird wiederverwendet. Ein bekanntes Gesicht an einem neuen Ort
 
 | Wer | Wo | Eigenart |
 | :--- | :--- | :--- |
+| **Der Zeremonienmeister** | Eröffnung und Titelbild (`ui/opening/leads.js`) | Grüne Weste, goldene Uhrkette, gezwirbelter Schnauzer, Gamsbart. Zieht den Hut vor den Leuten, und darunter ist er ein anderer. Spuckt in die Hände, bevor er schlegelt. Kann sich zwischen Bier und Dirndl nicht entscheiden. |
+| **Die Maid** | Eröffnung und Titelbild (`ui/opening/leads.js`) | Blonder Zopf mit blauer Schleife, Blumenkranz, rotes Dirndl. Winkt mit dem Taschentuch, knickst, wirft Kussherzen, hält sich beim Fehlschlag die Augen zu. Hat die Geduld eines Trommelwirbels: Dann holt sie sich seine Maß und trinkt sie auf ex. Sie ist nie bloß Dekoration, die Pointe gehört ihr. |
 | **Frau Huber** | Festbüro (`inn/clerk.js`) | Stempelt, streicht durch, hat zu jeder Figur etwas zu sagen. Hasst Papierkram. |
 | **Der Wirt** | Rückfragen (`inn/callers.js`), Schiedsrichter beim Fingerhakeln (`finger-pull/crew.js`) | Glatze, Schnauzer, beide Hände am Schild. Denkt ans Geschäft. Fliegt jemand über den Tisch, rettet er sein Bier und sonst nichts. Wer beim Hakeln einschläft, bekommt die Kuhglocke. |
 | **Die Feuerwehr** | Fingerhakeln (`finger-pull/crew.js`) | Zwei Mann, ein langer und ein runder, mit den Helmen ihrer Großväter. Fangen den Sieger auf. Einer von beiden schläft immer im Stehen. |
@@ -120,6 +122,7 @@ Wer schon da ist, wird wiederverwendet. Ein bekanntes Gesicht an einem neuen Ort
 | **Karl**, der Goldfisch | Trichter (`chug-siphon/karl.js`) | Zieht um, bevor es eng wird, und gibt damit das Zeichen zum Endspurt. Es wurde noch nie ein Karl verschluckt. |
 | **Die Schnecke** | Maßkrugstemmen (`mass-lift/scene.js`) | Tritt gegen den Weltrekord an. |
 | **Die Kuh** | Eröffnung, hinter dem Zelt, und im Training ganz (`tent/cow.js`) | Hat bezahlt. Bei der Eröffnung sieht man, was vorne ist, hinter dem Zelt den Rest. Am Vormittag ist sie die Jury: Sie kaut, muht je nach Leistung, trägt bei einer sehr guten Blumen, und bei einer schlechten dreht sie sich um. |
+| **Das Eichhörnchen** | Startbild und Balken des Titelbilds (`ui/company.js`) | Es ist die Firma: Albhörnchen. Knabbert an einer Eichel und mischt sich nicht ein. |
 | **Die Katze** | auf der Ergebnistafel | Schläft. |
 | **Die Fliege** | Titelbild, Gästebuch, Regelkarte, Frau Hubers Brot | Auf dem Titelbild hat sie einen Schwimmreifen. |
 | **Zwei Spatzen** | Balken des Zelts | Fliegen auf, wenn es laut wird. |
@@ -137,6 +140,7 @@ Ein laufender Witz wird **weitergedreht, nicht wiederholt**: Jede neue Stelle er
 | Thema | Bisher | Regel |
 | :--- | :--- | :--- |
 | **Das Gebiss** | Schwimmt im Titelbier, wird per Durchsage und Aushang gesucht, soll am Festbüro abgegeben werden, hat laut Hausregel ein eigenes Glas. Beim Kronkorkenschnippen steht es auf dem Stammtisch und beißt zu | Der Besitzer wird nie gezeigt. |
+| **Seine Maß** | In der Eröffnung trinkt sie ihm leer, auf dem Titelbild hat sie eine eigene, und den Schaum noch auf der Lippe | Er bekommt immer eine neue. Er lernt nichts daraus. |
 | **Das Klo** | Schild „WC 2 KM“, besetztes Häusl, gesuchter Schlüssel | Es ist immer weit weg oder besetzt. |
 | **Die Kuh** | Schaut ins Zelt, darf 60 Liter, verkauft wird eine mit wenig Milch, nimmt Beschwerden entgegen | Sie wird behandelt wie jeder andere Gast. |
 | **Verbotsschilder** | Unter dem Hundeverbot liegt der Dackel, unter „Own drinks forbidden“ steht die Kiste mit den eigenen Getränken | Was verboten ist, passiert direkt darunter. Niemand zeigt darauf. |
@@ -222,6 +226,8 @@ M, N und W sind breiter als der Rest.
 *   **Wenige, gezeichnete Phasen und ganze Pixel.** Macken laufen mit zwölf Bildern pro Sekunde, die Fahrgeschäfte mit acht. Weiches Gleiten sieht nicht nach Atari ST aus.
 *   **Niemand steht ganz still**, aber jeder hat seinen eigenen, langsamen Takt.
 *   **Licht ist ein Palettenwechsel**, kein durchsichtiger Schleier ([Pixel-Art 1.4](./bierfest-games-pixel-art-specifications.md)).
+*   **Regie führt das Licht.** Erst die Bühne, dann der Saal: Wer die Szene hat, steht am hellsten. Beim Trommelwirbel ist es Nacht bis auf das Fass, nach dem Anstich gehen alle Lampen an.
+*   **Das Publikum spielt mit:** Es klatscht zum Einmarsch, hält beim Trommelwirbel die Luft an, schlägt beim Fehlschlag die Hände vors Gesicht, wirft beim Anstich die Hüte und hakt sich dann zum Schunkeln unter. Wer aufsteht, prostet, trinkt, hat Schaum auf der Lippe und setzt sich wieder.
 *   **Bier ist flüssiges Gold:** sattes Gelb, helle Kante, weißer Schaum. Nie blass.
 
 Farben der Materialien (9 Bit):

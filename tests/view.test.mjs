@@ -150,8 +150,8 @@ test('the waitress comes from the edge of the picture, however far that is, and 
     }
 });
 
-test('the title: everybody on the bench is whole, and in 4:3 it is the four from before', () => {
-    assert.deepEqual(titleGuests(0), [['sepp', 6], ['resi', 25], ['alois', 285], ['vroni', 304]]);
+test('the title: everybody on the bench is whole, and in 4:3 there is one on each side of the two who stand there', () => {
+    assert.deepEqual(titleGuests(0), [['resi', 3], ['alois', 303]]);
     for (const wing of wings) {
         const guests = titleGuests(wing);
         guests.forEach(([look, x]) => assert.ok(LOOKS[look] && x > -wing && x + 14 < 320 + wing, `wing ${wing}: ${look} at ${x}`));

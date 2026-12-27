@@ -9,6 +9,7 @@ import { stamp } from './pixelMaps.js';
 
 export const HALL = 93;    // so many columns of the painting have nothing but the hall
 const POST = { from: 131, top: 46, w: 15, h: 48 }; // a clean piece of the post beside its stage
+export const POST_WIDTH = POST.w;
 const GLIMPSE = 8;  // less than that behind a post is no hall, only noise
 
 /** How far each copy of the hall is from the painted one. Only those that can be seen. */
@@ -20,10 +21,10 @@ export function bayShifts(wing = view.wing) {
     return shifts;
 }
 
-let post = null;
+const posts = new Map(); // by painting: there is one for every light
 /** As high as the picture: the clean piece again and again, every other time upside down. */
 function postFrom(painting) {
-    post ||= painted(POST.w, STAGE.height, (ctx) => {
+    if (!posts.has(painting)) posts.set(painting, painted(POST.w, STAGE.height, (ctx) => {
         for (let y = 0, turned = false; y < STAGE.height; y += POST.h, turned = !turned) {
             ctx.save();
             ctx.translate(0, turned ? y + POST.h : y);
@@ -36,8 +37,8 @@ function postFrom(painting) {
         ctx.fillStyle = '#DB0024';
         ctx.fillRect(7, 56, 1, 8);
         ctx.fillRect(5, 74, 1, 8);
-    });
-    return post();
+    }));
+    return posts.get(painting)();
 }
 
 /**

@@ -5,6 +5,7 @@
  * says who that is. The drum roll and the Tusch at the keg are sound effects, so the
  * ceremony cues those itself with roll() and tusch().
  */
+import { inLight, litPainted } from '../../render/light.js';
 import { rgb } from '../../render/palette.js';
 import { drawText } from '../../render/PixelFont.js';
 import { HEADS } from './schunkelSprites.js';
@@ -153,7 +154,6 @@ export default class BrassBand {
         this.random = random;
         this.players = dress(players || PLAYERS, backY);
         this.onStage = !players;
-        this.stage = null; // painted once
         this.reset();
     }
 
@@ -210,11 +210,11 @@ export default class BrassBand {
 
     /**
      * beat: position in the music or null; meter: its time signature. swaying: the band
-     * sways along. ready: the conductor holds everybody's breath (drum roll).
+     * sways along. ready: the conductor holds everybody's breath (drum roll). backdrop: other light for what
+     * is behind them (render/light.js), so that whoever stands in front of it can be seen.
      */
-    draw(ctx, { beat = null, meter = '3/4', swaying = false, ready = false } = {}) {
-        if (this.onStage) this.stage ||= paintStage();
-        if (this.stage) ctx.drawImage(this.stage, LEFT - 2, TOP - 4);
+    draw(ctx, { beat = null, meter = '3/4', swaying = false, ready = false, backdrop = null } = {}) {
+        if (this.onStage && typeof document !== 'undefined') inLight(ctx, backdrop, () => ctx.drawImage(theStage(), LEFT - 2, TOP - 4));
         const perBar = BEATS_PER_BAR[meter] || 4;
 
         this.players.forEach((player, i) => {
@@ -379,12 +379,7 @@ export default class BrassBand {
 }
 
 /** Backdrop, risers and the blue and white front of the bandstand. */
-function paintStage() {
-    if (typeof document === 'undefined') return null;
-    const canvas = document.createElement('canvas');
-    canvas.width = RIGHT - LEFT + 4;
-    canvas.height = 64;
-    const ctx = canvas.getContext('2d');
+const theStage = litPainted(RIGHT - LEFT + 4, 64, (ctx) => {
     ctx.translate(2 - LEFT, 4 - TOP);
     const box = (colour, x, y, w, h) => {
         ctx.fillStyle = rgb(colour);
@@ -436,5 +431,4 @@ function paintStage() {
     ctx.textAlign = 'center';
     ctx.fillStyle = rgb([7, 6, 3]);
     drawText(ctx, 'DIE BLECHSCHÄDEL', 216, TOP + 8);
-    return canvas;
-}
+});

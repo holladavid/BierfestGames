@@ -19,6 +19,7 @@ import VictoryPodium from '../ui/VictoryPodium.js';
 import BreakScreen from '../ui/BreakScreen.js';
 import JukeboxScreen from '../ui/JukeboxScreen.js';
 import TitleScreen from '../ui/TitleScreen.js';
+import { drawCompany, drawSquirrel } from '../ui/company.js';
 import TrainingScreen from '../ui/TrainingScreen.js';
 import OverlayMenu from '../ui/OverlayMenu.js';
 import { summaryButtons, PODIUM_BUTTONS, hitFooterButton } from '../shared/FooterButtons.js';
@@ -144,7 +145,7 @@ render: () => {
                 // Subtle top & bottom Atari ST bezel rules
                 ctx.fillStyle = amber;
                 ctx.fillRect(view.left + 20, 18, view.width - 40, 1);
-                ctx.fillRect(view.left + 20, 170, view.width - 40, 1);
+                ctx.fillRect(view.left + 20, 168, view.width - 40, 1);
 
                 // Centered title & revision
                 ctx.save();
@@ -212,9 +213,13 @@ render: () => {
                     drawFullScreenTip(ctx, this.fullScreen, this.input.isMobileMode(), 161);
                 }
 
+                // Who has made it, with an acorn to pass the time
+                drawSquirrel(ctx, 104, 173, { large: true, time: this.blinkTimer });
+                drawCompany(ctx, 139, 185, gold);
+                ctx.textAlign = 'left';
                 ctx.fillStyle = '#777777';
                 ctx.font = '7px monospace';
-                drawText(ctx, '(C) 1988 GEMINI SOFT', 160, 185);
+                drawText(ctx, '(C) 1988', 139, 195);
                 ctx.restore();
             }
         });
@@ -238,13 +243,7 @@ render: () => {
     async init() {
         // 1. Load Graphic & Sprite Metadata Assets in parallel
         await Promise.all([
-            this.assetLoader.loadManifest({
-                'stadium_bg': 'assets/gfx/background/stadium_intro.png',
-                'dirndl_sheet': 'assets/gfx/sprites/dirndl_cheerleader.png'
-            }),
-            this.assetLoader.loadJsonManifest({
-                'dirndl_json': 'assets/gfx/sprites/dirndl_cheerleader.json'
-            })
+            this.assetLoader.loadManifest({ 'stadium_bg': 'assets/gfx/background/stadium_intro.png' })
         ]);
 
         // 2. Load Data & Music
@@ -316,7 +315,6 @@ render: () => {
             onEnter: () => {
                 this.intro.reset(
                     this.titleTrack(),
-                    this.assetLoader.getJson('dirndl_json'),
                     this.musicAssets.einzug
                 );
             },

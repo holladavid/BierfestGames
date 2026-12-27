@@ -1,4 +1,5 @@
 import { rgb } from '../../render/palette.js';
+import { litSet } from '../../render/light.js';
 import { painted } from '../../render/painted.js';
 import { drawText, textWidth } from '../../render/PixelFont.js';
 
@@ -47,7 +48,8 @@ const stamps = new WeakMap(); // rows -> colours -> [as drawn, mirrored]
  * Draws a pixel map with its top left corner at (x, y); '.' is transparent. Maps and colours
  * that stay the same objects are painted once and copied from then on.
  */
-export function stamp(ctx, rows, x, y, colours, flip = false) {
+export function stamp(ctx, rows, x, y, plain, flip = false) {
+    const colours = litSet(plain); // in the light of the moment (render/light.js)
     if (typeof document === 'undefined') { // a test without a page
         paint(ctx, rows, x, y, colours, flip);
         return;

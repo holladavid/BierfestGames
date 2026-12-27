@@ -18,7 +18,7 @@
     "pixel-art",
     "retro-game"
   ],
-  "author": "Gemini Notebook Team",
+  "author": "Albhörnchen",
   "license": "MIT",
   "devDependencies": {
     "eslint": "^8.50.0",

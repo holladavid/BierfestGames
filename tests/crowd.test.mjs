@@ -4,7 +4,8 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import SchunkelCrowd, { GUESTS, LOOKS, TOAST_BEATS, swayOffset, toastPose } from '../js/shared/tent/SchunkelCrowd.js';
+import { view } from '../js/render/view.js';
+import SchunkelCrowd, { DRAUGHT, GUESTS, LOOKS, SHOUTS, TOAST_BEATS, shoutSpace, swayOffset, toastPose } from '../js/shared/tent/SchunkelCrowd.js';
 import { drawLegs, edgeAt, floorAt, seatAt } from '../js/shared/tent/frontTable.js';
 import { scarfLength } from '../js/shared/tent/regulars.js';
 
@@ -122,6 +123,50 @@ test('later toasts start on a downbeat, never more than three and only a clink s
     assert.ok(started > 40 && started < 200, `${started} toasts in three minutes`);
     assert.ok(clinks > 0, 'nobody ever clinked');
     assert.ok(groups >= 3, `${groups} group toasts at new phrases`);
+});
+
+test('a long toast: up, mug high, a good pull, foam on the lip, down', () => {
+    const seen = [];
+    for (let age = 0; age < DRAUGHT; age += 0.25) { const { mug, foam } = toastPose(age, DRAUGHT); const now = foam ? 'foam' : mug; if (seen.at(-1) !== now) seen.push(now); }
+    assert.deepEqual(seen, ['chest', 'high', 'chest', 'mouth', 'foam', 'chest']);
+    assert.equal(toastPose(DRAUGHT, DRAUGHT), null);
+    const crowd = new SchunkelCrowd(dice());
+    crowd.cheer();
+    for (const age of [2, 4.7, 5.2, 5.8, 8, 9.5, 11]) {
+        for (const shout of SHOUTS) {
+            crowd.toasts = GUESTS.map((g, i) => ({ age, length: DRAUGHT, side: i % 2 ? 1 : -1, shout }));
+            picture(crowd, 3);
+        }
+    }
+});
+
+test('they clap to the march, hold their breath, and are shocked, all with colours', () => {
+    const crowd = new SchunkelCrowd(dice());
+    for (const scene of [{ march: 0.1 }, { march: 1.7 }, { mood: 'hush' }, { mood: 'shock' }]) crowd.draw(recorder(), scene);
+});
+
+test('what is shouted has room between the posts, and most of them get up where one can see it', () => {
+    const [wing, edge] = [view.wing, view.edge];
+    for (const wide of [0, 23, 30, 56, 101]) {
+        view.wing = wide;
+        for (const x of [-60, 5, 90, 340]) {
+            if (x < -wide || x > 320 + wide) continue;
+            const [from, to] = shoutSpace(x);
+            assert.ok(from >= -wide && to <= 320 + wide && (to < -14 || from > 334 || (from > 0 && to < 116)), `${x}: ${from} to ${to}`);
+        }
+    }
+    Object.assign(view, { wing: 56, edge });
+    const crowd = new SchunkelCrowd(dice());
+    crowd.cheer();
+    for (let t = 0; t < 3.2; t += FRAME) crowd.update(FRAME, {});
+    let [close, all, before] = [0, 0, new Set()];
+    dance(crowd, 120, () => {
+        const now = new Set(standing(crowd));
+        for (const i of now) if (!before.has(i)) { all++; if (crowd.guests[i].row === 'front' && !crowd.guests[i].shift) close++; }
+        before = now;
+    });
+    assert.ok(close > all * 0.35, `${close} of ${all}`);
+    view.wing = wing;
 });
 
 test('every guest can be drawn in every pose without a missing colour', () => {
