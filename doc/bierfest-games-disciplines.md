@@ -34,7 +34,7 @@ interface IDiscipline {
 
 ## 2. Spezifikation der Disziplinen
 
-> **Fahrplan:** Trichter-Exen, Masskrug-Stemmen und Fingerhakeln sind spielbar (`v0.6.0`), das Kronkorkenschnippen und das Dosenstechen auch. Vom Finale, dem Volksfestlauf, stehen der Lauf und vier Stationen. Es folgen Boxenstopp und Karussell; ein bis zwei weitere Disziplinen kommen später davor.
+> **Fahrplan:** Trichter-Exen, Masskrug-Stemmen und Fingerhakeln sind spielbar (`v0.6.0`), das Kronkorkenschnippen und das Dosenstechen auch. Vom Finale, dem Volksfestlauf, stehen der Lauf, vier Stationen und der Boxenstopp. Es folgt das Karussell; ein bis zwei weitere Disziplinen kommen später davor.
 >
 > **Training:** Jede Disziplin lässt sich einzeln üben (Titelbild, `TRAINING` oder Taste `T`): Figur, Pegel (nüchtern, 0,8 ‰, 1,6 ‰) und bei Fingerhakeln, Kronkorken und Dosenstechen ein Freund sind frei wählbar. Gewertet wird mit denselben Punkten wie am Abend, aber ohne Jury. Weltrekorde zählen nicht, der eigene Bestwert schon. Logik in `js/core/Training.js`, geprüft in `tests/training.test.mjs`.
 >
@@ -233,8 +233,8 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 *   **Strecke:** gut 1000 m in fünf Abschnitten: Festzelt, Budengasse, Vieh, Technik, Morgen hinter den Wohnwagen.
 *   **Licht:** neun Stufen von Mitternacht bis Sonnenaufgang, jede nur eine andere Palette (`fair0` bis `fair8`, `far0` bis `far8` in `render/light.js`, Bilder in `render/plate.js`). Beim Training ist es Vormittag.
 *   **Musik:** Offenbachs *Höllengalopp*, so schnell wie der Puls (`MusicPlayer.setPace()`).
-*   **Wertung, vorläufig:** `1 + 8,8 · e^(−(Zeit − 67) / 22)`: 67 s sind 9,8, 74 s 7,4, 79 s 6,1, 92 s 3,8 Punkte. Fehler sind Zusammenstöße, Seitenstechen und Patzer an den Stationen. **Weltrekord:** 66,0 s.
-*   **Wie viele schaffen sie?** Simulierte Läufer (Mitte): Anfänger 92 s, Partygast 79 s, Stammgast 76 s, Champion 74 s. Auf beide Knöpfe hämmern: 120 s. Nur den Knopf halten: 148 s. Nichts tun: 181 s, und auch so kommt man ins Ziel.
+*   **Wertung, vorläufig:** `1 + 8,8 · e^(−(Zeit − 74) / 22)`: 74 s sind 9,8, 81 s 7,4, 87 s 5,9, 100 s 3,7 Punkte. Fehler sind Zusammenstöße, Seitenstechen und Patzer an den Stationen. **Weltrekord:** 72,0 s.
+*   **Wie viele schaffen sie?** Simulierte Läufer (Mitte): Anfänger 101 s, Partygast 87 s, Stammgast 83 s, Champion 81 s. Auf beide Knöpfe hämmern: 132 s. Nur den Knopf halten: 159 s. Nichts tun: 196 s, und auch so kommt man ins Ziel.
 *   **Alkohol-Auswirkung:** +0,5 ‰, das Weizen. Ausdauer lässt den Puls langsamer steigen, schlechte Balance macht das Tempo kleiner, schlechte Technik den Ring beim Dosenwerfen größer, und Kraft hilft am Lukas.
 
 **Die vier Stationen** (Regeln ohne Bild in `stations/`, die Uhr läuft weiter, der Puls sinkt derweil):
@@ -251,12 +251,29 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 *   **Die Schlange und das Würfeln** sind für alle an einem Abend gleich (`dice(seed + 7)`).
 *   **Nahaufnahmen:** Weizen, Dosen und Wurst zeigt ein Rahmen in der Mitte (`panel.js`), die Schlange, die Strafrunden und der Lukas bleiben in der Laufansicht (`outside.js`).
 
+**Blase und Boxenstopp** (`Runner.js`, Regeln vor Ort in `stations/Loo.js`, die Verstecke in `stations/spots.js`):
+
+*   **Die Blase** ist der Ring von Fass B. Sie füllt sich von selbst, mit jedem Promille vom Abend schon am Start ein Stück weiter, und das Weizen kommt über eine halbe Minute nach. Ab 72 % läuft man mit zusammengekniffenen Knien (10 % langsamer), ab 90 % springt man nicht mehr, bei 100 % muss man.
+*   **Abbiegen:** An den vier Schildern „WC 2 KM“ mit **B**, sobald sich ein Drittel angesammelt hat; ein grünes B hüpft dann auf dem Schild. Dort liegt nie etwas im Weg. Wer bis zum Äußersten wartet, muss dort los, wo er gerade ist: Der Weg ist um die Hälfte weiter, und es zählt als Patzer.
+*   **Spurt:** **A hämmern.** Alle paar Meter steht wieder ein Schild, darauf steht 2 KM. Die Tür ist zu, im Herz sind zwei Augen: *Occupied!*
+*   **Kreativ werden:** **A halten**, solange keiner da ist. Wer brummt, kommt gleich (*Stop!*), dann schaut er. Je voller die Blase, desto länger dauert es.
+
+    | Schild | Wo | Wem es gehört | Was davon wird |
+    | :--- | :--- | :--- | :--- |
+    | 1, vor dem Weizen | Geranien | dem Wirt, er macht das Fenster auf | Sie blühen, bis die Schmetterlinge kommen |
+    | 2, vor den Dosen | Tuba | dem Tubisten, er kommt oft | Wer drin wohnt, spannt den Schirm auf |
+    | 3, vor der Wurst | Kühler vom Bulldog | Burgl | Er dampft und macht zufrieden die Lampen halb zu |
+    | 4, vor dem Lukas | Feuertonne | der Feuerwehr | Das Feuer geht aus |
+
+*   **Wann lohnt es sich?** Schild 2 ist am schnellsten (und macht die Hand für die Dosen ruhig), Schild 3 kostet 1 bis 2,5 s mehr, gar nicht abbiegen 2 bis 5 s. Schild 1 geht nur, wenn man vorher schon ordentlich getrunken hat.
+*   **Niemand bleibt stecken:** Man läuft auch ohne Hämmern an, und nach 2,4 s ohne Daumen hilft die Natur.
+*   Zu sehen sind immer nur Hut oder Frisur, bei Männern wie bei Frauen. Erst wer erwischt wird oder fertig ist, steht auf.
+
 **Beschlossen, noch zu bauen** (Reihenfolge der Lieferungen):
 
-1.  **Blase und Boxenstopp.** Sie füllt sich mit allem, was man heute getrunken hat. An den Schildern „WC 2 KM“ biegt man mit B ab. Wer zu lange wartet, wird langsamer, springt nicht mehr, und irgendwann muss er. Das Häusl ist besetzt. Dann hilft nur Kreativität: die Geranien vom Wirt, der Kühler vom Bulldog, die Feuertonne oder die Tuba. Man sieht immer nur Hut oder Frisur hinter der Deckung.
-2.  **Karussell und Ziel.** Bei jeder Runde kommt der Kirchturm vorbei; wer im Walzertakt drauftippt, dem beruhigt sich der Magen. Dann rückwärts, die Drehorgel auch (*Über den Wellen*). Wer speit, verliert einen Punkt. Danach liegen alle im Gras wie nach einem Triathlon, mit karierten Tischdecken als Rettungsdecken.
-3.  **Acht Tricks:** Dieter hält den Platz am Weizenstand frei, die Wurst in einem Zug, ein Ritt auf der verliebten Kuh, eine Rakete über alles hinweg, im Karussell einschlafen, ein Jodler macht den Weg frei, der Engel lässt ein eigenes Häusl herunter, der Lukas mit der Stirn.
-4.  **Außerdem:** Das Finale zählt doppelt. Ab fünf Spielern wird die Strecke kürzer.
+1.  **Karussell und Ziel.** Was dann noch in der Blase ist, fährt mit. Bei jeder Runde kommt der Kirchturm vorbei; wer im Walzertakt drauftippt, dem beruhigt sich der Magen. Dann rückwärts, die Drehorgel auch (*Über den Wellen*). Wer speit, verliert einen Punkt. Danach liegen alle im Gras wie nach einem Triathlon, mit karierten Tischdecken als Rettungsdecken.
+2.  **Acht Tricks:** Dieter hält den Platz am Weizenstand frei, die Wurst in einem Zug, ein Ritt auf der verliebten Kuh, eine Rakete über alles hinweg, im Karussell einschlafen, ein Jodler macht den Weg frei, der Engel lässt ein eigenes Häusl herunter, der Lukas mit der Stirn.
+3.  **Außerdem:** Das Finale zählt doppelt. Ab fünf Spielern wird die Strecke kürzer.
 ---
 
 ## 3. Promille und Lieblingstrunk

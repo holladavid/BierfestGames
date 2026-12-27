@@ -50,6 +50,7 @@ const STRETCHES = [
 
 const FIRST = 40;               // px from the start to the first thing beside the way
 const CLEAR = 150;              // px without anything in the way after the start and after a station
+const APART = 50;               // px between two of them, if they have to make room
 const FINISH = 150;             // px from the carousel to the line
 
 /** Everything that stands beside the way, from left to right, and where the stretches begin and the stations are. */
@@ -67,6 +68,11 @@ export const STATIONS = [];     // { id, x: left edge, at: where one stops and t
         x += wide + GAP + 20;
     }
 }
+/** The signs at which one can turn off: [from, to] px, and what stands about where one ends up. */
+export const SIGNS = PROPS.filter(({ what }) => what === 'loo').map(({ x, w }, i) => ({ from: x - 14, to: x + w + 14, at: x + w / 2, place: ['geraniums', 'tuba', 'bulldog', 'drum'][i] }));
+/** What there is for whoever cannot wait any longer: always what comes next. */
+export const placeNear = (x) => (SIGNS.find(({ to }) => to > x) ?? SIGNS.at(-1)).place;
+
 /** Round this one runs for every can that has been left standing. */
 export const HEAP = (() => { const { x, w } = PROPS.find(({ what }) => what === 'dung'); return { x: x + w / 2, rx: 58, ry: 13 }; })();
 export const LAP = Math.round(Math.PI * 2 * Math.sqrt((HEAP.rx ** 2 + HEAP.ry ** 2) / 2)); // px, once round
@@ -90,10 +96,22 @@ export function obstacles(random) {
             [kinds[i], kinds[j]] = [kinds[j], kinds[i]];
         }
         for (let i = 1; i < kinds.length - 1; i++) if (kinds[i] === kinds[i - 1]) [kinds[i], kinds[i + 1]] = [kinds[i + 1], kinds[i]];
-        kinds.forEach((kind, i) => {
-            const { wide } = KINDS[kind];
-            list.push({ id: list.length, kind, x: Math.round(from + CLEAR + room * (i + 0.25 + random() * 0.3)), w: wide, phase: random() });
-        });
+        const there = kinds.map((kind, i) => ({ kind, x: Math.round(from + CLEAR + room * (i + 0.25 + random() * 0.3)), w: KINDS[kind].wide, phase: random() }));
+        // B is for turning off at a sign, so there is nothing to jump over; and whoever has to make room for that does
+        const sign = SIGNS.find(({ at: where }) => where > from && where < at);
+        if (sign) {
+            let edge = sign.from - 12;
+            for (const one of there.filter(({ x }) => x < sign.at).reverse()) {
+                one.x = Math.min(one.x, Math.floor(edge - one.w / 2));
+                edge = one.x - one.w / 2 - APART;
+            }
+            edge = sign.to + 12;
+            for (const one of there.filter(({ x }) => x >= sign.at)) {
+                one.x = Math.max(one.x, Math.ceil(edge + one.w / 2));
+                edge = one.x + one.w / 2 + APART;
+            }
+        }
+        for (const one of there) list.push({ id: list.length, ...one });
     });
     return list;
 }

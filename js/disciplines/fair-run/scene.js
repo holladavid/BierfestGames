@@ -3,15 +3,16 @@ import { rgb } from '../../render/palette.js';
 import { view } from '../../render/view.js';
 import { box } from '../../render/woodwork.js';
 import { drawFar, drawSky } from './backdrop.js';
-import { DOES } from './Runner.js';
-import { KINDS, LENGTH, PROPS, STATIONS, roundOf } from './course.js';
+import { DOES, WORTH } from './Runner.js';
+import { KINDS, LENGTH, PROPS, SIGNS, STATIONS, roundOf } from './course.js';
 import { drawRunner, faceOf } from './folk.js';
 import { drawWay } from './ground.js';
 import { drawRides } from './rides.js';
 import { drawArch, drawCarousel, drawCowFence, drawCowShow, drawEngine, drawHarvester, drawHay, drawKiddyRide, drawPhotoWall, drawPool, drawStriker, drawTractorShow } from './sights.js';
-import { GROUND, WIDTHS, disc, drawBirch, drawDung, drawLamps, drawPost, drawStall, drawTable, drawVan } from './stalls.js';
+import { GROUND, WIDTHS, disc, lettering, drawBirch, drawDung, drawLamps, drawPost, drawStall, drawTable, drawVan } from './stalls.js';
 import { drawChase, isBehind, lapPose, queueParts, stationPose, strikerParts } from './stations/outside.js';
 import { OPENS } from './stations/panel.js';
+import { prepareLoo } from './stations/looView.js';
 import { closeUp } from './stations/views.js';
 import { prepareWheat } from './stations/wheatView.js';
 import { LANE, partsOf } from './things.js';
@@ -63,6 +64,7 @@ export function poseOf(runner, time) {
     if (runner.flies) return at(runner.rise > 0 ? 'up_0' : 'up_1');
     const step = Math.floor(runner.x / (runner.speed > 84 ? 13 : 10)) % 4; // the legs go with the way, not with the clock
     if (runner.ducks) return at(`duck_${step}`);
+    if (runner.presses) return at(`pinch_${step}`);
     return at(`${runner.speed > 84 ? 'run' : 'jog'}_${step}`);
 }
 
@@ -105,7 +107,7 @@ function drawContestant(ctx, run, x, light) {
 /** Whoever has been the fastest so far, as a shadow: it runs the same way at the same time. */
 function drawShadow(ctx, run, cam) {
     const at = run.ghostAt();
-    if (!at) return;
+    if (!at || at.pose === 'away') return;
     const x = Math.round(at.x - cam);
     if (x < view.left - 30 || x > view.right + 30) return;
     inLight(ctx, 'shadow', () => drawRunner(ctx, run.ghost.look, at.pose, x, LANE - 7 - at.up, { flip: at.flip }));
@@ -123,7 +125,7 @@ export function prepare(ctx, n, day = false, look = null) {
         if (look) for (const pose of ['idle_0', 'run_0']) inLight(ctx, `fair${day ? STEPS : Math.round(hourOf(STATIONS.find(({ id }) => id === 'lukas').at) * STEPS)}`, () => drawRunner(ctx, look, pose, -2000, LANE));
         return true;
     }
-    if (n > all.length * 2) return false;
+    if (n > all.length * 2) return prepareLoo(n - all.length * 2 - 1, `fair${day ? STEPS : 1}`);
     const { what, x } = all[n >> 1];
     const light = `fair${day ? STEPS : Math.min(STEPS, Math.round(hourOf(x) * STEPS) + (n % 2))}`;
     const o = { light, time: 0, lamps: true, folk: (draw) => inLight(ctx, light, draw), n: 0, mood: 'waits', speed: 1 };
@@ -169,7 +171,7 @@ export function drawScene(ctx, run) {
     const folk = (draw) => inLight(ctx, light, draw);
     const laps = runner.does === DOES.LAPS;
     const inside = closeUp(runner);
-    const covered = inside && runner.station.rules.age > OPENS; // there they are bigger
+    const covered = inside && (runner.station.rules.age > OPENS || (runner.station.id === 'loo' && runner.station.rules.phase !== 'SPRINT')); // there they are bigger
     const me = () => !covered && drawContestant(ctx, run, Math.round(runner.x - cam), light);
     const shown = (x, w) => x + w > cam + view.left - 60 && x < cam + view.right + 60;
     for (let i = Math.floor((cam + view.left) / POLES) - 1; i * POLES < cam + view.right; i++) if (i >= 0 && i * POLES < LENGTH + 90) drawLamps(ctx, i * POLES - cam + 20, POLES, { light, time, lamps });
@@ -205,8 +207,18 @@ export function drawScene(ctx, run) {
         const hitFor = run.hitAt[i] === null ? null : time - run.hitAt[i];
         parts.push(...partsOf(ctx, one, x - cam, { p: roundOf(one, runner.time), time, met: runner.met[i], light, hitFor, near: x - runner.x < 90 && x > runner.x && Boolean(KINDS[one.kind].comes) }));
     });
+    if (runner.does === DOES.RUNS && runner.bladder >= WORTH) for (const { from, at } of SIGNS) if (runner.x > from - 110 && runner.x < at + 30) parts.push([LANE + 3, () => drawTurnOff(ctx, Math.round(at - cam), time, Boolean(runner.sign))]);
     parts.sort(([a], [b]) => a - b).forEach(([, draw]) => draw());
-    inside?.(ctx, run, { time, lamps });
+    inside?.(ctx, run, { time, lamps, light });
+}
+
+/** Which button leads to the loo, on top of the sign: from far away already, so that one can make up one's mind. */
+function drawTurnOff(ctx, x, time, now) {
+    const y = GROUND - 62 - flip(time, now ? 7 : 3) * 2;
+    disc(ctx, '#000000', x, y, 8);
+    disc(ctx, now ? [0, 6, 2] : [0, 3, 1], x, y, 7);
+    lettering(ctx, 'B', x + 1, y + 3, now ? '#FFFFFF' : [5, 6, 5]);
+    for (let i = 0; i < 4; i++) box(ctx, now ? '#FFFFFF' : [5, 6, 5], x - 3 + i, y + 10 + i, 7 - i * 2, 1);
 }
 
 /** What the weight and the Smith are doing. */

@@ -23,12 +23,23 @@ const JOG = [
     { legs: [[25, 36, 21, 41, 17, 45], [23, 36, 27, 41, 29, 47]], at: [24, 0, 0], sway: 0, under: [arm(26, 24, 27, 28, 30, 28)], over: [arm(23, 24, 20, 28, 21, 31)] },
     { legs: [[25, 35, 25, 41, 24, 46], [23, 35, 23, 41, 21, 47]], at: [24, -1, 0], sway: -1, under: [arm(26, 23, 26, 28, 29, 28)], over: [arm(23, 23, 21, 28, 23, 30)] }
 ];
+/** What a wheat beer does to somebody: only from the knees down there is still anything that runs. */
+const PINCH = [
+    { legs: [[23, 36, 23, 41, 16, 44], [25, 36, 26, 41, 31, 47]], at: [24, 1, 1], sway: -1, under: [arm(22, 25, 20, 30, 24, 33)], over: [arm(26, 25, 29, 30, 25, 33)] },
+    { legs: [[23, 35, 24, 41, 20, 46], [25, 35, 26, 41, 26, 47]], at: [24, 0, 1], sway: 0, under: [arm(22, 24, 20, 29, 24, 32)], over: [arm(26, 24, 29, 29, 25, 32)] },
+    { legs: [[25, 36, 25, 41, 18, 44], [23, 36, 24, 41, 30, 47]], at: [24, 1, 1], sway: 1, under: [arm(22, 25, 20, 30, 24, 33)], over: [arm(26, 25, 29, 30, 25, 33)] },
+    { legs: [[25, 35, 26, 41, 23, 46], [23, 35, 24, 41, 24, 47]], at: [24, 0, 1], sway: 0, under: [arm(22, 24, 20, 29, 24, 32)], over: [arm(26, 24, 29, 29, 25, 32)] }
+];
+
 /** Knees bent and head down: under a tray, or because of the stitch in the side. */
 const low = (pose, more) => ({ ...pose, legs: pose.legs.map(([hx, hy, kx, ky, fx, fy]) => [hx, hy + 4, kx + 2, ky + 1, fx, fy]), at: [pose.at[0], pose.at[1] + 5, 5, 0], ...more });
 
 const RUNNER = {
     ...Object.fromEntries(RUN.map((pose, i) => [`run_${i}`, pose])),
     ...Object.fromEntries(JOG.map((pose, i) => [`jog_${i}`, pose])),
+    ...Object.fromEntries(PINCH.map((pose, i) => [`pinch_${i}`, pose])),
+    squirm_0: { legs: [[22, 37, 26, 41, 28, 47], [26, 37, 23, 41, 20, 47]], at: [24, 1, 0], sway: 1, under: [arm(22, 25, 20, 30, 24, 33)], over: [arm(26, 25, 29, 30, 25, 33)] },
+    squirm_1: { legs: [[22, 35, 26, 40, 28, 45], [26, 35, 23, 40, 20, 45]], at: [24, -1, 1], sway: -1, under: [arm(22, 23, 20, 28, 24, 31)], over: [arm(26, 23, 29, 28, 25, 31)] },
     ...Object.fromEntries(JOG.map((pose, i) => [`duck_${i}`, low(pose, {})])),
     ...Object.fromEntries([0, 1].map((i) => [`stitch_${i}`, low(JOG[i * 2], { at: [24, 2 + i, 3, 0], over: [arm(26, 26 + i, 21, 31 + i, 24, 34 + i)] })])),
     set_0: { legs: [[21, 39, 15, 41, 11, 46], [25, 39, 32, 40, 30, 47]], at: [24, 4, 5], sway: 0, under: [arm(23, 28, 18, 31, 15, 28)], over: [arm(26, 28, 31, 32, 34, 29)] },

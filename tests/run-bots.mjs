@@ -1,6 +1,6 @@
 // Legs and eyes for the Fair Run, from somebody who has never run for anything to somebody who runs for everything.
 import { DOES } from '../js/disciplines/fair-run/Runner.js';
-import { KINDS, RUNS, STATIONS, blocks } from '../js/disciplines/fair-run/course.js';
+import { KINDS, RUNS, SIGNS, STATIONS, blocks } from '../js/disciplines/fair-run/course.js';
 import { PYRAMID } from '../js/disciplines/fair-run/stations/Alley.js';
 import { HOT } from '../js/disciplines/fair-run/stations/Grill.js';
 import { ROOM } from '../js/disciplines/fair-run/stations/Wheat.js';
@@ -29,6 +29,11 @@ function hands({ slow, shaky, aims, waits, long }, dice, sausage) {
             if (sees(Math.floor(time * 3), time) === 0) mind.wants = ROOM * 0.5 + mind.off * shaky * 1.1;
             return { ...none, runs: !rules.stunned && rules.tilt - rules.need < mind.wants };
         }
+        if (id === 'loo') {
+            if (rules.phase !== 'SPOT') return { ...none, runs: Math.floor(time * (3.2 + 0.8 / slow)) % 2 === 0 }; // thumbs are as fast as eyes
+            const seen = sees(rules.guard.does, time) > slow * 0.75 ? rules.guard.does : { away: 'looks', comes: 'away', looks: 'comes' }[rules.guard.does];
+            return { ...none, runs: seen === 'away' && !rules.stunned };
+        }
         if (id === 'cans') {
             const { aim, stands } = rules;
             const low = [0, 1, 2].filter((i) => stands[i]);
@@ -50,14 +55,17 @@ function hands({ slow, shaky, aims, waits, long }, dice, sausage) {
     };
 }
 
-/** Call it once a frame with a Runner: { runs, jumps }. `heart`: the pulse at which it takes a rest; `sausage`: which one it always takes. */
-export function legs(skill, dice, { sausage = null } = {}) {
+/** Call it once a frame with a Runner: { runs, jumps }. `heart`: the pulse at which it takes a rest; `sausage`: which one it always takes; `loo`: the numbers of the signs at which it turns off. */
+export function legs(skill, dice, { sausage = null, loo = null } = {}) {
     const { late, misses, heart, gaps, ducks, plans = 0 } = SKILLS[skill]; // `plans`: px before the high striker from which on it takes no more rests
     const atStation = hands(SKILLS[skill], dice, sausage);
     const minds = new Map(); // what it will do about each of them
     let rests = false;
+    const turns = loo ?? (dice() < 0.5 ? [2] : [3]); // the signs at which it would turn off
     return (runner) => {
         if (runner.does === DOES.STOPS) return atStation(runner);
+        const n = SIGNS.findIndex(({ from, to }) => runner.x > from + 8 && runner.x < to);
+        if (n >= 0 && runner.sign && (turns.includes(n + 1) || (n >= 1 && runner.presses && turns.length && skill !== 'first'))) return { runs: true, jumps: Math.floor(runner.time * 60) % 2 === 0 };
         if (runner.pulse > heart) rests = true;
         else if (runner.pulse < 0.35 || (STRIKER - runner.x > 0 && STRIKER - runner.x < plans)) rests = false;
         const i = runner.way.findIndex((one, n) => runner.met[n] === null && runner.at(n) + one.w / 2 > runner.x);

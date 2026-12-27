@@ -178,3 +178,91 @@ export function playBell(synth) {
     for (const after of [0, 0.13, 0.26]) [[1047, 0.9, 0.16], [2637, 0.6, 0.12], [4186, 0.3, 0.06]].forEach(([freq, length, volume]) => synth.playTone(freq, now + after, length, volume * (1 - after), 0, 'vibes', null, 0, { echo: 0.25 }));
     noise(synth, now, 0.03, 0.4, 5200, 1.4);
 }
+
+// --- The pit stop ---------------------------------------------------------------------------------------------------------
+
+/** Knees together. */
+export function playSquirm(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    for (let i = 0; i < 6; i++) synth.playTone(880 + (i % 2) * 260 + i * 30, now + i * 0.06, 0.05, 0.15, 0, 'whistle', null, 0, dry);
+    shout(synth, 0.1, { pitch: 330, to: 440, length: 0.24, volume: 0.13, vowel: 'u' });
+}
+
+/** Off over the meadow, as fast as that goes. */
+export function playOff(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    for (let i = 0; i < 12; i++) {
+        synth.playTone(392 * 1.05 ** i, now + i * 0.045, 0.04, 0.17, 0, 'lead', null, 0, dry);
+        if (i % 2) noise(synth, now + i * 0.045, 0.03, 0.3, 1300 + (i % 4) * 200, 1.4);
+    }
+}
+
+/** A door that has heard this before. */
+export function playRattle(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    for (let i = 0; i < 7; i++) {
+        noise(synth, now + i * 0.055, 0.04, 0.46 - (i % 2) * 0.14, 820 + (i % 2) * 500, 1.6);
+        synth.playTone(165 + (i % 2) * 30, now + i * 0.055, 0.04, 0.2, 0, 'marimba', null, 0, dry);
+    }
+}
+
+/** "Occupied!", from inside, and it echoes a little in there. */
+export function playOccupied(synth) {
+    [[0, 175, 'o', 0.13], [0.15, 220, 'u', 0.12], [0.29, 165, 'a', 0.34]].forEach(([after, pitch, vowel, length]) => shout(synth, after, { pitch, to: pitch * 0.86, length, volume: 0.24, vowel }));
+    const now = at(synth, 0);
+    if (now === null) return;
+    noise(synth, now + 0.66, 0.05, 0.3, 700);
+}
+
+/** One looks round, and there it stands. */
+export function playIdea(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    [[784, 0], [1047, 0.07], [1568, 0.14]].forEach(([freq, after]) => synth.playTone(freq, now + after, 0.22, 0.17, 0, 'vibes', null, 0, { echo: 0.15 }));
+}
+
+/** What it sounds like depends on what it falls on; `n` counts, so that no two are the same. */
+export function playTrickle(synth, place, n) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    const chance = (n * 7) % 5;
+    if (place === 'tuba') { // it gurgles, and it is in tune
+        synth.playTone([117, 147, 175, 233, 175][chance] * 2, now, 0.09, 0.2, 0, 'horn', null, 0, { echo: 0.2 });
+        synth.playTone(700 + chance * 140, now + 0.02, 0.03, 0.13, 0, 'whistle', null, 0, dry);
+    } else if (place === 'bulldog' || place === 'drum') noise(synth, now, 0.09, 0.12, 4300 + chance * 500, 0.8, 'highpass');
+    else synth.playTone(1050 + chance * 170, now, 0.025, 0.12, 0, 'whistle', null, 0, dry);
+    noise(synth, now, 0.06, 0.17, 1900 + chance * 260, 1.6);
+}
+
+/** Somebody hums, and has just now stopped humming. */
+export function playComes(synth, place) {
+    const low = place === 'bulldog' ? 330 : 165;
+    shout(synth, 0, { pitch: low, to: low * 1.25, length: 0.12, volume: 0.17, vowel: 'o' });
+    shout(synth, 0.15, { pitch: low * 1.2, to: low * 1.6, length: 0.15, volume: 0.18, vowel: 'a' });
+    const now = at(synth, 0);
+    if (now === null) return;
+    [0, 0.13].forEach((after) => noise(synth, now + after, 0.05, 0.4, 900));
+}
+
+/** It is theirs, and they say so. */
+export function playScold(synth, place) {
+    const low = place === 'bulldog' ? 392 : 196;
+    [[0, 1.3, 'e'], [0.2, 1.1, 'a'], [0.38, 1.45, 'e'], [0.58, 0.9, 'u']].forEach(([after, k, vowel]) => shout(synth, after, { pitch: low * k, to: low * k * 0.8, length: 0.16, volume: 0.24, vowel }));
+    if (place !== 'tuba') return;
+    const now = at(synth, 0.8);
+    if (now !== null) synth.playTone(117, now, 0.4, 0.3, 0, 'horn', null, 0, { echo: 0.2 }); // somebody has sat down on it
+}
+
+/** Aaaah. And then whatever it was says thank you. */
+export function playRelief(synth, place) {
+    shout(synth, 0, { pitch: 294, to: 196, length: 0.5, volume: 0.2, vowel: 'a' });
+    const now = at(synth, 0.25);
+    if (now === null) return;
+    if (place === 'geraniums') for (let i = 0; i < 6; i++) synth.playTone(1047 * [1, 1.25, 1.5, 2, 2.5, 3][i], now + i * 0.05, 0.12, 0.12, 0, 'vibes', null, 0, { echo: 0.15 });
+    else if (place === 'tuba') [175, 233, 294, 349].forEach((freq, i) => synth.playTone(freq, now + i * 0.09, 0.16, 0.24, 0, 'horn', null, 0, { echo: 0.2 }));
+    else if (place === 'bulldog') [0, 0.16, 0.32].forEach((after) => { noise(synth, now + after, 0.07, 0.5, 520); synth.playTone(110, now + after, 0.08, 0.26, 0, 'lead', null, 0, dry); });
+    else noise(synth, now, 0.5, 0.3, 3000, 0.7);
+}

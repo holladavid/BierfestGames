@@ -1,10 +1,11 @@
 import DisciplineRun from '../DisciplineRun.js';
-import { playGroan, playOvation } from '../../shared/tent/tentSounds.js';
+import { playGasp, playGroan, playOvation } from '../../shared/tent/tentSounds.js';
 import Runner, { DOES } from './Runner.js';
 import { KINDS, LENGTH, PROPS, STATIONS, dice, obstacles } from './course.js';
 import { drawHud } from './hud.js';
 import { drawRitualFrame, drawScene, poseOf, prepare } from './scene.js';
 import * as noises from './stations/sounds.js';
+import { SPOTS } from './stations/spots.js';
 import * as sounds from './sounds.js';
 
 const SONG = 'cancan';
@@ -14,13 +15,14 @@ const FINALE = 3.4;                             // s until the card opens
 const HOPP = 1.6;                               // s between two shouts from beside the way
 const STEP = { run: 13, jog: 10 };              // px
 const GULPS = 0.27;                             // s between two of them
+const TRICKLES = 0.085;
 const PANS = 340;                               // px/s: how fast the picture catches up with somebody who has left a station
 const numbers = ['NONE', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX'];
 
 const clamp = (v, from, to) => Math.max(from, Math.min(to, v));
 
 /** What so many seconds are worth, 1.0 to 10.0. */
-export const scoreOf = (seconds) => clamp(Math.round((1 + 8.8 * Math.exp(-(seconds - 67) / 22)) * 10) / 10, 1, 10);
+export const scoreOf = (seconds) => clamp(Math.round((1 + 8.8 * Math.exp(-(seconds - 74) / 22)) * 10) / 10, 1, 10);
 
 /**
  * What is the same for everybody who runs on one evening: what lies in the way, and the shadow of the fastest.
@@ -47,6 +49,7 @@ export default class FairRun extends DisciplineRun {
         this.finale = FINALE;
         this.steps = 0;
         this.next = { heart: 0, hopp: 0, note: 0, gulp: 0 };
+        this.drops = 0;
         this.pan = 0;                   // px that the picture is still behind
         this.split = null;              // { at, by }: at the last station, compared with the shadow
         this.prepared = 0;              // how much of the scenery has been painted already; Infinity: all of it
@@ -102,8 +105,8 @@ export default class FairRun extends DisciplineRun {
         this.next.note -= dt;
         if (this.next.note > 0) return;
         this.next.note += EVERY;
-        const { pose, up, dx, lift, flip } = poseOf(this.runner, this.time);
-        this.track.push([Math.round(this.runner.x) + dx, pose, up + lift, flip]);
+        const { pose, up, dx, lift, flip, away } = poseOf(this.runner, this.time);
+        this.track.push([Math.round(this.runner.x) + dx, away ? 'away' : pose, up + lift, flip]);
     }
 
     /** Where the shadow of the fastest is just now, or null. */
@@ -124,7 +127,7 @@ export default class FairRun extends DisciplineRun {
             sounds.playStitch(synth);
             this.say('A STITCH! BREATHE!', 1.8);
         } else if (what === 'waits') this.say('AFTER YOU...', 1);
-        else if (what === 'split') this.passStation();
+        else if (what === 'presses') { noises.playSquirm(synth); this.say('THE WHEAT WANTS OUT.', 1.6); } else if (what === 'crossed') { noises.playSquirm(synth); this.say('NOT WITH THESE LEGS!', 1); } else if (what === 'off') { noises.playOff(synth); this.say('2 KM? RUN!', 1.4); } else if (what === 'must') { noises.playOff(synth); playGasp(synth); this.say('NOW! NOW! NOW!', 1.4); } else if (what === 'split') this.passStation();
         else if (what === 'finish') this.arrive();
         else if (what === 'lap') this.lapDone();
         else if (runner.mishap && what !== 'missed') this.stumble();
@@ -135,6 +138,11 @@ export default class FairRun extends DisciplineRun {
         const { station } = this.runner;
         this.next.gulp -= dt;
         if (!station?.rules.flows || this.next.gulp > 0) return;
+        if (station.id === 'loo') {
+            this.next.gulp = TRICKLES;
+            noises.playTrickle(this.synth, station.rules.place, this.drops++);
+            return;
+        }
         this.next.gulp = GULPS;
         noises.playGulp(this.synth, station.rules.left);
     }
@@ -162,6 +170,12 @@ export default class FairRun extends DisciplineRun {
             burnt: () => { noises.playHot(synth); this.shakeTimer = 0.15; this.say('HOT! HOT! HOT!', 1.2); },
             choke: () => { noises.playChoke(synth); this.say('CHEW FIRST!', 1); },
             eaten: () => { noises.playBelch(synth, rules.kind === 'long'); this.say(rules.kind === 'long' ? 'STRONG AS AN OX!' : 'LIGHT ON YOUR FEET!', 1.4); },
+            rattle: () => noises.playRattle(synth),
+            occupied: () => { noises.playOccupied(synth); this.say('SINCE FOUR O\'CLOCK.', 1.2); },
+            found: () => { noises.playIdea(synth); this.say(SPOTS[rules.place].found, 1.2); },
+            comes: () => noises.playComes(synth, rules.place),
+            caught: () => { noises.playScold(synth, rules.place); this.shakeTimer = 0.15; this.say(SPOTS[rules.place].caught, 1.2); },
+            relief: () => { noises.playRelief(synth, rules.place); this.say(SPOTS[rules.place].thanks, 1.6); },
             raise: () => noises.playRaise(synth),
             strike: () => { noises.playStrike(synth, Math.min(1, rules.force / 0.93)); this.shakeTimer = 0.12; },
             mark: () => this.say(`ONLY ${rules.mark}!`, 1),

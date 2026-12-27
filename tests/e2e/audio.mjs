@@ -255,7 +255,8 @@ async function measure([files, fading]) {
         'run: a foot, running': (s) => race.playFoot(s, 1, true),
         'run: a station, faster': (s) => race.playSplit(s, true),
         'run: a station, slower': (s) => race.playSplit(s, false),
-        ...Object.fromEntries(Object.entries(stops).map(([name, play]) => [`stop ${name.slice(4).toLowerCase()}`, (s) => play(s)])),
+        ...Object.fromEntries(Object.entries(stops).filter(([name]) => !['playTrickle', 'playComes', 'playScold', 'playRelief'].includes(name)).map(([name, play]) => [`stop ${name.slice(4).toLowerCase()}`, (s) => play(s)])),
+        ...Object.fromEntries(['geraniums', 'tuba', 'bulldog', 'drum'].flatMap((place) => [['Trickle', 3], ['Comes'], ['Scold'], ['Relief']].map(([name, n]) => [`${place} ${name.toLowerCase()}`, (s) => stops[`play${name}`](s, place, n)]))),
         // before a turn: what each of the sixteen does, and the hand from close up
         ...Object.fromEntries(Object.entries({ ...RITUALS, smith: ritualOf({ id: 'smith' }), burgl: ritualOf({ id: 'burgl' }) }).flatMap(([id, { cues }]) => cues.map(([at, play]) => [`${id} at ${at.toFixed(2)}`, play]))),
         // behind the tent: what each of them drinks

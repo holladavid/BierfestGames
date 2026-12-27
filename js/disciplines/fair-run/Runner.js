@@ -1,5 +1,5 @@
 import { bodyAt } from '../../shared/promille.js';
-import { HEAP, KINDS, LAP, LENGTH, RUNS, STATIONS, TROTS, blocks, obstacles, placeOf } from './course.js';
+import { HEAP, KINDS, LAP, LENGTH, RUNS, SIGNS, STATIONS, TROTS, blocks, obstacles, placeNear, placeOf } from './course.js';
 import { KINDS as SAUSAGES } from './stations/Grill.js';
 import { OPEN } from './stations/index.js';
 
@@ -18,6 +18,12 @@ const CLEARS = 6;               // px above the ground that are enough
 const DUCKS = 84;               // px/s: whoever is slower ducks in time
 const SEES = 210;               // px: then what comes towards somebody starts to come
 const FEET = 7;                 // px that they are wide, to each side
+/** Of a full bladder: at the start, more for every promille, a second, and what a wheat beer adds, in so many seconds. */
+const BLADDER = { starts: 0.12, drunk: 0.1, most: 0.4, fills: 0.007, wheat: 0.45, takes: 30 };
+export const PRESSES = 0.72;    // from here on one runs with the knees together...
+export const CROSSED = 0.9;            // ...and here one does not lift a leg any more
+const SQUEEZED = 0.9;           // of the speed
+export const WORTH = 0.3;              // below that nobody turns off
 const SAFE = 0.9;               // s after a mishap in which nothing else happens
 
 /** What a mishap costs: s, and the speed during that. */
@@ -69,10 +75,16 @@ export default class Runner {
         this.cans = null;       // how many were left standing
         this.laps = 0;          // still to run round the heap
         this.lap = 0;           // px of this one
+        this.bladder = open.includes('loo') ? Math.min(BLADDER.most, BLADDER.starts + BLADDER.drunk * (player.promille ?? 0)) : 0; // 1: now
+        this.kidneys = 0;       // what is still on its way there
+        this.stops = 0;         // how often one has been
     }
 
     /** Reeling costs a little as well. */
-    get top() { return RUNS * (0.86 + 0.14 * this.balance ** 0.35); }
+    get top() { return RUNS * (0.86 + 0.14 * this.balance ** 0.35) * (this.presses ? SQUEEZED : 1); }
+    get presses() { return this.bladder >= PRESSES; }
+    /** The sign at which one could turn off just now, or null. */
+    get sign() { return this.does === DOES.RUNS && !this.flies && this.bladder >= WORTH && this.open.includes('loo') ? SIGNS.find(({ from, to }) => this.x >= from && this.x <= to) ?? null : null; }
     get flies() { return this.z > 0 || this.rise > 0; }
     get ducks() { return this.does === DOES.RUNS && !this.flies && this.speed < DUCKS && this.nearest('high', 46) !== null; }
 
@@ -96,7 +108,7 @@ export default class Runner {
      * One frame.
      * @param {boolean} runs the button for running is down
      * @param {boolean} jumps the one for jumping
-     * @returns {string[]} what has happened: 'jump', 'land', 'step', 'stitch', 'waits', 'missed', 'split', 'finish', or a mishap (MISHAPS)
+     * @returns {string[]} what has happened: 'jump', 'land', 'step', 'stitch', 'waits', 'missed', 'split', 'finish', 'presses', 'off' or 'must' (to the loo), 'crossed' (too late to jump), or a mishap (MISHAPS)
      */
     update(dt, runs, jumps) {
         const news = [];
@@ -108,6 +120,7 @@ export default class Runner {
         if (this.does === DOES.READY || this.does === DOES.DONE) return news;
         this.time += dt;
         if (this.safe > 0) this.safe = Math.max(0, this.safe - dt);
+        this.fill(dt, news);
 
         if (this.does === DOES.STOPS) {
             this.visit(dt, { a: runs, b: jumps, freshA, freshB: fresh, pulse: this.pulse }, news);
@@ -122,7 +135,17 @@ export default class Runner {
             this.safe = SAFE;
             this.enter(DOES.RUNS);
         } else if (this.does === DOES.STITCH && this.age >= STITCH.lasts) this.enter(DOES.RUNS);
-        if (fresh && this.does === DOES.RUNS && !this.flies) {
+        const { sign } = this;
+        if (this.does === DOES.RUNS && !this.flies && (this.bladder >= 1 || (fresh && sign))) {
+            const forced = this.bladder >= 1;
+            this.station = { id: 'loo', rules: new OPEN.loo.Rules({ random: this.random, full: this.bladder, place: forced ? placeNear(this.x) : sign.place, forced }) };
+            this.speed = 0;
+            this.enter(DOES.STOPS);
+            news.push(forced ? 'must' : 'off');
+            return news;
+        }
+        if (fresh && this.bladder >= CROSSED && this.does === DOES.RUNS && !this.flies) news.push('crossed');
+        else if (fresh && this.does === DOES.RUNS && !this.flies) {
             this.rise = JUMP.up;
             this.speed = Math.max(this.speed, JUMP.far);
             this.pulse += PULSE.jumps;
@@ -132,6 +155,16 @@ export default class Runner {
         this.breathe(dt, runs, news);
         this.move(dt, runs, news);
         return news;
+    }
+
+    /** What one has drunk comes round, slowly. */
+    fill(dt, news) {
+        if (!this.open.includes('loo') || this.station?.id === 'loo') return;
+        const before = this.presses;
+        const comes = Math.min(this.kidneys, (BLADDER.wheat / BLADDER.takes) * dt);
+        this.kidneys -= comes;
+        this.bladder = Math.min(1, this.bladder + comes + BLADDER.fills * dt);
+        if (this.presses && !before) news.push('presses');
     }
 
     fly(dt, news) {
@@ -204,6 +237,10 @@ export default class Runner {
         if (id === 'wheat') {
             const { x, w } = STATIONS.find((one) => one.id === id);
             this.x = x + w - 24; // at the other end of the counter
+            this.kidneys += BLADDER.wheat;
+        } else if (id === 'loo') {
+            this.bladder = 0;
+            this.stops++;
         } else if (id === 'sausages') {
             this.snack = rules.kind;
             this.breath *= SAUSAGES[rules.kind].breath;

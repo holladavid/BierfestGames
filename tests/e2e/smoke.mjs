@@ -536,7 +536,7 @@ async function fairTurn(page, { shots = false, first = false } = {}) {
     await giveFingers(page);
     await page.evaluate(async () => {
         const { legs } = await import('/tests/run-bots.mjs');
-        const bot = legs('regular', Math.random);
+        const bot = legs('regular', Math.random, { loo: [2] });
         const down = [false, false];
         const press = (side, wanted) => {
             if (down[side] === wanted) return;
@@ -565,10 +565,10 @@ async function fairTurn(page, { shots = false, first = false } = {}) {
         assert.equal(await song(page), null, 'the band goes on while paused');
         await tapStart(page); // RESUME is preselected
         await page.waitForFunction(() => window.app.resumeTimer <= 0 && !window.app.menu.isOpen);
-        for (const [id, phase] of [['wheat', 'GLASS'], ['cans', null], ['sausages', null], ['lukas', null]]) {
+        for (const [id, phase] of [['wheat', 'GLASS'], ['loo', 'DOOR'], ['loo', 'SPOT'], ['cans', null], ['sausages', null], ['lukas', null]]) {
             await page.waitForFunction(([id, phase]) => { const { station } = window.app.runner.run.runner; return station?.id === id && (!phase || station.rules.phase === phase); }, [id, phase], { timeout: 90000 });
             await sleep(700);
-            await shot(page, `79d_run_${id}`);
+            await shot(page, `79d_run_${id}${phase === 'SPOT' ? '_spot' : ''}`);
         }
         await page.waitForFunction(() => window.app.runner.run.runner.splits.length === 4 && !window.app.runner.run.runner.station, null, { timeout: 60000 });
         await shot(page, '79e_run_dawn');
@@ -578,13 +578,14 @@ async function fairTurn(page, { shots = false, first = false } = {}) {
     if (shots) await shot(page, '79f_run_finish');
     await toResultCard(page);
     if (shots) await shot(page, '79g_run_result');
-    const { splits, time, hits, cans, snack } = await page.evaluate(() => { const { splits, time, hits, cans, snack } = window.app.runner.run.runner; return { splits: splits.length, time, hits, cans, snack }; });
+    const { splits, time, hits, cans, snack, stops } = await page.evaluate(() => { const { splits, time, hits, cans, snack, stops } = window.app.runner.run.runner; return { splits: splits.length, time, hits, cans, snack, stops }; });
     assert.equal(splits, 5, 'five stations');
     assert.ok(cans !== null && snack, 'nobody gets past the alley and the sausages');
-    assert.ok(time > 55 && time < 140, `${time} s`);
+    assert.ok(stops >= 1, 'what is drunk wants out');
+    assert.ok(time > 60 && time < 150, `${time} s`);
     await tapStart(page);
     await throughJury(page, { shots: false });
-    return `${time.toFixed(1)} s, ${hits} bumps, ${cans} cans left, a ${snack} sausage`;
+    return `${time.toFixed(1)} s, ${hits} bumps, ${cans} cans left, a ${snack} sausage, ${stops} times to the loo`;
 }
 
 /** Three cans each behind the tent. The left one knows how it is done, the right one has never done it before. */

@@ -13,10 +13,10 @@ export default {
         { text: 'HOLD [A] = RUN. LET GO = REST', color: '#CCCCCC' },
         { text: '[B] = JUMP. WHAT WALKS: LET IT', color: '#00FF49' },
         { text: 'HEART IN THE RED = A STITCH', color: rgb([7, 4, 0]) },
-        { text: 'BEER, CANS, SAUSAGE, BELL ON THE WAY', color: rgb([7, 6, 1]) }
+        { text: 'WHEAT WANTS OUT: [B] AT A WC SIGN', color: rgb([7, 6, 1]) }
     ],
     metric: { label: 'TIME', unit: 's', decimals: 1, better: 'lower' },
-    record: 66,        // world record to beat, in the metric's unit, until a player does better
+    record: 72,        // world record to beat, in the metric's unit, until a player does better
     mistakes: 'BUMPS',
     promille: 0.5,     // one wheat beer, in one go and in the middle of a run
     needs: ['strength', 'stamina', 'balance', 'technique'],
@@ -24,13 +24,13 @@ export default {
     party: 'cancan',
     judgeLines: {
         clara: {
-            wild: ['THAT WAS A RUN!', 'THE BELL STILL RINGS!'], happy: ['GOOD LEGS!'], fair: ['KNEES HIGHER!'], poor: ['GRASS ON YOUR NOSE.', 'THERE WAS A QUEUE!'], awful: ['THE GOOSE WAS FASTER.']
+            wild: ['THAT WAS A RUN!', 'THE BELL STILL RINGS!'], happy: ['GOOD LEGS!'], fair: ['KNEES HIGHER!'], poor: ['GRASS ON YOUR NOSE.', 'THERE WAS A QUEUE!', 'WASH YOUR HANDS.'], awful: ['THE GOOSE WAS FASTER.']
         },
         dieter: {
-            wild: ['I SAW ONLY DUST.'], happy: ['LIKE ME AT CLOSING!', 'HALF A METRE. GOOD.'], fair: ['DID YOU SAVE A BEER?', 'WHO SPILLS WHEAT?!'], poor: ['THE COW SAYS HELLO.'], awful: ['THE SUN IS UP, YOU KNOW']
+            wild: ['I SAW ONLY DUST.'], happy: ['LIKE ME AT CLOSING!', 'HALF A METRE. GOOD.'], fair: ['DID YOU SAVE A BEER?', 'WHO SPILLS WHEAT?!', 'WHO WAS IN THERE?'], poor: ['THE COW SAYS HELLO.'], awful: ['THE SUN IS UP, YOU KNOW']
         },
         svetlana: {
-            wild: ['RUN TO ME, DARLING!'], happy: ['SUCH CALVES...'], fair: ['YOU ARE GLOWING.'], poor: ['TAKE A TAXI.', 'MUSTARD ON YOUR CHIN.'], awful: ['SWEET. ARE YOU ALIVE?']
+            wild: ['RUN TO ME, DARLING!'], happy: ['SUCH CALVES...', 'MY GERANIUMS NEXT TIME?'], fair: ['YOU ARE GLOWING.'], poor: ['TAKE A TAXI.', 'MUSTARD ON YOUR CHIN.'], awful: ['SWEET. ARE YOU ALIVE?']
         }
     },
     coach: COACH,

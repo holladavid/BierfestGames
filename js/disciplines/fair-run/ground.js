@@ -14,7 +14,7 @@ const earth = plate(TILE, 200 - TOP, (ctx) => {
     ctx.translate(0, -TOP);
     for (let x = 0; x < TILE; x++) { // it frays into the grass; all of it goes round in a circle, so that nobody sees a seam
         const a = (x / TILE) * Math.PI * 2;
-        const top = Math.round(GROUND - 1 + Math.sin(a * 9) * 1.4 + Math.sin(a * 23) * 1);
+        const top = Math.min(GROUND, Math.round(GROUND - 1 + Math.sin(a * 9) * 1.4 + Math.sin(a * 23) * 1)); // the meadow behind it ends there
         for (let y = top; y < 200; y++) {
             const worn = Math.sin(a * 5 + y * 0.11) * 0.2 + (y > 168 && y < 184 ? 0.55 : 0.2);
             box(ctx, dithered(x, y, worn) ? [6, 5, 3] : [5, 4, 2], x, y, 1, 1);

@@ -5,8 +5,8 @@ import Tournament from '../js/core/Tournament.js';
 import DisciplineRunner from '../js/disciplines/DisciplineRunner.js';
 import { DISCIPLINES } from '../js/disciplines/registry.js';
 import { scoreOf } from '../js/disciplines/fair-run/FairRun.js';
-import Runner, { DOES, MISHAPS } from '../js/disciplines/fair-run/Runner.js';
-import { KINDS, LENGTH, PROPS, RUNS, STATIONS, TROTS, blocks, dice, obstacles, roundOf, waitFor } from '../js/disciplines/fair-run/course.js';
+import Runner, { CROSSED, DOES, MISHAPS, PRESSES, WORTH } from '../js/disciplines/fair-run/Runner.js';
+import { KINDS, LENGTH, PROPS, RUNS, SIGNS, STATIONS, TROTS, blocks, dice, obstacles, roundOf, waitFor } from '../js/disciplines/fair-run/course.js';
 import { drawFar, drawSky } from '../js/disciplines/fair-run/backdrop.js';
 import { GUESTS, POSES, drawFolk, drawRunner, faceOf } from '../js/disciplines/fair-run/folk.js';
 import { wordsFor } from '../js/disciplines/fair-run/hud.js';
@@ -15,6 +15,8 @@ import { drawRides } from '../js/disciplines/fair-run/rides.js';
 import { hourOf, prepare } from '../js/disciplines/fair-run/scene.js';
 import Alley, { PYRAMID } from '../js/disciplines/fair-run/stations/Alley.js';
 import Grill, { HOT, KINDS as SAUSAGES } from '../js/disciplines/fair-run/stations/Grill.js';
+import Loo, { PLACES } from '../js/disciplines/fair-run/stations/Loo.js';
+import { SPOTS } from '../js/disciplines/fair-run/stations/spots.js';
 import Striker from '../js/disciplines/fair-run/stations/Striker.js';
 import Wheat, { QUEUE, ROOM } from '../js/disciplines/fair-run/stations/Wheat.js';
 import { OPEN } from '../js/disciplines/fair-run/stations/index.js';
@@ -73,6 +75,7 @@ test('there is always room to land, to look and to breathe', () => {
             if (next) assert.ok(next.x - next.w / 2 - one.x - one.w / 2 > 45, `${one.kind} and ${next.kind}: ${next.x - one.x} px`);
             if (next && Math.abs(next.x - one.x) < 170) assert.ok(next.kind !== one.kind, `${one.kind} twice`);
             assert.ok(STATIONS.every(({ at }) => Math.abs(at - one.x) > 40), 'not in front of a station');
+            assert.ok(SIGNS.every(({ from, to }) => one.x + one.w / 2 < from || one.x - one.w / 2 > to), `${one.kind} in front of a sign, where B is for something else`);
         });
     }
     assert.deepEqual([...met].sort(), Object.keys(KINDS).sort(), 'everybody has come');
@@ -248,6 +251,56 @@ test('a lap round the heap for every can, and the goose sees to it', () => {
     assert.ok(runner.snack && runner.splits.length === 5);
 });
 
+test('what has been drunk wants out: first the knees, then the legs, then nobody is asked any more', () => {
+    const runner = new Runner({}, [], { random: seeded(2) });
+    runner.start();
+    const at = {};
+    while (runner.does !== DOES.DONE && runner.time < 260) {
+        const { does, bladder } = runner;
+        for (const what of runner.update(DT, does === DOES.STOPS ? Math.floor(runner.time * 8) % 2 === 0 : runner.pulse < 0.7, false)) at[what] ??= { bladder, time: runner.time };
+    }
+    assert.equal(runner.does, DOES.DONE);
+    assert.ok(at.presses.bladder < PRESSES && at.must.bladder > 0.99 && at.presses.time < at.must.time);
+    assert.ok(!at.off && runner.stops >= 1);
+    const crossed = Object.assign(new Runner({}, []), { bladder: CROSSED + 0.01 });
+    crossed.start();
+    assert.ok(crossed.update(DT, true, true).includes('crossed') && !crossed.flies, 'no jump with crossed legs');
+    assert.ok(Object.assign(new Runner({}, []), { bladder: PRESSES }).top < new Runner({}, []).top);
+    assert.ok(new Runner({ promille: 1.5 }).bladder > new Runner({}).bladder, 'and it counts what one has had before');
+    assert.equal(new Runner({}, [], { open: [] }).bladder, 0);
+});
+
+test('a sign: B turns off, but only if there is something to turn off for', () => {
+    assert.equal(SIGNS.length, 4);
+    assert.deepEqual(SIGNS.map(({ place }) => place).sort(), Object.keys(PLACES).sort());
+    assert.deepEqual(Object.keys(SPOTS).sort(), Object.keys(PLACES).sort());
+    SIGNS.forEach(({ at, place }) => {
+        for (const bladder of [WORTH - 0.05, WORTH + 0.1]) {
+            const runner = Object.assign(new Runner({}, []), { bladder, x: at });
+            runner.start();
+            const news = runner.update(DT, true, true);
+            assert.equal(news.includes('off'), bladder > WORTH);
+            assert.equal(news.includes('jump'), bladder < WORTH);
+            if (bladder > WORTH) assert.equal(runner.station.rules.place, place);
+        }
+    });
+});
+
+test('the pit stop: hammer, knock, hide; stop when somebody hums, and nobody is stuck', () => {
+    const goes = (place, hands, options = {}) => { const loo = new Loo({ random: seeded(4), full: 0.8, place, ...options }); const news = play(loo, hands); return { loo, news }; };
+    const careful = ({ phase, guard: { does } }, t) => ({ a: phase === 'SPOT' ? does === 'away' : Math.floor(t * 14) % 2 === 0 });
+    for (const place of Object.keys(PLACES)) {
+        const { loo, news } = goes(place, careful);
+        assert.deepEqual(['rattle', 'occupied', 'found', 'relief'].map((what) => count(news, what)), [1, 1, 1, 1], `${place}: it has always been occupied`);
+        assert.ok(!news.includes('caught') && loo.slips === 0 && loo.over && loo.left === 0);
+        assert.ok([1, 2, 3, 4, 5, 6].some((seed) => goes(place, () => ({ a: true }), { full: 1, random: seeded(seed) }).news.includes('caught')), 'whoever does not listen is caught');
+        assert.ok(goes(place, () => ({})).loo.over, 'nature helps');
+    }
+    const seconds = (options) => { const loo = new Loo({ random: seeded(4), full: 1, ...options }); let t = 0; let was = false; while (!loo.over && t < 60) { const { a } = careful(loo, t); loo.update(DT, { a, freshA: a && !was }); was = a; t += DT; } return t; };
+    assert.ok(seconds({ forced: true }) > seconds({ forced: false }) + 0.4, 'too late is further');
+    assert.ok(seconds({ full: 0.4 }) < seconds({ full: 1 }), 'and the more there is, the longer it takes');
+});
+
 // --- Who gets how far -------------------------------------------------------------------------------------------------
 
 test('practice helps: every level is faster than the one below it, and thinking beats holding', () => {
@@ -259,7 +312,7 @@ test('practice helps: every level is faster than the one below it, and thinking 
     const nothing = median(times(() => () => ({ runs: false, jumps: false })));
     assert.ok(holds > guest + 40, `hold: ${holds}`);
     assert.ok(hammers > guest + 25, `hammer: ${hammers}`);
-    assert.ok(nothing > 150 && nothing < 200, `nothing: ${nothing}, and even so one gets there`);
+    assert.ok(nothing > 160 && nothing < 215, `nothing: ${nothing}, and even so one gets there`);
     assert.ok(Math.min(...times('champion')) > fairRun.record - 3, 'the record takes a good evening');
     assert.ok(median(times('regular', 2.4)) > regular + 0.6, 'too much is too much');
 });
@@ -270,7 +323,7 @@ test('the frame rate makes no difference', () => {
 });
 
 test('points: the faster the more', () => {
-    const scores = [68, 74, 79, 85, 92, 130].map(scoreOf);
+    const scores = [75, 81, 86, 92, 100, 140].map(scoreOf);
     scores.slice(1).forEach((score, i) => assert.ok(score < scores[i]));
     assert.ok(scores[0] > 9 && scores.at(-1) >= 1 && scores.at(-1) < 1.6 && scoreOf(20) === 10);
 });
@@ -331,6 +384,7 @@ test('the fastest so far runs along as a shadow, and a new evening has none', ()
 test('everything that is said fits where it is written', () => {
     const fits = (text, width, size = 7) => assert.ok(textWidth(text, `${size}px monospace`) <= width, `"${text}" is ${textWidth(text, `${size}px monospace`)} px wide`);
     for (const { says } of Object.values(KINDS)) fits(says, 114, 6);
+    for (const { found, caught, thanks } of Object.values(SPOTS)) [found, caught, thanks].forEach((text) => fits(text, 114, 6));
     for (const { text } of fairRun.rules) fits(text, 190);
     const { run } = turn('sepp');
     for (const time of [60, 70, 80, 95, 160]) {
@@ -408,7 +462,7 @@ test('the whole way can be painted, narrow and wide, at any hour', () => {
     view.wing = before;
     let n = 0;
     while (prepare(paint, n)) n++;
-    assert.equal(n, (PROPS.length + STATIONS.length) * 2 + 1);
+    assert.equal(n, (PROPS.length + STATIONS.length) * 2 + 1 + 3 + Object.keys(SPOTS).length);
 });
 
 test('everything that gets in the way can be painted in every moment, and stands there when it is in the way', () => {

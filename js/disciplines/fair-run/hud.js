@@ -3,7 +3,7 @@ import { rgb } from '../../render/palette.js';
 import { view } from '../../render/view.js';
 import { box } from '../../render/woodwork.js';
 import { drawActionButtons } from '../../shared/Hud.js';
-import { DOES } from './Runner.js';
+import { CROSSED, DOES } from './Runner.js';
 import { LENGTH, STATIONS, metres } from './course.js';
 import { BARRIER, drawBarrier } from './ground.js';
 import { ROOM } from './stations/Wheat.js';
@@ -52,6 +52,9 @@ const AT = {
         : [rules.ends !== null ? 'AAAH!' : rules.stunned > 0 ? 'ACHOO!' : rules.tilt - rules.need > ROOM * 0.72 ? 'LET GO!' : 'HOLD=TIP', '...']),
     cans: ({ balls, ends }) => [ends === null ? 'THROW' : '...', `${balls} ${balls === 1 ? 'BALL' : 'BALLS'}`],
     sausages: ({ kind, hot, busy }) => (kind ? [busy ? 'OUCH!' : hot ? 'TOO HOT' : 'BITE', 'BLOW'] : ['SHORT', 'LONG']),
+    loo: ({ phase, guard, stunned, ends, age }) => [
+        phase === 'SPRINT' ? 'HAMMER!' : phase === 'DOOR' ? (age < 0.42 ? 'KNOCK!' : 'OH NO!') : ends !== null ? 'AAAH!' : stunned > 0 ? 'SORRY!' : { away: 'HOLD', comes: 'STOP!', looks: 'WAIT!' }[guard.does], '...'
+    ],
     lukas: ({ does, ends }) => [ends !== null ? 'DING!' : { READY: 'HOLD', RAISES: 'LET GO' }[does] ?? 'HIT!', '...']
 };
 
@@ -62,28 +65,29 @@ export function wordsFor(run) {
     if (runner.does === DOES.STOPS) return AT[runner.station.id](runner.station.rules);
     if (runner.does === DOES.LAPS) return [runner.speed > 84 ? 'RUN' : 'HOLD=RUN', '...'];
     const a = { [DOES.STITCH]: 'STITCH!', [DOES.DOWN]: 'OUCH!', [DOES.WAITS]: 'AFTER YOU', [DOES.DONE]: 'MADE IT!' }[runner.does] ?? (runner.pulse > 0.8 ? 'LET GO!' : runner.speed > 84 ? 'RUN' : 'HOLD=RUN');
-    return [a, 'JUMP'];
+    return [a, runner.sign ? 'TO THE WC' : runner.bladder >= CROSSED ? 'NO JUMP!' : 'JUMP'];
 }
 
 /** Whether now would be a good moment for A. */
 function litAt({ id, rules }) {
     if (rules.ends > 0) return false;
+    if (id === 'loo') return rules.phase === 'SPRINT' ? Math.floor(rules.age * 10) % 2 === 0 : rules.phase === 'SPOT' && rules.guard.does === 'away' && !rules.stunned;
     if (id === 'wheat') return rules.phase === 'QUEUE' ? rules.guest.does === 'away' && !rules.stunned : rules.tilt - rules.need < ROOM * 0.72;
     if (id === 'sausages') return !rules.kind || (!rules.hot && !rules.busy && !rules.chewing);
     if (id === 'cans') return !rules.ball && !rules.waits;
     return rules.does === 'READY' || (rules.does === 'RAISES' && rules.charge < 0.94);
 }
 
-/** The rim of the left barrel is the pulse. On a narrow screen both hang in the sky, so that nothing hides behind them. */
+/** The rim of the left barrel is the pulse, that of the right one is the bladder. On a narrow screen both hang in the sky, so that nothing hides behind them. */
 export function drawHud(ctx, run) {
     drawMap(ctx, run);
     const { runner } = run;
     const words = wordsFor(run);
     const low = runner.does === DOES.RUNS && !runner.flies && runner.nearest('low', 62) !== null;
     const rules = runner.station?.rules;
-    const lit = rules ? { a: litAt(runner.station), b: Boolean(rules.kind && rules.hot) || rules.kind === null } : { a: run.started && [DOES.RUNS, DOES.LAPS].includes(runner.does) && runner.pulse < 0.8, b: low };
+    const lit = rules ? { a: litAt(runner.station), b: Boolean(rules.kind && rules.hot) || rules.kind === null } : { a: run.started && [DOES.RUNS, DOES.LAPS].includes(runner.does) && runner.pulse < 0.8, b: low || Boolean(runner.sign) };
     drawActionButtons(ctx, {
         locked: false, flashA: 0, flashB: runner.flies ? 0.2 : 0, mobile: run.isMobile(), lit,
-        subs: words, waiting: { a: Math.min(1, runner.pulse), b: 0 }, ...(view.wing > 40 ? {} : { y: 68, places: { a: view.left + 24, b: view.right - 24 } })
+        subs: words, waiting: { a: Math.min(1, runner.pulse), b: runner.station?.id === 'loo' ? runner.station.rules.left : runner.bladder }, ...(view.wing > 40 ? {} : { y: 68, places: { a: view.left + 24, b: view.right - 24 } })
     });
 }

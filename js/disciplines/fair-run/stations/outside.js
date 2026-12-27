@@ -34,6 +34,7 @@ export function stationPose({ id, rules }, time) {
         if (rules.ends !== null && rings) return { pose: `win_${flip(time, 6)}` };
         return { pose: { READY: 'idle_0', RAISES: 'windup_0', STRIKES: 'strike_0', RISES: 'strike_0', SINKS: 'miss_0' }[does] };
     }
+    if (id === 'loo') return { pose: `squirm_${flip(time, 6)}`, away: true };
     if (id !== 'wheat') return { pose: 'jog_1' };
     const dx = Math.round((rules.passed + (rules.passing > 0 ? 1 - rules.passing / PASSES : 0)) * SLOT);
     if (rules.phase === 'QUEUE' && rules.stunned > 0) return { pose: `dizzy_${flip(time, 6)}`, dx };
