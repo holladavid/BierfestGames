@@ -212,7 +212,8 @@ export function drawOverallTable(renderer, { events, rows, played, time, mobile,
     const { ctx } = renderer;
     const totalRight = 262;
     const bacRight = 298;
-    const eventRight = (i) => 228 - (events.length - 1 - i) * 28;
+    const wide = Math.min(28, Math.floor(140 / Math.max(1, events.length - 0.6))); // the names need room as well
+    const eventRight = (i) => 232 - (events.length - 1 - i) * wide;
 
     drawBoard(renderer, {
         title: 'THE BIG SLATE',

@@ -516,6 +516,73 @@ async function duelTurn(page, { shots = false } = {}) {
     return wins;
 }
 
+/** Across the whole fair with two thumbs; whoever is not the first one has a shadow beside them. */
+async function fairTurn(page, { shots = false, first = false } = {}) {
+    await inState(page, 'PLAYING');
+    await turnPhase(page, 'INTRO');
+    await sleep(500);
+    if (shots) await shot(page, '79a_run_rules');
+    assert.equal(await page.evaluate(() => Boolean(window.app.runner.run.ghost)), !first, 'the shadow of the fastest');
+    await tapCanvas(page, 160, 120);
+    await turnPhase(page, 'WARMUP');
+    if (shots) {
+        await sleep(700);
+        await shot(page, '79a_run_ritual');
+    }
+    await sleep(450);
+    await tapStart(page);
+    await turnPhase(page, 'PLAYING');
+    assert.equal(await song(page), 'cancan', 'nobody runs without it');
+    await giveFingers(page);
+    await page.evaluate(async () => {
+        const { legs } = await import('/tests/run-bots.mjs');
+        const bot = legs('regular', Math.random);
+        const down = [false, false];
+        const press = (side, wanted) => {
+            if (down[side] === wanted) return;
+            down[side] = wanted;
+            window.finger(side ? 'b' : 'a', wanted ? 'pointerdown' : 'pointerup', 81 + side);
+        };
+        const tick = () => {
+            const { run, phase } = window.app.runner;
+            if (window.app.stateMachine.currentState !== 'PLAYING' || phase === 'FINISHED') return [0, 1].forEach((side) => press(side, false));
+            const { runs, jumps } = window.app.menu.isOpen || window.app.resumeTimer > 0 ? {} : bot(run.runner);
+            press(0, Boolean(runs));
+            press(1, Boolean(jumps));
+            requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+    });
+    const past = (n) => page.waitForFunction((k) => window.app.runner.run.runner.splits.length >= k, n, { timeout: 60000 });
+    await page.waitForFunction(() => window.app.runner.run.runner.x > 500);
+    await assertPictureFree(page, 'while somebody is running');
+    if (shots) {
+        await shot(page, '79b_run_tent');
+        await past(1);
+        await shot(page, '79c_run_station');
+        await tapButton(page, 'btn-pause');
+        await sleep(400);
+        assert.equal(await song(page), null, 'the band goes on while paused');
+        await tapStart(page); // RESUME is preselected
+        await page.waitForFunction(() => window.app.resumeTimer <= 0 && !window.app.menu.isOpen);
+        await page.waitForFunction(() => window.app.runner.run.runner.x > 2600, null, { timeout: 60000 });
+        await shot(page, '79d_run_cows');
+        await past(4);
+        await shot(page, '79e_run_dawn');
+    }
+    await turnPhase(page, 'FINISHED', 200000);
+    await sleep(900);
+    if (shots) await shot(page, '79f_run_finish');
+    await toResultCard(page);
+    if (shots) await shot(page, '79g_run_result');
+    const { splits, time, hits } = await page.evaluate(() => { const { splits, time, hits } = window.app.runner.run.runner; return { splits: splits.length, time, hits }; });
+    assert.equal(splits, 5, 'five stations');
+    assert.ok(time > 45 && time < 110, `${time} s`);
+    await tapStart(page);
+    await throughJury(page, { shots: false });
+    return `${time.toFixed(1)} s, ${hits} bumps`;
+}
+
 /** Three cans each behind the tent. The left one knows how it is done, the right one has never done it before. */
 async function cansTurn(page, { shots = false } = {}) {
     await inState(page, 'PLAYING');
@@ -859,9 +926,29 @@ async function landscapeTournament(browser, base) {
     await sleep(1000);
     await shot(page, '77_overall');
     await tapCanvas(page, 40, 100);
+
+    // The Fair Run: one after the other, the leader last
+    for (let turn = 0; turn < PLAYERS; turn++) {
+        await page.waitForFunction(() => ['BREAK', 'PLAYING'].includes(window.app.stateMachine.currentState));
+        const { thirsty, name, last } = await page.evaluate(() => {
+            const { tournament } = window.app;
+            return { thirsty: tournament.activePlayers.filter(({ drinks }) => drinks > 0).length, name: tournament.turnName, last: tournament.standings()[0].player.name };
+        });
+        if (turn === PLAYERS - 1) assert.equal(name, last, 'the leader runs last');
+        for (let n = 0; n < thirsty; n++) await takeBreak(page, 0);
+        log(`Fair Run ${turn + 1}/${PLAYERS}: ${name} ${await fairTurn(page, { shots: turn === 1, first: turn === 0 })}`);
+    }
+    await inState(page, 'SUMMARY');
+    await sleep(900);
+    await shot(page, '79h_run_table');
+    await tapCanvas(page, 40, 100);
+    await page.waitForFunction(() => window.app.standingsPage === 'overall');
+    await sleep(1000);
+    await shot(page, '79i_overall');
+    await tapCanvas(page, 40, 100);
     await inState(page, 'PODIUM');
-    assert.equal(await page.evaluate(() => window.app.tournament.finishedEvents), 5);
-    log('five events, the overall table and the ceremony');
+    assert.equal(await page.evaluate(() => window.app.tournament.finishedEvents), 6);
+    log('six events, the overall table and the ceremony');
     await sleep(1500);
     await shot(page, '13_podium_hoist');
     await sleep(4500);

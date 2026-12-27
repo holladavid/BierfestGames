@@ -38,6 +38,7 @@ Dieses Dokument hält fest, was das Spiel **urig, kauzig und sonderbar** macht, 
 | **Der Anhänger der Landjugend** | Dosenstechen (`can-stab/yard.js`) | Steht ebenfalls hinter dem Zelt, aber am anderen Ende: Birken, bunte Glühbirnen, Strohballen, ein Bulldog mit einem guten und einem verpflasterten Auge, am Rand ein Feuer in der Tonne, das Silo, die Kirche. Über dem Zeltausgang hängt „NO CANS!“. Auf der Bordwand steht mit Kreide *Country youth, aged 18 to 64*. Am Vormittag (Training) ist alles noch da, das Licht am Bulldog brennt immer noch |
 | **Das Häusl** | Pause; auf breiten Schirmen weit hinten auf der Wiese beim Dosenstechen | Holz, ein Herz in der Tür, besetzt |
 | **Der Festplatz** | Siegerehrung | Abenddämmerung, Riesenrad, Kettenkarussell, das Zelt nebenan |
+| **Der Rummelplatz bei Nacht** | Volksfestlauf (`fair-run/`) | Festplatz und Budengasse, hinten das Dorf mit Zwiebelturm, Höfen und einer Ruine, in der noch Licht brennt, dahinter die Alpen. Jede Bude trägt auf dem Dach, was sie verkauft, so groß, wie das Dach es aushält. Die Losbude heißt *Every ticket loses*, die Schiffschaukel *Hold your beer*, und Frau Huber sagt wahr. Um Mitternacht laufen die Glühbirnen, im Ziel geht die Sonne auf. Beim Training ist es Vormittag |
 | **Daheim** | Figurenauswahl | Woher jede Figur kommt, siehe [Figuren](./bierfest-games-characters.md#where-they-come-from) |
 
 ### Festlegungen
@@ -146,16 +147,18 @@ Ein laufender Witz wird **weitergedreht, nicht wiederholt**: Jede neue Stelle er
 | :--- | :--- | :--- |
 | **Das Gebiss** | Schwimmt im Titelbier, wird per Durchsage und Aushang gesucht, soll am Festbüro abgegeben werden, hat laut Hausregel ein eigenes Glas. Beim Kronkorkenschnippen steht es auf dem Stammtisch und beißt zu | Der Besitzer wird nie gezeigt. |
 | **Seine Maß** | In der Eröffnung trinkt sie ihm leer, auf dem Titelbild hat sie eine eigene, und den Schaum noch auf der Lippe | Er bekommt immer eine neue. Er lernt nichts daraus. |
-| **Das Klo** | Schild „WC 2 KM“, besetztes Häusl, gesuchter Schlüssel | Es ist immer weit weg oder besetzt. |
+| **Das Klo** | Schild „WC 2 KM“, besetztes Häusl, gesuchter Schlüssel. Beim Volksfestlauf steht das Schild viermal am Weg, und es sind immer 2 KM | Es ist immer weit weg oder besetzt. |
 | **Die Kuh** | Schaut ins Zelt, darf 60 Liter, verkauft wird eine mit wenig Milch, nimmt Beschwerden entgegen | Sie wird behandelt wie jeder andere Gast. |
 | **Verbotsschilder** | Unter dem Hundeverbot liegt der Dackel, unter „Own drinks forbidden“ steht die Kiste mit den eigenen Getränken, unter „No cans!“ die Palette mit den Dosen. Schaut der Wirt, ist sie ein gedeckter Tisch mit Blumen | Was verboten ist, passiert direkt darunter. Niemand zeigt darauf. |
 | **Der Bus** | Haltestelle mit „Next bus: 1962“, er kommt und hält nicht, der letzte fuhr 1987 | Mitgefahren ist noch keiner. |
-| **Die Feuerwehr** | Braucht ihren Schlauch zurück (er hängt am Trichter), ist bereit, kann aber schlecht stehen, und schläft beim Fingerhakeln im Dienst | Es brennt nie. Nur aus Xaver und Resi, und da reißen sie bloß die Hände hoch: Der Schlauch hängt ja am Trichter. |
+| **Die Feuerwehr** | Braucht ihren Schlauch zurück (er hängt am Trichter), ist bereit, kann aber schlecht stehen, und schläft beim Fingerhakeln im Dienst | Beim Volksfestlauf liegt endlich ein Schlauch da, quer über den Weg und undicht. Es brennt nie. Nur aus Xaver und Resi, und da reißen sie bloß die Hände hoch: Der Schlauch hängt ja am Trichter. |
 | **Das Licht am Bulldog** | Der Besitzer wird seit Anfang an ausgerufen: Das Licht brennt, der Pflug auch. Beim Dosenstechen sieht man den Bulldog endlich, und nach der letzten Dose geht das Licht aus | Die Batterie ist jeden Abend wieder voll. Niemand fragt, warum. |
 | **Das Echo** | Heute früh ist es an der Schänke abgegeben worden. Beim Dosenstechen wohnt es im Silo und antwortet auf jeden Rülpser. Wer jodelt, dem antwortet es hinter dem anderen | Es kommt immer zweimal zurück, beim zweiten Mal leiser. |
 | **Die Tuba** | Hat immer recht, ist bewohnt | Wer darin wohnt, bleibt offen. |
+| **Der Mähdrescher** | Laut Durchsage hat jemand den Mähdrescher im Biergarten geparkt, in der Hecke. Beim Volksfestlauf sieht man ihn: Der Motor läuft noch | Niemand holt ihn heraus. |
+| **Gleich wieder da** | Alle Stationen vom Volksfestlauf sind geschlossen, mit einem Zettel: *Back in 5 min.* | Der Zettel hängt, bis die Station gebaut ist. |
 | **Der Bürgermeister** | Darf nicht gefüttert werden, muss kehren | Er kommt nie selbst ins Bild. |
-| **Das Unterdorf** | Hält seit vier Uhr das Tau fest, obwohl das Tauziehen vorbei ist | Es lässt nicht los. Lange hörte man nur von ihm, jetzt steht es vor der Jury und zieht. Beim Fingerhakeln schickt es seinen Schmied, der nur den kleinen Finger nimmt. |
+| **Das Unterdorf** | Hält seit vier Uhr das Tau fest, obwohl das Tauziehen vorbei ist | Es lässt nicht los. Lange hörte man nur von ihm, jetzt steht es vor der Jury und zieht. Beim Fingerhakeln schickt es seinen Schmied, der nur den kleinen Finger nimmt. Beim Volksfestlauf liegt das Tau quer über den Weg, und am Hau den Lukas steht der Schmied. |
 
 ---
 
@@ -294,16 +297,6 @@ Viel ist nur dort gut, wo man Zeit zum Schauen hat.
 8.  **Reaktionen des Zelts** verteilen: Wann klatschen sie, wann halten sie die Luft an?
 9.  **Texte:** ein bis zwei Durchsagen, Zwischenrufe und eine Hausregel, die nur wegen dieser Disziplin nötig wurden.
 
-### Vorschlag für das Finale
-
-| | Lauf über den Rummelplatz |
-| :--- | :--- |
-| **Ort** | Der Rummelplatz, auf dem auch die Siegerehrung steht: Der Lauf endet im Karussell, das dort schon immer im Hintergrund kreist, und dann geht es aufs Podest. Der Weg führt am Klo vorbei, und das Schild sagt seit Anfang an, wie weit es ist: 2 KM |
-| **Anzeige** | Meter bis zum Ziel, auf Holzschildern am Weg |
-| **Bewohner** | Waldi läuft voraus und kennt die gerade Linie, bis zum Wurststand |
-| **Hindernisse** | Die Kuh, der grüne Traktor mit Licht, der Mähdrescher in der Hecke |
-| **Pointe** | Endlich am Häusl angekommen, ist besetzt. Und unter dem Karussell steht jemand mit Regenschirm |
-
 ### Prüfliste
 
 - [ ] Die sechs Fragen aus Abschnitt 3 sind beantwortet.
@@ -323,7 +316,7 @@ Stand 26.12.2026, beim Schreiben dieses Dokuments im Code gefunden. Die rechte S
 
 | Wo | Was nicht passt | Vorschlag |
 | :--- | :--- | :--- |
-| **Siegerehrung** | Außer der Kapelle ist niemand aus dem Dorf da, die Überschrift (`MEDAL CEREMONY`) klingt nach Fernsehen | Frau Huber überreicht die Medaillen, Waldi bewacht die Breze, der Lautsprecher stellt vor |
+| **Siegerehrung** | Sie steht im Abendlicht, der Volksfestlauf davor endet im Morgenrot. Außer der Kapelle ist niemand aus dem Dorf da, die Überschrift (`MEDAL CEREMONY`) klingt nach Fernsehen | Frau Huber überreicht die Medaillen, Waldi bewacht die Breze, der Lautsprecher stellt vor |
 | **Weltrekordkarte** | Schiefer mit Glühbirnen, sonst nichts Dörfliches | Eine Urkunde mit Bierrand, die Frau Huber abstempelt |
 | **Musikbox** | Holz ja, aber keine Eigenart | Münzschlitz, ein Zettel („Do not feed“), jemand hört zu |
 | **Beschriftungen** | Unter den Fässern A/B und bei `TOP MUG` und `RED LANTERN` stehen noch schwarze Kästen | Kleine Holzschilder |

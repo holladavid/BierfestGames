@@ -32,7 +32,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
   * **Entrance:** *Entry of the Gladiators* (Julius Fučík), the circus march.
   * **Title:** *Trink, trink, Brüderlein trink* (Wilhelm Lindemann) as a Schunkelwalzer; *Drunken Sailor* is in the jukebox.
   * **Lobby:** *Bossa Noagerl*, our own: a bossa nova in minor that turns out to be *Trink, trink* against the beat (sax, vibes, flute, guitar and shaker on three voices). It makes way for a sponsor's song and then goes on where it was; the figures nod to it.
-  * **Events:** *Bier her!* for Mass Lift, which goes on in the minor and on tiptoe, *Tiroler Holzhackerbuab'n* (Josef Franz Wagner) for Finger Pull, *O du lieber Augustin* for Bottle Caps, with variations for flute, saxophone and barrel organ over a rhythm section of bottle caps, and Robert Schumann's *Fröhlicher Landmann* for Can Stab, which one hears through the canvas and properly whenever somebody opens it.
+  * **Events:** *Bier her!* for Mass Lift, which goes on in the minor and on tiptoe, *Tiroler Holzhackerbuab'n* (Josef Franz Wagner) for Finger Pull, *O du lieber Augustin* for Bottle Caps, with variations for flute, saxophone and barrel organ over a rhythm section of bottle caps, Robert Schumann's *Fröhlicher Landmann* for Can Stab, which one hears through the canvas and properly whenever somebody opens it, and Offenbach's *Galop infernal*, the can-can, for the Fair Run, as fast as the pulse of whoever runs.
   * **New world record:** *Ein Prosit der Gemütlichkeit* (Georg Kunoth), drum roll first.
   * Composers, years and why each tune is free: [`doc/bierfest-games-sponsors-audio.md`](./doc/bierfest-games-sponsors-audio.md#5-the-tunes-and-their-rights).
 * **Everything Is Made of Something:** no black boxes and no neon. Headlines are painted on a beam of the tent, buttons are boards with two nails, tables are written on slate with chalk (last place first, so it stays exciting), and the keyboard is made of beer mats.
@@ -83,6 +83,10 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
   * After the last can: a burp, what the silo thinks of it, and the battery of the tractor.
   * Whoever is left over drinks with **Burgl**, who owns the tractor. `+0.4‰`. World record to beat: one can in `7.50 s`.
   * **Everybody's trick, once in three cans** and never in the first one: Dieter whistles from behind the bale and says the can is his, one pull empties a third of it (four hiccups), the cow stands in front of the one she loves and wants a kiss for it, a rocket start with the can at the mouth, drinking on in a nightcap while the innkeeper whispers, a yodel that makes him suspect the other one, an angel with an umbrella, a pat on the back or a flower pot, and a forehead on which cans go flat by themselves.
+* **Event 6 — The Fair Run (*Volksfestlauf*), the finale:** across the whole village fair, one after the other, the leader of the big slate last. It is midnight when one starts and **sunrise at the finish**: stalls with what they sell as big as the roof allows, a big wheel, swing boats (*HOLD YOUR BEER*), a ghost train, a wooden railway pulled by a goat, *Miss Milk: The Final*, and behind it the village and the Alps, which begin to glow.
+  * **Hold `A` to run, let go to trot.** Running drives up the pulse (the rim of the barrel, red cheeks, and the band plays faster); with the heart in the red comes a stitch, and that takes longer than any rest. **`B` jumps** over whatever lies there: puddles of beer, Waldi's lead, crates, a goose that is not sorry, guests who are asleep, the rope of the Lower Village. What walks (two who sing, the brass band, the cow, the tractor, grandpa) is only in the way for a while: whoever trots waits politely, whoever runs has to find the gap. A tray with five mugs goes over the head of whoever trots, and into the face of whoever runs.
+  * What is in the way is new every evening and the same for everybody in it. The fastest so far runs along as a **shadow**, and at every station there is a split time. World record to beat: `54.0 s`.
+  * **So far this is the run itself.** The five stations (wheat beer, tin cans, sausages, high striker, carousel) are there and will be *back in 5 minutes*; the pee break, the tricks and double points come with them.
 * **Training (`T` key or `TRAINING` on the title screen):** one event, one figure, as often as you like. It takes place **in the morning, before the tent opens**: daylight through the canvas, benches upside down on the tables, the waitress with a broom, the band at its rehearsal, two hands that clap.
   * Pick the **event** from the beer mats on the line, the **figure**, and how much they have in them already (**sober, merry or sideways**), to see what drink does to it. Finger Pull is against the Smith or a friend, Can Stab against Burgl or a friend, Bottle Caps alone or with one.
   * After every go **`AGAIN!`** starts the next one at once, without cards and rituals; `START OVER` in the pause menu does not even wait for the end.
@@ -91,7 +95,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 * **The Same Tent Everywhere:** in all events inside a hen walks up and down the table (and falls over when Hias does his trick), one guest sleeps nearest to the stage, a grandmother knits, the waitress squeezes through the aisle, Waldi looks out from under the cloth, shoes tap below it, and there are notes pinned to it (*Lost: teeth, still chewing*). While nothing happens on the stage somebody calls out what he thinks of it. How much there is room for depends on the screen.
 * **World Records:** every discipline has one; Chug Siphon's starts at `9.00 s`. A run that beats it is saved at once with name, figure, result, date and time, and gets a card of its own while *Ein Prosit* plays. The record to beat is on the rules card and in a corner during play. Records are kept in the browser of the device (`localStorage`, key `bierfest-games.records`); clearing the site's data resets them.
 * **Pause, Skip, Abort:** `Esc` / `P` / the `PAUSE` button (or switching away from the game) stops the clock. From there: resume (with a short count-in), skip the player (or the duel), or abort the event. Skip, abort and rematch ask first.
-* **Tournament & Promille:** everyone starts a tournament (`START!` in the lobby) at `0.0‰` and plays every registered discipline in turn. Promille only go up where somebody drinks (Chug Siphon and Can Stab: `+0.4‰`, half of it with an iron liver); holding a Mass or pulling fingers sweats out `0.1‰`. A rematch carries it on, and going back to the lobby ends the tournament.
+* **Tournament & Promille:** everyone starts a tournament (`START!` in the lobby) at `0.0‰` and plays every registered discipline in turn. Promille only go up where somebody drinks (Chug Siphon and Can Stab: `+0.4‰`, half of it with an iron liver); holding a Mass, pulling fingers or running sweats out `0.1‰`. A rematch carries it on, and going back to the lobby ends the tournament.
 * **Behind the Tent:** between two events everybody can have some of what they have brought along: sixteen favourite drinks, each with a scene of its own (Sepp keeps his in a chair leg, Gretl drinks standing on her head, Gertrud goes first), enough for three times a tournament. Promille make you stronger and tougher, and worse at balance and technique; the slate shows what the next one would change for the next event. Nobody has to: one tap leads straight on.
 * **Overall Table:** with two or more disciplines, each event's table is followed by the standings (judges' scores added up, a tie goes to whoever won more events), and the podium honours the overall ranking.
 * **16 Figures to Choose From:** 8 Bavarians in Lederhosen and 8 in Dirndl, each an oddball with a build, a clothing colour, a face and a trademark of its own. There are barrels, beanpoles, wardrobes and half pints (who get a crate of beer to stand on when the hose hangs too high): Sepp carries his chair on his back, Hias wears a cabbage, Toni sleeps behind her shades, a goat looks over Liesl's shoulder. The whole cast: [`doc/bierfest-games-characters.md`](./doc/bierfest-games-characters.md). Picked first in the lobby, never twice; the player takes over the figure's name. Seen again at the Stammtisch, in the tables, above the judges and on the podium.
@@ -112,6 +116,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 | Button B / Right / Next / Lobby | `D`, `B`, or `Right Arrow` | Right half of the picture (in game) / buttons in the picture | Barrel `B` or anywhere in the right half (in game), `B` button | D-Pad Right / Button B |
 | Start / Confirm / Continue | `Space` or `Enter` | Click the picture | Tap the picture, or `START` button | Start / Button X |
 | Flick and blow (Bottle Caps) | Hold `A`, let go; `D` / `B` while it slides | Left half held; right half | Left half held; right half | The same |
+| Run and jump (The Fair Run) | Hold `A`; `D` / `B` | Left half held; right half | Left half held; right half | The same |
 | Two at once (Finger Pull and Can Stab: hold; tug of war: hammer) | Any key on your half of the keyboard | Halves of the picture | Halves of the picture, or `A` and `B` | D-Pad Left / Right |
 | Pause (game & judges) | `Esc` or `P` | `PAUSE` | `PAUSE` | Select / Back |
 | Rename (Lobby, sponsor screen) | `Up Arrow` | `RENAME` | `RENAME` | D-Pad Up |
@@ -204,6 +209,7 @@ bierfest-games/
 │       ├── holzhackerbuam.json       # Finger Pull
 │       ├── augustin.json             # Bottle Caps
 │       ├── landmann.json             # Can Stab
+│       ├── cancan.json               # The Fair Run
 │       └── anthems/                  # 8 sponsor anthems, verse and chorus
 ├── assets/gfx/                       # Backgrounds & I8 spritesheets + Aseprite JSONs
 ├── tools/                            # Zero-dependency Node generators: music, spritesheets, icons
@@ -231,7 +237,7 @@ bierfest-games/
 * [`doc/bierfest-games-judges.md`](./doc/bierfest-games-judges.md) — Clara, Dieter & Svetlana design, animations & scoring formulas
 * [`doc/bierfest-games-ui-ux-guidelines.md`](./doc/bierfest-games-ui-ux-guidelines.md) — desktop, mouse, mobile & gamepad UX rules
 * [`doc/bierfest-games-architecture.md`](./doc/bierfest-games-architecture.md) — overall architecture & Atari ST Shifter notes
-* [`doc/bierfest-games-disciplines.md`](./doc/bierfest-games-disciplines.md) — specs of the disciplines: five playable, and a sketch of the grand finale
+* [`doc/bierfest-games-disciplines.md`](./doc/bierfest-games-disciplines.md) — specs of the disciplines: six playable, the last one without its stations yet
 * [`doc/bierfest-games-sponsors-audio.md`](./doc/bierfest-games-sponsors-audio.md) — parody branding rules & YM2149 Lall-Effekt
 * [`doc/bierfest-games-spritesheet-rules.md`](./doc/bierfest-games-spritesheet-rules.md) — Aseprite JSON & pivot guidelines
 * [`doc/bierfest-games-programming-conventions.md`](./doc/bierfest-games-programming-conventions.md) — code style & Conventional Commits
@@ -241,8 +247,8 @@ bierfest-games/
 
 ## What's Next (Roadmap)
 
-* **One or two more disciplines**
-* **The grand finale:** a run across the fairground with stations on the way (wheat beer stand, high striker, pee break, sausage, tin can alley) and a carousel ride at the end, in which all of that has to stay down, in the spirit of the biathlon in *Winter Games*
+* **The Fair Run, step by step:** the four stations on the way, then the pee break (the loo is 2 km off, and occupied), then the carousel in which all of it has to stay down, then everybody's trick
+* **One or two more disciplines** before it
 * Event selector (`DISCIPLINE_SELECT`); until then `?event=` in the address does it
 * GitHub Pages deploy
 

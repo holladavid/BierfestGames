@@ -12,8 +12,15 @@ const RED = [6, 0, 1];
 const STEEL = [6, 6, 7];
 
 export const SIDE_QUIRKS = {
-    sepp: { // no chair here: the master of ceremonies looks like him, and he has to run
-        colours: [RED, STEEL],
+    sepp: { // the chair goes wherever he goes, even at a run
+        colours: [RED, STEEL, [6, 4, 2]],
+        behind(b, S, { cx, ty }) {
+            line(b, cx - 7, ty - 5, cx - 7, ty + 13, 1, S.WOOD);
+            fillRect(b, cx - 8, ty - 7, 3, 3, S.X3);
+            fillRect(b, cx - 13, ty + 9, 8, 2, S.X3);   // the seat, out to the back
+            line(b, cx - 13, ty + 11, cx - 14, ty + 17, 1, S.WOOD);
+            line(b, cx - 7, ty + 11, cx - 9, ty + 17, 1, S.WOOD);
+        },
         over(b, S, { hx, hy }) {
             [[-2, S.X1], [0, S.BEER], [2, S.X2]].forEach(([dx, c]) => px(b, hx + dx, hy - 6, c));
         }

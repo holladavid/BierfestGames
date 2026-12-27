@@ -560,7 +560,8 @@ render: () => {
             mass_lift: './data/music/mass_lift.json',
             holzhackerbuam: './data/music/holzhackerbuam.json',
             augustin: './data/music/augustin.json',
-            landmann: './data/music/landmann.json'
+            landmann: './data/music/landmann.json',
+            cancan: './data/music/cancan.json'
         };
 
         await Promise.all(

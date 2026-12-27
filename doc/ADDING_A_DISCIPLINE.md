@@ -129,7 +129,7 @@ Keep the score curve a `static` function of the run class so that it can be test
 
 ### The warm-up
 
-With `grip` in the description a turn has a warm-up between the rules card and the countdown:
+With `grip` in the description a turn has a warm-up between the rules card and the countdown (`{ kind: null }`: the ritual without the close-up of a hand):
 first the habit of the figure (`shared/athlete/rituals/`), then its hand from close up, which takes
 hold of a `'handle'` or a `'hose'` finger by finger (`shared/athlete/closeUp.js`). `after` is the
 time the event needs in between, for a waitress or a few steps. For another thing to hold add a
@@ -347,6 +347,8 @@ how loud they are.
     `tests/e2e/smoke.mjs`.
 
 ## 10. Two at a time
+
+With `chase: true` everybody runs alone, but the last one of the overall table starts first and the leader last: the finale.
 
 With `duel: true` in the description a turn belongs to two players, and `opponent` says who sits
 down with whoever is left over:

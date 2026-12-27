@@ -58,10 +58,10 @@ export function drawNamePlate(ctx, player) {
  * @param {number|{a: number, b: number}} [state.waiting] 0..1: how much of a break B still needs, or each of the two
  */
 export function drawActionButtons(ctx, {
-    next = null, locked, lockedLabel = 'WAIT', flashA, flashB, mobile, lit = null, subs = null, waiting = 0
+    next = null, locked, lockedLabel = 'WAIT', flashA, flashB, mobile, lit = null, subs = null, waiting = 0, y = 133, places = view.buttons
 }) {
     const draw = (cx, label, sub, isNext, flash, rest = 0) => {
-        const cy = 133;
+        const cy = y;
         const pressed = flash > 0.1;
         ctx.drawImage((isNext ? litBarrel : barrel)(), cx - 20, cy - 20);
 
@@ -95,9 +95,9 @@ export function drawActionButtons(ctx, {
     };
 
     const [a, b] = subs ?? (mobile ? ['TAP A', 'TAP B'] : ['LEFT / [A]', 'RIGHT / [D]']);
-    const at = view.buttons; // at the edge of a wide screen: that is where the thumbs are
-    draw(at.a, 'A', a, lit ? lit.a : next === 'BUTTON_A', flashA, waiting.a ?? 0);
-    draw(at.b, 'B', b, lit ? lit.b : next === 'BUTTON_B', flashB, waiting.b ?? waiting);
+    // `places`: at the edge of a wide screen, that is where the thumbs are
+    draw(places.a, 'A', a, lit ? lit.a : next === 'BUTTON_A', flashA, waiting.a ?? 0);
+    draw(places.b, 'B', b, lit ? lit.b : next === 'BUTTON_B', flashB, waiting.b ?? waiting);
 }
 
 /** The head of a barrel, 41 px across; `lit` turns its hoop green. */

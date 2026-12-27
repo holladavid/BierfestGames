@@ -21,7 +21,8 @@ const BONUS_TRACKS = [
     ['bier_her', 'BIER HER!', 'MASS LIFT'],
     ['holzhackerbuam', 'HOLZHACKERBUAM', 'FINGER PULL'],
     ['augustin', 'O DU LIEBER AUGUSTIN', 'BOTTLE CAPS'],
-    ['landmann', 'FRÖHLICHER LANDMANN', 'CAN STAB']
+    ['landmann', 'FRÖHLICHER LANDMANN', 'CAN STAB'],
+    ['cancan', 'CAN-CAN', 'THE FAIR RUN']
 ];
 
 const SFX_PADS = [

@@ -51,7 +51,7 @@ const LEATHER = {
     tan: [[6, 4, 1], [4, 2, 0]]
 };
 
-function man(id, name, o) {
+export function man(id, name, o) {
     return {
         id, name, body: 'lederhosen',
         skin: SKIN[o.skin || 'light'],
@@ -75,7 +75,7 @@ function man(id, name, o) {
     };
 }
 
-function woman(id, name, o) {
+export function woman(id, name, o) {
     return {
         id, name, body: 'dirndl',
         skin: SKIN[o.skin || 'light'],

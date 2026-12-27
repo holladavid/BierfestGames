@@ -360,9 +360,9 @@ export function mug(b, cx, cy, foam) {
 // legs: [hip, knee, foot] x/y pairs; at: [cx, oy, leanX, hatTilt]; sway: swinging hair;
 // then what is drawn over the body, in order.
 
-const arm = (...points) => (b, look, body) => body.arm(b, look, points);
+export const arm = (...points) => (b, look, body) => body.arm(b, look, points);
 const hammer = (...args) => (b) => mallet(b, ...args);
-const stein = (...args) => (b) => mug(b, ...args);
+export const stein = (...args) => (b) => mug(b, ...args);
 const dot = (x, y, color) => (b) => px(b, x, y, color);
 const stroke = (x0, y0, x1, y1, color) => (b) => line(b, x0, y0, x1, y1, 1, color);
 
@@ -433,13 +433,15 @@ const COLS = 4;
 export const SHEET_W = CELL * COLS;
 export const SHEET_H = CELL * Math.ceil(POSES.length / COLS);
 
-function drawPose(look, pose) {
+/** `under`: what is drawn before the body, `over`: what comes after it. */
+export function drawPose(look, pose) {
     const cell = createCell();
     const body = look.body === 'dirndl' ? dirndl : lederhosen;
     const [cx, oy, leanX = 0, hatTilt = 0] = pose.at;
     const quirk = SIDE_QUIRKS[look.id] || {};
     const at = { cx, ty: 23 + oy, hx: cx + leanX, hy: 18 + oy, sway: pose.sway };
     quirk.behind?.(cell, S, at);
+    pose.under?.forEach((draw) => draw(cell, look, body));
     pose.legs.forEach((points) => body.leg(cell, look, points));
     body.torso(cell, look, cx, oy);
     if (look.girth + look.build.belly > 1) { // a belly before the first beer

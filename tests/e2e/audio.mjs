@@ -34,6 +34,7 @@ const tracks = [
     'data/music/holzhackerbuam.json',
     'data/music/augustin.json',
     'data/music/landmann.json',
+    'data/music/cancan.json',
     ...sponsors.map((sponsor) => sponsor.anthem_file.replace(/^\.\//, ''))
 ];
 
@@ -52,6 +53,7 @@ async function measure([files, fading]) {
     const favours = await import('/js/disciplines/bottle-caps/trickNoises.js');
     const cans = await import('/js/disciplines/can-stab/sounds.js');
     const outside = await import('/js/disciplines/can-stab/trickNoises.js');
+    const race = await import('/js/disciplines/fair-run/sounds.js');
     const training = await import('/js/shared/training/sounds.js');
     const morning = await import('/js/shared/tent/morningSounds.js');
     const { RITUALS, ritualOf } = await import('/js/shared/athlete/rituals/index.js');
@@ -246,6 +248,12 @@ async function measure([files, fading]) {
         'cans: busted': (s) => cans.playScolding(s, [true, false]),
         'cans: burp': (s) => cans.playBurp(s, 0),
         'cans: the silo burps': (s) => cans.playBurp(s, 1),
+        // across the fair
+        ...Object.fromEntries(['Start', 'Jump', 'Land', 'Fall', 'Slide', 'Mugs', 'Hug', 'Boing', 'Sticky', 'Honk', 'Stitch', 'Hopp'].map((name) => [`run ${name.toLowerCase()}`, (s) => race[`play${name}`](s)])),
+        'run: a foot, trotting': (s) => race.playFoot(s, 0, false),
+        'run: a foot, running': (s) => race.playFoot(s, 1, true),
+        'run: a station, faster': (s) => race.playSplit(s, true),
+        'run: a station, slower': (s) => race.playSplit(s, false),
         // before a turn: what each of the sixteen does, and the hand from close up
         ...Object.fromEntries(Object.entries({ ...RITUALS, smith: ritualOf({ id: 'smith' }), burgl: ritualOf({ id: 'burgl' }) }).flatMap(([id, { cues }]) => cues.map(([at, play]) => [`${id} at ${at.toFixed(2)}`, play]))),
         // behind the tent: what each of them drinks

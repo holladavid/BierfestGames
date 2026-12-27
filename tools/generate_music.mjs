@@ -272,6 +272,39 @@ const LANDMANN_TANZT = [ // ...and another one
     ['C7', 'Bb4:.25 A4 G4 A4 Bb4:.5 Bb4'], ['F', 'A4:.25 G4 F4 G4 A4:.5 A4'], ['Gm C7', 'G4:.25 A4 Bb4 G4 E4 F4 G4 E4'], ['F', 'F4:.5 F5 F4 C4', 'stinger']
 ];
 
+// "Galop infernal" from "Orphée aux enfers", Jacques Offenbach (1819-1880), 1858: everybody calls it the can-can.
+// Melody and chords as in a MIDI file supplied with the project; order, voices, the build-up and the arrangement are ours.
+// The Fair Run plays it faster and faster, the higher the pulse.
+const CANCAN = [ // legs up
+    ['D', 'D5:2'], ['A7', 'E5:.5 G5 F#5 E5'], ['D', 'A5:1 A5'], ['D', 'A5:.5 B5 F#5 G5'],
+    ['A7', 'E5:1 E5'], ['A7', 'E5:.5 G5 F#5 E5'], ['D', 'D5:.5 D6 C#6 B5'], ['A7', 'A5:.5 G5 F#5 E5'],
+    ['D', 'D5:2'], ['A7', 'E5:.5 G5 F#5 E5'], ['D', 'A5:1 A5'], ['D', 'A5:.5 B5 F#5 G5'],
+    ['A7', 'E5:1 E5'], ['A7', 'E5:.5 G5 F#5 E5'], ['D A7', 'D5:.5 A5 E5 F#5'], ['D', 'D5:1 R']
+];
+const CANCAN_TIEF = [ // the tuba has had enough of "oom" and wants to have a go
+    ['D', 'D3:.5 R D3 A3'], ['A7', 'E3:.5 G3 F#3 E3'], ['D', 'A3:.5 *A5:.25 *A5 A3:.5 *A5'], ['D', 'A3:.5 B3 F#3 G3'],
+    ['A7', 'E3:.5 *C#5:.25 *C#5 E3:.5 *C#5'], ['A7', 'E3:.5 G3 F#3 E3'], ['D', 'D3:.5 D4 C#4 B3'], ['A7', 'A3:.5 G3 F#3 E3'],
+    ['D', 'D3:.5 R D3 A3'], ['A7', 'E3:.5 G3 F#3 E3'], ['D', 'A3:.5 *A5:.25 *A5 A3:.5 *A5'], ['D', 'A3:.5 B3 F#3 G3'],
+    ['A7', 'E3:.5 *C#5:.25 *C#5 E3:.5 *C#5'], ['A7', 'E3:.5 G3 F#3 E3'], ['D A7', 'D3:.5 A3 E3 F#3'], ['D', 'D3:.5 *D5 *D6 R']
+];
+const CANCAN_TRIPPELT = [ // on tiptoe past the innkeeper
+    ['A7', 'A4:.5 E5 E5 F#5:.25 F#5'], ['D', 'E5:.5 D5 D5 F#5'], ['G', 'G5:.5 B5 D6 B5'], ['D', 'B5:.5 A5 A5 R'],
+    ['A7', 'B5:.5 C#5 C#5 B5:.25 B5'], ['D', 'A5:.5 D5 D5 F#5:.25 G#5'], ['E', 'F#5:.5 E5:.25 G#5 F#5:.5 E5:.25 G#5'], ['A7', 'F#5:.5 E5:.25 G#5 F#5:.5 E5'],
+    ['A7', 'A4:.5 E5 E5 F#5:.25 F#5'], ['D', 'E5:.5 D5 D5 F#5'], ['G', 'G5:.5 B5 D6 B5'], ['D', 'B5:.5 A5 A5 R'],
+    ['A7', 'B5:.5 C#5 C#5 B5:.25 B5'], ['D', 'A5:.5 D5 D5 F#5:.25 G#5'], ['A7', 'F#5:.5 E5:.25 G#5 F#5:.5 E5'], ['D', 'E5:.5 D5 D5 R']
+];
+const CANCAN_STOLZ = [
+    ['D', 'F#5:1 D5'], ['A7', 'B4:1 A4'], ['A7', 'A4:.5 E4 F#4 G4'], ['D', 'F#4:.5 E4 D4:1'],
+    ['D', 'F#5:1 D5'], ['A7', 'B4:1 A4'], ['A7', 'G#4:.5 A4 B4 C#5'], ['D', 'E5:.5 D5 D5:1'],
+    ['D', 'F#5:1 D5'], ['A7', 'B4:1 A4'], ['A7', 'A4:.5 E4 F#4 G4'], ['D', 'F#4:.5 E4 D4:1'],
+    ['D', 'F#5:1 D5'], ['A7', 'B4:1 A4'], ['A7', 'G#4:.5 A4 B4 C#5'], ['D A7', 'D5:.5 A4 C#5 A4']
+];
+const CANCAN_KIRRT = [ // whoever still has breath screams now
+    ['A7', 'E6:1 F#6'], ['Em', 'A5:.5 G5 C#6 B5'], ['A7', 'A5:.5 G5 F#5 E5'], ['D', 'D5:1 D6'],
+    ['A7', 'E6:1 F#6'], ['Em', 'A5:.5 G5 C#6 B5'], ['A7', 'A5:.5 G5 F#5 E5'], ['D', 'D5:.5 G#4:.25 A4 B4 A4 G#4 A4'],
+    ['A7', 'B4:.25 A4 G#4 A4 B4 A4 G#4 A4'], ['A7', 'B4:.25 A4 G#4 A4 B4 A4 G#4 A4'], ['A7', 'D5:.5 G#5:.25 A5 B5 A5 G#5 A5'], ['A7', 'G#5:.25 A5 B5 A5 G#5 A5 B5 C#6', 'roll2']
+];
+
 // "O du lieber Augustin", Viennese folk song, in print since about 1800, author unknown. Melody as
 // in a MIDI file supplied with the project; chords, variations and arrangement are ours.
 const AUGUSTIN = (start = 'C5', first = 'F') => [
@@ -577,6 +610,20 @@ const SONGS = [
             { section: 'CHORUS', lead: 'trumpet', drums: 'oompahClap', harmony: true, bars: LANDMANN_ENDE },
             { section: 'VERSE', lead: 'flute', drums: 'shuffleClap', harmony: true, bars: LANDMANN_HOPST },
             { section: 'CHORUS', lead: 'accordion', drums: 'galop', harmony: true, bars: LANDMANN_TANZT }
+        ]
+    },
+    {
+        // the Fair Run: its pace is the pulse of whoever runs
+        file: 'data/music/cancan.json', id: 'cancan', title: 'Can-Can (Galop infernal)',
+        meter: '2/4', bpm: 138, gain: 0.76, scale: 'D', chords: 'brass', harmony: 'horn',
+        ym: { bass: 'tri' },
+        parts: [
+            { once: true, lead: 'trumpet', comping: 'final', drums: 'snares', bars: [['A7', 'A4:.25 A4 A4 A4 A4 A4 A4 A4'], ['A7', 'A4:.25 B4 C#5 D5 E5 F#5 G5 G#5', 'roll2']] },
+            { section: 'CHORUS', lead: 'trumpet', drums: 'galop', harmony: true, bars: CANCAN },
+            { section: 'VERSE', lead: 'flute', drums: 'shuffle', bars: CANCAN_TRIPPELT },
+            { section: 'VERSE', lead: 'accordion', drums: 'oompahClap', harmony: true, bars: CANCAN_STOLZ },
+            { section: 'CHORUS', lead: 'horn', answer: 'whistle', drums: 'chop', bars: CANCAN_TIEF },
+            { section: 'CHORUS', lead: 'trumpet', drums: 'galop', harmony: true, bars: CANCAN_KIRRT }
         ]
     },
     {

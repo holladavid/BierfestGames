@@ -65,7 +65,8 @@ export default class Tournament {
     /** The current event from the top: every player gets one turn. */
     startEvent() {
         this.history[this.eventIndex] = [];
-        this.turns = this.event?.duel ? this.pairs() : this.event?.table ? this.tables(this.event.table) : this.players.map((player) => [player]);
+        this.turns = this.event?.duel ? this.pairs() : this.event?.table ? this.tables(this.event.table)
+            : (this.event?.chase ? this.order().reverse() : this.players).map((player) => [player]); // in a chase the leader runs last
         this.results = [];
         this.goTo(0);
     }

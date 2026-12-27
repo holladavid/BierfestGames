@@ -1,0 +1,15 @@
+/**
+ * What grandpa mumbles in his sleep about the Fair Run (shared/training/): what it was like in 1958, and after
+ * a go what would help. Two lines each, as wide as his dream (tests/training.test.mjs).
+ */
+export const COACH = {
+    icon: [ // on its beer mat
+        '.................', '........kkk......', '.......kppk......', '.......kppk......', '....kkkkkkk......', '...kpkrrrkpk.....', '....k.krrkkpk....', '......krrk.k.....',
+        '.....kkkkk.......', '....kbbkbbk......', '...kbbk.kbbkk....', '...kbk...kbbk....', '..kkk.....kkk....', '.................', '.wwwwwwwwwwwwww..', '.................',
+        '.................'
+    ],
+    boast: ['IN 58 I RAN HOME.', 'I MISSED IT.'],
+    mistakes: [['JUMP OVER WHAT LIES.', 'WAIT FOR WHAT WALKS.'], ['WHO TROTS DUCKS.', 'WHO RUNS DRINKS IT.']], // for whoever has made some
+    low: [['LET GO BEFORE THE RED.', 'A STITCH TAKES LONGER.'], ['RUN WHERE IT IS FREE,', 'REST WHERE IT IS NOT.']],
+    high: [['REST A LITTLE AND OFTEN.', 'NOT ONCE AND LONG.'], ['THE COW TAKES 5 SECONDS.', 'COUNT ALONG.']]
+};

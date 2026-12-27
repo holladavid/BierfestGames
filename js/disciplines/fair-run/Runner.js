@@ -1,0 +1,193 @@
+import { bodyAt } from '../../shared/promille.js';
+import { KINDS, LENGTH, RUNS, STATIONS, TROTS, blocks, obstacles, placeOf } from './course.js';
+
+// Somebody who runs across the fair, without a picture and without a sound: a bot can do it as well. One button
+// is for running, the other one for jumping. Running drives up the pulse, trotting brings it down again; whoever
+// overdoes it gets a stitch in the side.
+
+export const DOES = { READY: 'READY', RUNS: 'RUNS', WAITS: 'WAITS', STITCH: 'STITCH', DOWN: 'DOWN', DONE: 'DONE' };
+
+const GAINS = 190;              // px/s more every second
+const LOSES = 260;
+const PULSE = { runs: 0.105, trots: 0.21, jumps: 0.025 }; // a second, and a jump; 1 is full
+const STITCH = { lasts: 1.9, speed: 30, leaves: 0.5 };
+const JUMP = { up: 168, falls: 560, far: 98 }; // px/s, px/s²: 0.6 s, 25 px high; and whoever trots gets on that fast in the air
+const CLEARS = 6;               // px above the ground that are enough
+const DUCKS = 84;               // px/s: whoever is slower ducks in time
+const SEES = 210;               // px: then what comes towards somebody starts to come
+const FEET = 7;                 // px that they are wide, to each side
+const SAFE = 0.9;               // s after a mishap in which nothing else happens
+
+/** What a mishap costs: s, and the speed during that. */
+export const MISHAPS = {
+    fall: { lasts: 1.7, speed: 14 },
+    slide: { lasts: 1.6, speed: 44 },  // on the belly one gets on quite well, and then one has to get up
+    foam: { lasts: 1.5, speed: 8 },
+    hug: { lasts: 2, speed: 0 },
+    bounce: { lasts: 1.6, speed: -12 },
+    sticks: { lasts: 2.4, speed: 36 }
+};
+
+export default class Runner {
+    /**
+     * @param {object} player `promille`: more breath, less balance
+     * @param {object[]} way what is in it (course.js)
+     */
+    constructor(player, way = obstacles(Math.random)) {
+        const body = bodyAt(player.promille);
+        this.breath = body.stamina;
+        this.balance = body.balance;
+        this.way = way;
+        this.seen = way.map(() => null);    // when each of them has started to come
+        this.met = way.map(() => null);     // 'missed' or 'hit'
+        this.through = way.map(() => false); // it was free when they got there: whoever is in between is let through
+        this.does = DOES.READY;
+        this.age = 0;       // s in that
+        this.time = 0;      // s since the start
+        this.x = 0;
+        this.speed = 0;
+        this.z = 0;         // px above the ground
+        this.rise = 0;      // px/s
+        this.pulse = 0;
+        this.mishap = null; // { how, kind, id }
+        this.safe = 0;
+        this.waitsFor = null; // the number of what is in the way
+        this.splits = [];   // s at each station
+        this.hits = 0;
+        this.stitches = 0;
+        this.was = false;
+    }
+
+    /** Reeling costs a little as well. */
+    get top() { return RUNS * (0.86 + 0.14 * this.balance ** 0.35); }
+    get flies() { return this.z > 0 || this.rise > 0; }
+    get ducks() { return this.does === DOES.RUNS && !this.flies && this.speed < DUCKS && this.nearest('high', 46) !== null; }
+
+    enter(does) {
+        this.does = does;
+        this.age = 0;
+    }
+
+    start() { this.enter(DOES.RUNS); }
+
+    /** Where something is just now. */
+    at(i) { return placeOf(this.way[i], this.seen[i] === null ? 0 : this.time - this.seen[i]); }
+
+    /** The next one of a sort that is not further away than that, or null. */
+    nearest(sort, within) {
+        const i = this.way.findIndex((one, n) => KINDS[one.kind][sort] && this.met[n] === null && this.at(n) + one.w / 2 > this.x - FEET);
+        return i >= 0 && this.at(i) - this.way[i].w / 2 - this.x < within ? i : null;
+    }
+
+    /**
+     * One frame.
+     * @param {boolean} runs the button for running is down
+     * @param {boolean} jumps the one for jumping
+     * @returns {string[]} what has happened: 'jump', 'land', 'step', 'stitch', 'waits', 'missed', 'split', 'finish', or a mishap (MISHAPS)
+     */
+    update(dt, runs, jumps) {
+        const news = [];
+        const fresh = jumps && !this.was;
+        this.was = jumps;
+        this.age += dt;
+        if (this.does === DOES.READY || this.does === DOES.DONE) return news;
+        this.time += dt;
+        if (this.safe > 0) this.safe = Math.max(0, this.safe - dt);
+
+        if (this.does === DOES.DOWN && this.age >= MISHAPS[this.mishap.how].lasts) {
+            this.mishap = null;
+            this.safe = SAFE;
+            this.enter(DOES.RUNS);
+        } else if (this.does === DOES.STITCH && this.age >= STITCH.lasts) this.enter(DOES.RUNS);
+        if (fresh && this.does === DOES.RUNS && !this.flies) {
+            this.rise = JUMP.up;
+            this.speed = Math.max(this.speed, JUMP.far);
+            this.pulse += PULSE.jumps;
+            news.push('jump');
+        }
+        this.fly(dt, news);
+        this.breathe(dt, runs, news);
+        this.move(dt, runs, news);
+        return news;
+    }
+
+    fly(dt, news) {
+        if (!this.flies) return;
+        this.z += this.rise * dt - 0.5 * JUMP.falls * dt * dt;
+        this.rise -= JUMP.falls * dt;
+        if (this.z > 0) return;
+        this.z = 0;
+        this.rise = 0;
+        news.push('land');
+    }
+
+    breathe(dt, runs, news) {
+        const tries = runs && this.does === DOES.RUNS;
+        const rests = this.does === DOES.DOWN ? 0 : PULSE.trots; // lying in a puddle is no rest
+        this.pulse = Math.max(0, this.pulse + (tries ? PULSE.runs / this.breath : -rests) * dt);
+        if (this.does === DOES.STITCH) this.pulse = Math.max(this.pulse, STITCH.leaves);
+        if (this.pulse < 1 || this.does !== DOES.RUNS || this.flies) return;
+        this.pulse = 1;
+        this.stitches++;
+        this.enter(DOES.STITCH);
+        news.push('stitch');
+    }
+
+    move(dt, runs, news) {
+        const wanted = this.does === DOES.DOWN ? MISHAPS[this.mishap.how].speed
+            : this.does === DOES.STITCH ? STITCH.speed
+                : this.does === DOES.WAITS ? 0 : runs ? this.top : this.flies ? JUMP.far : TROTS;
+        const step = (wanted > this.speed ? GAINS : LOSES) * dt;
+        this.speed = Math.abs(wanted - this.speed) <= step ? wanted : this.speed + Math.sign(wanted - this.speed) * step;
+        const from = this.x;
+        this.x = Math.max(0, this.x + this.speed * dt);
+        this.watch(runs, news);
+        for (const { at } of STATIONS) if (from < at && this.x >= at) {
+            this.splits.push(this.time);
+            news.push('split');
+        }
+        if (this.x < LENGTH) return;
+        this.x = LENGTH;
+        this.enter(DOES.DONE);
+        news.push('finish');
+    }
+
+    /** What is in the way, and whether it still is. */
+    watch(runs, news) {
+        this.waitsFor = null;
+        this.way.forEach((one, i) => {
+            if (this.met[i] !== null) return;
+            const near = one.x - this.x;
+            if (near > SEES + 60) return;
+            if (this.seen[i] === null && near < SEES) this.seen[i] = this.time;
+            const [left, right] = [this.at(i) - one.w / 2, this.at(i) + one.w / 2];
+            if (right < this.x - FEET) {
+                this.met[i] = 'missed';
+                news.push('missed');
+                return;
+            }
+            const kind = KINDS[one.kind];
+            if (kind.moves && this.does !== DOES.DOWN && !this.safe && this.speed <= DUCKS && !runs && left - this.x < FEET + 5 && left > this.x - 4 && blocks(one, this.time)) {
+                this.waitsFor = i; // after you
+                return;
+            }
+            if (left > this.x + FEET || this.safe || this.does === DOES.DOWN) return;
+            if (kind.low && this.z >= CLEARS) return;
+            if (kind.high && this.speed < DUCKS && !this.flies) return;
+            if (kind.moves && !blocks(one, this.time)) this.through[i] = true;
+            if (this.through[i]) return;
+            this.met[i] = 'hit';
+            this.hits++;
+            this.mishap = { how: kind.costs, kind: one.kind, id: i };
+            this.z = 0;
+            this.rise = 0;
+            this.enter(DOES.DOWN);
+            news.push(kind.costs);
+        });
+        if (this.waitsFor !== null && this.does === DOES.RUNS) {
+            this.enter(DOES.WAITS);
+            this.speed = 0;
+            news.push('waits');
+        } else if (this.waitsFor === null && this.does === DOES.WAITS) this.enter(DOES.RUNS);
+    }
+}

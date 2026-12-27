@@ -11,8 +11,29 @@ export const LIGHTS = {
     dusk: ([r, g, b]) => [r * 0.8, g * (g < 3 ? 0.7 : 0.77), b * 0.78],   // the lamps are for the stage; brown stays brown
     night: ([r, g, b]) => [r * 0.62, g * (g < 6 ? 0.48 : 0.52), b * 0.52 + (r + g + b > 3 ? 0.3 : 0)], // bluish, but nobody turns into a ghost
     lantern: ([r, g, b]) => [r * 0.86, g * 0.82, b * 0.72], // outside, a few coloured bulbs and one lamp
+    shadow: ([r, g, b]) => (r + g + b ? [1, 1, 4] : [0, 0, 2]),              // somebody who is not there any more
     gold: ([r, g, b]) => [r + (r > 1 ? 0.6 : 0), g, b * 0.86]            // all lamps on
 };
+
+/**
+ * The fairground from midnight to sunrise in STEPS + 1 steps: `fair0` to `fair8` for what stands near the lamps,
+ * `far0` to `far8` for what is further away. Between the stops below everything is mixed.
+ */
+export const STEPS = 8;
+const DAWN = { // when (0 to 1), how much is left of r, g and b, and what the sky adds
+    fair: [[0, [0.84, 0.76, 0.74], [0, 0, 0.2]], [0.45, [0.82, 0.76, 0.8], [0, 0, 0.35]], [0.75, [0.95, 0.78, 0.86], [0.2, 0, 0.2]], [1, [1, 0.94, 0.84], [0.3, 0.1, 0]]],
+    far: [[0, [0.36, 0.34, 0.5], [0, 0.1, 1.1]], [0.45, [0.42, 0.4, 0.58], [0.3, 0.2, 1.4]], [0.75, [0.72, 0.5, 0.62], [0.8, 0.4, 1.1]], [1, [0.92, 0.76, 0.7], [0.7, 0.5, 0.6]]]
+};
+for (const [name, stops] of Object.entries(DAWN)) {
+    for (let step = 0; step <= STEPS; step++) {
+        const at = step / STEPS;
+        const next = Math.max(1, stops.findIndex(([when]) => when >= at));
+        const [[from, much, more], [to, much1, more1]] = [stops[next - 1], stops[next]];
+        const p = (at - from) / (to - from);
+        const mix = (a, b, i) => a[i] + (b[i] - a[i]) * p;
+        LIGHTS[`${name}${step}`] = (colour) => (colour[0] + colour[1] + colour[2] ? colour.map((c, i) => c * mix(much, much1, i) + mix(more, more1, i)) : colour);
+    }
+}
 
 let light = null;
 const known = new Map();

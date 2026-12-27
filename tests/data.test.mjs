@@ -20,6 +20,7 @@ const tracks = [
     'data/music/holzhackerbuam.json',
     'data/music/augustin.json',
     'data/music/landmann.json',
+    'data/music/cancan.json',
     ...sponsors.map((s) => s.anthem_file)
 ];
 
