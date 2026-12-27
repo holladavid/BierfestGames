@@ -1,6 +1,6 @@
 {
   "name": "bierfest-games",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Turn-based beer tent party game with pixel art and sound on the level of the Atari ST",
   "main": "index.html",
   "type": "module",
@@ -18,7 +18,7 @@
     "pixel-art",
     "retro-game"
   ],
-  "author": "Gemini Notebook Team",
+  "author": "Albhörnchen",
   "license": "MIT",
   "devDependencies": {
     "eslint": "^8.50.0",

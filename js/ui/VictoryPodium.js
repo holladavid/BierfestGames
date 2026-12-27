@@ -6,7 +6,7 @@ import { drawWavingFlag } from '../shared/Flags.js';
 import { drawMug } from '../shared/Mug.js';
 import BrassBand from '../shared/tent/BrassBand.js';
 import { pretzel } from '../shared/tent/hangings.js';
-import { PODIUM_BUTTONS, drawFooterButtons } from './FooterButtons.js';
+import { PODIUM_BUTTONS, drawFooterButtons } from '../shared/FooterButtons.js';
 import GoldenBeer from './GoldenBeer.js';
 import { AWARD_AT, FALL, drawMedal, medalHeight } from './medals.js';
 import {

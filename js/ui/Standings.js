@@ -3,7 +3,7 @@ import { drawMiniFlag } from '../shared/Flags.js';
 import { getLook } from '../shared/athlete/looks.js';
 import { drawPortrait } from '../shared/athlete/portrait.js';
 import { formatValue } from '../shared/metrics.js';
-import { drawFooterButtons, summaryButtons } from './FooterButtons.js';
+import { drawFooterButtons, summaryButtons } from '../shared/FooterButtons.js';
 import { drawText } from '../render/PixelFont.js';
 import { view } from '../render/view.js';
 import { chalkLine } from '../render/woodwork.js';
@@ -196,7 +196,7 @@ export function drawEventTable(renderer, { discipline, results, players, time, m
             name: leader.player_name,
             line: judged ? `JUDGES ${leader.judges.map(j => `${j.name[0]}:${j.score.toFixed(1)}`).join('  ')}${leader.tent ? `  TENT:${signed(leader.tent)}` : ''}` : '',
             note: 'BAC IN PERMILLE',
-            points: `${leader.calculated_score.toFixed(1)} PTS`
+            points: `${leader.calculated_score.toFixed(1)} PTS${discipline.counts > 1 ? ` x${discipline.counts}` : ''}`
         });
     }
 
@@ -212,7 +212,8 @@ export function drawOverallTable(renderer, { events, rows, played, time, mobile,
     const { ctx } = renderer;
     const totalRight = 262;
     const bacRight = 298;
-    const eventRight = (i) => 228 - (events.length - 1 - i) * 28;
+    const wide = Math.min(28, Math.floor(140 / Math.max(1, events.length - 0.6))); // the names need room as well
+    const eventRight = (i) => 232 - (events.length - 1 - i) * wide;
 
     drawBoard(renderer, {
         title: 'THE BIG SLATE',
@@ -250,11 +251,12 @@ export function drawOverallTable(renderer, { events, rows, played, time, mobile,
     drawFreeSpace(ctx, rows.length, time, news);
 
     const leader = rows[0];
+    const double = events.find(({ counts }) => counts > 1);
     if (leader && time > writingTime(rows.length)) {
         drawLeader(ctx, {
             name: leader.player.name,
             line: `WON ${leader.wins} OF ${played} ${played === 1 ? 'EVENT' : 'EVENTS'}`,
-            note: 'GOLD: EVENT WON',
+            note: double && rows.some(({ scores }) => scores[events.indexOf(double)] !== undefined) ? `${double.short} COUNTS DOUBLE` : 'GOLD: EVENT WON',
             points: `${leader.total.toFixed(1)} PTS`
         });
     }

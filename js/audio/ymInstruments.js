@@ -42,6 +42,9 @@ export const LEADS = {
         volume: [10, 13, 15, 14, 14, 14, 13], pitch: [-1, -0.5, -0.2],
         vibrato: { delay: 11, period: 9, depth: 0.26 }, sid: { ratio: 0.501, drop: 4 }, always: true
     },
+    organ: { // a barrel organ: the timer voice an octave above is its second row of pipes, and somebody turns the crank
+        volume: [11, 14, 15, 15, 14, 13, 14], loop: 2, vibrato: { delay: 3, period: 8, depth: 0.16 }, sid: { ratio: 2.004, drop: 3 }, always: true
+    },
     lead: { volume: [13, 14, 13] }
 };
 
@@ -144,6 +147,9 @@ function makeDrums() {
         stick: sample(0.035, stick),
         surdo: sample(0.075, surdo),
         surdoStick: sample(0.075, (t) => 0.75 * surdo(t) + 0.6 * stick(t)),
+        // two bottle caps on a nail
+        cap: sample(0.06, (t) => 0.8 * Math.sin(2 * Math.PI * 3150 * t) * Math.exp(-t * 55) + 0.6 * Math.sin(2 * Math.PI * 4430 * t) * Math.exp(-t * 80)
+            + (t > 0.018 ? 0.6 * Math.sin(2 * Math.PI * 3560 * t) * Math.exp(-(t - 0.018) * 70) : 0) + noise() * 0.3 * Math.exp(-t * 200)),
         tomHigh: tom(190),
         tomMid: tom(140),
         tomLow: tom(100)

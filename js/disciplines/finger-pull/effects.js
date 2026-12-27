@@ -4,7 +4,7 @@ import { drawText } from '../../render/PixelFont.js';
 import { box } from '../../render/woodwork.js';
 import { drawFrontFigure } from '../../shared/athlete/front.js';
 import { DIETER_LOOK } from '../../shared/athlete/looks.js';
-import { angel, bubble, clink, heart, ironLiver, mug, nightcap, note, padlock, snoreBubble, sparks } from '../../shared/trickArt.js';
+import { GREENS, angel, billow, bubble, clink, heart, ironLiver, mug, nightcap, note, padlock, snoreBubble, sparks } from '../../shared/trickArt.js';
 import { FLOOR, SEATS, STRAP, TABLE, drawn, ease, part, settle } from './stage.js';
 import { BEATS, isPoker, showOf } from './trickPoses.js';
 import { TRICKS } from './tricks.js';
@@ -189,20 +189,6 @@ function flirt(ctx, run, side, age, at) {
 }
 
 const PUFFS = 16;
-const GREENS = [[1, 3, 0], [3, 5, 1], [5, 7, 2]];
-
-/** Many round ones that become a single one: all the rims first, then the bodies, then the light on them. */
-function billow(ctx, puffs) {
-    [[1, 0, GREENS[0]], [0, 0, GREENS[1]], [-3, -1, GREENS[2]]].forEach(([grows, up, colour]) => puffs.forEach(({ x, y, r }) => {
-        const radius = r + grows;
-        if (radius < 1) return;
-        for (let dy = -radius; dy <= radius; dy++) {
-            const half = Math.floor(Math.sqrt(radius * radius - dy * dy + 0.5));
-            box(ctx, colour, x - half + up, y + dy + up, half * 2 + 1, 1);
-        }
-    }));
-}
-
 /** Under the table and up on the other side: it knows the way. */
 function cloud(ctx, run, side, age, at) {
     const dir = -out(side);

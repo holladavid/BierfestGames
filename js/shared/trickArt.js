@@ -160,8 +160,10 @@ const ANGEL_WINGS_DOWN = [
     '....wwwwwwwwww......'
 ];
 
-/** The guardian angel, with a mug of its own share. 20 x 13 times `size`; `flap` picks the wings. */
-export function angel(ctx, x, y, flap, size = 1) {
+/** The guardian angel, with a mug of its own share. 20 x 13 times `size`; `flap` picks the wings, `rim` is for a light background. */
+export function angel(ctx, x, y, flap, size = 1, rim = false) {
+    const black = Object.fromEntries([...'WwhksMmB'].map((letter) => [letter, '#000000']));
+    if (rim) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) sprite(ctx, flap ? ANGEL_WINGS_DOWN : ANGEL_WINGS_UP, x + dx, y + dy, black, { size });
     sprite(ctx, flap ? ANGEL_WINGS_DOWN : ANGEL_WINGS_UP, x, y, {
         W: rgb([6, 7, 7]), w: '#FFFFFF', h: rgb([7, 6, 1]), k: rgb([6, 4, 0]), s: rgb([7, 5, 3]),
         M: '#FFFFFF', m: '#000000', B: rgb([7, 5, 0])
@@ -227,6 +229,22 @@ export function stink(ctx, x, y, age) {
         ctx.fillRect(px, py + 1, size, size - 2);
         ctx.fillRect(px + 1, py, size - 2, size);
     }
+}
+
+// --- What comes out of a cabbage field ---------------------------------------------------------------
+
+export const GREENS = [[1, 3, 0], [3, 5, 1], [5, 7, 2]];
+
+/** Many round ones that become a single one: all the rims first, then the bodies, then the light on them. */
+export function billow(ctx, puffs) {
+    [[1, 0, GREENS[0]], [0, 0, GREENS[1]], [-3, -1, GREENS[2]]].forEach(([grows, up, colour]) => puffs.forEach(({ x, y, r }) => {
+        const radius = r + grows;
+        if (radius < 1) return;
+        for (let dy = -radius; dy <= radius; dy++) {
+            const half = Math.floor(Math.sqrt(radius * radius - dy * dy + 0.5));
+            put(ctx, colour, x - half + up, y + dy + up, half * 2 + 1, 1);
+        }
+    }));
 }
 
 // --- For everybody who falls asleep over it ------------------------------------------------------

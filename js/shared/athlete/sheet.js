@@ -1,27 +1,38 @@
+import { lightNow, lit } from '../../render/light.js';
 import { composeSheet, SHEET_DATA } from './sideSheet.js';
 
 // The side view sheets as canvases, built on first use and kept.
 
 const cache = new Map();
+const composed = new Map(); // the figures themselves: another light is only another palette
 const channel = (value) => Math.round((value / 7) * 255);
 
-/** { image, data } for AthleteAnimator: the sheet of this figure and its frames; `job`: other poses. */
+/** { image, data }: the sheet of this figure and its frames; `job`: other poses, with a `key` if the figure has several jobs. In the light of the moment. */
 export function athleteSheet(look, job = null) {
-    let sheet = cache.get(look.id);
+    const light = lightNow();
+    const key = `${look.id} ${job?.key ?? ''} ${light}`;
+    let sheet = cache.get(key);
     if (!sheet) {
-        const { width, height, pixels, palette } = composeSheet(look, job?.poses);
+        const drawing = `${look.id} ${job?.key ?? ''}`;
+        if (!composed.has(drawing)) composed.set(drawing, composeSheet(look, job?.poses, job?.draw));
+        const { width, height, pixels, palette } = composed.get(drawing);
         const image = document.createElement('canvas');
         image.width = width;
         image.height = height;
         const ctx = image.getContext('2d');
         const data = ctx.createImageData(width, height);
-        pixels.forEach((slot, i) => {
-            if (!slot) return;
-            data.data.set([...palette[slot].map(channel), 255], i * 4);
-        });
+        const colours = palette.map((colour) => colour && lit(colour, light).map(channel));
+        for (let i = 0; i < pixels.length; i++) {
+            if (!pixels[i]) continue;
+            const [r, g, b] = colours[pixels[i]];
+            data.data[i * 4] = r;
+            data.data[i * 4 + 1] = g;
+            data.data[i * 4 + 2] = b;
+            data.data[i * 4 + 3] = 255;
+        }
         ctx.putImageData(data, 0, 0);
         sheet = { image, data: job?.data ?? SHEET_DATA };
-        cache.set(look.id, sheet);
+        cache.set(key, sheet);
     }
     return sheet;
 }

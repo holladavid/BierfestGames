@@ -17,13 +17,13 @@ export const boxOn = (ctx) => (colour, x, y, w, h) => {
 /** The rest that is never negative: patterns have to go on to the left of 0. */
 const mod = (a, n) => ((a % n) + n) % n;
 
-/** Canvas in broad stripes that meet in the middle, dithered into the dark; y 24 to 100. */
-export function canvasRoof(box, from = 0, to = 320) {
+/** Canvas in broad stripes that meet in the middle, dithered into the dark; y 24 to 100. In the evening, if nobody says otherwise. */
+export function canvasRoof(box, from = 0, to = 320, { stripes: [bright, plain] = [[4, 3, 2], [2, 2, 3]], shade = [1, 0, 1] } = {}) {
     for (let y = 24; y < 100; y++) {
         for (let x = from; x < to; x += 1) {
             const ray = Math.floor((Math.atan2(x - 160, y + 60) * 26) + 40) % 2;
             const dark = y > 66 && (x + y) % 2 === 0;
-            box(dark ? [1, 0, 1] : ray ? [4, 3, 2] : [2, 2, 3], x, y, 1, 1);
+            box(dark ? shade : ray ? bright : plain, x, y, 1, 1);
         }
     }
     box([2, 1, 0], from, 39, to - from, 3); // the ridge beam

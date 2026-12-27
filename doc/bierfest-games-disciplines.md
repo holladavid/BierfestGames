@@ -34,9 +34,11 @@ interface IDiscipline {
 
 ## 2. Spezifikation der Disziplinen
 
-> **Fahrplan:** Trichter-Exen, Masskrug-Stemmen und Fingerhakeln sind spielbar (`v0.6.0`). Als Nächstes kommt das Kronkorken-Flippen, danach zwei bis drei weitere Disziplinen, die noch offen sind, und zum Schluss das große Finale: der Lauf über den Rummelplatz.
+> **Fahrplan:** Alle sechs Disziplinen sind spielbar: Trichter-Exen, Masskrug-Stemmen und Fingerhakeln seit `v0.6.0`, dazu mit `v0.7.0` das Kronkorkenschnippen, das Dosenstechen und das Finale, der Volksfestlauf. `v0.8.0` ist der Feinschliff, ein bis zwei weitere Disziplinen kommen später vor das Finale.
 >
-> **Schauplatz und Kolorit** dafür: Vorschlag im [Dorfkolorit](./bierfest-games-dorfkolorit.md#vorschlag-für-kronkorken-flippen-und-finale).
+> **Training:** Jede Disziplin lässt sich einzeln üben (Titelbild, `TRAINING` oder Taste `T`): Figur, Pegel (nüchtern, 0,8 ‰, 1,6 ‰) und bei Fingerhakeln, Kronkorken und Dosenstechen ein Freund sind frei wählbar. Gewertet wird mit denselben Punkten wie am Abend, aber ohne Jury. Weltrekorde zählen nicht, der eigene Bestwert schon. Logik in `js/core/Training.js`, geprüft in `tests/training.test.mjs`.
+>
+> **Schauplatz und Kolorit** des Finales: [Dorfkolorit, Orte](./bierfest-games-dorfkolorit.md#orte).
 
 Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entworfen. Die Steuerung ist auf genau **zwei Tasten** (bzw. Touch-Zonen / Gamepad-Buttons) reduziert, erfordert jedoch präzises Timing, Rhythmusgefühl oder Ausdauer.
 
@@ -119,30 +121,174 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 *   **Wer gewinnt?** Simuliert, je Runde: Wer auf den anderen schaut, schlägt alle, die nur halten, hämmern oder raten, in über 90 % der Fälle (3 bis 10 s). Zwei gleich Gute brauchen 11 bis 14 s. Gegen den Schmied gewinnt ein Anfänger jede dritte Runde, wer schaut, fast jede. Mit einem Trick gewinnt man gegen einen gleich Guten ohne Trick bei den meisten Spielweisen 50 bis 60 % der Duelle. Am meisten helfen Turbo, Furz und Schlaf denen, die nur halten oder raten (bis knapp 70 %). Was die Eisenleber verbirgt, kann die Simulation nicht bewerten: Ihre Spieler schauen nur, ob der andere zieht.
 *   **Alkohol-Auswirkung:** **−0,1 ‰**, denn beide Hände haben zu tun. Gefragt sind **Kraft**, **Ausdauer** (längerer Atem) und **Technik** (der Ruck, und wie lange der Finger wehrlos ist): Bis gut 1 ‰ hilft es ein wenig (52 bis 60 % statt 50 % der Runden), ab 2 ‰ verliert man öfter als nüchtern, und wer sich auf seinen Blick verlässt, schon ab 1,6 ‰.
 
-### Disziplin 4: „Kronkorken-Flippen“ (Bottlecap-Skeet)
-*Ein zweistufiger Präzisionstest mit physikalischen Hindernissen, ähnlich dem Tontaubenschießen [231, 36].*
+### Disziplin 4: „Kronkorkenschnippen“ (*Bottle Caps*)
+*Zielen, spannen, schnippen, pusten: Jeder einen Korken, dann ist der Nächste dran.*
 
-*   **Szenario:** Der Charakter muss einen Kronkorken über einen langen Kneipentisch schnippen. Auf dem Tisch befinden sich zufällig platzierte Hindernisse (Bierpfützen, leere Gläser, Erdnussschalen). Am Ende des Tisches befindet sich eine Zielzone mit unterschiedlichen Punktebereichen (Sektoren von 1 bis 10).
-*   **Eingabemechanik (Zweistufiges Timing):**
-    *   **Schritt 1 (Winkel):** Ein Zeiger schwenkt auf einem Halbkreis hin und her. Der Spieler drückt **BUTTON_A**, um den Winkel des Schusses festzulegen.
-    *   **Schritt 2 (Kraft):** Ein vertikaler Balken füllt und leert sich rasant. Der Spieler drückt **BUTTON_A** ein zweites Mal, um die Schnipp-Stärke festzulegen.
-    *   **Physik-Engine:** Der Korken gleitet über das Canvas-Spielfeld. Bierpfützen bremsen ihn stark ab (Reibungskoeffizient erhöht), Gläser lassen ihn abprallen (elastischer Stoß).
-*   **Siegerehrungs-Relevanz:** Gewertet wird der Sektor, in dem der Kronkorken liegen bleibt. Rutscht er über den Tisch hinaus, gibt es 0 Punkte.
-*   **Alkohol-Auswirkung:** **0,0 ‰**, denn hier wird nicht getrunken. Gefragt ist **Technik**: Wer vorher hinter dem Zelt war, zielt schlechter.
+> **Stand:** spielbar, `js/disciplines/bottle-caps/`. Was auf dem Tisch passiert, steht ohne Bild und Ton in `Table.js`, die Hand in `Finger.js`, der Ablauf in `BottleCapsRun.js`. Die Tricks: Zahlen und Texte in `tricks.js`, wann einer kommt in `moments.js`, was dann passiert in `acts.js`, was man sieht in `trickPoses.js` und `trickViews.js`. Geprüft in `tests/bottle-caps.test.mjs`, `tests/caps-tricks.test.mjs` und `tests/caps-balance.test.mjs`.
 
-### Das große Finale: „Der Lauf über den Rummelplatz“
-*Laufen, stehen bleiben, ruhige Hand beweisen, weiterlaufen: wie der Biathlon in „Winter Games“, nur mit Weißbier.*
+*   **Ein ganzer Tisch auf einmal:** Bis zu vier sitzen zusammen und schnippen **abwechselnd**, fünf Runden lang. Bei fünf bis acht Leuten gibt es zwei Tische nacheinander, der bessere kommt zuletzt. Wer in der Gesamttabelle hinten liegt, fängt an.
+*   **Steuerung, eine Bewegung:**
+    *   Die Hand schwankt hin und her. **BUTTON_A** drücken legt die Richtung fest, **Halten** spannt den Finger: Die Kreidelinie wächst und zeigt, wie weit der Korken kommt. **Loslassen** schnippt.
+    *   Nach 1,2 s ist der Finger ganz gespannt. Eine knappe halbe Sekunde geht das gut, dann rutscht er ab.
+    *   Solange der Korken rutscht, **pustet BUTTON_B**. Die Luft reicht für fünf Stöße, und je früher sie kommen, desto mehr bringen sie. Wer nur hämmert, pustet jeden dritten Korken vom Tisch.
+*   **Punkte:** Bierdeckel zählen 3, 5 und 8, das blanke Holz 1. In der **Mass unter der Tischkante** sind es 10. Wer zu schnell ist, fliegt darüber hinweg.
+*   **Alles bleibt liegen.** Jeder Korken ist für den nächsten im Weg. **Angeschrieben ist angeschrieben:** Es zählt der beste Platz, an dem ein Korken je gelegen hat. Wegschubsen kostet niemanden etwas, und wer einen fremden Korken nach vorn schiebt, schenkt ihm Punkte.
+*   **Vor jeder Runde kommt etwas auf den Tisch**, für alle dasselbe:
 
-> **Stand:** Idee, noch kein Plan. Fest stehen der Lauf, die Stationen und dass er das Turnier beendet. Alles unter „Vorschlag“ wird mit dem Plan entschieden.
+    | Ab Runde | Was | Wirkung |
+    | :--- | :--- | :--- |
+    | 2 | Bierpfütze | vor dem rechten Dreier, bremst |
+    | 3 | Radi und **Opas Arm** | der Radi bewacht den linken Fünfer und lässt abprallen, der Ärmel liegt am rechten Rand und schluckt den Schwung („PSSST!“) |
+    | 4 | **Das Gebiss** | steht vor der Mass, offen kommt man durch, zu prallt man ab, dazwischen wird man zerkaut und ausgespuckt |
+    | 5 | **Das Huhn** | geht hin und her und hat Vorfahrt |
 
-*   **Szenario:** Quer über den Rummelplatz, von Station zu Station.
-*   **Stationen (Sammlung):** Weizenstand, Hau den Lukas, Pinkelpause, Wurst essen, Dosen werfen und andere.
-*   **Vorschlag, was den Lauf zusammenhält:**
-    *   **Der Puls.** Wer rennt, kommt schneller an, aber mit Herzklopfen. An einer Station braucht man eine ruhige Hand. Die Kunst ist, rechtzeitig langsamer zu werden.
-    *   **Die Blase.** Der Weizenstand gibt Kraft und füllt sie. Mit voller Blase läuft es sich schlecht, und die Pinkelpause kostet Zeit.
-    *   **Laufen heißt Schlangenlinien.** Die früher geplante Disziplin *Schlangenlinien-Lauf* geht hier auf: Man läuft im Takt mit **A** und **B** und driftet, je mehr Promille, desto weiter. Zwei Läufe in einem Turnier wären einer zu viel.
-    *   **Stationen prüfen, was man schon kann:** höchstens zehn Sekunden, dieselben zwei Knöpfe, kein neues Regelwerk.
-*   **Alkohol-Auswirkung (Vorschlag):** Als einzige Disziplin fragt das Finale alles ab: Kraft beim Lukas, Technik an den Dosen, Balance und Ausdauer beim Laufen. Was man das ganze Turnier über getrunken hat, zahlt sich hier aus oder rächt sich.
+*   **Anzeige:** die Kreidelinie auf dem Tisch, dazu der Finger aus der Nähe. Der Ring des Fasses A ist die Spannung, der von B die Luft. Auf zwei Schiefertafeln steht jeder Korken einzeln.
+*   **Wer am Tisch steht:** in der Mitte, wer schnippt, rechts der Nächste, links, wer gerade dran war. In der ersten Runde macht jeder zuerst seine Macke.
+*   **Musik:** *O du lieber Augustin*. Fällt ein Korken vom Tisch, springt die Kapelle zu „alles ist hin“, die letzte Runde spielt sie einen Ton höher.
+*   **Wertung:** 1,0 bei 0 Punkten, 5,0 bei 10, 7,0 bei 18, 8,8 bei 29, 10,0 ab 40. Ein verlorener Korken ist ein Fehler. Die Jury sieht sich immer zwei auf einmal an, die besten zwei zuletzt.
+*   **Weltrekord:** 37 von 50 Punkten.
+*   **Wie viele schaffen sie?** Simulierte Spieler (Mitte): erste Runde 9 Punkte, Partygast 17, Stammgast um die 30, Champion 37. Es wird von Runde zu Runde voller, aber bis zuletzt führt ein Weg zu den Achtern. Dem Letzten in der Reihe liegen die Korken der anderen im Weg: Wer sich sein Ziel danach aussucht, den kostet das im Schnitt 3 bis 4 Punkte, wer stur auf dieselbe Stelle zielt, verliert bis zu 11. Der Letzte ist, wer in der Gesamttabelle führt, also darf das so sein. Ein Korken dauert mit allem Drum und Dran etwa sechs Sekunden, ein voller Tisch gut zwei Minuten.
+*   **Die acht Tricks:** Jeder hat seinen **einmal in fünf Korken**, und er kommt von selbst. Der Tisch rechnet vorher aus, was ohne und was mit dem Trick herauskäme (`Table.forecast()`). In der ersten Runde muss er mindestens fünf Punkte bringen, in der letzten reicht einer. So verschwendet ihn keiner, und kaum einer geht leer aus.
+
+    | Trick | Wann | Was er tut | Was es kostet | Was man sieht |
+    | :--- | :--- | :--- | :--- | :--- |
+    | Stammgast (Sepp, Vroni) | der Korken liegt knapp neben einem Dreier oder Fünfer | Dieter zieht den Bierdeckel darunter. Angeschrieben ist angeschrieben, danach geht der Deckel zurück. An die Achter traut er sich nicht, Clara schaut | nichts | Dieter tritt an die Tischecke, hakt den Deckel mit dem Hacklstecken ein, dreimal ein Ruck, dann pfeift er |
+    | Turboschlund (Xaver, Resi) | der Korken geht über die Kante, oder er liegt hinter einem Deckel | zieht ihn bis zu 30 cm zurück | beim nächsten Korken **Schluckauf**, der die Hand verreißt | Lippen wie ein Abfluss, Schaum und Brösel fliegen über den Tisch, Backen, Schluck, HIC! |
+    | Charmeur (Flori, Zenzi) | der Korken liegt auf dem blanken Holz | das Huhn trägt ihn zum nächsten Dreier oder Fünfer, auf dem Platz ist | nichts | Kussherz, das Huhn kommt geflogen, trabt mit dem Korken im Schnabel und ist verliebt |
+    | Raketenfurz (Hias, Gretl) | der Korken ist zu früh liegen geblieben | zwei Stöße Rückenwind bis zum Deckel dahinter | Clara hält sich die Nase zu | Er dreht sich um: Lederhose mit Flicken, bei ihr ein Rock mit Schleife. Beide Rohre, grüne Wolken über dem Tisch |
+    | Schläfer (Wastl, Toni) | Korken 2, 4 und 5 | die Hand schläft: ruhig, langsam, rutscht nicht ab | im Schlaf pustet keiner | Zipfelmütze, auch auf dem Finger, und der hat die Augen zu |
+    | Jodler (Korbi, Mitzi) | gleich stößt der Korken irgendwo an | der Tisch bebt, der Korken hüpft drüber und bleibt trotzdem liegen, wo die Kreidelinie es gesagt hat | Svetlana hasst Jodeln | Ringe über den Tisch, alles hüpft, das ganze Zelt auch, die anderen halten sich die Ohren zu |
+    | Glückspilz (Girgl, Liesl) | der erste Korken ist verloren; ab Runde 3 genügt es, dass er auf dem Holz liegt | noch einmal schnippen, und der Engel führt die Hand | ein Punkt gehört dem Engel | Er taucht hinter dem Getroffenen auf („YOURS?“), bringt den Korken zurück und bleibt klein am Handgelenk |
+    | Eisenleber (Alois, Traudl) | immer | ein Finger aus Eisen: zittert halb so viel, lässt sich Zeit, hält doppelt so lange gespannt | nichts | CLANG!, und in der Nahaufnahme ist er genietet |
+
+*   **Was die Tricks bringen:** Simuliert, je 200 Abende zu dritt gegen zwei ohne Trick: ein bis dreieinhalb Punkte mehr auf dem Tisch. Mit dem, was die Jury dafür gibt oder nimmt, sind das 0,4 bis 0,9 in der Wertung für eine erste Runde, ähnlich viel für einen Partygast und 0,1 bis 0,6 für einen Champion. Am wenigsten hat der Champion von der schlafenden Hand: Er war schon vorher ruhig. Engel und Turboschlund helfen in Wirklichkeit mehr, denn die simulierten Spieler pusten nie und verlieren darum selten einen Korken. Ein Trick dauert zwei bis drei Sekunden.
+*   **Alkohol-Auswirkung:** **0,0 ‰**, denn hier wird nicht getrunken. Gefragt ist **Technik**: Je mehr jemand hat, desto mehr zittert die Hand, auch noch beim Spannen.
+
+### Disziplin 5: „Dosenstechen“ (*Can Stab*)
+*Dosenbier hat im Festzelt Hausverbot. Also trifft man sich dahinter, und der Wirt weiß es, denn er sieht die Schatten.*
+
+> **Stand:** spielbar, `js/disciplines/can-stab/`. Die Regeln stehen ohne Bild und Ton in `Drinker.js` (einer und seine Dose), `Patrol.js` (wer vorbeikommt) und `Round.js` (eine Dose für beide), Burgls Kopf in `burgl.js`, der Ablauf in `CanStabRun.js`. Was man sieht: `yard.js` (der Ort), `visitors.js` (Schatten und Zeltausgang), `youth.js` (die Landjugend), `drinkers.js` (die zwei), `can.js`, `hud.js`. Die Tricks: Zahlen und Texte in `tricks.js`, wann einer kommt in `Round.js`, was man sieht in `trickPoses.js` und `trickViews.js`, was man hört in `trickNoises.js`. Geprüft in `tests/can-stab.test.mjs`, `tests/can-tricks.test.mjs` und `tests/can-balance.test.mjs`.
+
+*   **Duell, drei Dosen.** Jeder hat eine Taste. Es zählt die Zeit für alle drei zusammen, deshalb werden immer alle drei getrunken.
+*   **Eine Dose:**
+
+    | Phase | Was man tut | Der Kniff |
+    | :--- | :--- | :--- |
+    | Stechen | tippen, wenn die Luftblase unter dem Schlüssel ist | Die Dose ist eine Wasserwaage. Von Dose zu Dose wandert die Blase schneller, mit Promille auch. Das schlechteste Loch lässt 30 % weniger durch. Nach 5 s stupst einen jemand an |
+    | Warten | nichts | Der Bulldog hupt 1,1 bis 3,2 s nach dem zweiten Loch. Ab Dose 2 muht meistens vorher die Kuh. Wer drückt, duscht, und wischt sich noch 1 s nach der Hupe die Augen |
+    | Trinken | **halten** = trinken, **loslassen** = schlucken, Dose hinter den Rücken | Wer erst mit vollen Backen loslässt (ab 72 %), schluckt dreimal so schnell. Wer platzt, hustet 1,3 s |
+    | Zerdrücken | noch einmal tippen | Erst mit dem KLONK steht die Uhr |
+
+*   **Der Wirt:** Sein Schatten kommt an der Plane entlang, riesengroß, mit Bauch, Schnauzer und Schlüsselbund, bleibt kurz stehen und geht zum Ausgang. Dann geht die Plane auf, und 0,45 s später zählt es: Wer jetzt noch trinkt oder zerdrückt, wird 1,8 s lang geschimpft. **Solange er den einen schimpft, kann der andere trinken.** Er kommt für beide gleich, egal was sie tun.
+
+    | Dose | Wer kommt |
+    | :--- | :--- |
+    | 1 | nur der Wirt, und er lässt sich Zeit |
+    | 2 | unter den ersten beiden ist einer harmlos: die Bedienung, Opa auf Klosuche oder der Wolpertinger. Wer sich vor denen versteckt, verliert Zeit |
+    | 3 | Der Wirt dreht sich in der Tür noch einmal um. Solange die Plane einen Spalt offen steht und der Schnauzer herausschaut, ist er noch da |
+
+*   **Anzeige:** die beiden Dosen unten im Bild, die sich zusammenziehen, je leerer sie sind. Die Backen sieht man im Gesicht und am Ring der Fässer. Die Zeiten stehen mit Kreide auf der Bordwand.
+*   **Gegnerin für Übriggebliebene:** Burgl von der Landjugend. Ihr gehört der Bulldog. Gegen einen Partygast gewinnt sie jedes vierte Duell, gegen einen Anfänger drei von vier.
+*   **Musik:** Schumanns *Fröhlicher Landmann*, dumpf durch die Plane (`MusicPlayer.setMuffled()`) und laut, solange sie offen ist. Dazu Grillen, Kies und der Schlüsselbund: Wer da kommt, kann man auch hören.
+*   **Schluss:** ein Rülpser, zweimal vom Silo zurück, dann ist die Batterie vom Bulldog leer.
+*   **Wertung:** `1,4 + 7,4 · e^(−(Zeit − 25) / 17)`, dazu 0,9 für den Sieger: 25 s sind 8,8, 30 s 6,9, 36 s 5,3, 45 s 3,7 Punkte. Fehler sind Frühstart, Husten und Erwischtwerden.
+*   **Weltrekord:** die schnellste einzelne Dose, 7,50 s.
+*   **Wie viele schaffen sie?** Simulierte Spieler (Mitte, alle drei Dosen): Anfänger 37 s, Partygast 33 s, Stammgast 30 s, Champion 28 s. Jede Stufe schlägt die darunter in acht bis neun von zehn Duellen. Hämmern, Festhalten und Nichtstun bringen nichts, und wer nie zur Plane schaut, verliert vier von fünf Duellen gegen einen, der es tut. Ein Duell dauert etwa eine Minute.
+*   **Alkohol-Auswirkung:** +0,4 ‰. Ausdauer macht die Backen größer, schlechte Technik die Blase schneller und den Weg zum Mund länger. Ein oder zwei Getränke davor helfen einem Partygast ein wenig, ab 1,2 ‰ schadet jedes weitere.
+*   **Die acht Tricks:** Jeder hat seinen **einmal in drei Dosen**, und er kommt von selbst. In der ersten Dose nie, da lernt man noch. Haben beide einen, der seinen eigenen Moment braucht, bekommt der eine Dose 2 und der andere Dose 3. Wer den Wirt dafür braucht, zu dem kommt er in dieser Dose zuerst. Nur der Engel wartet nicht, und eine Eisenstirn hat man den ganzen Abend.
+
+    | Trick | Wann | Was er tut | Was es kostet | Was man sieht |
+    | :--- | :--- | :--- | :--- | :--- |
+    | Stammgast (Sepp, Vroni) | der Schatten vom Wirt kommt | Dieter nimmt die Dose, solange der Wirt schaut („MINE!“). Der Daumen darf unten bleiben, danach geht es sofort weiter | einen Schluck, 3 % | Dieter taucht hinter dem Strohballen auf, pfeift auf zwei Fingern und trinkt. Er ist Richter, er darf das („EVENING, DIETER!“) |
+    | Turboschlund (Xaver, Resi) | Dose angesetzt, höchstens 88 % drin | ein Zug, ein Drittel weg | viermal **Schluckauf**, je 0,6 s | SCHLURP!, die Dose zieht sich zusammen, der Schluck wandert den Hals hinunter, HIC! mit Luftsprung |
+    | Charmeur (Flori, Zenzi) | der Schatten vom Wirt kommt | Die Kuh stellt sich davor. Der Wirt sieht eine Kuh („NICE COW.“), dahinter wird weitergetrunken | sie will ein Bussi, 0,5 s | Kussherz, die Kuh steigt mit Blumenkranz auf den Anhänger. Ihre Zunge kommt überall hin |
+    | Raketenfurz (Hias, Gretl) | Dose angesetzt | hebt ab und trinkt oben 17 % | Clara hält sich die Nase zu | grüne Wolke, zwei Beine in der Luft, eine Landung, die die Bretter merken. Der andere hält sich die Nase zu |
+    | Schläfer (Wastl, Toni) | die Plane geht auf | schläft im Stehen und nuckelt weiter, auch wenn der Wirt schaut („SHHH!“) | wacht mit Husten auf, 0,65 s | Zipfelmütze, und auf der Dose ein Schnuller |
+    | Jodler (Korbi, Mitzi) | die Plane geht auf | das Echo antwortet hinter dem anderen, und der Wirt schaut nur noch den an („WAS THAT YOU?“) | 0,8 s fürs Jodeln, und Svetlana hasst es | beide Hände am Mund, Ringe, und der andere weiß von nichts |
+    | Glückspilz (Girgl, Liesl) | beim ersten Missgeschick, auch schon in Dose 1 | zu früh gestochen: ein Schirm. Zu voll genommen: er klopft auf den Rücken. Erwischt: Aus der Dose wird ein Blumentopf („NICE GERANIUMS!“) | nichts, aber nur einmal | der Engel, klein und mit Schirm, oder zwei Hände voll Geranien |
+    | Eisenleber (Alois, Traudl) | nach dem letzten Tropfen | die Dose wird an der Stirn von selbst platt, der Tipp entfällt. Unter den Augen vom Wirt wartet sie | nichts | CLANG!, und es ist nicht die Stirn, die nachgibt |
+
+*   **Was die Tricks bringen:** Simuliert, je 500 Duelle gegen jemanden, der gleich gut ist und keinen Trick hat: Mit Trick gewinnt man 52 bis 71 von 100 Duellen statt etwa 50. Mit dem, was die Jury dafür gibt oder nimmt, sind das 0,1 bis 0,9 Punkte. Am meisten bringen einem Anfänger Dieter und der Engel, einem Champion die Kuh und Dieter. Jodler und Eisenstirn bringen Zeit, aber wenig Punkte.
+*   **Eine Sprechblase nach der anderen:** Der Wirt hat das erste Wort. Solange er redet oder schimpft, sagt sonst keiner etwas, der Schluckauf steht dann nur am Fass.
+
+### Disziplin 6, das Finale: „Der Volksfestlauf“ (*The Fair Run*)
+*Laufen, stehen bleiben, ruhige Hand beweisen, weiterlaufen: wie der Biathlon in „Winter Games“, nur mit Weißbier. Los geht es um Mitternacht, im Ziel geht die Sonne auf.*
+
+> **Stand:** Der Lauf ist spielbar, `js/disciplines/fair-run/`. Die Regeln stehen ohne Bild und Ton in `course.js` (Strecke, lang und kurz, Hindernisse) und `Runner.js` (Beine, Puls, Missgeschicke), der Ablauf in `FairRun.js`. Was man sieht: `backdrop.js` (Himmel, Alpen, Dorf), `rides.js` (Fahrgeschäfte), `stalls.js` und `sights.js` (Buden und Sehenswürdigkeiten), `ground.js` (der Weg), `things.js` (was im Weg ist), `folk.js` (alle Figuren von der Seite), `scene.js` (alles zusammen), `finish.js` (hinter der Ziellinie), `hud.js`. Die Stationen liegen in `stations/`. Die acht Tricks: `tricks.js` (Zahlen und Texte), `trickViews.js` und `stations/heavenView.js` (Bilder), `trickNoises.js` (Geräusche). Geprüft in `tests/fair-run.test.mjs` und `tests/run-tricks.test.mjs`, simulierte Läufer in `tests/run-bots.mjs`.
+
+*   **Einer nach dem anderen**, der Letzte der Gesamttabelle zuerst, der Führende zuletzt (`chase: true`).
+*   **Zwei Knöpfe:** **A halten** = rennen (118 px/s), loslassen = traben (62 px/s). **B** = springen, 0,6 s in der Luft.
+*   **Puls:** Rennen füllt ihn in 9,5 s, Traben leert ihn doppelt so schnell. Voll heißt Seitenstechen: 1,9 s fast stehen bleiben und danach nur halb erholt. Man sieht ihn am Ring von Fass A und an roten Backen, hört ihn als Herzschlag, und die Kapelle wird schneller.
+*   **Was im Weg ist:**
+
+    | Sorte | Was | Wer trabt | Wer rennt |
+    | :--- | :--- | :--- | :--- |
+    | liegt da | Bierpfütze, Huhn, Kiste, Waldis Leine, Zuckerwatte, Strohballen, Gans (kommt entgegen), das Tau vom Unterdorf, der Schlauch der Feuerwehr, Schlafende | muss springen | muss springen |
+    | hoch | die Bedienung mit fünf Mass (kommt entgegen) | duckt sich von selbst | hat sie im Gesicht |
+    | geht hin und her | zwei, die singen, die Blaskapelle, die Kuh, der Bulldog, Opa | wartet höflich („AFTER YOU“) | braucht die Lücke |
+
+    Ein Missgeschick kostet 1,5 bis 2,4 s, und ausgeruht ist man danach nicht. Wer in einer Lücke schon drin ist, wird durchgelassen. Den Tieren passiert nie etwas.
+*   **Jeden Abend neu, für alle gleich:** Was im Weg liegt, würfelt der Erste aus (`dice(seed)`), alle anderen laufen dieselbe Strecke.
+*   **Der Schatten:** Der bisher Schnellste läuft als Schatten mit. An jeder Station gibt es eine Zwischenzeit mit dem Abstand zu ihm.
+*   **Strecke:** gut 1000 m in fünf Abschnitten: Festzelt, Budengasse, Vieh, Technik, Morgen hinter den Wohnwagen. **Ab fünf Spielern die kurze** (`SHORT`): dieselben Stationen, weniger dazwischen, rund 20 s schneller, ohne Weltrekord.
+*   **Laternen** stehen in den Lücken (`Course.lampPoles()`), nie unter einem Dach oder Wagen, und an Start und Ziel hängen sie am Tor.
+*   **Licht:** neun Stufen von Mitternacht bis Sonnenaufgang, jede nur eine andere Palette (`fair0` bis `fair8`, `far0` bis `far8` in `render/light.js`, Bilder in `render/plate.js`). Beim Training ist es Vormittag.
+*   **Musik:** Offenbachs *Höllengalopp*, so schnell wie der Puls (`MusicPlayer.setPace()`). Im Karussell die Drehorgel mit *Über den Wellen*, und im Rückwärtsgang von hinten nach vorn (`wellen_retour`).
+*   **Wertung:** `1 + 8,8 · e^(−(Zeit − 91) / 21,5)`: 91 s sind 9,8, 97 s 7,7, 103 s 6,0, 117 s 3,6 Punkte; auf der kurzen Strecke mit 70,5 und 16,5. Wer im Karussell nicht alles bei sich behält: ein Punkt Abzug. **Das Finale zählt doppelt** (`counts: 2`). **Fehler zählen als Flecken:** Jeder Zusammenstoß, jedes Seitenstechen und jeder Patzer hat schon Zeit gekostet. Die Jury sieht nur, was davon auf dem Hemd geblieben ist: je vier einen Fleck, höchstens zwei (`stainsOf`). **Weltrekord:** 86,0 s.
+*   **Wie viele schaffen sie?** Simulierte Läufer (Mitte): Anfänger 117 s, Partygast 103 s, Stammgast 99 s, Champion 97 s (kurze Strecke: 90, 81, 78, 76 s). Mit den Tricks sind es 113, 102, 98, 96 s. Auf beide Knöpfe hämmern: 149 s. Nur den Knopf halten: 176 s. Nichts tun: 213 s, und auch so kommt man ins Ziel.
+*   **Alkohol-Auswirkung:** +0,5 ‰, das Weizen. Ausdauer lässt den Puls langsamer steigen, schlechte Balance macht das Tempo kleiner, schlechte Technik den Ring beim Dosenwerfen größer, und Kraft hilft am Lukas.
+
+**Die fünf Stationen** (Regeln ohne Bild in `stations/`, die Uhr läuft weiter, der Puls sinkt derweil):
+
+| Station | Was man tut | Was schiefgeht | Puls |
+| :--- | :--- | :--- | :--- |
+| **Weizenstand** (`Wheat.js`) | Drei Leute in der Schlange: **A**, solange der Vordermann wegschaut (erst „?“, dann „!“). Dann das Glas: **A halten** kippt es. Je leerer, desto weiter muss es | Ellbogen und ein Platz zurück; zu weit gekippt: Schaum in der Nase, Niesen, 1 s | egal |
+| **Dosenwerfen** (`Alley.js`) | Der Ring kreist über den sechs platten Dosen vom Dosenstechen, **A** wirft. Drei Bälle. Wer unten zwischen zwei trifft, räumt fünf ab | Jede Dose, die stehen bleibt: eine Runde um den Misthaufen, mit Gans | **ruhig:** Der Ring wird bis zu viermal so groß und schneller |
+| **Würstchen** (`Grill.js`) | **A** = Wiener (4 Bissen, Puls steigt danach 10 % langsamer), **B** = halber Meter (9 Bissen, viel mehr Luft, Kraft für den Lukas). Dann **B** pusten, **A** beißen | Zu heiß: Zunge verbrannt, 1,1 s. Zu schnell: verschluckt | egal |
+| **Hau den Lukas** (`Striker.js`) | **A halten** holt aus, im richtigen Moment loslassen. So oft, bis die Glocke läutet; jeder Schlag treibt den Puls | Zu früh oder zu spät: „ONLY GRANDMA!“ | **hoch** hilft, der halbe Meter auch |
+| **Kettenkarussell** (`Ride.js`) | Dauert für alle gleich lang, gut 17 Walzertakte. **A**, wenn auf der Eins der Kirchturm im Ring ist. **B**, wenn etwas hochkommt und zwischen den Strichen ist: dreimal schlucken, das letzte Mal, wenn man schon steht. Auf halber Strecke geht es rückwärts | Eine Kuh angeschaut, den Turm verpasst, nicht geschluckt: Der Magen steigt. Ist er voll, gehen unten die Schirme auf, und es kostet einen Punkt | egal |
+
+*   **Niemand bleibt stecken.** Die Schlange rückt von selbst nach, der Ball fliegt nach 5 s allein, der Koch füttert, und nach 5 s oder sieben Schlägen macht es der Schmied mit einem Finger. Alles davon ist langsamer als selber machen.
+*   **Wiener oder halber Meter** ist ungefähr gleich schnell (Unterschied in der Simulation unter 2 s). Schwer im Magen liegt der halbe Meter erst im Karussell (`weight`).
+*   **Wem es im Karussell schlecht wird:** Es zählt, was man gegessen hat, wie viel Balance der Abend übrig gelassen hat, und ob die Blase drückt. In der Simulation behalten Champions alles bei sich, Partygäste verlieren es nüchtern fast nie und mit halbem Meter, 1 ‰ und voller Blase in 3 von 10 Fällen, Anfänger in 4 bis 9 von 10. Danach torkelt man, je schlechter einem ist, desto länger (0,5 bis 2,9 s).
+*   **Die Schlange und das Würfeln** sind für alle an einem Abend gleich (`dice(seed + 7)`).
+*   **Nahaufnahmen:** Weizen, Dosen, Wurst und Karussell zeigt ein Rahmen in der Mitte (`panel.js`), die Schlange, die Strafrunden und der Lukas bleiben in der Laufansicht (`outside.js`).
+
+**Blase und Boxenstopp** (`Runner.js`, Regeln vor Ort in `stations/Loo.js`, die Verstecke in `stations/spots.js`):
+
+*   **Die Blase** ist der Ring von Fass B. Sie füllt sich von selbst, mit jedem Promille vom Abend schon am Start ein Stück weiter, und das Weizen kommt über eine halbe Minute nach. Ab 72 % läuft man mit zusammengekniffenen Knien (10 % langsamer), ab 90 % springt man nicht mehr, bei 100 % muss man.
+*   **Abbiegen:** An den vier Schildern „WC 2 KM“ mit **B**, sobald sich ein Drittel angesammelt hat; ein grünes B hüpft dann auf dem Schild. Dort liegt nie etwas im Weg. Wer bis zum Äußersten wartet, muss dort los, wo er gerade ist: Der Weg ist um die Hälfte weiter, und es zählt als Patzer.
+*   **Spurt:** **A hämmern.** Alle paar Meter steht wieder ein Schild, darauf steht 2 KM. Die Tür ist zu, im Herz sind zwei Augen: *Occupied!*
+*   **Kreativ werden:** **A halten**, solange keiner da ist. Wer brummt, kommt gleich (*Stop!*), dann schaut er. Je voller die Blase, desto länger dauert es.
+
+    | Schild | Wo | Wem es gehört | Was davon wird |
+    | :--- | :--- | :--- | :--- |
+    | 1, vor dem Weizen | Geranien | dem Wirt, er macht das Fenster auf | Sie blühen, bis die Schmetterlinge kommen |
+    | 2, vor den Dosen | Tuba | dem Tubisten, er kommt oft | Wer drin wohnt, spannt den Schirm auf |
+    | 3, vor der Wurst | Kühler vom Bulldog | Burgl | Er dampft und macht zufrieden die Lampen halb zu |
+    | 4, vor dem Lukas | Feuertonne | der Feuerwehr | Das Feuer geht aus |
+
+*   **Wann lohnt es sich?** Schild 2 ist am schnellsten (und macht die Hand für die Dosen ruhig), Schild 3 kostet 1 bis 2,5 s mehr, gar nicht abbiegen 2 bis 5 s. Schild 1 geht nur, wenn man vorher schon ordentlich getrunken hat.
+*   **Niemand bleibt stecken:** Man läuft auch ohne Hämmern an, und nach 2,4 s ohne Daumen hilft die Natur.
+*   Zu sehen sind immer nur Hut oder Frisur, bei Männern wie bei Frauen. Erst wer erwischt wird oder fertig ist, steht auf.
+
+**Hinter der Ziellinie** (`finish.js`): noch zwei Schritte mit den Armen oben, dann die Knie, dann das Gras. Dort liegen schon alle, die an dem Abend vorher dran waren (`evening.field`). Die Feuerwehr kommt mit der Schubkarre, deckt zu und stellt eine Mass daneben, falls jemand aufwacht.
+
+**Die acht Tricks** (`tricks.js`): Jeder hat seinen auf jedem Lauf, lang oder kurz, und er kommt von selbst, immer an derselben Stelle. Einen dritten Knopf braucht niemand.
+
+| Trick | Wo | Was er tut | Was es kostet | Was man sieht |
+| :--- | :--- | :--- | :--- | :--- |
+| Stammgast (Sepp, Vroni) | Weizenstand | Die Schlange tritt zur Seite, das Glas trinkt man selber | nichts | Dieter steht seit vier Uhr ganz vorn und winkt mit dem Weizen („HERE!“). Über der Theke hängt sein Handtuch |
+| Turboschlund (Xaver, Resi) | Würstchen | Die ganze Wurst in einem Zug, ohne Pusten | Sie liegt im Karussell schwerer im Magen, und man hat viermal Schluckauf | SCHLURP!, Senf und Servietten fliegen hinterher, und der Koch hängt noch an der Gabel. HIC! mit Luftsprung |
+| Charmeur (Flori, Zenzi) | *Miss Milk: The Final* | Die Siegerin springt vom Podest und trägt einen gut vier Sekunden im Galopp, über alles, was im Weg liegt. Vor einem WC-Schild hält sie an, wenn die Blase es braucht | Sie will ein Bussi, 0,7 s | Blumenkranz, Glocke, Herzen, eine Zunge wie ein Fußabstreifer. Auf dem Podest steht ein Schild: BACK SOON |
+| Raketenfurz (Hias, Gretl) | gleich nach der Wurst | Zweieinhalb Sekunden Tiefflug über alle Hindernisse | Clara hält sich die Nase zu | Kraut trifft Wurst: Feuer, grüne Wolken, und ein Huhn, das nebenher fliegt und sich wundert |
+| Schläfer (Wastl, Toni) | Karussell, ab dem Rückwärtsgang | Schläft, und im Schlaf kommt nichts mehr hoch | Rennen kann man im Schlaf nicht: Er schlafwandelt ins Ziel | Zipfelmütze und Schnarchblase, unten legt das ganze Dorf den Finger auf den Mund. Dann mit der Kerze in der Hand zur Linie, wo der Hahn kräht: GOOD MORNING! |
+| Jodler (Korbi, Mitzi) | nach dem Weizen und nach der Wurst | Was im Weg ist, hüpft über die Absperrung, auch die Pfütze | Svetlana hasst es | beide Hände am Mund, Ringe, und die Alpen antworten: DIO... DIO.. DI. |
+| Glückspilz (Girgl, Liesl) | am ersten WC-Schild | Der Engel lässt an zwei Seilen ein eigenes Häusl herunter. Kein Spurt, kein Verstecken | nichts, aber nur einmal | Es ist aus Gold, es ist frei, es gibt Papier und eine Zeitung |
+| Eisenleber (Alois, Traudl) | Hau den Lukas | Ein Schlag mit der Stirn, und die Glocke läutet | nichts | Nieten auf der Stirn, Funken, und daneben lehnt der Hammer, den keiner gebraucht hat |
+
+*   **Was die Tricks bringen:** Simuliert auf beiden Strecken: bis zu 4 s, meistens 1 bis 3. Mit dem, was die Jury dafür gibt oder nimmt, sind das 0 bis gut 1 Punkt. Am wenigsten hat ein Champion vom Schläfer, denn dem wird es auch wach nicht schlecht; ein Anfänger spart damit in jedem zweiten Lauf den Punktabzug.
+*   **Der Schatten** des Schnellsten reitet mit, wenn der Schnellste geritten ist.
 
 ---
 
@@ -173,8 +319,9 @@ Kraft und Ausdauer steigen anfangs und dann kaum noch, Balance und Technik falle
 | Trichter-Exen | Ausdauer, Technik | +0,4 | – (erste Disziplin) |
 | Masskrug-Stemmen | Kraft, Ausdauer, Balance | −0,1 | hilft, aber nur einer oder zwei |
 | Fingerhakeln | Kraft, Ausdauer, Technik | −0,1 | hilft ein wenig, aber nur einer |
-| Kronkorken-Flippen (geplant) | Technik | 0 | schadet |
-| Lauf über den Rummelplatz (Finale, Idee) | alle vier | offen | offen |
+| Kronkorkenschnippen | Technik | 0 | schadet, je mehr, desto deutlicher |
+| Dosenstechen | Ausdauer, Technik | +0,4 | einer oder zwei helfen ein wenig |
+| Volksfestlauf (Finale) | Kraft, Ausdauer, Balance, Technik | +0,5 | hilft am Lukas, stört beim Dosenwerfen; ab dem dritten wird man langsam |
 
 ### Stärke der Getränke
 

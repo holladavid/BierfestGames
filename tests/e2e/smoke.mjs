@@ -11,8 +11,9 @@
  *    ceremony and rematch of the whole tournament.
  * 5. Every shape of screen: how much of the tent it shows, and whether the barrels work.
  * 6. Full screen: the button on Android, the card on an iPhone, the key on a computer.
+ * 7. Training, by touch and by keyboard: choose, play, again, start over, enough; no record is broken.
  *
- * Env: PLAYERS=2 for a quick run, ONLY=screens for parts 5 and 6 alone, SHOTS=<dir> to keep screenshots,
+ * Env: PLAYERS=2 for a quick run, ONLY=screens for parts 5 and 6 alone, ONLY=training for part 7, SHOTS=<dir> to keep screenshots,
  *      ALLOW_MISSING_IMAGES=1 if the binary art is not checked out.
  */
 import assert from 'node:assert/strict';
@@ -254,6 +255,97 @@ async function playTurn(page, { pauseOnce = false, shots = false } = {}) {
 }
 
 /** The whole table pulls while the jury thinks, then somebody taps for the next one. */
+/**
+ * A whole table, one cap each in turn: a thumb on A for direction and strength, and one on B that blows.
+ * Everybody aims at a mat, and the jury looks at two of them at a time.
+ */
+async function capsTurn(page, { shots = false } = {}) {
+    await inState(page, 'PLAYING');
+    await turnPhase(page, 'INTRO');
+    await sleep(450);
+    if (shots) await shot(page, '60_caps_rules');
+    const seats = await page.evaluate(() => window.app.tournament.activePlayers.length);
+    await tapCanvas(page, 160, 120);
+    await turnPhase(page, 'PLAYING');
+    if (shots) {
+        await page.waitForFunction(() => window.app.runner.run.phase === 'RITUAL');
+        await sleep(700);
+        await assertPictureFree(page, 'during a ritual at the table');
+        await shot(page, '60_caps_ritual');
+    }
+    await giveFingers(page);
+    await page.evaluate(async () => {
+        const { MATS, START, speedFor } = await import('/js/disciplines/bottle-caps/Table.js');
+        window.puffs = 0;
+        let down = false;
+        let turn = -1;
+        let mat = null;
+        const press = (wanted) => {
+            if (down === wanted) return;
+            down = wanted;
+            window.finger('a', wanted ? 'pointerdown' : 'pointerup', 61);
+        };
+        let blown = 0;
+        const tick = () => {
+            const { run, phase } = window.app.runner;
+            if (window.app.stateMachine.currentState !== 'PLAYING' || phase === 'FINISHED') { press(false); return; }
+            const { finger } = run;
+            if (window.app.menu.isOpen || window.app.resumeTimer > 0) press(false);
+            else if (run.phase === 'RITUAL') press(Math.floor(performance.now() / 120) % 2 === 0); // seen it
+            else if (run.phase === 'AIM') {
+                if (turn !== run.turn) { turn = run.turn; mat = MATS[(run.turn * 5) % MATS.length]; }
+                const angle = Math.atan2(mat.x, mat.z - START);
+                if (finger.locked === null) press(run.age > 0.25 && (Math.abs(finger.angle - angle) < 0.03 || run.age > 4));
+                else press(finger.metres + 2 * (finger.metres - (window.wasBent ?? 0)) < Math.hypot(mat.x, mat.z - START)); // a slow machine sees it late
+                window.wasBent = finger.metres;
+            } else {
+                press(false);
+                const { cap } = run;
+                const short = run.phase === 'SLIDE' && !cap.gone && cap.z < mat.z && Math.hypot(cap.vx, cap.vz) < speedFor(mat.z - cap.z - 0.05);
+                if ((short || (run.phase === 'SLIDE' && !window.puffs)) && performance.now() - blown > 260) {
+                    blown = performance.now();
+                    window.finger('b', 'pointerdown', 62);
+                    setTimeout(() => window.finger('b', 'pointerup', 62), 40);
+                }
+                if (run.phase === 'COUNT' && finger.breath < 0.95) window.puffs++;
+            }
+            requestAnimationFrame(tick);
+        };
+        tick();
+    });
+    if (shots) {
+        await page.waitForFunction(() => window.app.runner.run.finger.bent > 0.35);
+        await shot(page, '61_caps_bent');
+        assert.equal(await song(page), 'augustin');
+        await page.waitForFunction(() => window.app.runner.run.phase === 'SLIDE');
+        await shot(page, '61_caps_slide');
+        await tapButton(page, 'btn-pause');
+        await sleep(400);
+        await shot(page, '62_caps_pause');
+        await tapStart(page);
+        await page.waitForFunction(() => window.app.resumeTimer <= 0 && !window.app.menu.isOpen);
+        await page.waitForFunction(() => window.app.runner.run.round === 4 && window.app.runner.run.phase === 'AIM', null, { timeout: 240000 });
+        await assertPictureFree(page, 'with everything on the table');
+        await shot(page, '63_caps_last_round');
+    }
+    await turnPhase(page, 'FINISHED', 260000);
+    await toResultCard(page);
+    if (shots) await shot(page, '64_caps_result');
+    const { sums, caps, puffs, best } = await page.evaluate(() => {
+        const { runner } = window.app;
+        return { sums: runner.outcomes.map(({ value }) => value), caps: runner.outcomes.map((outcome) => outcome.caps.length), puffs: window.puffs, best: Math.max(...runner.results.map((r) => r.calculated_score)) };
+    });
+    assert.deepEqual(caps, Array(seats).fill(5), 'five caps for everybody');
+    assert.ok(sums.reduce((a, b) => a + b) >= seats * 3, `hardly anybody has hit anything: ${sums}`);
+    assert.ok(best > 1 && puffs > 0, 'nobody could blow');
+    await tapStart(page);
+    for (let left = seats; left > 0; left -= left % 2 || 2) {
+        await page.waitForFunction((n) => { const { tournament, scoringScreen, stateMachine } = window.app; return stateMachine.currentState === 'JUDGES_SCORING' && tournament.pending?.length - tournament.judged === n && scoringScreen.timer < 1; }, left);
+        await throughJury(page);
+    }
+    return sums;
+}
+
 async function throughJury(page, { shots = false } = {}) {
     await inState(page, 'JUDGES_SCORING');
     if (await page.evaluate(() => Boolean(window.app.scoringScreen.tug))) {
@@ -422,6 +514,168 @@ async function duelTurn(page, { shots = false } = {}) {
     await tapStart(page);
     await throughJury(page, { shots: false });
     return wins;
+}
+
+/** Across the whole fair with two thumbs; whoever is not the first one has a shadow beside them. */
+async function fairTurn(page, { shots = false, first = false } = {}) {
+    await inState(page, 'PLAYING');
+    await turnPhase(page, 'INTRO');
+    await sleep(500);
+    if (shots) await shot(page, '79a_run_rules');
+    assert.equal(await page.evaluate(() => Boolean(window.app.runner.run.ghost)), !first, 'the shadow of the fastest');
+    await tapCanvas(page, 160, 120);
+    await turnPhase(page, 'WARMUP');
+    if (shots) {
+        await sleep(700);
+        await shot(page, '79a_run_ritual');
+    }
+    await sleep(450);
+    await tapStart(page);
+    await turnPhase(page, 'PLAYING');
+    assert.equal(await song(page), 'cancan', 'nobody runs without it');
+    await giveFingers(page);
+    await page.evaluate(async () => {
+        const { legs } = await import('/tests/run-bots.mjs');
+        const bot = legs('regular', Math.random, { loo: [2] });
+        const down = [false, false];
+        const press = (side, wanted) => {
+            if (down[side] === wanted) return;
+            down[side] = wanted;
+            window.finger(side ? 'b' : 'a', wanted ? 'pointerdown' : 'pointerup', 81 + side);
+        };
+        const tick = () => {
+            const { run, phase } = window.app.runner;
+            if (window.app.stateMachine.currentState !== 'PLAYING' || phase === 'FINISHED') return [0, 1].forEach((side) => press(side, false));
+            const { runs, jumps } = window.app.menu.isOpen || window.app.resumeTimer > 0 ? {} : bot(run.runner);
+            press(0, Boolean(runs));
+            press(1, Boolean(jumps));
+            requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+    });
+    const past = (n) => page.waitForFunction((k) => window.app.runner.run.runner.splits.length >= k, n, { timeout: 60000 });
+    await page.waitForFunction(() => window.app.runner.run.runner.x > 500);
+    await assertPictureFree(page, 'while somebody is running');
+    if (shots) {
+        await shot(page, '79b_run_tent');
+        await past(1);
+        await shot(page, '79c_run_station');
+        await tapButton(page, 'btn-pause');
+        await sleep(400);
+        assert.equal(await song(page), null, 'the band goes on while paused');
+        await tapStart(page); // RESUME is preselected
+        await page.waitForFunction(() => window.app.resumeTimer <= 0 && !window.app.menu.isOpen);
+        for (const [id, phase] of [['wheat', 'GLASS'], ['loo', 'DOOR'], ['loo', 'SPOT'], ['cans', null], ['sausages', null], ['lukas', null]]) {
+            await page.waitForFunction(([id, phase]) => { const { station } = window.app.runner.run.runner; return station?.id === id && (!phase || station.rules.phase === phase); }, [id, phase], { timeout: 90000 });
+            await sleep(700);
+            await shot(page, `79d_run_${id}${phase === 'SPOT' ? '_spot' : ''}`);
+        }
+        await page.waitForFunction(() => window.app.runner.run.runner.splits.length === 4 && !window.app.runner.run.runner.station, null, { timeout: 60000 });
+        await shot(page, '79e_run_dawn');
+        for (const [bar, tune] of [[4, 'wellen'], [12, 'wellen_retour']]) {
+            await page.waitForFunction((from) => { const { station } = window.app.runner.run.runner; return station?.id === 'carousel' && station.rules.bar > from; }, bar, { timeout: 120000 });
+            assert.equal(await song(page), tune, 'the organ goes round the way everything else does');
+            await shot(page, `79e_run_${tune}`);
+        }
+    }
+    await turnPhase(page, 'FINISHED', 400000);
+    await sleep(shots ? 5000 : 900);
+    if (shots) await shot(page, '79f_run_finish');
+    await toResultCard(page);
+    if (shots) await shot(page, '79g_run_result');
+    const { splits, time, hits, cans, snack, stops, spat, perk, tricks } = await page.evaluate(() => { const { splits, time, hits, cans, snack, stops, spat, perk, tricks } = window.app.runner.run.runner; return { splits: splits.length, time, hits, cans, snack, stops, spat, perk, tricks }; });
+    assert.equal(splits, 5, 'five stations');
+    assert.ok(cans !== null && snack, 'nobody gets past the alley and the sausages');
+    assert.ok(stops >= 1, 'what is drunk wants out');
+    assert.ok(perk && tricks[perk] >= 1, `everybody has a trick, and it happens on every run: ${perk}, ${JSON.stringify(tricks)}`);
+    assert.ok(time > (PLAYERS < 5 ? 75 : 55) && time < 170, `${time} s`); // from five on it is the short course
+    await tapStart(page);
+    await throughJury(page, { shots: false });
+    return `${time.toFixed(1)} s, ${hits} bumps, ${cans} cans left, a ${snack} sausage, ${stops} times to the loo, the trick: ${perk}${spat ? ', umbrellas' : ''}`;
+}
+
+/** Three cans each behind the tent. The left one knows how it is done, the right one has never done it before. */
+async function cansTurn(page, { shots = false } = {}) {
+    await inState(page, 'PLAYING');
+    await turnPhase(page, 'INTRO');
+    await sleep(400);
+    if (shots) await shot(page, '70_cans_rules');
+    assert.equal(await song(page), 'landmann', 'nothing to be heard from inside');
+    const house = await page.evaluate(() => Boolean(window.app.tournament.activePlayers[1].house));
+    await tapCanvas(page, 60, 120);
+    if (!house) await tapCanvas(page, 260, 120);
+    await turnPhase(page, 'WARMUP');
+    if (shots) {
+        await sleep(900);
+        await shot(page, '70_cans_rituals');
+    }
+    await tapCanvas(page, 160, 100);
+    await turnPhase(page, 'PLAYING');
+    await giveFingers(page);
+    await page.evaluate(async (alone) => {
+        const { default: Head } = await import('/js/disciplines/can-stab/burgl.js');
+        const heads = [
+            new Head(Math.random, { delay: 0.1, off: 0.02, wants: 0.8, unsure: 0.04, dreams: 0, fooled: 0 }),
+            new Head(Math.random, { delay: 0.35, off: 0.12, wants: 0.75, unsure: 0.2, dreams: 0.6, fooled: 0.9 })
+        ];
+        window.bothDown = 0;
+        window.starts = 0;
+        window.visitors = [];
+        const down = [false, false];
+        const press = (side, wanted) => {
+            if (down[side] === wanted) return;
+            down[side] = wanted;
+            window.finger(side ? 'b' : 'a', wanted ? 'pointerdown' : 'pointerup', 71 + side);
+        };
+        let last = performance.now();
+        const tick = (now) => {
+            const { run, phase } = window.app.runner;
+            const dt = Math.max(0.001, Math.min(0.1, (now - last) / 1000));
+            last = now;
+            if (window.app.stateMachine.currentState !== 'PLAYING' || phase === 'FINISHED') return [0, 1].forEach((side) => press(side, false));
+            const busy = run.phase === 'CAN' && !window.app.menu.isOpen && window.app.resumeTimer <= 0;
+            [0, 1].forEach((side) => { if (!side || !alone) press(side, busy && heads[side].decide(dt, run.round, side)); });
+            const { who } = run.round.patrol;
+            if (who && window.visitors.at(-1) !== who) window.visitors.push(who);
+            if (run.round.drinkers.every(({ visible }) => visible)) window.bothDown++;
+            if (window.app.input.isPressed('START')) window.starts++;
+            requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+    }, house);
+    await page.waitForFunction(() => window.app.runner.run.round.drinkers[0].left < 0.9);
+    await assertPictureFree(page, 'while two are drinking');
+    if (shots) {
+        await shot(page, '71_cans_drinking');
+        await page.waitForFunction(() => ['looks', 'scolds'].includes(window.app.runner.run.round.patrol.does));
+        await shot(page, '72_cans_host');
+        await tapButton(page, 'btn-pause');
+        await sleep(400);
+        assert.equal(await song(page), null, 'the band goes on while paused');
+        await tapStart(page); // RESUME is preselected
+        await page.waitForFunction(() => window.app.resumeTimer <= 0 && !window.app.menu.isOpen);
+    }
+    await turnPhase(page, 'FINISHED', 200000);
+    if (shots) {
+        await sleep(1900);
+        await shot(page, '73_cans_burp');
+        await sleep(2100);
+        await shot(page, '74_cans_battery');
+    }
+    await toResultCard(page);
+    if (shots) await shot(page, '75_cans_result');
+    const { done, totals, both, starts, visitors } = await page.evaluate(() => {
+        const { run } = window.app.runner;
+        return { done: run.done.map((cans) => cans.length), totals: run.totals, both: window.bothDown, starts: window.starts, visitors: window.visitors };
+    });
+    assert.deepEqual(done, [3, 3], 'three cans each');
+    assert.ok(totals[0] < totals[1], `looking at the canvas does not help: ${totals}`);
+    assert.ok(both > 5, 'two fingers at once are not two who drink');
+    assert.equal(starts, 0, 'two fingers at once are not START');
+    assert.ok(visitors.includes('host'), 'nobody has come round');
+    await tapStart(page);
+    await throughJury(page, { shots: false });
+    return totals.map((total) => total.toFixed(1));
 }
 
 /** One turn of Mass Lift, from the rules card to the judges. */
@@ -644,9 +898,68 @@ async function landscapeTournament(browser, base) {
     await sleep(1000);
     await shot(page, '59c_overall');
     await tapCanvas(page, 40, 100);
+
+    // Bottle Caps: up to four at a table, one cap each in turn
+    const groups = Math.ceil(PLAYERS / 4);
+    for (let turn = 0; turn < groups; turn++) {
+        await page.waitForFunction(() => ['BREAK', 'PLAYING'].includes(window.app.stateMachine.currentState));
+        const thirsty = await page.evaluate(() => window.app.tournament.activePlayers.filter(({ drinks }) => drinks > 0).length);
+        for (let n = 0; n < thirsty; n++) await takeBreak(page, 0);
+        const group = await page.evaluate(() => window.app.tournament.turnName);
+        const sums = await capsTurn(page, { shots: turn === 0 });
+        log(`Bottle Caps ${turn + 1}/${groups}: ${group} ${sums.join(' ')}`);
+    }
+    await inState(page, 'SUMMARY');
+    await sleep(900);
+    await shot(page, '65_caps_table');
+    assert.equal(await page.evaluate(() => window.app.tournament.results.length), PLAYERS);
+    await tapCanvas(page, 40, 100);
+    await page.waitForFunction(() => window.app.standingsPage === 'overall');
+    await sleep(1000);
+    await shot(page, '66_overall');
+    await tapCanvas(page, 40, 100);
+
+    // Can Stab: two at a time again, outside
+    for (let turn = 0; turn < duels; turn++) {
+        await page.waitForFunction(() => ['BREAK', 'PLAYING'].includes(window.app.stateMachine.currentState));
+        const thirsty = await page.evaluate(() => window.app.tournament.activePlayers.filter(({ drinks }) => drinks > 0).length);
+        for (let n = 0; n < thirsty; n++) await takeBreak(page, 0);
+        const pair = await page.evaluate(() => window.app.tournament.turnName);
+        const totals = await cansTurn(page, { shots: turn === 0 });
+        log(`Can Stab ${turn + 1}/${duels}: ${pair} ${totals.join(' ')}`);
+    }
+    await inState(page, 'SUMMARY');
+    await sleep(900);
+    await shot(page, '76_cans_table');
+    assert.equal(await page.evaluate(() => window.app.tournament.results.length), PLAYERS, 'everybody has a result, Burgl has none');
+    await tapCanvas(page, 40, 100);
+    await page.waitForFunction(() => window.app.standingsPage === 'overall');
+    await sleep(1000);
+    await shot(page, '77_overall');
+    await tapCanvas(page, 40, 100);
+
+    // The Fair Run: one after the other, the leader last
+    for (let turn = 0; turn < PLAYERS; turn++) {
+        await page.waitForFunction(() => ['BREAK', 'PLAYING'].includes(window.app.stateMachine.currentState));
+        const { thirsty, name, last } = await page.evaluate(() => {
+            const { tournament } = window.app;
+            return { thirsty: tournament.activePlayers.filter(({ drinks }) => drinks > 0).length, name: tournament.turnName, last: tournament.standings()[0].player.name };
+        });
+        if (turn === PLAYERS - 1) assert.equal(name, last, 'the leader runs last');
+        for (let n = 0; n < thirsty; n++) await takeBreak(page, 0);
+        log(`Fair Run ${turn + 1}/${PLAYERS}: ${name} ${await fairTurn(page, { shots: turn === 1, first: turn === 0 })}`);
+    }
+    await inState(page, 'SUMMARY');
+    await sleep(900);
+    await shot(page, '79h_run_table');
+    await tapCanvas(page, 40, 100);
+    await page.waitForFunction(() => window.app.standingsPage === 'overall');
+    await sleep(1000);
+    await shot(page, '79i_overall');
+    await tapCanvas(page, 40, 100);
     await inState(page, 'PODIUM');
-    assert.equal(await page.evaluate(() => window.app.tournament.finishedEvents), 3);
-    log('three events, the overall table and the ceremony');
+    assert.equal(await page.evaluate(() => window.app.tournament.finishedEvents), 6);
+    log('six events, the overall table and the ceremony');
     await sleep(1500);
     await shot(page, '13_podium_hoist');
     await sleep(4500);
@@ -1036,6 +1349,124 @@ async function everyScreen(browser, base) {
     }
 }
 
+// --- 7. training ---------------------------------------------------------------
+async function training(browser, base) {
+    console.log('Training');
+    const page = await openPage(browser, base, { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+    const info = () => page.evaluate(() => {
+        const { training: t, runner, records } = window.app;
+        return {
+            event: t.discipline.id, look: t.lookId, promille: t.promille, friend: t.withFriend, tries: t.triesOf().length,
+            phase: runner.phase, players: t.activePlayers.map(({ name }) => name), record: records.get(t.discipline).player_name
+        };
+    });
+    const tapSign = async (name) => {
+        const at = await page.evaluate((id) => {
+            const { trainingScreen: s, training: t } = window.app;
+            const middle = ({ x, y, w, h }) => [x + w / 2, y + h / 2];
+            if (id.startsWith('mat')) return middle(s.mats[Number(id.slice(3))]);
+            if (id === 'go') return [160, 189];
+            if (id === 'title') return [39, 189];
+            return t.rows.includes(id) ? middle(s.arrowsOf(id)[1]) : null;
+        }, name);
+        await tapCanvas(page, ...at);
+        await sleep(120);
+    };
+    await page.evaluate(() => window.app.stateMachine.transitionTo('START_SCREEN'));
+    await page.waitForFunction(() => !window.app.transition.isRunning);
+    await shot(page, '80_title_signs');
+    await tapCanvas(page, 112, 171);
+    await inState(page, 'TRAINING');
+    await sleep(700);
+    await assertPictureFree(page, 'on the training screen');
+    await tapSign('mat3');
+    await tapSign('friend');
+    await tapSign('look');
+    await tapSign('head');
+    assert.deepEqual([(await info()).event, (await info()).friend, (await info()).look, (await info()).promille], ['kronkorken', true, 'xaver', 0.8]);
+    await sleep(900);
+    await shot(page, '81_training');
+    await tapSign('mat1');
+    await tapSign('go');
+    await inState(page, 'PLAYING');
+    assert.deepEqual((await info()).players, ['XAVER']);
+    await sleep(500);
+    await shot(page, '82_training_rules');
+    await tapCanvas(page, 160, 120);
+    await turnPhase(page, 'WARMUP');
+    await sleep(600);
+    await tapCanvas(page, 160, 120);
+    await turnPhase(page, 'PLAYING');
+    await sleep(900);
+    await shot(page, '83_training_play');
+    await turnPhase(page, 'FINISHED'); // a Mass that nobody lifts goes down
+    await page.waitForFunction(() => window.app.runner.card === 'result', null, { timeout: 15000 });
+    await sleep(2300);
+    assert.equal(await page.evaluate(() => window.app.stateMachine.currentState), 'PLAYING', 'the jury is asleep, only the cow is there');
+    await shot(page, '84_training_card');
+    await tapCanvas(page, 160, 189); // AGAIN!
+    await page.waitForFunction(() => window.app.runner.phase === 'COUNTDOWN' && window.app.training.again);
+    await turnPhase(page, 'PLAYING');
+    await tapButton(page, 'btn-pause');
+    await sleep(400);
+    await shot(page, '85_training_pause');
+    await page.evaluate(() => { const { menu } = window.app; menu.menu.options[1].run(); menu.close(); }); // START OVER
+    await page.waitForFunction(() => window.app.runner.phase === 'COUNTDOWN');
+    await turnPhase(page, 'FINISHED');
+    await sleep(1300);
+    await tapCanvas(page, 160, 100); // enough seen
+    await page.waitForFunction(() => window.app.runner.card === 'result');
+    await sleep(900);
+    await tapCanvas(page, 270, 189); // ENOUGH
+    await inState(page, 'TRAINING');
+    assert.deepEqual([(await info()).tries, (await info()).record, (await info()).players], [2, null, []]);
+    await sleep(600);
+    await tapSign('title');
+    await inState(page, 'START_SCREEN');
+    log('chosen, played, again, started over, enough, all by touch');
+
+    await page.reload();
+    await page.waitForFunction(() => window.app?.isLoaded);
+    const kept = await page.evaluate(() => { const t = window.app.training; return [t.discipline.id, t.lookId, t.promille, Boolean(t.bestOf()), t.triesOf().length]; });
+    assert.deepEqual(kept, ['masskrug_stemmen', 'xaver', 0.8, true, 0]);
+    await page.context().close();
+    log('the choice and the best are still there after a reload');
+
+    const desk = await openPage(browser, base, { viewport: { width: 1280, height: 800 } });
+    const key = async (name, wait = 350) => { await desk.keyboard.press(name, { delay: 0 }); await sleep(wait); };
+    await desk.evaluate(() => window.app.stateMachine.transitionTo('START_SCREEN'));
+    await key('t', 900);
+    await inState(desk, 'TRAINING');
+    await key('ArrowRight');
+    await key('ArrowRight'); // Finger Pull
+    await key('ArrowDown');
+    await key('ArrowLeft'); // the last figure
+    await key('ArrowUp');
+    await key('ArrowUp'); // round to the friend
+    await key('ArrowRight');
+    const chosen = await desk.evaluate(() => { const t = window.app.training; return [t.discipline.id, t.look, t.withFriend, t.head]; });
+    assert.deepEqual(chosen, ['fingerhakeln', 15, true, 0]);
+    await shot(desk, '86_training_keyboard');
+    await key('ArrowLeft'); // no, the Smith
+    await key('Space', 600);
+    await inState(desk, 'PLAYING');
+    assert.equal(await desk.evaluate(() => window.app.training.turnName.endsWith('THE SMITH')), true);
+    await key('Escape');
+    assert.ok(await desk.evaluate(() => window.app.menu.isOpen), 'Escape does not pause');
+    await key('ArrowRight');
+    await key('ArrowRight');
+    await key('Space', 700); // ENOUGH
+    await inState(desk, 'TRAINING');
+    await sleep(500);
+    await key('Escape', 500);
+    await inState(desk, 'START_SCREEN');
+    await key('Space', 500); // and the evening knows nothing of it
+    await inState(desk, 'LOBBY');
+    assert.equal(await desk.evaluate(() => window.app.training.active), false);
+    await desk.context().close();
+    log('the same with the keyboard');
+}
+
 // --- 6. full screen ------------------------------------------------------------
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
 
@@ -1139,15 +1570,18 @@ const { base } = server;
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 try {
-    if (process.env.ONLY !== 'screens') {
+    if (!process.env.ONLY) {
         await landscapeTournament(browser, base);
         await portraitNotice(browser, base);
         await desktopKeyboard(browser, base);
         await twoEvents(browser, base);
         await allHands(browser, base);
     }
-    await everyScreen(browser, base);
-    await fullScreen(browser, base);
+    if (process.env.ONLY !== 'training') {
+        await everyScreen(browser, base);
+        await fullScreen(browser, base);
+    }
+    if (process.env.ONLY !== 'screens') await training(browser, base);
 } catch (error) {
     problems.push(error.stack || String(error));
 } finally {

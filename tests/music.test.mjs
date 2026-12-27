@@ -124,3 +124,22 @@ test('offline rendering gets the whole song at once', () => {
     assert.ok(soundUntil(synth) >= 20);
     player.stop();
 });
+
+test('the band is heard through the canvas until somebody opens the tent', () => {
+    const synth = fakeSynth();
+    const ramps = [];
+    synth.ctx.createBiquadFilter = () => ({
+        frequency: { value: 20000, cancelScheduledValues() {}, setValueAtTime() {}, exponentialRampToValueAtTime: (hertz, at) => ramps.push([hertz, round(at)]) },
+        connect() {}, disconnect() {}
+    });
+    const player = new MusicPlayer(synth);
+    player.playTrack(song(8), 0, { muffled: 750 });
+    assert.equal(player.canvas.frequency.value, 750);
+    player.setMuffled(5000);
+    assert.deepEqual(ramps, [[5000, 0.12]]);
+    player.playTrack(song(8), 0, {}); // inside there is nothing in the way
+    player.setMuffled(750);
+    player.stop();
+    player.setMuffled(750);
+    assert.equal(ramps.length, 1);
+});

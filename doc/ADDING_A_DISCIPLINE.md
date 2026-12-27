@@ -16,7 +16,7 @@ only has to implement the game itself. Everything around it already exists:
 The smallest complete example is `tests/fixtures/tap-sprint.js`. The full ones are
 `js/disciplines/chug-siphon/` (rhythm, one button after the other) and
 `js/disciplines/mass-lift/` (balance, a button that is held). For an event in which two meet, see
-[section 10](#10-two-at-a-time) and `js/disciplines/finger-pull/`.
+[section 10](#10-two-at-a-time) and `js/disciplines/finger-pull/`, or `js/disciplines/can-stab/`, which does not take place on the stage of the tent but behind it.
 
 Before the first line of code, find the event its place in the village: where it happens, which
 regular or animal takes part, which running joke goes on. The recipe is in
@@ -29,6 +29,7 @@ regular or animal takes part, which running joke goes on. The recipe is in
 js/disciplines/<name>/
   index.js        the description (below)
   <Name>Run.js    one turn, extends DisciplineRun
+  coach.js        what the training needs: a picture and grandpa's advice (section 12)
   scene.js, hud.js, sounds.js   optional, once the run class gets long
 ```
 
@@ -61,11 +62,13 @@ export default {
         clara: { wild: ['STEADY HANDS!'], awful: ['WEAK WRISTS.'] } // wild, happy, fair, poor, awful
     },
     promille: -0.1,              // what a run does to the blood: above 0 only where somebody drinks
+    counts: 2,                   // optional: how often its scores count in the overall table; for a finale
     needs: ['strength', 'stamina', 'balance'], // what it is about, of TRAITS in shared/promille.js
     party: 'bier_her',           // optional: the song for a good result, instead of the waltz
     tricks: {},                  // optional: what the figures' tricks do here (section 7)
     trickTexts: {},              // optional: { fart: { pro: '...', con: '...' } } for the rules card
     grip: { kind: 'handle', after: 0.8 }, // optional: the warm-up (section 3); 'handle' or 'hose'
+    coach: COACH,                // from coach.js: the training (section 12)
     createRun: (context) => new MassLiftRun(context)
 };
 ```
@@ -75,7 +78,8 @@ better result for the world record.
 
 Pick `record` so that a good run beats it and an average one does not; bots like the ones in
 `tests/chug.test.mjs` tell you what is possible. The runner does the rest: `outcome().value`
-is compared with the record, and only a strictly better result, as displayed with
+is compared with the record (unless the run has set `this.official = false`, because it was played under other
+conditions: the Fair Run does so on its short course, which it takes if `context.field` says that many take part), and only a strictly better result, as displayed with
 `metric.decimals`, replaces it. Keep the `id` once players have records under it. If you change the
 rules so much that old results say nothing any more, add `recordId: '<id>_2'`: the records start anew.
 
@@ -127,7 +131,7 @@ Keep the score curve a `static` function of the run class so that it can be test
 
 ### The warm-up
 
-With `grip` in the description a turn has a warm-up between the rules card and the countdown:
+With `grip` in the description a turn has a warm-up between the rules card and the countdown (`{ kind: null }`: the ritual without the close-up of a hand):
 first the habit of the figure (`shared/athlete/rituals/`), then its hand from close up, which takes
 hold of a `'handle'` or a `'hose'` finger by finger (`shared/athlete/closeUp.js`). `after` is the
 time the event needs in between, for a waitress or a few steps. For another thing to hold add a
@@ -208,14 +212,14 @@ Try it with a browser window of 1600 × 640, and with 1000 × 800, where there a
 
 ### The tent
 
-Every event takes place on the stage of the same tent: `shared/tent/Festzelt.js` brings the
+Nearly every event takes place on the stage of the same tent: `shared/tent/Festzelt.js` brings the
 guests, the brass band, the crowd and their voices. The middle, x 102 to 218 above the boards at
 y 172, belongs to the event.
 
 ```js
 constructor(context) {
     super(context);
-    this.tent = new Festzelt({ player: this.player });
+    this.tent = new Festzelt({ player: this.player, early: this.early }); // early: training
     this.tent.hum.start(this.synth);
 }
 animate(dt) {
@@ -236,6 +240,8 @@ destroy() { this.tent.hum.stop(); }
 *   `tent.react(act, seconds, 'WHOA!!')`: something happened. `ACTS` lists what they can do, from
     `toast` to `count`; the text is optional. The matching voices are in `tentSounds.js`.
 *   `tent.absent = ['waitress', 'dog']`: whoever is on the stage cannot be at the tables as well.
+*   An event outside does without `Festzelt` and brings a place of its own; `shared/tent/outside.js` has the sky, the meadow and
+    the canvas with the shadows on it, by night and by day (`can-stab/yard.js`). The band is then heard through the canvas: `playTrack(..., { muffled: 750 })` and `setMuffled()`.
 *   `notes` is what the band plays: `{ melody, second, low, drum }`, as `MusicPlayer.getNotes()`
     returns it. With `beat` as well, everybody sways to the song.
 
@@ -276,7 +282,8 @@ you draw on top stays with the figure. `mass-lift/figure.js` turns the state of 
 pose, and that is all there is to its animations.
 
 For a figure seen from the side (running, striking, cheering), `athleteSheet(look)` from
-`sheet.js` returns a 12-pose sprite sheet for `render/AthleteAnimator.js`. For a list,
+`sheet.js` returns a 12-pose sprite sheet and its frames. Somebody who is not on the list of players brings poses and
+a drawing of their own: `ui/opening/leads.js` with `ui/opening/Actor.js` shows how. For a list,
 `drawPortrait(ctx, look, x, y)` draws a 9 × 9 head.
 
 A new hairstyle, hat or colour belongs in `looks.js` and in the three files that draw it
@@ -343,6 +350,8 @@ how loud they are.
 
 ## 10. Two at a time
 
+With `chase: true` everybody runs alone, but the last one of the overall table starts first and the leader last: the finale.
+
 With `duel: true` in the description a turn belongs to two players, and `opponent` says who sits
 down with whoever is left over:
 
@@ -356,6 +365,7 @@ no bottle, sets no records and appears in no table; how they play is up to the e
 (`finger-pull/smith.js`). What is different for the run:
 
 *   The constructor receives `players` as well, left and right. `player` is the one on the left.
+*   `loses` in the description, up to 18 letters, is what the result card says about whoever has not won, instead of `IS LYING THERE.`
 *   Both say that they are ready, then both do the best two seconds of their ritual side by side. While
     that goes on, `run.rituals` holds the two of them; draw each with `drawFigure(ctx, x, y)` as long
     as it is `acting`. There is no close-up of the grip and no countdown: then comes `begin()`, and
@@ -375,3 +385,51 @@ no bottle, sets no records and appears in no table; how they play is up to the e
 The cards before and after (`shared/DuelViews.js`), two cards per judge, the rope between the two and
 the tables need nothing from you. Two buttons on one phone: say with the picture whose side is whose, and
 never let one player's fault cost the other anything.
+
+## 11. A whole table
+
+With `table: 4` in the description a turn belongs to up to four players, who take turns inside the run
+(`bottle-caps/`). `Tournament` makes as few tables as possible, all of about the same size; whoever is last
+in the overall table begins, and the best table comes last. What is different for the run:
+
+*   The constructor receives `players` in the order they play. One player alone is possible.
+*   After the rules card comes `begin()` at once: no ritual, no countdown. Let everybody do theirs when they
+    first step up (`new WarmUp({ look, kind: null, short: true, synth })`), and let any button skip it.
+*   `get headline()` is what the header says while they play: whose turn it is.
+*   `outcome()` returns an array, one entry for each player.
+*   Read held buttons only after they have been up once: the last player may still have a thumb on `A`.
+*   Keep a turn short. With four at the table everybody else waits for it.
+
+The cards before and after are in `shared/TableViews.js`. The jury looks at two results at a time
+(`Tournament.jury`).
+
+## 12. Training
+
+Every event can be trained (`core/Training.js`, `ui/TrainingScreen.js`), and it does not have to know much
+about it. It is the same run in the same tent, only in the morning, before it opens
+(`shared/tent/morning.js`):
+
+*   `this.early` is true. Pass it on to `Festzelt`, which then sends the guests home and turns off the
+    lamps. The voices in `tentSounds.js` become one or two by themselves.
+*   `this.again` is true from the second go on: no rules card, no ritual, no close-up of the grip, straight to the
+    countdown, or to `begin()` where there is none. If your run lets anybody do a ritual by itself (section 11),
+    leave it out then.
+*   A duel is against the `opponent` or a friend, a table seats one or two.
+*   `coached()` is called when the card opens. Grandpa sits in front of it, asleep: if he is anywhere else in your
+    picture, take him away.
+*   World records are not touched, and what the run does to the blood is forgotten.
+
+`coach.js` has what is only true for your event:
+
+```js
+export const COACH = {
+    icon: ['.....kkk.....', ...],                   // 17 x 17 pixels on the beer mat, colours in shared/training/icons.js
+    boast: ['IN 58 I HELD IT', 'UNTIL 59.'],       // on the training screen, two lines up to 92 px
+    mistakes: [['SHORT PRESSES.', 'QUICK BEER IS WET BEER.']], // after a go with mistakes, up to 104 px
+    low: [['STAY AT THE CORD.', 'THERE IT WEIGHS LESS.']],     // below a score of 7
+    high: [['KEEP A BREATH', 'FOR THE WASP.']]                 // from 7 on
+};
+```
+
+Every tip has to be **true**: first what to do, then the joke. Two in each list, so that he does not repeat himself.
+`tests/training.test.mjs` measures the lines and plays every event through.

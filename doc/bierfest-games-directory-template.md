@@ -42,13 +42,17 @@ bierfest-games/
 │   │   ├── AssetLoader.js       # Asynchroner Preloader für Grafiken und Fonts
 │   │   ├── GameLoop.js          # Präzises Delta-Time-Timing (Atari ST 50Hz/60Hz V-Sync)
 │   │   ├── FullScreen.js        # Vollbild: was der Browser kann, hinein, hinaus, Querformat
+│   │   ├── Training.js          # Eine Disziplin üben: Auswahl, Versuche, Bestwert (ohne Bild und Ton)
 │   │   └── StateMachine.js      # Globaler Zustands-Manager (Lobby -> Spieldurchlauf)
 │   ├── disciplines/             # siehe doc/ADDING_A_DISCIPLINE.md
 │   │   ├── registry.js          # Liste aller Disziplinen in Spielreihenfolge
 │   │   ├── DisciplineRunner.js  # Regelkarte, Anzählen, Ergebniskarte für jede Disziplin
-│   │   ├── DisciplineRun.js     # Basisklasse für einen Auftritt (ein Spieler, im Duell zwei)
+│   │   ├── DisciplineRun.js     # Basisklasse für einen Auftritt (ein Spieler, im Duell zwei, an einem Tisch bis zu vier)
 │   │   ├── chug-siphon/         # Disziplin: Trichter-Exen (ein Ordner je Disziplin; karl.js = der Goldfisch)
 │   │   ├── mass-lift/           # Disziplin: Masskrug-Stemmen (Arm.js = Kräftemodell, visitors.js = wer dabei stört)
+│   │   ├── bottle-caps/         # Disziplin: Kronkorkenschnippen, bis zu vier an einem Tisch (Table.js = Physik und Punkte, Finger.js = die Hand, perspective.js/board.js/things.js/cast.js/hand.js = was man sieht, tricks.js/moments.js/acts.js/trickPoses.js/trickViews.js/trickNoises.js = die acht Tricks: Zahlen, Zeitpunkt, Ablauf, Posen, Bilder, Geräusche)
+│   │   ├── can-stab/            # Disziplin: Dosenstechen, Duell hinter dem Zelt (Drinker.js/Patrol.js/Round.js = Regeln, burgl.js = die Gegnerin, yard.js/visitors.js/youth.js/drinkers.js/can.js/hud.js = was man sieht, tricks.js/trickPoses.js/trickViews.js/trickNoises.js = die acht Tricks: Zahlen und Texte, Posen, Bilder, Geräusche)
+│   │   ├── fair-run/            # Das Finale: Volksfestlauf (course.js/Runner.js = Regeln, FairRun.js = Ablauf, scene.js = das ganze Bild aus backdrop.js/rides.js/stalls.js/sights.js/ground.js/things.js/folk.js, hud.js, sounds.js, finish.js = hinter der Ziellinie, tricks.js/trickViews.js/trickNoises.js = die acht Tricks: Zahlen und Texte, Bilder, Geräusche; stations/ = Weizenstand, Dosenwerfen, Würstchen, Lukas, Kettenkarussell und das Klo: Regeln in Wheat/Alley/Grill/Striker/Ride/Loo.js, wo man sich versteckt in spots.js, Nahaufnahmen in *View.js (heavenView.js = das Häusl vom Engel), was draußen zu sehen ist in outside.js)
 │   │   └── finger-pull/         # Disziplin: Fingerhakeln, das erste Duell (Bout.js = Regeln einer Runde, smith.js = der Schmied, stage.js/pullers.js/crew.js/finale.js = was man sieht, tricks.js/trickPoses.js/effects.js = die acht Tricks)
 │   ├── input/
 │   │   └── UnifiedInput.js      # Tastatur-, Touchscreen-Zweizonen- & HTML5-Gamepad-Mapper
@@ -57,6 +61,7 @@ bierfest-games/
 │   │   ├── PixelFont.js         # Eigene Bitmap-Schrift (Zeichen in glyphs.js)
 │   │   ├── view.js              # Wie viel vom Zelt ein breiter Schirm neben der Bühne zeigt
 │   │   ├── painted.js           # Einmal gemalte, danach nur noch kopierte Bilder
+│   │   ├── plate.js             # Bilder aus Farbnummern: anderes Licht = andere Palette, einmal gemalt
 │   │   ├── woodwork.js          # Woraus die Menüs sind: Balken, Bretter, Schiefer, Holzwand
 │   │   ├── spun.js              # Gedrehte Bilder in ganzen Pixeln
 │   │   ├── leaning.js           # Geneigte Bilder: Streifen für Streifen um einen Pixel versetzt
@@ -68,13 +73,15 @@ bierfest-games/
 │   │   ├── athlete/             # Die 16 Figuren: Aussehen, vier Körperformen (builds.js), Markenzeichen, Macken (rituals/), Lieblingsgetränke (drinks/), Hand (closeUp.js)
 │   │   ├── promille.js          # Was Alkohol mit Kraft, Ausdauer, Balance und Technik macht
 │   │   ├── inn/                 # Das Wirtshaus: Papier & Bierdeckel, Frau Huber, Wirt & Häusl, Durchsagen, Töne
-│   │   ├── tent/                # Das Festzelt: Tisch (frontTable.js), Gäste, Stammgäste (regulars.js), Leben an den Tischen (tableLife.js), Zwischenrufe, Bedienung, Blaskapelle, Stimmen (Festzelt.js = Bühne der Disziplinen)
+│   │   ├── tent/                # Das Festzelt (outside.js = Plane, Himmel und Wiese von draußen): Tisch (frontTable.js), Gäste, Stammgäste (regulars.js), Leben an den Tischen (tableLife.js), Zwischenrufe, Bedienung, Blaskapelle, Stimmen (Festzelt.js = Bühne der Disziplinen, morning.js = dasselbe am Vormittag, grandpa.js, cow.js)
 │   │   ├── judges/              # Die drei Schiedsrichter: im Code gezeichnet, Regie, Sprüche, Töne, ihr Stand im Zelt
+│   │   ├── training/            # Das Training: Karte nach jedem Versuch, Bierdeckel-Bilder, Töne
 │   │   └── tug/                 # Das Tauziehen vor der Jury: Regeln, die beiden Mannschaften, Szene, Töne
 │   └── ui/
 │       ├── FullScreenButton.js  # Knopf neben SOUND, Taste F, „TURN IT FOR ME“
-│       ├── opening/             # Eröffnung: das Licht im gemalten Zelt (painting.js), Kauziges (oddities.js), Tierstimmen
+│       ├── opening/             # Eröffnung: Drehbuch (script.js), die zwei Hauptrollen (leads.js, Actor.js), Bühnenlicht (painting.js), Saal (hall.js), Herzen (feelings.js), Kauziges (oddities.js), Tierstimmen
 │       ├── backdrops/           # Woher die Figuren kommen: die Kulissen in der Auswahl
+│       ├── TrainingScreen.js    # Training: Disziplin, Figur, Pegel und Gegner aussuchen
 │       ├── BreakScreen.js       # Zwischen den Disziplinen: trinken oder weiter
 │       ├── behindTheTent.js     # Der Ort dazu: Zeltplane von hinten, Schatten, Kuh, Kiste
 │       ├── wings.js             # Neben der Bühne: das Team, Lautsprecher, der Beste und die Rote Laterne
@@ -162,7 +169,7 @@ Verwendet ausschließlich moderne, ressourcenschonende Tools für die lokale Ent
     "retro-game",
     "party-game"
   ],
-  "author": "Gemini Notebook Developer Team",
+  "author": "Albhörnchen",
   "license": "MIT",
   "devDependencies": {
     "vite": "^5.0.0",

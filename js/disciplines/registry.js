@@ -1,12 +1,15 @@
+import bottleCaps from './bottle-caps/index.js';
+import canStab from './can-stab/index.js';
 import chugSiphon from './chug-siphon/index.js';
+import fairRun from './fair-run/index.js';
 import fingerPull from './finger-pull/index.js';
 import massLift from './mass-lift/index.js';
 
 /**
- * The events of a tournament, in playing order.
+ * The events of a tournament, in playing order. The Fair Run is the finale: whatever is new comes before it.
  * A new discipline is added here and nowhere else; see doc/ADDING_A_DISCIPLINE.md.
  */
-export const DISCIPLINES = [chugSiphon, massLift, fingerPull];
+export const DISCIPLINES = [chugSiphon, massLift, fingerPull, bottleCaps, canStab, fairRun];
 
 export const findDiscipline = (id) => DISCIPLINES.find((discipline) => discipline.id === id) || null;
 

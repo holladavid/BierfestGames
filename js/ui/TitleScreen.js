@@ -1,7 +1,7 @@
 /**
  * The title screen of Bierfest Games: we look into a Maßkrug. Beer from edge to edge, bubbles
- * on their way up to the foam, the logo in Bavarian lozenges, and guests on either side who
- * sway to the waltz together with it.
+ * on their way up to the foam, the logo in Bavarian lozenges, the master of ceremonies and his
+ * lady left and right of the signs, and guests on either side who sway to the waltz with them.
  */
 import { rgb } from '../render/palette.js';
 import { LARGE } from '../render/glyphs.js';
@@ -12,14 +12,18 @@ import { paintedWide } from '../render/painted.js';
 import { STAGE, view } from '../render/view.js';
 import { drawShelf, drawSign } from '../render/woodwork.js';
 import { drawHorn, ticker } from '../shared/inn/announcements.js';
+import { COPYRIGHT, SQUIRREL, companyWidth, drawCompany, drawSquirrel } from './company.js';
 import { drawFlotsam } from './inTheBeer.js';
+import Actor from './opening/Actor.js';
+import { drawFeeling } from './opening/feelings.js';
+import { MAID, MASTER } from './opening/leads.js';
 
 const TOP = 24;      // below the header
 const BOTTOM = 179;  // above the scroller
 const BEER = [[7, 7, 2], [7, 6, 1], [7, 6, 0], [7, 5, 0], [7, 4, 0], [6, 3, 0]]; // bright at the top
-const JUKEBOX = { x: 114, y: 165, w: 92, h: 12 };
+const SIGNS = { training: { x: 66, y: 165, w: 92, h: 12 }, jukebox: { x: 162, y: 165, w: 92, h: 12 } };
 const BPM = 170; // of the title waltz, should it be silent
-const IMPRINT = 'BIERFEST GAMES   ***   (C) 1988 GEMINI SOFT   ***   8 PARODY SPONSORS   ***   UP TO 8 PLAYERS   ***   ATTENTION, PLEASE:   ';
+const IMPRINT = `BIERFEST GAMES   ***   ${COPYRIGHT}   ***   8 PARODY SPONSORS   ***   UP TO 8 PLAYERS   ***   ATTENTION, PLEASE:   `;
 
 const BUBBLES = Array.from({ length: 46 }, (_, i) => ({ // in every 320 pixels of beer
     x: 5 + ((i * 67) % 310), start: (i * 41) % 160, speed: 9 + (i % 5) * 5, size: 1 + (i % 7 === 0 ? 2 : i % 3 === 0 ? 1 : 0)
@@ -27,14 +31,31 @@ const BUBBLES = Array.from({ length: 46 }, (_, i) => ({ // in every 320 pixels o
 
 // The guests on either side of the title, from the stage outwards: as many as there is room for
 const BENCH = 19;
+const HIS_PLACE = 37;   // the middle of his feet, and of hers
+const HER_PLACE = 283;
+/**
+ * What the two of them do while the waltz plays, in beats (two times eight bars): [from, his pose, her pose, what one
+ * of them feels]. He has his beer, and she has another one.
+ */
+const TWOSOME = [
+    [0, 'cheer', 'wave'], [6, 'sip', 'clap'], [12, 'admire', 'twirl'], [18, 'gaze', 'kiss', 'his'], [24, 'bow', 'curtsy'],
+    [27, 'cheer', 'grab'], [30, 'sip', 'drink'], [36, 'puzzled', 'ahh', 'hers'], [42, 'admire', 'stand']
+];
+const ROUND = 48;
+export function twosomeAt(beat) {
+    const at = ((beat % ROUND) + ROUND) % ROUND;
+    const [from, he, she, love = null] = TWOSOME.findLast(([start]) => at >= start);
+    return { he, she, love, age: at - from };
+}
+
 const LEFT = ['resi', 'sepp', 'kathi', 'gustl', 'rosi', 'sigi', 'leni', 'hansi'];
 const RIGHT = ['alois', 'vroni', 'hansi', 'burgl', 'franz', 'zenzi', 'gustl', 'kathi'];
 
-/** From left to right; without wings there are two on each side. */
+/** From left to right; without wings there is one on each side. */
 export function titleGuests(wing) {
     const fits = ([, x]) => x > -wing && x + 14 < STAGE.width + wing;
     return [
-        ...LEFT.map((look, n) => [look, 25 - n * BENCH]).reverse(), ...RIGHT.map((look, n) => [look, 285 + n * BENCH])
+        ...LEFT.map((look, n) => [look, 3 - n * BENCH]).reverse(), ...RIGHT.map((look, n) => [look, 303 + n * BENCH])
     ].filter(fits);
 }
 
@@ -55,7 +76,7 @@ export function layOut(text, font) {
 }
 
 /** Where the foam ends at `x`. */
-const foamEdge = (x, t) => Math.round(32 + 2.2 * Math.sin(x / 11 + t * 0.5) + 1.6 * Math.sin(x / 4.7 - t * 0.35));
+const foamEdge = (x, t) => Math.round(34 + 2.2 * Math.sin(x / 11 + t * 0.5) + 1.6 * Math.sin(x / 4.7 - t * 0.35));
 
 /** White with blue lozenges, as on the flag; (x, y) in game pixels. */
 const lozenge = (x, y) => Math.abs((x % 8) - 4) + Math.abs((y % 8) - 4) < 3.2;
@@ -68,15 +89,23 @@ export default class TitleScreen {
         this.time = 0;
         this.news = layOut(IMPRINT + ticker(Math.floor(Math.random() * 20)), 'bold 8px monospace');
         this.logos = new Map(); // each word at each angle, painted once
+        this.master = new Actor(MASTER);
+        this.maid = new Actor(MAID);
     }
 
     update(dt) {
         this.time += dt;
+        const { he, she } = twosomeAt(this.beat());
+        this.master.play(he);
+        this.maid.play(she, { once: ['curtsy', 'drink'].includes(she) });
+        this.master.update(dt);
+        this.maid.update(dt);
     }
 
-    hitsJukebox(x, y) {
-        return x >= JUKEBOX.x - 2 && x <= JUKEBOX.x + JUKEBOX.w + 2
-            && y >= JUKEBOX.y - 2 && y <= JUKEBOX.y + JUKEBOX.h + 1;
+    /** Which of the two small signs is at (x, y): 'training', 'jukebox' or null. */
+    signAt(vx, vy) {
+        const hit = Object.entries(SIGNS).find(([, { x, y, w, h }]) => vx >= x - 1 && vx <= x + w + 1 && vy >= y - 2 && vy <= y + h + 1);
+        return hit?.[0] ?? null;
     }
 
     beat() {
@@ -104,8 +133,10 @@ export default class TitleScreen {
         drawMug(ctx, 244 - lean, 88 - lift, true);
 
         this.drawGuests(ctx, beat);
+        this.drawTwosome(ctx, beat);
         this.drawPanels(ctx, t);
-        this.renderer.renderStatusHeader('BIERFEST GAMES 1988', 'FESTZELT ED.');
+        this.renderer.renderStatusHeader('BIERFEST GAMES 1988', '');
+        this.drawMakers(ctx, t);
         this.drawScroller(ctx, t);
     }
 
@@ -167,13 +198,32 @@ export default class TitleScreen {
         });
     }
 
+    /** They look at each other over the whole length of the signs. */
+    drawTwosome(ctx, beat) {
+        const { love, age } = twosomeAt(beat);
+        const lean = swayOffset(beat, 1);
+        this.master.draw(ctx, HIS_PLACE + lean, BOTTOM, { blush: love === 'his' ? Math.min(1, age / 2) : 0 });
+        this.maid.draw(ctx, HER_PLACE + lean, BOTTOM, { flip: true });
+        if (love) drawFeeling(ctx, 'heart_red', (love === 'his' ? HIS_PLACE : HER_PLACE) + lean, BOTTOM - 47, this.time);
+    }
+
+    /** The company has its own place on the beam. */
+    drawMakers(ctx, t) {
+        const x = Math.min(226, view.info - companyWidth());
+        drawSquirrel(ctx, x - SQUIRREL.small.w - 3, 5, { time: t });
+        drawCompany(ctx, x + 1, 15, '#000000');
+        drawCompany(ctx, x, 14, rgb([7, 6, 1]));
+    }
+
     drawPanels(ctx, t) {
         const blink = Math.floor(t * 3) % 2 === 0;
         drawSign(ctx, { x: 70, y: 118, w: 180, h: 15 }, 'THE BEER TENT TOURNAMENT', { font: 'bold 8px monospace', base: 11 });
-        drawSign(ctx, { x: 48, y: 143, w: 224, h: 18 }, this.isMobile() ? 'TAP THE SCREEN TO SIGN UP' : 'PRESS SPACE / START TO SIGN UP', {
+        drawSign(ctx, { x: 62, y: 143, w: 196, h: 18 }, this.isMobile() ? 'TAP THE SCREEN TO SIGN UP' : 'PRESS SPACE / START TO SIGN UP', {
             kind: 'go', hot: blink, font: 'bold 8px monospace', base: 13
         });
-        drawSign(ctx, JUKEBOX, this.isMobile() ? 'MUSIC BOX' : 'MUSIC BOX [J]', { font: 'bold 6px monospace', base: 8 });
+        const small = { font: 'bold 6px monospace', base: 8 };
+        drawSign(ctx, SIGNS.training, this.isMobile() ? 'TRAINING' : 'TRAINING [T]', small);
+        drawSign(ctx, SIGNS.jukebox, this.isMobile() ? 'MUSIC BOX' : 'MUSIC BOX [J]', small);
     }
 
     /** Whatever the loudspeaker has to say this evening. */

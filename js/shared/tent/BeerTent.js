@@ -2,6 +2,7 @@
  * What makes the opening ceremony feel like a beer tent: a hop garland along the stage,
  * gingerbread hearts, and the sound of a few hundred people talking.
  */
+import { litPainted } from '../../render/light.js';
 import { rgb } from '../../render/palette.js';
 
 export const HEART = [
@@ -12,7 +13,6 @@ export const HEART_COLOURS = { k: '#000000', b: rgb([4, 2, 0]), w: rgb([7, 7, 7]
 export default class BeerTent {
     constructor(random = Math.random) {
         this.random = random;
-        this.garland = null;
         this.murmur = null;
         this.nextSound = 1;
     }
@@ -78,16 +78,11 @@ export default class BeerTent {
 
     /** Hop garland along the edge of the stage. */
     drawDecoration(ctx) {
-        this.garland ||= paintGarland();
-        if (this.garland) ctx.drawImage(this.garland, 0, 0);
+        ctx.drawImage(garland(), 0, 0);
     }
 }
 
-function paintGarland() {
-    const canvas = document.createElement('canvas');
-    canvas.width = 320;
-    canvas.height = 200;
-    const ctx = canvas.getContext('2d');
+const garland = litPainted(320, 200, (ctx) => {
     const box = (colour, x, y, w, h) => {
         ctx.fillStyle = rgb(colour);
         ctx.fillRect(x, y, w, h);
@@ -106,5 +101,4 @@ function paintGarland() {
         box([1, 4, 7], x - 2, y + 3, 2, 4);
         box([7, 7, 7], x + 1, y + 3, 2, 4);
     }
-    return canvas;
-}
+});

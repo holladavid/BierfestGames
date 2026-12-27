@@ -8,6 +8,7 @@ const TEETH = [
     '..kkkkkkkkkkkk..', '.kppppppppppppk.', 'kppppppppppppppk', 'kpwkwwkwwkwwkwpk', 'kpwkwwkwwkwwkwpk', '.kwkwwkwwkwwkwk.', '..kkkkkkkkkkkk..'
 ];
 const LOWER = ['..kkkkkkkkkkkk..', '.kwkwwkwwkwwkwk.', 'kpwkwwkwwkwwkwpk', 'kppppppppppppppk', '.kppppppppppppk.', '..kkkkkkkkkkkk..'];
+const HEADER = 24;
 const TOOTH_COLOURS = { k: '#000000', p: rgb([7, 3, 3]), w: rgb([7, 7, 7]) };
 
 /** Somebody's third teeth. They sink, and they talk to themselves. */
@@ -25,7 +26,7 @@ function drawTeeth(ctx, time, top, bottom) {
 function drawSwimmer(ctx, time, surface) {
     const wide = STAGE.width + 2 * Math.min(view.wing, 40);
     const x = Math.round(160 + Math.sin(time * 0.13) * (wide / 2 - 30));
-    const y = surface(x) - 4 + Math.round(Math.sin(time * 2.2));
+    const y = Math.max(HEADER + 7, surface(x) - 3 + Math.round(Math.sin(time * 2.2))); // he does not want to hit his head
     const left = Math.cos(time * 0.13) < 0;
     box(ctx, '#000000', x - 1, y, 13, 5);
     for (let i = 0; i < 11; i++) box(ctx, Math.floor(i / 3) % 2 ? [7, 7, 7] : [7, 1, 1], x + i, y + 1, 1, 3);

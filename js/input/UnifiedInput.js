@@ -369,6 +369,9 @@ export default class UnifiedInput {
         this.state.PAUSE = Boolean(key('Escape') || key('KeyP') || pulse.pause || gp.pause);
         this.state.UP = Boolean(gp.up);
         this.state.DOWN = Boolean(gp.down);
+        // from one line to another; the lobby, where the arrows also move over a keyboard, listens to the keys itself
+        this.state.ROW_UP = Boolean(gp.up || key('ArrowUp'));
+        this.state.ROW_DOWN = Boolean(gp.down || key('ArrowDown'));
 
         this.keyPulse = {};
         this.clearPulses();

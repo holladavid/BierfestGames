@@ -29,7 +29,7 @@ const BAR_BEATS = { '2/4': 2, '4/4': 4, '3/4': 3, '6/8': 3 };
 const CHORDS = {
     Bb: [10, 'maj'], C: [0, 'maj'], C7: [0, '7'], D: [2, 'maj'], D7: [2, '7'], Dm: [2, 'min'],
     E: [4, 'maj'], Em: [4, 'min'], F: [5, 'maj'], G: [7, 'maj'], G7: [7, '7'],
-    A7: [9, '7'], Am: [9, 'min'], B7: [11, '7'],
+    A7: [9, '7'], Am: [9, 'min'], B7: [11, '7'], Gm: [7, 'min'],
     Dm9: [2, 'min7', [-9, -2, 2]], Dm7: [2, 'min7', [-9, -5, -2]],
     Gm9: [7, 'min7', [3, 10, 14]], Gm7: [7, 'min7', [3, 7, 10]],
     C13: [0, '7', [-2, 4, 9]], C9: [0, '7', [-2, 2, 4]],
@@ -78,7 +78,10 @@ const COMPING = {
     bossaBass: BOSSA_BASS,
     // on tiptoe, and then only a heart
     tiptoe: [[0, 0.25, 'root'], [1, 0.25, 'fifth']],
-    pulse: [[0, 0.25, 'root'], [0.5, 0.25, 'root']]
+    pulse: [[0, 0.25, 'root'], [0.5, 0.25, 'root']],
+    tiptoe3: [[0, 0.5, 'root'], [2, 0.25, 'chord']],
+    // pah, pah, oom
+    retour3: [[0, 0.5, 'chord'], [1, 0.5, 'chord'], [2, 1, 'root']]
 };
 
 const hits = (step, ...names) => names.map((name, i) => [i * step, name]).filter(([, name]) => name);
@@ -105,6 +108,16 @@ const DRUMS = {
     // a roll to get everybody's attention, then one beat on the pickup note
     roll: [...hits(0.25, ...Array(12).fill('snare')), [3, 'kick']],
     thump: [[0, 'kick']],
+    // a Teufelsgeige: a broomstick with a drum, a string and a lot of bottle caps
+    caps: [[0, 'kick'], [1, 'cap'], [2, 'cap']],
+    capsQuick: [[0, 'kick'], [1, 'cap'], [1.5, 'rim'], [2, 'cap'], [2.5, 'cap']],
+    capsClap: [[0, 'kick'], [1, 'clap'], [1.5, 'cap'], [2, 'clap'], [2.5, 'cap']],
+    capsAlone: [[0, 'stick'], [2, 'cap'], [2.5, 'cap']],
+    toms3: [[0, 'kick'], [1, 'tomHigh'], [1.5, 'tomHigh'], [2, 'tomMid'], [2.5, 'tomLow']],
+    retour: [[0, 'cap'], [1, 'cap'], [2, 'kick']],
+    hemiola: [[0, 'kick'], [2, 'kick']],
+    hemiola2: [[0, 'cap'], [1, 'kick'], [2, 'cap'], [2.5, 'cap']],
+    roll3: [[0, 'kick'], ...hits(0.25, '', '', '', '', 'snare', 'snare', 'snare', 'snare', 'snare', 'snare', 'snare', 'snare')],
     timpani: [[0, 'snare'], [0.5, 'snare'], [0.75, 'snare'], [1, 'kick'], [1.5, 'kick']],
     snares: hits(0.25, ...Array(8).fill('snare')),
     chop: [[0, 'kick'], [0.5, 'rim'], [1, 'woodblock'], [1.5, 'woodblock']],
@@ -133,7 +146,7 @@ const DRUMS = {
 
 const DRUM_NOTES = {
     kick: 'C3', gong: 'C3', snare: 'C4', rim: 'C4', clap: 'C4', woodblock: 'C4', hat: 'C5', shaker: 'C5',
-    stick: 'C4', surdo: 'C3', surdoStick: 'C3', tomHigh: 'C4', tomMid: 'G3', tomLow: 'C3'
+    stick: 'C4', surdo: 'C3', surdoStick: 'C3', tomHigh: 'C4', tomMid: 'G3', tomLow: 'C3', cap: 'C5'
 };
 
 const MIX = { lead: 0.22, bass: 0.2, chords: 0.075, harmony: 0.1, drums: 0.13 };
@@ -235,6 +248,147 @@ const HOLZ_HACKEN = [ // the axe falls on every long note
     ['G7', 'F4:.75 G4:.25 E5:1'], ['G7', 'D5:.75 B4:.25 G4:1'], ['C', 'E4:.75 G4:.25 D5:1'], ['C', 'C5:.75 A4:.25 G4:1'],
     ['C', 'C4:.75 E4:.25 G4:1'], ['C', 'C4:.75 E4:.25 G4:1'], ['G7', 'F4:.75 G4:.25 E5:1'], ['G7', 'D5:.75 B4:.25 G4:1'],
     ['G7', 'F4:.75 G4:.25 E5:1'], ['G7', 'D5:.75 B4:.25 G4:.5 B4'], ['C', 'C5:2'], ['D7', 'R:1 D4:1', 'roll2']
+];
+
+// "Fröhlicher Landmann, von der Arbeit zurückkehrend", Robert Schumann (1810-1856), Album für die Jugend, op. 68
+// no. 10. Melody and chords as in a MIDI file supplied with the project; the last two rounds of variations and the
+// arrangement are ours. On the piano the left hand has the tune; here the horn is allowed to do it like that once.
+const LANDMANN = (last = 'C4:.5 C5:1 C4:.5') => [ // starts with a C4 on the last half beat of the bar before
+    ['F', 'F4:1.5 A4:.5'], ['F', 'C5:1.5 F4:.5'], ['Bb', 'Bb4:.5 D5 F5 D5'], ['F', 'C5:1.5 A4:.5'],
+    ['C7', 'Bb4:.5 G4 C4 Bb4'], ['F', 'A4:.5 F4 C4 A4'], ['C G7', 'E4:.5 G4 D4 B4'], ['C', last]
+];
+const LANDMANN_TIEF = [ // the left hand
+    ['F', 'F3:1.5 A3:.5'], ['F', 'C4:1.5 F3:.5'], ['Bb', 'Bb3:.5 D4 F4 D4'], ['F', 'C4:1.5 A3:.5'],
+    ['C7', 'Bb3:.5 G3 C3 Bb3'], ['F', 'A3:.5 F3 C3 A3'], ['C G7', 'E3:.5 *G4 D3 *B4'], ['C', 'C3:.5 *C5:1 C4:.5']
+];
+const LANDMANN_HEIM = [ // "and now home": both hands together
+    ['C7', 'Bb4:1.5 A4:.5'], ['C7', 'G4:1.5 C4:.5'], ['C7', 'Bb4:.5 A4 G4 F4'], ['C7', 'G4:1.5 C4:.5']
+];
+const LANDMANN_ENDE = [
+    ...LANDMANN().slice(0, 6), ['Gm C7', 'G4:1 E4:1'], ['F', 'F4:1.5 C4:.5']
+];
+const LANDMANN_HOPST = [ // he has had one on the way
+    ['C7', 'Bb4:.25 A4 Bb4 C5 Bb4:.5 A4'], ['C7', 'G4:.25 F#4 G4 A4 G4:.5 C4'], ['C7', 'Bb4:.25 Bb4 A4 A4 G4 G4 F4 F4'], ['C7', 'G4:.25 A4 G4 E4 C4:.5 C4']
+];
+const LANDMANN_TANZT = [ // ...and another one
+    ['F', 'F4:.25 G4 F4 G4 A4:.5 F4'], ['F', 'C5:.25 D5 C5 Bb4 A4:.5 F4'], ['Bb', 'Bb4:.25 D5 F5 D5 Bb4 D5 F5 D5'], ['F', 'C5:.25 D5 C5 Bb4 A4:.5 A4'],
+    ['C7', 'Bb4:.25 A4 G4 A4 Bb4:.5 Bb4'], ['F', 'A4:.25 G4 F4 G4 A4:.5 A4'], ['Gm C7', 'G4:.25 A4 Bb4 G4 E4 F4 G4 E4'], ['F', 'F4:.5 F5 F4 C4', 'stinger']
+];
+
+// "Galop infernal" from "Orphée aux enfers", Jacques Offenbach (1819-1880), 1858: everybody calls it the can-can.
+// Melody and chords as in a MIDI file supplied with the project; order, voices, the build-up and the arrangement are ours.
+// The Fair Run plays it faster and faster, the higher the pulse.
+const CANCAN = [ // legs up
+    ['D', 'D5:2'], ['A7', 'E5:.5 G5 F#5 E5'], ['D', 'A5:1 A5'], ['D', 'A5:.5 B5 F#5 G5'],
+    ['A7', 'E5:1 E5'], ['A7', 'E5:.5 G5 F#5 E5'], ['D', 'D5:.5 D6 C#6 B5'], ['A7', 'A5:.5 G5 F#5 E5'],
+    ['D', 'D5:2'], ['A7', 'E5:.5 G5 F#5 E5'], ['D', 'A5:1 A5'], ['D', 'A5:.5 B5 F#5 G5'],
+    ['A7', 'E5:1 E5'], ['A7', 'E5:.5 G5 F#5 E5'], ['D A7', 'D5:.5 A5 E5 F#5'], ['D', 'D5:1 R']
+];
+const CANCAN_TIEF = [ // the tuba has had enough of "oom" and wants to have a go
+    ['D', 'D3:.5 R D3 A3'], ['A7', 'E3:.5 G3 F#3 E3'], ['D', 'A3:.5 *A5:.25 *A5 A3:.5 *A5'], ['D', 'A3:.5 B3 F#3 G3'],
+    ['A7', 'E3:.5 *C#5:.25 *C#5 E3:.5 *C#5'], ['A7', 'E3:.5 G3 F#3 E3'], ['D', 'D3:.5 D4 C#4 B3'], ['A7', 'A3:.5 G3 F#3 E3'],
+    ['D', 'D3:.5 R D3 A3'], ['A7', 'E3:.5 G3 F#3 E3'], ['D', 'A3:.5 *A5:.25 *A5 A3:.5 *A5'], ['D', 'A3:.5 B3 F#3 G3'],
+    ['A7', 'E3:.5 *C#5:.25 *C#5 E3:.5 *C#5'], ['A7', 'E3:.5 G3 F#3 E3'], ['D A7', 'D3:.5 A3 E3 F#3'], ['D', 'D3:.5 *D5 *D6 R']
+];
+const CANCAN_TRIPPELT = [ // on tiptoe past the innkeeper
+    ['A7', 'A4:.5 E5 E5 F#5:.25 F#5'], ['D', 'E5:.5 D5 D5 F#5'], ['G', 'G5:.5 B5 D6 B5'], ['D', 'B5:.5 A5 A5 R'],
+    ['A7', 'B5:.5 C#5 C#5 B5:.25 B5'], ['D', 'A5:.5 D5 D5 F#5:.25 G#5'], ['E', 'F#5:.5 E5:.25 G#5 F#5:.5 E5:.25 G#5'], ['A7', 'F#5:.5 E5:.25 G#5 F#5:.5 E5'],
+    ['A7', 'A4:.5 E5 E5 F#5:.25 F#5'], ['D', 'E5:.5 D5 D5 F#5'], ['G', 'G5:.5 B5 D6 B5'], ['D', 'B5:.5 A5 A5 R'],
+    ['A7', 'B5:.5 C#5 C#5 B5:.25 B5'], ['D', 'A5:.5 D5 D5 F#5:.25 G#5'], ['A7', 'F#5:.5 E5:.25 G#5 F#5:.5 E5'], ['D', 'E5:.5 D5 D5 R']
+];
+const CANCAN_STOLZ = [
+    ['D', 'F#5:1 D5'], ['A7', 'B4:1 A4'], ['A7', 'A4:.5 E4 F#4 G4'], ['D', 'F#4:.5 E4 D4:1'],
+    ['D', 'F#5:1 D5'], ['A7', 'B4:1 A4'], ['A7', 'G#4:.5 A4 B4 C#5'], ['D', 'E5:.5 D5 D5:1'],
+    ['D', 'F#5:1 D5'], ['A7', 'B4:1 A4'], ['A7', 'A4:.5 E4 F#4 G4'], ['D', 'F#4:.5 E4 D4:1'],
+    ['D', 'F#5:1 D5'], ['A7', 'B4:1 A4'], ['A7', 'G#4:.5 A4 B4 C#5'], ['D A7', 'D5:.5 A4 C#5 A4']
+];
+const CANCAN_KIRRT = [ // whoever still has breath screams now
+    ['A7', 'E6:1 F#6'], ['Em', 'A5:.5 G5 C#6 B5'], ['A7', 'A5:.5 G5 F#5 E5'], ['D', 'D5:1 D6'],
+    ['A7', 'E6:1 F#6'], ['Em', 'A5:.5 G5 C#6 B5'], ['A7', 'A5:.5 G5 F#5 E5'], ['D', 'D5:.5 G#4:.25 A4 B4 A4 G#4 A4'],
+    ['A7', 'B4:.25 A4 G#4 A4 B4 A4 G#4 A4'], ['A7', 'B4:.25 A4 G#4 A4 B4 A4 G#4 A4'], ['A7', 'D5:.5 G#5:.25 A5 B5 A5 G#5 A5'], ['A7', 'G#5:.25 A5 B5 A5 G#5 A5 B5 C#6', 'roll2']
+];
+
+// "Über den Wellen" ("Sobre las olas"), waltz by Juventino Rosas (1868-1894), 1888. Melody and chords as in a MIDI file
+// supplied with the project; the barrel organ, the drums and the way back are ours. The chairoplane plays it at 0.9 s a bar.
+const WELLEN = [ // starts on the first beat
+    ['C', 'E4:3'], ['C', 'Eb4:1 E4 G4'], ['C', 'C5:3'], ['C', '~:1 B4 C5'],
+    ['C', 'D5:1 C5 B4'], ['C', 'C5:1 E4 G4'], ['G7', 'B4:3'], ['G7', '~:2 R:1'],
+    ['G7', 'F4:3'], ['G7', 'E4:1 F4 G4'], ['G7', 'B4:3'], ['G7', '~:1 Bb4 B4'],
+    ['G7', 'C5:1 B4 Bb4'], ['G7', 'B4:1 F4 B4'], ['C', 'E4:3'], ['C', '~:2 R:1']
+];
+const WELLEN_HOCH = [ // the second time it is worth the money
+    ['C', 'E4:3'], ['C', 'Eb4:1 E4 G4'], ['C', 'C5:3'], ['C', '~:1 B4 C5'],
+    ['C', 'D5:1 C5 B4'], ['C', 'C5:1 E4 A4'], ['Dm', 'A4:3'], ['Dm', '~:2 R:1'],
+    ['F', 'A4:3'], ['Dm', 'D5:1 F5 A5'], ['C', 'G5:3'], ['C', '~:1 F5 E5'],
+    ['G7', 'D5:1 C5 B4'], ['G7', 'A4:1 B4 D5'], ['C', 'C5:3'], ['C', '~:2 R:1']
+];
+const WELLEN_TANZT = [
+    ['C', 'E5:1 Eb5 E5'], ['C', 'C6:1 B5:1.5 A5:.5'], ['C', 'C6:3'], ['C', '~:1 B5 A5'],
+    ['C', 'E5:1 Eb5 E5'], ['C', 'A5:1 G5:1.5 F5:.5'], ['G7', 'B4:3'], ['G7', '~:2 R:1'],
+    ['G7', 'B4:1 Bb4 B4'], ['G7', 'A5:1 G5 F#5'], ['G7', 'A5:3'], ['G7', '~:1 G5 F5'],
+    ['G7', 'B4:1 Bb4 B4'], ['G7', 'F5:1 E5 D5'], ['C', 'C5:3'], ['C', '~:2 R:1']
+];
+/** The same paper through the organ from the other end: the last note first, and every note begins where it used to stop. */
+function backwards(bars, beats = 3) {
+    const notes = [];
+    bars.forEach(([, melody], bar) => {
+        let at = bar * beats;
+        let long = 1;
+        for (const word of melody.split(' ')) {
+            const [name, length] = word.split(':');
+            long = Number(length ?? long);
+            if (name === '~') notes.at(-1).long += long;
+            else notes.push({ name, at, long });
+            at += long;
+        }
+    });
+    const end = bars.length * beats;
+    const list = bars.map(([chord]) => [chord, []]).reverse();
+    for (const { name, at, long } of notes.reverse()) { // cut at the bar lines
+        let from = end - at - long;
+        let left = long;
+        let word = name;
+        while (left > 1e-9) {
+            const bar = Math.floor(from / beats + 1e-9);
+            const part = Math.min(left, (bar + 1) * beats - from);
+            list[bar][1].push(`${word}:${part}`);
+            word = name === 'R' ? 'R' : '~';
+            from += part;
+            left -= part;
+        }
+    }
+    return list.map(([chord, words]) => [chord, words.join(' ')]);
+}
+
+// "O du lieber Augustin", Viennese folk song, in print since about 1800, author unknown. Melody as
+// in a MIDI file supplied with the project; chords, variations and arrangement are ours.
+const AUGUSTIN = (start = 'C5', first = 'F') => [
+    [first, `${start}:1.5 D5:.5 C5 Bb4`], ['F', 'A4:1 F4 F4'], ['C7', 'G4:1 C4 C4'], ['F', 'A4:1 F4 F4']
+];
+const ALLES_IST_HIN = [['F', 'C5:1.5 D5:.5 C5 Bb4'], ['F', 'A4:1 F4 F4'], ['C7', 'G4:1 C4 C4'], ['F', 'F4:2 R:1']];
+const GELD_IST_WEG = [['C7', 'G4:1 C4 C4'], ['F', 'A4:1 F4 F4'], ['C7', 'G4:1 C4 C4:.5 C4'], ['F', 'A4:1 F4 A4']];
+const AUGUSTIN_FLOTT = [ // the flute has been in Venice for the carnival
+    ['F', 'C6:.5 B5 C6 D6 C6 Bb5'], ['F', 'A5:.5 G#5 A5 F5 C5 F5'], ['C7', 'G5:.5 F#5 G5 E5 C5 E5'], ['F', 'A5:.5 C6 F6 C6 A5 F5'],
+    ['F', 'C6:.5 B5 C6 D6 C6 Bb5'], ['F', 'A5:.5 G#5 A5 F5 C5 A5'], ['C7', 'G5:.5 A5 Bb5 G5 E5 C5'], ['F', 'F5:.5 A5 C6 F6 R:1'],
+    ['C7', 'G5:.25 A5 G5 F5 E5:.5 G5 Bb5 G5'], ['F', 'A5:.25 Bb5 A5 G5 F5:.5 A5 C6 A5'],
+    ['C7', 'G5:.25 A5 G5 F5 E5:.5 G5 C6 Bb5'], ['F', 'A5:.5 C6 F6 E6 F6 C6'],
+    ['F', 'C6:.5 B5 C6 D6 C6 Bb5'], ['F', 'A5:.5 G#5 A5 F5 C5 A5'], ['C7', 'G5:.25 A5 Bb5 B5 C6:.5 Bb5 G5 E5'], ['F', 'F5:.5 C6 A5 C6 F5:1']
+];
+const AUGUSTIN_ARM = [ // no money, no girl, no Augustin
+    ['Dm', 'A4:1.5 Bb4:.5 A4 G4'], ['Dm', 'F4:1 D4 D4'], ['A7', 'E4:1 C#4 C#4'], ['Dm', 'F4:1 D4 D4'],
+    ['Dm', 'A4:1.5 Bb4:.5 A4 G4'], ['Bb', 'F4:1 D4 F4'], ['A7', 'E4:1 A4 C#4'], ['Dm', 'D4:2 R:1']
+];
+const AUGUSTIN_ORGEL = [ // but he has still got the barrel organ
+    ['F', 'C6:1.5 D6:.5 C6 Bb5'], ['F', 'A5:.5 C6 F5 A5 F5 C5'], ['C7', 'G5:.5 Bb5 C5 E5 C5 E5'], ['F', 'A5:.5 C6 F5 A5 F5 C5'],
+    ['F', 'C6:1.5 D6:.5 C6 Bb5'], ['F', 'A5:.5 C6 F5 A5 F5 A5'], ['C7', 'G5:.5 Bb5 C5 E5 G5 E5'], ['F', 'F5:.5 A5 F5 C5 F5:1'],
+    ['C7', 'G5:.5 C6 C5 G5 C5 E5'], ['F', 'A5:.5 C6 F5 C6 F5 A5'], ['C7', 'G5:.5 C6 C5 G5 C5 E5'], ['F', 'A5:.5 F5 A5 C6 F6 C6'],
+    ['F', 'C6:1.5 D6:.5 C6 Bb5'], ['F', 'A5:.5 C6 F5 A5 F5 A5'], ['C7', 'G5:.5 Bb5 C5 E5 G5 E5'], ['F', 'F5:1 D5:.5 E5 F#5 A5', 'toms3']
+];
+const AUGUSTIN_HOCH = [ // up a tone, and at the end everybody holds on to the table: two bars in three slow beats
+    ['G', 'D5:1.5 E5:.5 D5 C5'], ['G', 'B4:1 G4 G4'], ['D7', 'A4:1 D4 D4'], ['G', 'B4:1 G4 G4'],
+    ['G', 'D5:1.5 E5:.5 D5 C5'], ['G', 'B4:1 G4 G4'], ['D7', 'A4:1 D4 D4'], ['G', 'G4:2 R:1'],
+    ['D7', 'A4:1 D4 D4'], ['G', 'B4:1 G4 G4'], ['D7', 'A4:1 D4 D4:.5 D4'], ['G', 'B4:1 G4 B4'],
+    ['G', 'D5:1.5 E5:.5 D5 C5'], ['G', 'B4:1 G4 G4'], ['D7', 'A4:2 D4:1', 'hemiola'], ['D7', '~:1 D4:2', 'hemiola2'], ['G', 'G4:3'], ['C7', 'G4:.5 F4 E4 D4 C4 R', 'roll3']
 ];
 
 // "Drunken Sailor", sea shanty
@@ -481,6 +635,71 @@ const SONGS = [
             { section: 'VERSE', lead: 'accordion', drums: 'shuffle', harmony: true, bars: HOLZ_SAGEN },
             { section: 'CHORUS', lead: 'trumpet', drums: 'galop', harmony: true, bars: [...HOLZ_AUF, ['G', 'G5:1 R:1', 'stinger']] },
             { section: 'VERSE', lead: 'horn', drums: 'chop', harmony: true, bars: HOLZ_HACKEN }
+        ]
+    },
+    {
+        // Bottle Caps jumps to the bars after "hin" when a cap falls off the table (HIN in its sounds.js)
+        file: 'data/music/augustin.json', id: 'augustin', title: 'O du lieber Augustin',
+        meter: '3/4', bpm: 162, gain: 0.8, scale: 'F', flats: true, chords: 'accordion', harmony: 'accordion',
+        ym: { bass: 'tri', fills: false, echo: 0.28 },
+        parts: [
+            { section: 'CHORUS', lead: 'accordion', drums: ['caps', 'capsQuick'], harmony: true, bars: [...AUGUSTIN(), ...ALLES_IST_HIN, ...GELD_IST_WEG, ...ALLES_IST_HIN] },
+            { section: 'VERSE', lead: 'flute', drums: 'caps', bars: AUGUSTIN_FLOTT },
+            { section: 'VERSE', lead: 'horn', comping: 'none', drums: 'none', harmony: true, bars: [['C7', 'G4:1 C4 C4'], ['F', 'F4:2 R:1', 'thump']] },
+            { section: 'VERSE', lead: 'sax', comping: 'tiptoe3', drums: 'capsAlone', bars: AUGUSTIN_ARM },
+            { section: 'CHORUS', lead: 'organ', drums: ['caps', 'capsQuick'], harmony: true, bars: AUGUSTIN_ORGEL },
+            { section: 'CHORUS', lead: 'trumpet', drums: ['caps', 'capsClap'], harmony: true, bars: AUGUSTIN_HOCH }
+        ]
+    },
+    {
+        // Can Stab hears it through the canvas, and properly whenever that opens
+        file: 'data/music/landmann.json', id: 'landmann', title: 'Fröhlicher Landmann',
+        meter: '2/4', bpm: 108, gain: 0.8, scale: 'F', flats: true, chords: 'accordion', harmony: 'horn',
+        ym: { bass: 'tri', fills: false, echo: 0.2 },
+        pickup: 0.5,
+        parts: [
+            { once: true, lead: 'trumpet', drums: 'thump', comping: 'none', bars: [['C7', 'R:1.5 C4:.5']] },
+            { section: 'CHORUS', lead: 'trumpet', drums: 'oompah', harmony: true, bars: LANDMANN() },
+            { section: 'VERSE', lead: 'horn', answer: 'accordion', drums: 'chop', bars: LANDMANN_TIEF },
+            { section: 'VERSE', lead: 'accordion', drums: 'shuffle', harmony: true, bars: LANDMANN_HEIM },
+            { section: 'CHORUS', lead: 'trumpet', drums: 'oompahClap', harmony: true, bars: LANDMANN_ENDE },
+            { section: 'VERSE', lead: 'flute', drums: 'shuffleClap', harmony: true, bars: LANDMANN_HOPST },
+            { section: 'CHORUS', lead: 'accordion', drums: 'galop', harmony: true, bars: LANDMANN_TANZT }
+        ]
+    },
+    {
+        // the Fair Run: its pace is the pulse of whoever runs
+        file: 'data/music/cancan.json', id: 'cancan', title: 'Can-Can (Galop infernal)',
+        meter: '2/4', bpm: 138, gain: 0.76, scale: 'D', chords: 'brass', harmony: 'horn',
+        ym: { bass: 'tri' },
+        parts: [
+            { once: true, lead: 'trumpet', comping: 'final', drums: 'snares', bars: [['A7', 'A4:.25 A4 A4 A4 A4 A4 A4 A4'], ['A7', 'A4:.25 B4 C#5 D5 E5 F#5 G5 G#5', 'roll2']] },
+            { section: 'CHORUS', lead: 'trumpet', drums: 'galop', harmony: true, bars: CANCAN },
+            { section: 'VERSE', lead: 'flute', drums: 'shuffle', bars: CANCAN_TRIPPELT },
+            { section: 'VERSE', lead: 'accordion', drums: 'oompahClap', harmony: true, bars: CANCAN_STOLZ },
+            { section: 'CHORUS', lead: 'horn', answer: 'whistle', drums: 'chop', bars: CANCAN_TIEF },
+            { section: 'CHORUS', lead: 'trumpet', drums: 'galop', harmony: true, bars: CANCAN_KIRRT }
+        ]
+    },
+    {
+        // the chairoplane of the Fair Run: the barrel organ in the middle of it
+        file: 'data/music/wellen.json', id: 'wellen', title: 'Über den Wellen',
+        meter: '3/4', bpm: 200, gain: 0.65, scale: 'C', chords: 'accordion', harmony: 'flute',
+        ym: { bass: 'tri' },
+        parts: [
+            { section: 'CHORUS', lead: 'organ', drums: 'caps', harmony: true, bars: WELLEN },
+            { section: 'CHORUS', lead: 'organ', drums: 'capsQuick', harmony: true, bars: WELLEN_HOCH },
+            { section: 'VERSE', lead: 'organ', drums: ['caps', 'capsClap'], harmony: true, bars: WELLEN_TANZT }
+        ]
+    },
+    {
+        // ...and in reverse gear
+        file: 'data/music/wellen_retour.json', id: 'wellen_retour', title: 'nelleW ned rebÜ',
+        meter: '3/4', bpm: 200, gain: 0.69, scale: 'C', chords: 'accordion', harmony: 'flute',
+        ym: { bass: 'tri' },
+        parts: [
+            { section: 'CHORUS', lead: 'organ', drums: 'retour', comping: 'retour3', harmony: true, bars: backwards(WELLEN) },
+            { section: 'CHORUS', lead: 'organ', drums: 'retour', comping: 'retour3', harmony: true, bars: backwards(WELLEN_HOCH) }
         ]
     },
     {

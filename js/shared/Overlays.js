@@ -15,7 +15,7 @@ import { RED_INK, drawMat, drawNote, drawTally, writeNote } from './inn/paper.js
  * Rules before a turn, so whoever takes the phone knows who and what. Below them the
  * player's own trick (shared/athlete/perks.js), if it counts in this event.
  */
-export function drawRulesCard(ctx, { player, eventNumber, title, rules, perk = null, mobile, blink, time = 0, houseRule = 0 }) {
+export function drawRulesCard(ctx, { player, heading, title, rules, perk = null, mobile, blink, time = 0, houseRule = 0 }) {
     const accent = player.sponsor?.ui_accent || '#FFDB00';
     board(ctx, 30, 40, 260, 137);
     chalkDust(ctx, 30, 40, 260, 137);
@@ -33,7 +33,7 @@ export function drawRulesCard(ctx, { player, eventNumber, title, rules, perk = n
 
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 8px monospace';
-    drawText(ctx, `EVENT ${eventNumber}: ${title}`, 42, 71, 186);
+    drawText(ctx, `${heading}: ${title}`, 42, 71, 186);
 
     ctx.font = '7px monospace';
     rules.forEach((rule, i) => {
@@ -85,7 +85,7 @@ export function drawFigureFrame(ctx, x, y, w, h) {
 export const HOUSE_RULES = [
     [1, 'WHO SPILLS, LICKS.'], [4, 'NO COWS ON TABLES.'], [7, 'BURPING IS APPLAUSE.'], [9, 'A BOOT IS NO GLASS.'],
     [11, 'THE TUBA IS RIGHT.'], [12, 'NO YODELLING', 'AFTER YOU FALL OVER.'], [15, 'TEETH GET A GLASS', 'OF THEIR OWN.'], [19, 'GOATS PAY HALF.'],
-    [23, 'WHO FALLS, LIES.'], [27, 'OWN DRINKS STAY OUT.'], [31, 'WATER IS FOR COWS.'], [33, 'PULL, DO NOT BITE.'], [40, 'LET GRANDPA SLEEP.'], [44, 'SING OR LEAVE.'],
+    [23, 'WHO FALLS, LIES.'], [27, 'OWN DRINKS STAY OUT.'], [28, 'WHAT CAN?'], [31, 'WATER IS FOR COWS.'], [33, 'PULL, DO NOT BITE.'], [40, 'LET GRANDPA SLEEP.'], [44, 'SING OR LEAVE.'],
     [52, 'NO DUELS BEFORE 10.'], [68, 'THE MAYOR SWEEPS.']
 ];
 

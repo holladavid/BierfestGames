@@ -44,7 +44,7 @@ export default class MassLiftRun extends DisciplineRun {
         this.raised = null;     // when the arm began to come up
         this.finishedFor = null;
         this.elapsed = 0;
-        this.tent = new Festzelt({ player: this.player });
+        this.tent = new Festzelt({ player: this.player, early: this.early });
         this.tent.hum.start(this.synth);
 
         this.arm = new Arm({ promille: this.player.promille || 0, random: this.random });

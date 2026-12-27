@@ -1,13 +1,14 @@
 /**
  * Global Tournament State Machine
  * Manages game transitions: BOOT -> INTRO -> START_SCREEN -> LOBBY -> PLAYING, from the second
- * event on with a BREAK before every turn
+ * event on with a BREAK before every turn; from the start screen also TRAINING -> PLAYING and back
  */
 export const STATES = {
     BOOT: 'BOOT',
     INTRO: 'INTRO',
     START_SCREEN: 'START_SCREEN',
     JUKEBOX: 'JUKEBOX',
+    TRAINING: 'TRAINING',
     LOBBY: 'LOBBY',
     BREAK: 'BREAK',
     PLAYING: 'PLAYING',

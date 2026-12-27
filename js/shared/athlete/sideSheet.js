@@ -6,7 +6,7 @@ import { CELL, createCell, fillRect, line, outline, px } from './pixels.js';
 import { SIDE_QUIRKS } from './sideQuirks.js';
 
 // Palette slots. What colour each one has depends on the figure, see paletteFor().
-const S = {
+export const S = {
     OUTLINE: 1, WHITE: 2, GREY: 3, BEER: 4, AMBER: 5, WOOD: 6, WOOD_DARK: 7,
     SKIN: 8, SKIN_SHADE: 9, HAIR: 10, HAIR_SHADE: 11, TOP: 12, TOP_SHADE: 13,
     LEGWEAR: 14, LEGWEAR_SHADE: 15, STRAP: 16, HAT: 17, HAT_SHADE: 18,
@@ -24,7 +24,7 @@ export function paletteFor(look) {
         look.skin.base, look.skin.shade, look.hair[0], look.hair[1], look.top[0], look.top[1],
         legwear[0], legwear[1], look.strap || none[0], hat[0], hat[1],
         apron[0], apron[1], look.accent, look.socks, [6, 0, 1], [0, 4, 1],
-        ...(SIDE_QUIRKS[look.id]?.colours ?? [])
+        ...((look.side ?? SIDE_QUIRKS[look.id])?.colours ?? [])
     ];
 }
 
@@ -129,7 +129,7 @@ const HAIR_STYLES = {
     }
 };
 
-const HATS = {
+export const HATS = {
     alpine(b, hx, top) {
         fillRect(b, hx - 6, top, 13, 2, S.HAT_SHADE);
         fillRect(b, hx - 4, top - 4, 8, 4, S.HAT);
@@ -174,7 +174,7 @@ const HATS = {
     }
 };
 
-function drawHead(b, hx, hy, look, hatTilt, sway) {
+export function drawHead(b, hx, hy, look, hatTilt, sway) {
     const dirndl = look.body === 'dirndl';
     fillRect(b, hx - 1, hy + 3, 3, 2, S.SKIN_SHADE); // neck
     fillRect(b, hx - 3, hy - 3, 7, 7, S.SKIN);
@@ -223,7 +223,7 @@ function drawHead(b, hx, hy, look, hatTilt, sway) {
 
 // --- Bodies ----------------------------------------------------------------
 
-const lederhosen = {
+export const lederhosen = {
     leg(b, look, [hipX, hipY, kneeX, kneeY, footX, footY]) {
         line(b, hipX, hipY, kneeX, kneeY, 3, S.LEGWEAR);
         px(b, hipX - 1, hipY + 1, S.LEGWEAR_SHADE);
@@ -274,7 +274,7 @@ const lederhosen = {
     }
 };
 
-const dirndl = {
+export const dirndl = {
     leg(b, look, [hipX, hipY, kneeX, kneeY, footX, footY]) {
         line(b, hipX, hipY, kneeX, kneeY, 2, S.SOCKS);
         line(b, kneeX, kneeY, footX, footY - 2, 2, S.SOCKS);
@@ -316,7 +316,7 @@ const dirndl = {
 
 // --- Props -----------------------------------------------------------------
 
-function mallet(b, hx, hy, angle, handle) {
+export function mallet(b, hx, hy, angle, handle) {
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
     const xEnd = hx + cos * handle;
@@ -340,7 +340,7 @@ function mallet(b, hx, hy, angle, handle) {
     }
 }
 
-function mug(b, cx, cy, foam) {
+export function mug(b, cx, cy, foam) {
     [[-4, 2], [-5, 3], [-5, 4], [-4, 5]].forEach(([dx, dy]) => px(b, cx + dx, cy + dy, S.GREY));
     fillRect(b, cx - 3, cy, 6, 8, S.BEER);
     fillRect(b, cx + 1, cy + 1, 1, 5, S.AMBER);
@@ -360,9 +360,9 @@ function mug(b, cx, cy, foam) {
 // legs: [hip, knee, foot] x/y pairs; at: [cx, oy, leanX, hatTilt]; sway: swinging hair;
 // then what is drawn over the body, in order.
 
-const arm = (...points) => (b, look, body) => body.arm(b, look, points);
+export const arm = (...points) => (b, look, body) => body.arm(b, look, points);
 const hammer = (...args) => (b) => mallet(b, ...args);
-const stein = (...args) => (b) => mug(b, ...args);
+export const stein = (...args) => (b) => mug(b, ...args);
 const dot = (x, y, color) => (b) => px(b, x, y, color);
 const stroke = (x0, y0, x1, y1, color) => (b) => line(b, x0, y0, x1, y1, 1, color);
 
@@ -433,13 +433,15 @@ const COLS = 4;
 export const SHEET_W = CELL * COLS;
 export const SHEET_H = CELL * Math.ceil(POSES.length / COLS);
 
-function drawPose(look, pose) {
+/** `under`: what is drawn before the body, `over`: what comes after it. */
+export function drawPose(look, pose) {
     const cell = createCell();
     const body = look.body === 'dirndl' ? dirndl : lederhosen;
     const [cx, oy, leanX = 0, hatTilt = 0] = pose.at;
     const quirk = SIDE_QUIRKS[look.id] || {};
     const at = { cx, ty: 23 + oy, hx: cx + leanX, hy: 18 + oy, sway: pose.sway };
     quirk.behind?.(cell, S, at);
+    pose.under?.forEach((draw) => draw(cell, look, body));
     pose.legs.forEach((points) => body.leg(cell, look, points));
     body.torso(cell, look, cx, oy);
     if (look.girth + look.build.belly > 1) { // a belly before the first beer
@@ -452,26 +454,27 @@ function drawPose(look, pose) {
     return outline(cell, S.OUTLINE);
 }
 
-/** The whole sheet of one figure, as palette slots (0 = nothing there). */
-export function composeSheet(look, poses = POSES) {
-    const pixels = new Uint8Array(SHEET_W * SHEET_H);
+/** The whole sheet of one figure, as palette slots (0 = nothing there). `draw`: for whoever has a way of their own (ui/opening/leads.js). */
+export function composeSheet(look, poses = POSES, draw = drawPose) {
+    const height = CELL * Math.ceil(poses.length / COLS);
+    const pixels = new Uint8Array(SHEET_W * height);
     poses.forEach((pose, index) => {
-        const cell = drawPose(look, pose);
+        const cell = draw(look, pose);
         const ox = (index % COLS) * CELL;
         const oy = Math.floor(index / COLS) * CELL;
         for (let y = 0; y < CELL; y++) pixels.set(cell.subarray(y * CELL, (y + 1) * CELL), (oy + y) * SHEET_W + ox);
     });
-    return { width: SHEET_W, height: SHEET_H, pixels, palette: paletteFor(look) };
+    return { width: SHEET_W, height, pixels, palette: paletteFor(look) };
 }
 
-/** Frames and tags in the Aseprite hash format AthleteAnimator reads. */
-const describe = (poses, tags) => ({
+/** Frames and tags in the hash format of Aseprite. */
+export const describe = (poses, tags) => ({
     frames: Object.fromEntries(poses.map((pose, index) => [pose.name, {
         frame: { x: (index % COLS) * CELL, y: Math.floor(index / COLS) * CELL, w: CELL, h: CELL },
         duration: pose.ms
     }])),
     meta: {
-        size: { w: SHEET_W, h: SHEET_H },
+        size: { w: SHEET_W, h: CELL * Math.ceil(poses.length / COLS) },
         frameTags: tags.map(([name, from, to]) => ({ name, from, to }))
     }
 });

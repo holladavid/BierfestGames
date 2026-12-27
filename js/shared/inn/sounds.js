@@ -26,7 +26,7 @@ export function playChalk(synth, delay = 0, seconds = 0.6) {
     if (now === null) return;
     const strokes = Math.round(seconds / 0.055);
     for (let i = 0; i < strokes; i++) {
-        synth.playNoise(now + i * 0.055, 0.03, 0.15 + 0.08 * (i % 3 === 0), null, 2300 + ((i * 7) % 5) * 330, 'bandpass', 4);
+        synth.playNoise(now + i * 0.055, 0.03, 0.2 + 0.09 * (i % 3 === 0), null, 2300 + ((i * 7) % 5) * 330, 'bandpass', 4);
     }
     if (strokes > 6) synth.playTone(2637, now + seconds * 0.7, 0.05, 0.035, 0, 'whistle', null, 0, { echo: 0 });
 }

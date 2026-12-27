@@ -8,8 +8,9 @@ import StateMachine, { STATES } from './StateMachine.js';
 import IntroAnimation from '../ui/IntroAnimation.js';
 import LobbyManager from '../ui/LobbyManager.js';
 import DisciplineRunner from '../disciplines/DisciplineRunner.js';
-import { eventsFor } from '../disciplines/registry.js';
+import { DISCIPLINES, eventsFor } from '../disciplines/registry.js';
 import { drawGetReady } from '../shared/Overlays.js';
+import { hitPractice } from '../shared/training/PracticeCard.js';
 import { drawEventTable, drawOverallTable, writingTime } from '../ui/Standings.js';
 import { ANNOUNCEMENTS, playAnnouncement } from '../shared/inn/announcements.js';
 import { playChalk } from '../shared/inn/sounds.js';
@@ -18,9 +19,12 @@ import VictoryPodium from '../ui/VictoryPodium.js';
 import BreakScreen from '../ui/BreakScreen.js';
 import JukeboxScreen from '../ui/JukeboxScreen.js';
 import TitleScreen from '../ui/TitleScreen.js';
+import { drawCompany, drawSquirrel } from '../ui/company.js';
+import TrainingScreen from '../ui/TrainingScreen.js';
 import OverlayMenu from '../ui/OverlayMenu.js';
-import { summaryButtons, PODIUM_BUTTONS, hitFooterButton } from '../ui/FooterButtons.js';
+import { summaryButtons, PODIUM_BUTTONS, hitFooterButton } from '../shared/FooterButtons.js';
 import Tournament from './Tournament.js';
+import Training from './Training.js';
 import Records from './Records.js';
 import { reportError } from './ErrorBanner.js';
 import { drawText } from '../render/PixelFont.js';
@@ -47,7 +51,7 @@ function browserStorage() {
  */
 class App {
     constructor() {
-        this.version = "v0.6.0";
+        this.version = "v0.7.0";
         this.renderer = new AtariRenderer('atari-canvas');
         this.input = new UnifiedInput();
         this.synth = new ChiptuneSynth();
@@ -61,11 +65,13 @@ class App {
         this.stateMachine.onChange = (next, previous) => {
             if (previous === STATES.PLAYING) this.runner.leave();
             if (previous === STATES.BREAK) this.musicPlayer.stop();
+            if (previous === STATES.TRAINING) this.trainingScreen.leave();
             if (previous === STATES.JUDGES_SCORING) this.scoringScreen.leave();
             if (next !== STATES.INTRO) this.transition.start(); // the intro has blinds of its own
         };
         this.tournament = new Tournament();
         this.records = new Records(browserStorage());
+        this.training = new Training(DISCIPLINES, browserStorage());
         this.menu = new OverlayMenu(this.renderer, this.synth, this.input);
         this.resumeTimer = 0; // short "get ready" after closing the pause menu
 
@@ -102,13 +108,15 @@ class App {
             if (this.stateMachine.currentState === STATES.JUKEBOX && this.jukebox) {
                 return this.jukebox.handleCanvasTap(vx, vy);
             }
-            // Click/Tap directly on the [ JUKEBOX ] pill in START_SCREEN!
-            if (this.stateMachine.currentState === STATES.START_SCREEN && this.title.hitsJukebox(vx, vy)) {
-                this.synth.playConfirmSFX();
-                this.stateMachine.transitionTo(STATES.JUKEBOX);
+            if (this.stateMachine.currentState === STATES.TRAINING) return this.trainingScreen.handleCanvasTap(vx, vy);
+            if (this.stateMachine.currentState === STATES.PLAYING && this.runner.practiceCard?.opened && hitPractice(vx, vy) === 'enough') {
+                this.runner.choose('enough');
                 return true;
             }
-            return false;
+            // Click/Tap directly on one of the two small signs in START_SCREEN!
+            const sign = this.stateMachine.currentState === STATES.START_SCREEN && this.title.signAt(vx, vy);
+            if (sign) this.openFromTitle(sign);
+            return Boolean(sign);
         };
 
         // Register BOOT State (Shows System Info, Revision Number, Progress & Keypress Prompt)
@@ -137,7 +145,7 @@ render: () => {
                 // Subtle top & bottom Atari ST bezel rules
                 ctx.fillStyle = amber;
                 ctx.fillRect(view.left + 20, 18, view.width - 40, 1);
-                ctx.fillRect(view.left + 20, 170, view.width - 40, 1);
+                ctx.fillRect(view.left + 20, 168, view.width - 40, 1);
 
                 // Centered title & revision
                 ctx.save();
@@ -205,9 +213,13 @@ render: () => {
                     drawFullScreenTip(ctx, this.fullScreen, this.input.isMobileMode(), 161);
                 }
 
+                // Who has made it, with an acorn to pass the time
+                drawSquirrel(ctx, 104, 173, { large: true, time: this.blinkTimer });
+                drawCompany(ctx, 139, 185, gold);
+                ctx.textAlign = 'left';
                 ctx.fillStyle = '#777777';
                 ctx.font = '7px monospace';
-                drawText(ctx, '(C) 1988 GEMINI SOFT', 160, 185);
+                drawText(ctx, '(C) 1988', 139, 195);
                 ctx.restore();
             }
         });
@@ -231,13 +243,7 @@ render: () => {
     async init() {
         // 1. Load Graphic & Sprite Metadata Assets in parallel
         await Promise.all([
-            this.assetLoader.loadManifest({
-                'stadium_bg': 'assets/gfx/background/stadium_intro.png',
-                'dirndl_sheet': 'assets/gfx/sprites/dirndl_cheerleader.png'
-            }),
-            this.assetLoader.loadJsonManifest({
-                'dirndl_json': 'assets/gfx/sprites/dirndl_cheerleader.json'
-            })
+            this.assetLoader.loadManifest({ 'stadium_bg': 'assets/gfx/background/stadium_intro.png' })
         ]);
 
         // 2. Load Data & Music
@@ -281,6 +287,27 @@ render: () => {
             render: () => this.jukebox.render()
         });
 
+        this.trainingScreen = new TrainingScreen({
+            renderer: this.renderer, synth: this.synth, musicPlayer: this.musicPlayer, training: this.training, records: this.records,
+            isMobile: () => this.input.isMobileMode(), titleTrack: () => this.titleTrack()
+        });
+        this.stateMachine.registerState(STATES.TRAINING, {
+            onEnter: () => {
+                this.training.leave();
+                this.trainingScreen.enter();
+            },
+            update: (dt, input) => {
+                this.trainingScreen.update(dt, input);
+                if (this.trainingScreen.choice === 'go') {
+                    this.training.start(this.sponsors);
+                    this.stateMachine.transitionTo(STATES.PLAYING);
+                } else if (this.trainingScreen.choice === 'title') {
+                    this.stateMachine.transitionTo(STATES.START_SCREEN);
+                }
+            },
+            render: () => this.trainingScreen.render()
+        });
+
         this.summaryLockTimer = 0;
 
         // Register States
@@ -288,7 +315,6 @@ render: () => {
             onEnter: () => {
                 this.intro.reset(
                     this.titleTrack(),
-                    this.assetLoader.getJson('dirndl_json'),
                     this.musicAssets.einzug
                 );
             },
@@ -318,6 +344,7 @@ render: () => {
         // STATES.LOBBY ersetzen:
         this.stateMachine.registerState(STATES.LOBBY, {
             onEnter: () => {
+                this.training.leave();
                 this.musicPlayer.stop();
                 this.lobby.enter();
             },
@@ -350,15 +377,19 @@ render: () => {
 
         this.stateMachine.registerState(STATES.PLAYING, {
             onEnter: () => {
-                const { event, activePlayers, eventNumber, leader } = this.tournament;
-                this.runner.start(event, activePlayers, eventNumber, leader);
+                if (this.training.active) {
+                    this.runner.start(this.training.discipline, this.training.activePlayers, 0, null, this.training);
+                    return;
+                }
+                const { event, activePlayers, eventNumber, leader, players } = this.tournament;
+                this.runner.start(event, activePlayers, eventNumber, leader, null, players.length);
             },
             update: (dt, input) => {
                 this.runner.update(dt, input);
-                if (this.runner.done && this.tournament.activePlayer) {
-                    const { results } = this.runner;
-                    this.tournament.recordRun(results);
-                    this.scoringScreen.show(results, this.tournament.isLastTurn, this.tournament.event, this.tournament.juryMode());
+                if (this.training.active) {
+                    if (this.runner.done) this.trainOn(this.runner.choice === 'again');
+                } else if (this.runner.done && this.tournament.activePlayer) {
+                    this.tournament.recordRun(this.runner.results);
                     this.stateMachine.transitionTo(STATES.JUDGES_SCORING);
                 }
             },
@@ -366,11 +397,16 @@ render: () => {
         });
 
         this.stateMachine.registerState(STATES.JUDGES_SCORING, {
+            onEnter: () => {
+                const { jury, isLastJury, event } = this.tournament;
+                this.scoringScreen.show(jury, isLastJury, event, this.tournament.juryMode());
+            },
             update: (dt, input) => {
                 this.scoringScreen.update(dt, input);
                 if (this.scoringScreen.isFinished()) {
                     this.tournament.confirmScores(this.scoringScreen.getScores());
-                    this.showNextTurn();
+                    if (this.tournament.jury.length) this.stateMachine.transitionTo(STATES.JUDGES_SCORING); // the next two of the table
+                    else this.showNextTurn();
                 }
             },
             render: () => this.scoringScreen.render()
@@ -478,15 +514,27 @@ render: () => {
         });
 
         window.addEventListener('keydown', (e) => {
-            if (e.code === 'KeyJ' && this.stateMachine.currentState === STATES.START_SCREEN) {
+            const sign = { KeyJ: 'jukebox', KeyT: 'training' }[e.code];
+            if (sign && this.stateMachine.currentState === STATES.START_SCREEN) {
                 e.preventDefault();
                 this.synth.resume();
-                this.synth.playConfirmSFX();
-                this.stateMachine.transitionTo(STATES.JUKEBOX);
+                this.openFromTitle(sign);
             }
         });
 
         updateLabel();
+    }
+
+    /** One of the two small signs below SIGN UP. */
+    openFromTitle(sign) {
+        this.synth.playConfirmSFX();
+        this.stateMachine.transitionTo(sign === 'training' ? STATES.TRAINING : STATES.JUKEBOX);
+    }
+
+    /** Training: another go at once, or back to the slate. */
+    trainOn(again) {
+        if (again) this.training.repeat();
+        this.stateMachine.transitionTo(again ? STATES.PLAYING : STATES.TRAINING);
     }
 
     titleTrack() {
@@ -510,7 +558,12 @@ render: () => {
             ein_prosit: './data/music/ein_prosit.json',
             bier_her: './data/music/bier_her.json',
             mass_lift: './data/music/mass_lift.json',
-            holzhackerbuam: './data/music/holzhackerbuam.json'
+            holzhackerbuam: './data/music/holzhackerbuam.json',
+            augustin: './data/music/augustin.json',
+            landmann: './data/music/landmann.json',
+            cancan: './data/music/cancan.json',
+            wellen: './data/music/wellen.json',
+            wellen_retour: './data/music/wellen_retour.json'
         };
 
         await Promise.all(
@@ -570,6 +623,7 @@ render: () => {
             const cardMusic = [STATES.PLAYING, STATES.BREAK].includes(this.stateMachine.currentState) || this.musicPlayer.currentTrackId === 'ein_prosit';
             if (document.hidden && cardMusic) this.musicPlayer.stop();
             if (this.stateMachine.currentState === STATES.LOBBY) this.lobby.setHidden(document.hidden);
+            if (this.stateMachine.currentState === STATES.TRAINING) this.trainingScreen.setHidden(document.hidden);
             if (this.stateMachine.currentState !== STATES.START_SCREEN) return;
             if (document.hidden) this.musicPlayer.stop();
             else this.playTitleMusic();
@@ -610,6 +664,7 @@ render: () => {
 
     openPauseMenu() {
         const inRun = this.stateMachine.currentState === STATES.PLAYING;
+        if (inRun && this.training.active) return this.openTrainingMenu();
         const inBreak = this.stateMachine.currentState === STATES.BREAK;
         const name = inBreak ? this.breakScreen.player.name : this.tournament.turnName;
         this.resumeTimer = 0;
@@ -624,8 +679,25 @@ render: () => {
                 { label: 'RESUME', run: () => this.resume() },
                 // A finished run already counts; only an unfinished one can be skipped
                 ...(inBreak || (inRun && this.runner.phase !== 'FINISHED')
-                    ? [{ label: this.tournament.activePlayers.length > 1 ? 'SKIP DUEL' : 'SKIP PLAYER', run: () => this.confirmSkip() }] : []),
+                    ? [{ label: this.tournament.activePlayers.length < 2 ? 'SKIP PLAYER' : this.tournament.event.duel ? 'SKIP DUEL' : 'SKIP TABLE', run: () => this.confirmSkip() }] : []),
                 { label: this.tournament.events.length > 1 ? 'END GAME' : 'ABORT EVENT', run: () => this.confirmAbort(), bad: true }
+            ],
+            onCancel: () => this.resume()
+        });
+    }
+
+    /** Nothing gets lost here, so nothing has to be confirmed. */
+    openTrainingMenu() {
+        this.resumeTimer = 0;
+        this.runner.run.onPause();
+        this.menu.open({
+            title: 'PEE BREAK',
+            note: `NOBODY WAITS FOR ${this.training.turnName}`,
+            caller: { who: 'house', says: 'WE OPEN AT TEN!' },
+            options: [
+                { label: 'RESUME', run: () => this.resume() },
+                { label: 'START OVER', run: () => this.trainOn(true) },
+                { label: 'ENOUGH', run: () => this.trainOn(false), bad: true }
             ],
             onCancel: () => this.resume()
         });
@@ -870,6 +942,9 @@ render: () => {
             }
         } else if (s === STATES.START_SCREEN) {
             set('start', { a: 'PLAY', start: 'START', b: 'PLAY' });
+        } else if (s === STATES.TRAINING) {
+            const { mode, labels } = this.trainingScreen.controls();
+            set(mode, labels);
         } else if (s === STATES.LOBBY) {
             const mode = this.lobby?.mode;
             if (mode === 'FIGURE' || mode === 'SPONSOR') {
@@ -898,4 +973,3 @@ render: () => {
 window.addEventListener('DOMContentLoaded', () => {
     window.app = new App();
 });
-

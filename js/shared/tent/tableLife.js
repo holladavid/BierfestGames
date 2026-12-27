@@ -43,6 +43,13 @@ export function henAt(time, from, to) {
     return { x: Math.round(from + (back ? span * 2 - at : at)), left: back, pecks: t > ROUND.walk };
 }
 
+/** Just her, wherever she is: `kind` 'stands', 'pecks' or 'flutters', (x, ground) the middle of her feet, `step` 0 or 1. */
+export function drawTheHen(ctx, x, ground, { kind = 'stands', left = false, step = 0, up = 0 } = {}) {
+    const from = x - 6;
+    (left ? [HEN_WIDE - 1 - 4, HEN_WIDE - 1 - 7] : [4, 7]).forEach((dx, i) => box(ctx, HEN_COLOURS.y, from + dx + (i ? step : -step), ground - 2 - up, 1, 2));
+    stamp(ctx, HEN[kind], from, ground - 12 - up, HEN_COLOURS, left);
+}
+
 /** On the table, `ground` is its top. */
 export function drawHen(ctx, { clock, time, doing }, from, to, ground) {
     const { x, left, pecks } = henAt(clock, from, to);

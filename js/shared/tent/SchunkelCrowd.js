@@ -1,14 +1,17 @@
 /**
  * The guests of the opening ceremony: a bench full of them behind the front table (frontTable.js),
  * regulars with habits of their own among them (regulars.js), and a few at the painted tables. Before
- * the keg is tapped they sit still; after it they sway to the waltz (Schunkeln), feet and all, and now
- * and then somebody stands up on the downbeat and raises the Maßkrug: alone, clinking with a
- * neighbour, or a few together when a new phrase of the tune begins. Drawn from small pixel maps.
+ * the keg is tapped they clap to the march and hold their breath at the drum roll; after it they link arms and
+ * sway to the waltz (Schunkeln), feet and all. Now and then somebody stands up on the downbeat, raises the
+ * Maßkrug, says so, drinks, and has foam on the lip: alone, clinking with a neighbour, or a few together when a
+ * new phrase of the tune begins. Drawn from small pixel maps.
  */
 import { rgb } from '../../render/palette.js';
-import { bayShifts } from './bays.js';
+import { bayShifts, POST_WIDTH } from './bays.js';
+import { drawFace, drawHands, limb } from './faces.js';
 import { drawBelow, drawLegs, drawTop, edgeAt, floorAt, seatAt } from './frontTable.js';
 import { bubble, coloursOf, stamp } from './pixelMaps.js';
+import { textWidth } from '../../render/PixelFont.js';
 import { drawChild, drawDog, drawFootBath, drawGamsbart, drawKnitting, drawScarf, drawSleeper } from './regulars.js';
 import { STAGE, view } from '../../render/view.js';
 import { HEADS, BODIES, ARM_REST, ARM_RAISED, ARM_CHEST, MUG, PLATES, SPARK } from './schunkelSprites.js';
@@ -17,8 +20,11 @@ import { swayOffset } from './sway.js';
 export { swayOffset };
 const BEATS_PER_BAR = 3; // waltz
 export const TOAST_BEATS = 6; // two bars: up, mug high, down again
+export const DRAUGHT = 12;    // four bars, for whoever drinks as well: up, mug high, a good pull, aah, down
 const CHEER_BEATS = 7; // the whole Tusch, into the first bar of the waltz
 const MAX_STANDING = 3;
+/** What is said when the mug is up; most of them keep to what has always been said. */
+export const SHOUTS = ['PROST!', 'PROST!', 'PROST!', 'SAUBA!', 'HOCH!', 'SERVUS!', 'OANS GEHT NO!'];
 const PHRASE_BARS = 16; // a few get up together when the tune starts a new phrase
 
 /** Atari ST colours (0-7 per channel) of each outfit. */
@@ -82,19 +88,27 @@ export function guestsBeside(wing) {
 
 /** Size of a guest by row, and how far the row leans while swaying. */
 const ROWS = {
-    front: { size: 'big', sway: 2, rise: 7, dim: 0, phase: 0 },
+    front: { size: 'big', sway: 3, rise: 8, dim: 0, phase: 0 },
     rear: { size: 'big', sway: 2, rise: 7, dim: 1, phase: Math.PI },
     mid: { size: 'small', sway: 1, rise: 5, dim: 1, phase: Math.PI } // the bench behind leans the other way
 };
 
-/** The pose of a toast `age` beats after it began, or null when the guest is sitting. */
+/**
+ * The pose of a toast `age` beats after it began, or null when the guest is sitting. mug: 'chest', 'high' or, if it is
+ * a long one, 'mouth'; `foam`: there is some left on the lip.
+ */
 export function toastPose(age, length = TOAST_BEATS) {
     if (age < 0 || age >= length) return null;
     const edge = Math.min(age, length - age);
     if (edge < 0.5) return { up: 0.5, mug: 'chest' };
     if (edge < 1) return { up: 1, mug: 'chest' };
-    return { up: 1, mug: 'high' };
+    if (length < DRAUGHT || age < 4.5) return { up: 1, mug: 'high' };
+    if (age < 5 || age >= 9) return { up: 1, mug: 'chest', foam: age >= 9 };
+    return { up: 1, mug: 'mouth' };
 }
+/** The bottom of a mug is all one sees of somebody who drinks. */
+const DRINKING = ['.kkkkkk.', 'kgwyyygk', 'kgyyyygk', 'kgyyyYgk', 'kgyyYYgk', 'kkggggkk', '..kkkk..'];
+const FOAM = ['w.ww.w', '.wwww.'];
 
 const PLAIN = coloursOf({});
 const SPARK_COLOURS = { w: rgb([7, 7, 7]), y: rgb([7, 6, 1]) };
@@ -124,7 +138,7 @@ export function drawGuest(ctx, guest, toast, beat, shouts = [], sparks = []) {
     const bodyX = guest.x + Math.trunc(lean / 2);
     const bodyY = guest.seat - body.length + (sizes === 'big' ? 3 : 2) - up;
     const headX = guest.x + lean;
-    const headY = bodyY - head.length + 1 + (Math.abs(lean) === 2 ? 1 : 0);
+    const headY = bodyY - head.length + 1 + (Math.abs(lean) >= 2 ? 1 : 0) - (pose?.mug === 'mouth' ? 1 : 0);
 
     // Standing up shows more of the body; the table hides it while sitting.
     stamp(ctx, body, bodyX, bodyY, colours);
@@ -135,12 +149,20 @@ export function drawGuest(ctx, guest, toast, beat, shouts = [], sparks = []) {
     const width = body[0].length;
     const armWidth = rest[0].length;
     const resting = guest.arms !== false;
-    if (resting && (!pose || toast.side === 1)) stamp(ctx, rest, bodyX - armWidth + 1, restY, colours);
-    if (resting && (!pose || toast.side === -1)) stamp(ctx, rest, bodyX + width - 1, restY, colours, true);
+    const [left, right] = guest.linked ?? [false, false]; // that arm is round somebody else's
+    if (resting && !left && (!pose || toast.side === 1)) stamp(ctx, rest, bodyX - armWidth + 1, restY, colours);
+    if (resting && !right && (!pose || toast.side === -1)) stamp(ctx, rest, bodyX + width - 1, restY, colours, true);
     stamp(ctx, head, headX, headY, colours);
 
     const parts = { headX, headY, bodyX, bodyY, colours, head: look.head };
     if (!pose) return parts;
+    if (pose.mug === 'mouth') {
+        const wide = sizes === 'big' ? 8 : 5;
+        for (const side of [0, 1]) limb(ctx, bodyX + (side ? width - 1 : -1), bodyY + 2, headX + (side ? wide + 1 : -1), headY + (wide === 8 ? 8 : 5), colours.s || colours.w);
+        if (wide === 8) stamp(ctx, DRINKING, headX + 1, headY + 5 + (toast.age % 1 < 0.5 ? 0 : 1), colours); // the throat at work
+        else stamp(ctx, MUG.small, headX + 1, headY + 3, colours);
+        return parts;
+    }
     // The raised arm, drawn for the right side and mirrored for the left.
     const flip = toast.side === -1;
     const at = (dx, w) => bodyX + (flip ? width - dx - w : dx);
@@ -154,12 +176,36 @@ export function drawGuest(ctx, guest, toast, beat, shouts = [], sparks = []) {
     stamp(ctx, mug, mugX, mugY, colours, flip);
 
     if (toast.shout && pose.mug === 'high' && guest.row === 'front' && toast.age < 4) {
-        shouts.push({ x: mugX + Math.floor(mug[0].length / 2), y: mugY - 3 });
+        shouts.push({ x: mugX + Math.floor(mug[0].length / 2), y: mugY - 3, text: toast.shout });
+    }
+    if (pose.foam && sizes === 'big') {
+        stamp(ctx, FOAM, headX + 2, headY + 7, colours);
+        if (toast.length - toast.age > 1.6) shouts.push({ x: headX + 5, y: headY - 3, text: 'AAAH!' });
     }
     if (toast.clink && toast.side === 1 && toast.age >= 2.4 && toast.age < 3.2) {
         sparks.push([mugX + mug[0].length + 1, mugY + 1]);
     }
     return parts;
+}
+
+/** Elbow in elbow: that is what makes it Schunkeln. */
+function drawLink(ctx, left, right) {
+    if (!left || !right) return;
+    const [ax, ay] = [left.bodyX + 9, left.bodyY + 3];
+    const [bx, by] = [right.bodyX, right.bodyY + 3];
+    const [mx, my] = [Math.round((ax + bx) / 2), Math.round((ay + by) / 2) + 3];
+    limb(ctx, ax, ay, mx, my, left.colours.s || left.colours.w);
+    limb(ctx, bx, by, mx, my, right.colours.s || right.colours.w);
+    ctx.fillStyle = left.colours.f;
+    ctx.fillRect(mx + 2, my - 1, 2, 2);
+    ctx.fillStyle = right.colours.f;
+    ctx.fillRect(mx - 2, my + 1, 2, 2);
+}
+
+/** From where to where a bubble at `x` can go: the posts between the bays are in front of it. */
+export function shoutSpace(x) {
+    if (x < 0) return [view.left + 1, -POST_WIDTH - 1];
+    return x > STAGE.width ? [STAGE.width + POST_WIDTH + 1, view.right - 1] : [1, 100];
 }
 
 export default class SchunkelCrowd {
@@ -217,7 +263,7 @@ export default class SchunkelCrowd {
 
         if (bar % PHRASE_BARS === 0) {
             for (let i = 0; i < this.maxStanding; i++) this.startToast();
-        } else if (this.random() < 0.5) {
+        } else if (bar % PHRASE_BARS <= PHRASE_BARS - DRAUGHT / BEATS_PER_BAR && this.random() < 0.6) { // then they wait for the new phrase
             if (this.random() < 0.3) this.startClink();
             else this.startToast();
         }
@@ -252,8 +298,9 @@ export default class SchunkelCrowd {
     startToast() {
         const free = this.guests.map((g, i) => i).filter((i) => this.isFree(i));
         if (this.standing() >= this.maxStanding || !free.length) return;
-        const i = this.pick(free);
-        this.toasts[i] = { age: 0, length: TOAST_BEATS, side: this.pickSide(this.guests[i]), shout: this.random() < 0.4 };
+        const close = free.filter((n) => this.guests[n].row === 'front' && !this.guests[n].shift);
+        const i = this.pick(close.length && this.random() < 0.6 ? close : free); // one wants to see them do it
+        this.toasts[i] = { age: 0, length: DRAUGHT, side: this.pickSide(this.guests[i]), shout: this.random() < 0.6 ? this.pick(SHOUTS) : null };
     }
 
     /** Two neighbours get up together and clink. */
@@ -266,15 +313,17 @@ export default class SchunkelCrowd {
         });
         if (this.standing() > this.maxStanding - 2 || !pairs.length) return;
         const [left, right] = this.pick(pairs);
-        this.toasts[left] = { age: 0, length: TOAST_BEATS, side: 1, clink: true, shout: true };
+        this.toasts[left] = { age: 0, length: TOAST_BEATS, side: 1, clink: true, shout: 'PROST!' };
         this.toasts[right] = { age: 0, length: TOAST_BEATS, side: -1, clink: true };
     }
 
     /**
-     * beat: the waltz while the guests sway, null while they sit still.
+     * beat: the waltz while the guests sway, null while they sit still; before that `march` is the beat they clap to,
+     * and `mood` 'hush' (nobody breathes) or 'shock' (somebody has missed).
      * betweenRows() draws whoever walks behind the front table.
      */
-    draw(ctx, { beat = null, betweenRows = null } = {}) {
+    draw(ctx, { beat = null, march = null, mood = 'calm', betweenRows = null } = {}) {
+        this.listening = { march: this.party ? null : march, mood: this.party ? 'party' : mood };
         this.seat();
         const now = this.party ? beat : null;
         const shouts = [];
@@ -308,14 +357,20 @@ export default class SchunkelCrowd {
             const keepsTime = beat !== null && !toast && guest.habit !== 'sleeps' && beat % 1 < 0.45;
             drawLegs(ctx, LOOKS[guest.look], guest.x, floorAt(guest.x + 5 - shift) - 4, keepsTime ? (n % 2 ? 1 : -1) : 0);
         });
-        seated.forEach(({ guest, toast }) => {
+        const links = this.linksOf(seated, beat);
+        const drawn = [];
+        seated.forEach(({ guest, toast }, n) => {
             const { habit } = guest;
             if (habit === 'sleeps') return later.push(drawSleeper(ctx, guest, LOOKS[guest.look], toast, time));
             if (habit === 'child') return later.push(drawChild(ctx, guest, LOOKS[guest.look], beat, time));
-            const parts = drawGuest(ctx, { ...guest, arms: habit !== 'knits' }, habit === 'knits' ? null : toast, beat, shouts, sparks);
+            const claps = habit !== 'knits' && !toast && this.handsAt(n) !== null;
+            const parts = drawGuest(ctx, { ...guest, arms: habit !== 'knits' && !claps, linked: [links.has(n - 1), links.has(n)] }, habit === 'knits' ? null : toast, beat, shouts, sparks);
+            drawn[n] = parts;
+            if (!toast) this.drawListener(ctx, parts, n, claps);
             if (habit === 'gamsbart') drawGamsbart(ctx, parts, beat, time);
             if (habit === 'knits') later.push(() => drawKnitting(ctx, guest, parts, beat, time));
         });
+        links.forEach((n) => drawLink(ctx, drawn[n], drawn[n + 1]));
         drawTop(ctx, shift);
         this.layTable(ctx, shift, seated);
         later.forEach((draw) => draw());
@@ -324,6 +379,25 @@ export default class SchunkelCrowd {
         if (by('bathes')) drawFootBath(ctx, by('bathes').x, floorAt(by('bathes').x + 5) - 2, beat, time);
         if (by('knits')) drawScarf(ctx, by('knits'), time);
         if (shift === 0) drawDog(ctx, { x: 26, table: edgeAt(47), beat, time, party: this.party });
+    }
+
+    /** Who has linked arms with the next one: indexes of the left one of each pair. */
+    linksOf(seated, beat) {
+        const free = ({ guest, toast }) => !toast && !guest.busy;
+        return new Set(beat === null ? [] : seated.map((_, n) => n).filter((n) => n + 1 < seated.length && free(seated[n]) && free(seated[n + 1])));
+    }
+
+    /** What their hands do while they listen: 'clap', 'cheeks' or null. Not everybody claps, and not all of them on the beat. */
+    handsAt(n) {
+        const { march, mood } = this.listening;
+        if (mood === 'shock') return n % 2 ? 'cheeks' : null;
+        return march !== null && mood === 'calm' && n % 3 !== 1 ? 'clap' : null;
+    }
+
+    drawListener(ctx, parts, n, busy) {
+        const { march, mood } = this.listening;
+        if (mood === 'hush' || mood === 'shock') drawFace(ctx, parts, { eyes: 'tall', mouth: 'o' }, this.time);
+        if (busy) drawHands(ctx, parts, { hands: this.handsAt(n), together: march !== null && (march + (n % 2) * 0.08) % 1 < 0.42 });
     }
 
     /** A mug in front of everybody who is not holding theirs up, and something to eat. */
@@ -339,8 +413,13 @@ export default class SchunkelCrowd {
     }
 
     /** A small speech bubble above the mug. */
-    drawShout(ctx, { x, y }) {
-        const [first, last] = x > STAGE.width ? [STAGE.width, view.right - 28] : [view.left + 1, 72];
-        bubble(ctx, 'PROST!', Math.max(first, Math.min(last, x - 13)), y - 8, x);
+    drawShout(ctx, { x, y, text }) {
+        const [from, to] = shoutSpace(x);
+        for (const words of [text, 'PROST!', 'HOCH!']) { // what there is room for
+            const wide = textWidth(words, '6px monospace') + 5;
+            if (wide > to - from) continue;
+            bubble(ctx, words, Math.max(from, Math.min(to - wide, x - (wide >> 1))), y - 8, x);
+            return;
+        }
     }
 }

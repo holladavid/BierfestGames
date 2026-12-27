@@ -21,13 +21,13 @@ const accentOf = (player) => player.sponsor?.ui_accent || '#FFDB00';
  * Both of them, the rules between them, and under each what they have to press to say that they are
  * ready. `perks`: the trick of each if it counts here, or null.
  */
-export function drawDuelCard(ctx, { players, ready, eventNumber, title, rules, perks, mobile, blink, time = 0 }) {
+export function drawDuelCard(ctx, { players, ready, heading, title, rules, perks, mobile, blink, time = 0 }) {
     board(ctx, 30, 40, 260, 137);
     chalkDust(ctx, 30, 40, 260, 137);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 8px monospace';
-    drawText(ctx, `EVENT ${eventNumber}`, MIDDLE, 54);
+    drawText(ctx, heading, MIDDLE, 54);
     ctx.fillStyle = rgb([7, 6, 1]);
     drawText(ctx, title, MIDDLE, 65, 118);
     chalkLine(ctx, 104, 69, 112, rgb([7, 6, 1]));
@@ -75,7 +75,7 @@ export function drawDuelCard(ctx, { players, ready, eventNumber, title, rules, p
  * How it went, side by side. `outcomes` say `won`, `rating` and `details`; `record`: which of the
  * two has set a new one, or null.
  */
-export function drawDuelResult(ctx, { results, outcomes, metric, record, mobile, blink }) {
+export function drawDuelResult(ctx, { results, outcomes, metric, loses = 'IS LYING THERE.', record, mobile, blink }) {
     board(ctx, 34, 46, 252, 114);
     chalkDust(ctx, 34, 46, 252, 114);
     box(ctx, [4, 4, 4], MIDDLE, 54, 1, 82);
@@ -89,7 +89,7 @@ export function drawDuelResult(ctx, { results, outcomes, metric, record, mobile,
         };
         ctx.textAlign = 'center';
         line(result.player_name, 62, accentOf(result), 'bold 9px monospace');
-        line(won ? 'HAS WON!' : 'IS LYING THERE.', 73, won ? '#00FF00' : [7, 3, 2], 'bold 8px monospace');
+        line(won ? 'HAS WON!' : loses, 73, won ? '#00FF00' : [7, 3, 2], 'bold 8px monospace');
         line(formatValue(metric, result.raw_value, { gap: true }), 91, '#FFFFFF', 'bold 12px monospace');
         if (record === i) line('NEW WORLD RECORD', 100, [7, 6, 1], '7px monospace');
         line(`BASE SCORE: ${result.calculated_score.toFixed(1)}`, 111, [7, 6, 1], 'bold 8px monospace');

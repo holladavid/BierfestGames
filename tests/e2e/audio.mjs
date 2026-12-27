@@ -32,6 +32,11 @@ const tracks = [
     'data/music/bossa_noagerl.json',
     'data/music/bier_her.json',
     'data/music/holzhackerbuam.json',
+    'data/music/augustin.json',
+    'data/music/landmann.json',
+    'data/music/cancan.json',
+    'data/music/wellen.json',
+    'data/music/wellen_retour.json',
     ...sponsors.map((sponsor) => sponsor.anthem_file.replace(/^\.\//, ''))
 ];
 
@@ -46,6 +51,15 @@ async function measure([files, fading]) {
     const jury = await import('/js/shared/judges/sounds.js');
     const mass = await import('/js/disciplines/mass-lift/sounds.js');
     const pull = await import('/js/disciplines/finger-pull/sounds.js');
+    const caps = await import('/js/disciplines/bottle-caps/sounds.js');
+    const favours = await import('/js/disciplines/bottle-caps/trickNoises.js');
+    const cans = await import('/js/disciplines/can-stab/sounds.js');
+    const outside = await import('/js/disciplines/can-stab/trickNoises.js');
+    const race = await import('/js/disciplines/fair-run/sounds.js');
+    const stops = await import('/js/disciplines/fair-run/stations/sounds.js');
+    const jokes = await import('/js/disciplines/fair-run/trickNoises.js');
+    const training = await import('/js/shared/training/sounds.js');
+    const morning = await import('/js/shared/tent/morningSounds.js');
     const { RITUALS, ritualOf } = await import('/js/shared/athlete/rituals/index.js');
     const { DRINKS } = await import('/js/shared/athlete/drinks/index.js');
     const hand = await import('/js/shared/athlete/rituals/sounds.js');
@@ -200,10 +214,55 @@ async function measure([files, fading]) {
         'pull: jerk, weak': (s) => pull.playJerk(s, 0, 0),
         'pull: jerk, strong': (s) => pull.playJerk(s, 1, 1),
         'pull: strap at the edge': (s) => pull.playStrain(s, 1),
+        ...Object.fromEntries(['Step', 'Touch', 'Slip', 'Clack', 'Bite', 'Spit', 'Snort', 'Cackle', 'Pling', 'Drop'].map((name) => [`caps ${name.toLowerCase()}`, (s) => caps[`play${name}`](s)])),
+        ...Object.fromEntries(['puddle', 'arm', 'teeth', 'hen'].map((id) => [`caps: a ${id} comes`, (s) => caps.playPutDown(s, id)])),
+        ...Object.fromEntries([1, 3, 5, 8].map((points) => [`caps: ${points} points`, (s) => caps.playPoints(s, points)])),
+        ...Object.fromEntries([0.15, 0.6, 1].map((mood) => [`moo, mood ${mood}`, (s) => training.playMoo(s, mood)])),
+        cowbells: training.playCowbells,
+        'cow: her last word': training.playSplat,
+        'grandpa breathes in': training.playSnoreIn,
+        'grandpa whistles': training.playSnoreWhistle,
+        'morning: the broom': morning.playSweep,
+        'morning: a sparrow': (s) => morning.playChirp(s, 0.4),
+        ...Object.fromEntries([['applause', (s) => tent.playOvation(s, 0.5)], ['groan', tent.playGroan], ['chant', (s) => tent.playChant(s)]]
+            .map(([name, play]) => [`morning: ${name}`, (s) => { tent.setAudience(true); play(s); tent.setAudience(false); }])),
+        ...Object.fromEntries(Object.entries(favours).map(([name, play]) => [`caps trick: ${name.slice(4).toLowerCase()}`, (s) => play(s, name === 'playTrot' ? 0.6 : 0)])),
+        'caps: finger half bent': (s) => caps.playBend(s, 0.5),
+        'caps: flick, soft': (s) => caps.playFlick(s, 0.4),
+        'caps: flick, hard': (s) => caps.playFlick(s, 1.6),
+        'caps: slides': (s) => caps.playScrape(s, 1),
+        'caps: puff': (s) => caps.playPuff(s, 0.6),
+        'caps: two meet': (s) => caps.playClick(s, 0.4),
+        'caps: radish': (s) => caps.playThud(s, 0.4),
         ...Object.fromEntries(['Fault', 'Hook', 'Strain', 'Thud', 'Puff', 'Dry', 'Slide', 'Sit', 'Snap', 'Catch', 'Back', 'Gulp', 'Time',
             'Knock', 'Prost', 'Schnapps', 'Fire', 'Hiccup', 'Aww', 'Stifled', 'Yawn', 'Lock', 'Cowbell', 'Wake', 'Braces', 'Phew', 'Cards'].map((name) => [`pull ${name.toLowerCase()}`, (s) => pull[`play${name}`](s, 0)])),
+        // behind the tent, where everybody whispers
+        ...Object.fromEntries(['Take', 'Horn', 'Moo', 'Ha', 'Phew', 'Battery', 'Cricket'].map((name) => [`cans ${name.toLowerCase()}`, (s) => cans[`play${name}`](s)])),
+        ...Object.fromEntries(['Shower', 'Cough', 'Empty', 'Klonk', 'Clatter', 'Whistling'].map((name) => [`cans ${name.toLowerCase()}`, (s) => cans[`play${name}`](s, 0)])),
+        ...Object.fromEntries(['host', 'waitress', 'grandpa', 'hare'].map((who) => [`cans: a step of the ${who}, far away`, (s) => cans.playStep(s, who, 0, 1)])),
+        ...Object.fromEntries(Object.entries(outside).map(([name, play]) => [`cans trick: ${name.slice(4).toLowerCase()}`, (s) => play(s, 0)])),
+        'cans: a good hole': (s) => cans.playStab(s, 0, 1),
+        'cans: a poor hole': (s) => cans.playStab(s, 1, 0.1),
+        'cans: glug, full': (s) => cans.playGlug(s, 0, 1, 0),
+        'cans: glug, nearly empty': (s) => cans.playGlug(s, 1, 0.1, 0.9),
+        'cans: in one': (s) => cans.playSwallow(s, 0, true),
+        'cans: bit by bit': (s) => cans.playSwallow(s, 0, false),
+        'cans: the tent opens': (s) => cans.playCanvas(s, true),
+        'cans: the tent shuts': (s) => cans.playCanvas(s, false),
+        'cans: busted': (s) => cans.playScolding(s, [true, false]),
+        'cans: burp': (s) => cans.playBurp(s, 0),
+        'cans: the silo burps': (s) => cans.playBurp(s, 1),
+        // across the fair
+        ...Object.fromEntries(['Start', 'Jump', 'Land', 'Fall', 'Slide', 'Mugs', 'Hug', 'Boing', 'Sticky', 'Honk', 'Stitch', 'Hopp', 'Pant', 'Barrow', 'Cloth'].map((name) => [`run ${name.toLowerCase()}`, (s) => race[`play${name}`](s)])),
+        ...Object.fromEntries(Object.entries(jokes).filter(([name]) => name !== 'playSnore').map(([name, play]) => [`trick run ${name.slice(4).toLowerCase()}`, (s) => play(s)])),
+        'run: a foot, trotting': (s) => race.playFoot(s, 0, false),
+        'run: a foot, running': (s) => race.playFoot(s, 1, true),
+        'run: a station, faster': (s) => race.playSplit(s, true),
+        'run: a station, slower': (s) => race.playSplit(s, false),
+        ...Object.fromEntries(Object.entries(stops).filter(([name]) => !['playTrickle', 'playComes', 'playScold', 'playRelief'].includes(name)).map(([name, play]) => [`stop ${name.slice(4).toLowerCase()}`, (s) => play(s)])),
+        ...Object.fromEntries(['geraniums', 'tuba', 'bulldog', 'drum'].flatMap((place) => [['Trickle', 3], ['Comes'], ['Scold'], ['Relief']].map(([name, n]) => [`${place} ${name.toLowerCase()}`, (s) => stops[`play${name}`](s, place, n)]))),
         // before a turn: what each of the sixteen does, and the hand from close up
-        ...Object.fromEntries(Object.entries({ ...RITUALS, smith: ritualOf({ id: 'smith' }) }).flatMap(([id, { cues }]) => cues.map(([at, play]) => [`${id} at ${at.toFixed(2)}`, play]))),
+        ...Object.fromEntries(Object.entries({ ...RITUALS, smith: ritualOf({ id: 'smith' }), burgl: ritualOf({ id: 'burgl' }) }).flatMap(([id, { cues }]) => cues.map(([at, play]) => [`${id} at ${at.toFixed(2)}`, play]))),
         // behind the tent: what each of them drinks
         ...Object.fromEntries(Object.entries(DRINKS).flatMap(([id, { cues }]) => cues.map(([at, play]) => [`${id} drinks ${at.toFixed(2)}`, play]))),
         ...Object.fromEntries([0, 1, 2, 3].flatMap((i) => [

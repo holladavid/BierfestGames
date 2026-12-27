@@ -35,7 +35,7 @@ export function playFault(synth) {
 export function playHook(synth) {
     const now = at(synth, 0);
     if (now === null) return;
-    synth.playNoise(now, 0.05, 0.3, null, 900, 'bandpass', 1.4);
+    synth.playNoise(now, 0.05, 0.34, null, 900, 'bandpass', 1.4);
     for (let i = 0; i < 6; i++) synth.playTone(520 + (i % 2) * 90 - i * 14, now + 0.08 + i * 0.04, 0.026, 0.11, 0, 'lead', null, 0, dry);
 }
 

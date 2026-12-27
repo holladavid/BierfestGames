@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import YmReplayer from '../js/audio/YmReplayer.js';
 import BrassBand, { noteFor, strokeAt } from '../js/shared/tent/BrassBand.js';
 import { waitressAt } from '../js/shared/tent/Waitress.js';
-import { GLANCES, glanceAt } from '../js/ui/IntroAnimation.js';
+import { ENTRANCE_ENDS } from '../js/ui/opening/script.js';
 import SchunkelCrowd from '../js/shared/tent/SchunkelCrowd.js';
 
 const read = (name) => JSON.parse(fs.readFileSync(new URL(`../data/music/${name}.json`, import.meta.url), 'utf8'));
@@ -33,10 +33,8 @@ test('the waltz: tuba on one, trombone on two and three, trumpets and drums', ()
 test('the entrance music lasts exactly as long as the walk to the keg', () => {
     const track = read('einzug');
     const seconds = (track.total_beats * 60) / track.tempo_bpm;
-    const source = fs.readFileSync(new URL('../js/ui/IntroAnimation.js', import.meta.url), 'utf8');
-    const walk = [...source.match(/const ENTRANCE = \{(.+?)\}/)[1].matchAll(/[\d.]+/g)].reduce((sum, [n]) => sum + Number(n), 0);
     assert.equal(track.loop, false);
-    assert.ok(Math.abs(seconds - walk) < 0.01, `music ${seconds} s, walk ${walk} s`);
+    assert.ok(Math.abs(seconds - ENTRANCE_ENDS) < 0.01, `music ${seconds} s, walk ${ENTRANCE_ENDS} s`);
 });
 
 test('the conductor is down on one and up on the last beat', () => {
@@ -99,10 +97,3 @@ test('the waitress walks in front of the painted tables and behind the front one
     assert.ok(!order.slice(at).some((step) => step.startsWith('cut')) && order.length > at + 1, 'front row last');
 });
 
-test('in the finale he looks at her for longer than at anything else', () => {
-    const total = (atHer) => GLANCES.filter((g) => g[1] === atHer).reduce((sum, [s]) => sum + s, 0);
-    assert.ok(total(true) > total(false));
-    assert.deepEqual(glanceAt(0), { atHer: false, emote: null });
-    assert.deepEqual(glanceAt(3), { atHer: true, emote: 'heart_red' });
-    assert.deepEqual(glanceAt(3 + total(true) + total(false)), { atHer: true, emote: 'heart_red' });
-});

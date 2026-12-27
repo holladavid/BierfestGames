@@ -1,6 +1,6 @@
 import { rgb } from '../../render/palette.js';
 import { drawText } from '../../render/PixelFont.js';
-import { painted } from '../../render/painted.js';
+import { litPainted } from '../../render/light.js';
 import { STAGE, view } from '../../render/view.js';
 
 // What hangs from the beam where the tent goes on beside the stage: gingerbread hearts with a
@@ -23,7 +23,7 @@ const inHeart = (x, y, grow = 0) => {
     return (u * u + v * v - 1) ** 3 - u * u * v ** 3 <= 0;
 };
 
-const gingerbread = (words, icing) => painted(HEART.w, HEART.h, (ctx) => {
+const gingerbread = (words, icing) => litPainted(HEART.w, HEART.h, (ctx) => {
     for (let y = 0; y < HEART.h; y++) {
         for (let x = 0; x < HEART.w; x++) {
             if (!inHeart(x, y, 2)) continue;
@@ -49,7 +49,7 @@ const gingerbread = (words, icing) => painted(HEART.w, HEART.h, (ctx) => {
 // One half of a pretzel: from the thick belly at the bottom around the loop, through the knot and
 // down to the end of the arm. The other half is its mirror image.
 const STRAND = [[18, 25], [26, 24], [32, 18], [32, 9], [27, 4], [21, 6], [17, 12], [12, 18], [9, 23]];
-export const pretzel = () => painted(HEART.w, HEART.h, (ctx) => {
+export const pretzel = () => litPainted(HEART.w, HEART.h, (ctx) => {
     const along = ([first, last], mirrored, colour, size, dy = 0) => STRAND.slice(first + 1, last + 1).forEach(([x1, y1], n) => {
         const i = first + n;
         const [x0, y0] = STRAND[i];

@@ -54,6 +54,15 @@ export function shout(synth, delay, { pitch = 200, to = pitch * 0.92, length = 0
     synth.playNoise(now, length, volume * 0.35, side, VOWELS[vowel][0] * 1.6, 'bandpass', 1.2);
 }
 
+let few = false;
+/** In the morning there is hardly anybody in the tent (training): what follows is then done by one or two. */
+export const setAudience = (hardlyAnybody) => { few = hardlyAnybody; };
+
+/** Everybody at once, or the one voice that is there. */
+function crowd(synth, delay, voice) {
+    shout(synth, delay, few ? { ...voice, pitch: voice.pitch * 0.75, to: (voice.to ?? voice.pitch * 0.92) * 0.75, volume: voice.volume * 0.55, pan: -0.5 } : voice);
+}
+
 /** "Oans, zwoa, drei, g'suffa!": step 0 to 3. The last one is the start signal. */
 export function playCountIn(synth, step) {
     if (step < 3) {
@@ -75,37 +84,41 @@ export function playCountIn(synth, step) {
 }
 
 /** One "EX!" of the chant. */
-export const playChant = (synth, pan = 0) => shout(synth, 0.03, { pitch: 196, length: 0.09, volume: 0.17, vowel: 'e', pan });
+export const playChant = (synth, pan = 0) => crowd(synth, 0.03, { pitch: 196, length: 0.09, volume: 0.17, vowel: 'e', pan });
 
 /** The tent counts the seconds, a little higher every time. */
 export const playCount = (synth, n = 0) => {
     const pitch = 175 * 2 ** (Math.min(12, n) / 24);
-    shout(synth, 0, { pitch, length: 0.16, volume: 0.21, vowel: n % 2 ? 'o' : 'a' });
+    crowd(synth, 0, { pitch, length: 0.16, volume: 0.21, vowel: n % 2 ? 'o' : 'a' });
 };
 
 /** "Prost!", from one table. */
 export const playProst = (synth) => {
-    shout(synth, 0.1, { pitch: 220, to: 262, length: 0.3, volume: 0.2, vowel: 'o', pan: 0.5 });
+    crowd(synth, 0.1, { pitch: 220, to: 262, length: 0.3, volume: 0.2, vowel: 'o', pan: 0.5 });
 };
 
 /** "Oooh!": something went down the wrong way. */
-export const playGroan = (synth) => shout(synth, 0.12, { pitch: 262, to: 131, length: 0.65, volume: 0.17, vowel: 'o' });
+export const playGroan = (synth) => crowd(synth, 0.12, { pitch: 262, to: 131, length: 0.65, volume: 0.17, vowel: 'o' });
 
 /** "Aah!": everybody breathes in. */
-export const playGasp = (synth) => shout(synth, 0, { pitch: 196, to: 277, length: 0.28, volume: 0.12, vowel: 'a' });
+export const playGasp = (synth) => crowd(synth, 0, { pitch: 196, to: 277, length: 0.28, volume: 0.12, vowel: 'a' });
 
 /** "Eeeww!" */
 export const playYuck = (synth) => {
-    shout(synth, 0.45, { pitch: 294, to: 330, length: 0.16, volume: 0.13, vowel: 'e', pan: -0.4 });
-    shout(synth, 0.62, { pitch: 311, to: 156, length: 0.55, volume: 0.15, vowel: 'u' });
+    crowd(synth, 0.45, { pitch: 294, to: 330, length: 0.16, volume: 0.13, vowel: 'e', pan: -0.4 });
+    crowd(synth, 0.62, { pitch: 311, to: 156, length: 0.55, volume: 0.15, vowel: 'u' });
 };
 
 /** A long roar with clapping hands: `power` 0..1. */
 export function playOvation(synth, power = 1, delay = 0) {
-    shout(synth, delay, { pitch: 262, to: 220, length: 0.7 + power * 0.6, volume: 0.12 + power * 0.10, vowel: 'a' });
-    if (power > 0.6) shout(synth, delay + 0.35, { pitch: 330, to: 277, length: 0.9, volume: 0.13, vowel: 'a', pan: 0.4 });
+    crowd(synth, delay, { pitch: 262, to: 220, length: 0.7 + power * 0.6, volume: 0.12 + power * 0.10, vowel: 'a' });
+    if (power > 0.6) crowd(synth, delay + 0.35, { pitch: 330, to: 277, length: 0.9, volume: 0.13, vowel: 'a', pan: 0.4 });
     if (!synth?.ctx) return;
     const now = synth.ctx.currentTime + delay;
+    if (few) { // two hands, and they take their time
+        for (let i = 0; i < 3 + Math.round(power * 3); i++) synth.playNoise(now + 0.3 + i * 0.27, 0.05, 0.16, null, 1700 + (i % 2) * 260, 'bandpass', 1.6, -0.5);
+        return;
+    }
     const hands = Math.round(14 + power * 34);
     for (let i = 0; i < hands; i++) {
         const at = now + (i / hands) * (0.9 + power * 0.9) + ((i * 37) % 11) * 0.004;

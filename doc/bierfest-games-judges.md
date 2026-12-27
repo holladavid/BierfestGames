@@ -126,9 +126,37 @@ Promille does not decide Svetlana's card: a perfect run must be able to score 10
 
 The winner starts at `7.3` (`+0.9` for 2:0), the loser at `3.0` (`+1.6` for a round won, up to `+2.0` for holding out long and getting close). The strongest jerk adds up to `1.6` for the winner and `1.2` for the loser, from `60 kg` to `110 kg`.
 
+### Base Score for *Bottle Caps* (`scoreOf` in `BottleCapsRun.js`)
+
+| Points of five caps | `0` | `5` | `10` | `19` | `27` | `36` and more |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Base** | `1.0` | `3.0` | `5.0` | `7.5` | `8.8` | `10.0` |
+
+### Base Score for *Can Stab* (`scoreOf` in `CanStabRun.js`)
+
+`1.4 + 7.4 * e^(-(t - 25) / 17)` for the time of all three cans, `+0.9` for whoever was faster than the other one.
+
+| Three cans | `23 s` | `25 s` | `30 s` | `36 s` | `45 s` | `72 s` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Base** (lost) | `9.7` | `8.8` | `6.9` | `5.3` | `3.7` | `1.9` |
+
+### Base Score for *The Fair Run* (`scoreOf` in `FairRun.js`)
+
+`1.0 + 8.8 * e^(-(t - 91) / 21.5)` for the time from the start to the finish, on the short course (five players and more) `1.0 + 8.8 * e^(-(t - 70.5) / 16.5)`. One point less, but never below 1.0, for whoever has not kept everything down on the chairoplane. In the overall table the final score counts double (`counts: 2`).
+
+| Time | `91 s` | `97 s` | `103 s` | `110 s` | `117 s` | `130 s` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Base** | `9.8` | `7.7` | `6.0` | `4.6` | `3.6` | `2.4` |
+
+| Time, short course | `70 s` | `77 s` | `81 s` | `85 s` | `90 s` | `100 s` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Base** | `9.8` | `7.1` | `5.9` | `5.0` | `4.1` | `2.8` |
+
 ### Two at Once
 
 After a duel the jury sits once for both. Every judge holds up two cards, left and right as the two were sitting, there are two high strikers, and the mood of the judges, the crowd and the bell go by the better card. `ScoringScreen.evaluate()` is asked once for each result and knows nothing of the other one.
+
+After an event with a whole `table` the jury sits several times, always for two at once: the worse ones first, the best two last. With three at the table the last one in the row is judged alone.
 
 ### Example Scenarios
 
@@ -151,8 +179,9 @@ Every upcoming discipline automatically integrates by returning `score` and `mis
 | **Chug Siphon** (*Trichter-Exen*) | Finish time (`s`) | Early swallow / wrong key / bubble chokes |
 | **Mass Lift** (*Masskrug-Stemmen*) | Held duration (`s`) | Beer over the rim: the mug above the red end of the post, or jerked |
 | **Finger Pull** (*Fingerhakeln*) | Rounds won, how long the others lasted, strongest jerk (`kg`) | Pulling before the call |
-| *Kronkorken-Flippen* (planned) | Landing sector (`1–10`) | Puddle splashes / bounced obstacles |
-| *Run across the fairground* (grand finale, an idea so far) | Time over the course | Missed at a station |
+| **Bottle Caps** (*Kronkorkenschnippen*) | Points of five caps | Caps lost over the edge |
+| **Can Stab** (*Dosenstechen*) | Time for three cans (`s`), and who was faster | Too soon, coughing, seen by the innkeeper |
+| **The Fair Run** (*Volksfestlauf*, the finale) | Time from start to finish (`s`) | Stains: one for every four mishaps, two at the most, because each of them has cost time already (`stainsOf`). A mishap is bumping into something, a stitch in the side, and at the stops: an elbow, foam in the nose, a burnt tongue, a stroke without the bell, somebody who has seen what happens to their geraniums, a church tower that was missed |
 
 ---
 

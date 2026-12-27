@@ -15,12 +15,15 @@ import { afterwards } from '../shared/promille.js';
  * An event is played in turns. Most turns belong to one player; where the event is a `duel` two of
  * them meet, neighbours in the overall table, and whoever is left over gets the event's `opponent`
  * (a player with `house: true`, who is in no table and has no bottle). The best duel comes last.
+ * Where the event has a `table`, up to so many sit down together, and whoever is last in the overall
+ * table begins; the best table comes last. The jury looks at two of them at a time.
  *
- * Overall table: the judges' scores of all events added up. Equal totals go to
- * whoever won more events.
+ * Overall table: the judges' scores of all events added up; an event may count more than once (`counts`),
+ * which is what a finale is for. Equal totals go to whoever won more events.
  *
  * No DOM access on purpose: tested with `npm test`.
  */
+const JURY = 2;        // results the three can judge at once
 const FULL_JURIES = 4; // turns of an evening: after that everybody knows the three
 const round1 = (value) => Math.round(value * 10) / 10;
 
@@ -34,6 +37,7 @@ export default class Tournament {
         this.index = 0;
         this.results = [];   // of the event being played
         this.pending = null; // what is with the judges just now, one result per player of the turn
+        this.judged = 0;     // how many of them have been through that
         this.waiting = [];   // who of this turn has not been behind the tent yet
     }
 
@@ -61,7 +65,8 @@ export default class Tournament {
     /** The current event from the top: every player gets one turn. */
     startEvent() {
         this.history[this.eventIndex] = [];
-        this.turns = this.event?.duel ? this.pairs() : this.players.map((player) => [player]);
+        this.turns = this.event?.duel ? this.pairs() : this.event?.table ? this.tables(this.event.table)
+            : (this.event?.chase ? this.order().reverse() : this.players).map((player) => [player]); // in a chase the leader runs last
         this.results = [];
         this.goTo(0);
     }
@@ -69,13 +74,28 @@ export default class Tournament {
     goTo(turn) {
         this.index = turn;
         this.pending = null;
+        this.judged = 0;
         this.waiting = this.activePlayers.filter((player) => !player.house);
+    }
+
+    /** Best first; whoever has no result yet comes after that. */
+    order() {
+        const ranked = this.standings().map(({ player }) => player);
+        return [...ranked, ...this.players.filter((player) => !ranked.includes(player))];
+    }
+
+    /** As few tables as possible, all of about the same size; the bigger ones are for the better players. */
+    tables(seats) {
+        const order = this.order();
+        const count = Math.ceil(order.length / seats);
+        const tables = [];
+        for (let left = count; left > 0; left--) tables.push(order.splice(0, Math.ceil(order.length / left)).reverse());
+        return tables.reverse();
     }
 
     /** First against second, third against fourth, the last one against the house; in reverse order. */
     pairs() {
-        const ranked = this.standings().map(({ player }) => player);
-        const order = [...ranked, ...this.players.filter((player) => !ranked.includes(player))];
+        const order = this.order();
         const pairs = [];
         for (let i = 0; i < order.length; i += 2) pairs.push([order[i], order[i + 1] ?? this.event.opponent]);
         return pairs.reverse();
@@ -103,6 +123,13 @@ export default class Tournament {
     get activePlayers() { return this.turns[this.index] ?? []; }
     get activePlayer() { return this.activePlayers[0] ?? null; }
     get turnName() { return this.activePlayers.map(({ name }) => name).join(' & '); }
+    /** The results that are with the judges now: of a whole table the worse ones first, two at the end. */
+    get jury() {
+        const { pending, judged } = this;
+        return pending?.slice(judged, judged + ((pending.length - judged) % JURY || JURY)) ?? [];
+    }
+    /** Is there nobody to come once these are done? */
+    get isLastJury() { return this.isLastTurn && this.judged + this.jury.length >= (this.pending?.length ?? 0); }
     get isLastTurn() { return this.index + 1 >= this.turns.length; }
     get isEventOver() { return this.index >= this.turns.length; }
 
@@ -124,7 +151,7 @@ export default class Tournament {
 
     /**
      * A run is finished: keep the pre-run promille for the judges, then drink, or sweat it out.
-     * @param {object|object[]} outcome the result of the turn, in a duel one for each of the two
+     * @param {object|object[]} outcome the result of the turn, in a duel or at a table one for each player
      */
     recordRun(outcome) {
         this.pending = [outcome].flat();
@@ -133,6 +160,7 @@ export default class Tournament {
             result.player_bac = player.promille ?? 0;
             player.promille = afterwards(player.promille ?? 0, result.promille_added);
         });
+        if (this.pending.length > JURY) this.pending.sort((a, b) => a.calculated_score - b.calculated_score);
         return outcome;
     }
 
@@ -148,10 +176,14 @@ export default class Tournament {
     /** The judges are done: store the final score and move on. */
     confirmScore(score, judges, tent = 0) { this.confirmScores([{ score, judges, tent }]); }
 
-    /** @param {{score: number, judges: object[], tent: number}[]} scores one for each result of the turn */
+    /**
+     * Whose turn it is next, once the judges have seen everybody of this one; until then `jury` has more.
+     * @param {{score: number, judges: object[], tent: number}[]} scores one for each result in `jury`
+     */
     confirmScores(scores) {
-        (this.pending ?? []).forEach((result, i) => {
-            if (this.activePlayers[i].house) return; // the house keeps no book on itself
+        const { jury } = this;
+        jury.forEach((result, i) => {
+            if (this.activePlayers.find(({ id }) => id === result.player_id)?.house) return; // the house keeps no book on itself
             const { score, judges, tent = 0 } = scores[i];
             this.results.push({
                 ...result,
@@ -161,7 +193,8 @@ export default class Tournament {
                 tent // what the tug of war was worth (shared/tug/)
             });
         });
-        this.advance();
+        this.judged += jury.length;
+        if (!this.jury.length) this.advance();
     }
 
     /** Whoever's turn it is sits this event out. */
@@ -191,7 +224,7 @@ export default class Tournament {
 
     /**
      * The overall table: one row for everybody who has a result, best first.
-     * `scores[i]` is the score in event i, `won[i]` whether that event was theirs.
+     * `scores[i]` is what event i was worth, `won[i]` whether that event was theirs.
      */
     standings() {
         const rows = this.players.map((player) => ({ player, total: 0, wins: 0, scores: [], won: [] }));
@@ -199,8 +232,9 @@ export default class Tournament {
             results.forEach((result, place) => {
                 const row = rows.find((candidate) => candidate.player.id === result.player_id);
                 if (!row) return;
-                row.total = round1(row.total + result.calculated_score);
-                row.scores[event] = result.calculated_score;
+                const worth = round1(result.calculated_score * (this.events[event]?.counts ?? 1));
+                row.total = round1(row.total + worth);
+                row.scores[event] = worth;
                 row.won[event] = place === 0;
                 if (place === 0) row.wins++;
             });

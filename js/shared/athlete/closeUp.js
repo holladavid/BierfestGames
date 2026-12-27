@@ -140,7 +140,7 @@ const things = {
 // --- The hand -------------------------------------------------------------------------------
 
 /** A round limb from point to point, from left to right: black rim, skin, light above and shade below. */
-function limb(ctx, points, r, [base, light, dark]) {
+export function limb(ctx, points, r, [base, light, dark]) {
     const [[first]] = points;
     const last = points.at(-1)[0];
     const middle = (x) => {
@@ -276,7 +276,7 @@ export function drawHookUp(ctx, looks, t) {
 /** What is heard: [second, sound(synth)]. */
 export const HOOK_CUES = [[HOOKS.comes, snd.pat], [HOOKS.bends, snd.clasp(1)], [HOOKS.bends + 0.08, snd.clasp(2)], [HOOKS.tight, snd.squeeze], [HOOKS.tight + 0.3, snd.creak]];
 
-function drawPalm(ctx, look, hand, [base, light, dark]) {
+export function drawPalm(ctx, look, hand, [base, light, dark]) {
     const back = [ // left edge, right edge of each row from y = 14
         [20, 34], [17, 38], [14, 41], [11, 42], [9, 43], ...Array(26).fill([-14, 43]), [9, 43], [11, 42], [14, 41], [17, 39], [21, 36]
     ];
@@ -302,7 +302,7 @@ function drawPalm(ctx, look, hand, [base, light, dark]) {
 }
 
 /** From the wrist to the edge of the picture: sleeve, or bare arm with a band. */
-function drawCuff(ctx, look, hand) {
+export function drawCuff(ctx, look, hand) {
     const cloth = look.body === 'dirndl' ? null : look.shirt === 'check' ? [7, 7, 7] : look.top[0];
     if (cloth) {
         rect(ctx, BLACK, -14, 15, 25, 38);

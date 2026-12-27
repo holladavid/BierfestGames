@@ -6,7 +6,6 @@
 export default class AssetLoader {
     constructor() {
         this.images = {};
-        this.jsonData = {};
         this.totalAssets = 0;
         this.loadedAssets = 0;
     }
@@ -35,31 +34,8 @@ export default class AssetLoader {
         });
     }
 
-    async loadJson(key, src) {
-        this.totalAssets++;
-        try {
-            const res = await fetch(src);
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const data = await res.json();
-            this.jsonData[key] = data;
-            console.log(`[AssetLoader] Loaded JSON: ${key} (${src})`);
-            return data;
-        } catch (err) {
-            console.warn(`[AssetLoader] JSON '${src}' could not be loaded:`, err);
-            this.jsonData[key] = null;
-            return null;
-        } finally {
-            this.loadedAssets++;
-        }
-    }
-
     async loadManifest(manifest) {
         const promises = Object.entries(manifest).map(([key, src]) => this.loadImage(key, src));
-        await Promise.all(promises);
-    }
-
-    async loadJsonManifest(manifest) {
-        const promises = Object.entries(manifest).map(([key, src]) => this.loadJson(key, src));
         await Promise.all(promises);
     }
 
@@ -69,10 +45,6 @@ export default class AssetLoader {
 
     get(key) {
         return this.images[key];
-    }
-
-    getJson(key) {
-        return this.jsonData[key] ?? null;
     }
 
     drawSprite(ctx, key, frameX, frameY, frameWidth, frameHeight, destX, destY) {
