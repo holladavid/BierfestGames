@@ -19,6 +19,7 @@ export default class DisciplineRun {
      * @param {{value: number, name: string}|null} [context.best] the best result of this event so far
      * @param {number|null} [context.record] the world record, in the event's unit
      * @param {boolean} [context.early] training: the tent is not open yet (pass it on to Festzelt)
+     * @param {number} [context.field] how many take part in the tournament
      * @param {boolean} [context.again] training: they have done it a minute ago, so no rituals
      */
     constructor({ player, players = [player], synth, renderer, say, isMobile, musicPlayer = null, early = false, again = false }) {
@@ -35,6 +36,8 @@ export default class DisciplineRun {
         this.shakeTimer = 0;
         /** shared/WarmUp.js while it goes on: as long as `acting`, its drawFigure() is the contestant. */
         this.warmUp = null;
+        /** false: under other conditions than those of the world record, so this one cannot be one. */
+        this.official = true;
         /** The same in a duel, for both: the run draws each with drawFigure() as long as it is `acting`. */
         this.rituals = null;
     }

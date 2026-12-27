@@ -116,3 +116,30 @@ export function playSplit(synth, faster) {
 export function playHopp(synth, pan = 0) {
     [0, 0.16, 0.32].forEach((after, i) => shout(synth, after, { pitch: 262 + i * 18, length: 0.09, volume: 0.1, vowel: 'o', pan }));
 }
+
+// --- Behind the line --------------------------------------------------------------------------------------------------------
+
+/** In, out, in, out, and a bit slower every time. */
+export function playPant(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    [0, 0.34, 0.72, 1.16, 1.66].forEach((after, i) => { synth.playNoise(now + after, 0.14, 0.24 - i * 0.02, null, 1700, 'bandpass', 1); synth.playNoise(now + after + 0.17, 0.17, 0.26 - i * 0.02, null, 850, 'bandpass', 1); });
+}
+
+/** Squeak, squeak: the fire brigade is coming. */
+export function playBarrow(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    for (let i = 0; i < 6; i++) {
+        synth.playTone(1480 + (i % 2) * 310, now + i * 0.25, 0.09, 0.12, 0, 'whistle', null, 0, dry);
+        synth.playNoise(now + i * 0.25 + 0.12, 0.05, 0.2, null, 1200, 'bandpass', 1.4);
+    }
+}
+
+/** A tablecloth, shaken out once. */
+export function playCloth(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    for (let i = 0; i < 5; i++) synth.playNoise(now + i * 0.03, 0.06, 0.34 - i * 0.04, null, 1100 + i * 320, 'bandpass', 1);
+    shout(synth, 0.3, { pitch: 262, to: 233, length: 0.16, volume: 0.12, vowel: 'o' });
+}

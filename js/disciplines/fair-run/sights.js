@@ -1,9 +1,9 @@
 import { litStyle, inLight } from '../../render/light.js';
 import { rgb } from '../../render/palette.js';
 import { plate } from '../../render/plate.js';
-import { box, grain, grainAt } from '../../render/woodwork.js';
+import { box, grainAt } from '../../render/woodwork.js';
 import { SMITH_LOOK } from '../../shared/athlete/looks.js';
-import { drawCowFront } from '../../shared/tent/cow.js';
+import { FRONT, drawCowFront } from '../../shared/tent/cow.js';
 import { drawTractor } from '../can-stab/yard.js';
 import { dithered } from './backdrop.js';
 import { BRIGADE, GUESTS, drawFolk, idlePose } from './folk.js';
@@ -67,19 +67,32 @@ export function drawKiddyRide(ctx, x, { light, time, lamps }) { // a horse, a pi
 // --- Cows and other guests of honour ---------------------------------------------------------------------------------
 
 const SHOW = 172;
-const podium = plate(SHOW, 100, (ctx) => {
-    box(ctx, '#000000', 4, 12, SHOW - 8, 70);
-    ctx.lamp(() => { for (let x = 5; x < SHOW - 5; x++) { const fold = Math.sin(x * 0.42); box(ctx, fold > 0.3 ? [5, 1, 2] : fold > -0.5 ? [4, 0, 1] : [3, 0, 1], x, 13, 1, 68); } });
-    box(ctx, '#000000', 0, 80, SHOW, 20); box(ctx, [6, 0, 1], 1, 81, SHOW - 2, 4); box(ctx, [5, 3, 1], 1, 86, SHOW - 2, 13); grain(ctx, 1, 88, SHOW - 2, 10, [[6, 4, 2], [4, 2, 0]], 3);
-    for (const x of [2, SHOW - 7]) { box(ctx, '#000000', x, 6, 5, 75); box(ctx, '#FFFFFF', x + 1, 6, 3, 74); }
+const DECK = 6;                 // px, the stage itself
+/** Third, first and second: [middle, how high her block is, number]. */
+const PLACES = [[32, 12, 3], [86, 22, 1], [140, 16, 2]];
+const BLOCK = 50;
+const podium = plate(SHOW, 116, (ctx) => {
+    const floor = 116 - DECK;
+    box(ctx, '#000000', 4, 14, SHOW - 8, floor - 14);
+    ctx.lamp(() => { for (let x = 5; x < SHOW - 5; x++) { const fold = Math.sin(x * 0.42); box(ctx, fold > 0.3 ? [5, 1, 2] : fold > -0.5 ? [4, 0, 1] : [3, 0, 1], x, 15, 1, floor - 15); } });
+    for (const x of [2, SHOW - 7]) { box(ctx, '#000000', x, 6, 5, floor - 5); box(ctx, '#FFFFFF', x + 1, 6, 3, floor - 6); }
+    box(ctx, '#000000', 0, floor - 1, SHOW, DECK + 1); box(ctx, [5, 3, 1], 1, floor, SHOW - 2, DECK - 1); box(ctx, [6, 4, 2], 1, floor, SHOW - 2, 1);
+    for (const [x, high, n] of PLACES) { // they stand on these, and not beside them
+        const [left, top] = [x - BLOCK / 2, floor - high];
+        box(ctx, '#000000', left - 1, top - 1, BLOCK + 2, high + 1);
+        box(ctx, n === 1 ? [7, 6, 1] : n === 2 ? [6, 6, 7] : [6, 3, 1], left, top, BLOCK, 3);
+        box(ctx, [6, 0, 1], left, top + 3, BLOCK, high - 4); box(ctx, [4, 0, 1], left, floor - 2, BLOCK, 1);
+        box(ctx, '#FFFFFF', x - 5, floor - 10, 11, 8);
+        lettering(ctx, String(n), x + 1, floor - 3, [1, 1, 5], { font: 'bold 7px monospace' });
+        if (high > 14) for (const dx of [-18, 17]) { disc(ctx, [7, 6, 1], x + dx, floor - 8, 3); disc(ctx, '#FFFFFF', x + dx, floor - 8, 1); } // a rosette
+    }
     box(ctx, '#000000', 16, 0, SHOW - 32, 14); box(ctx, [1, 3, 6], 17, 1, SHOW - 34, 12);
     ctx.lamp(() => lettering(ctx, 'MISS MILK: THE FINAL', (SHOW >> 1) + 1, 11, [7, 7, 6]));
-    [[32, 3], [86, 1], [140, 2]].forEach(([x, n]) => { box(ctx, '#FFFFFF', x - 5, 87, 11, 10); lettering(ctx, String(n), x + 1, 96, [1, 1, 5]); });
 });
 export function drawCowShow(ctx, x, { light, time, cheers, lamps }) { // three in the final, and all of them are related
-    ctx.drawImage(podium(light), x, GROUND - 99);
-    inLight(ctx, light, () => [32, 86, 140].forEach((dx, n) => drawCowFront(ctx, x + dx, GROUND - 17, drawn(time) + n * 1.7, { mood: cheers && n === 1 ? 'moos' : 'chews', flowers: n === 1, swing: cheers ? Math.sin(time * 9 + n) : 0 })));
-    for (let i = 0; i < 23; i++) bulb(ctx, x + 8 + i * 7, GROUND - 86, i, time, lamps);
+    ctx.drawImage(podium(light), x, GROUND - 115);
+    inLight(ctx, light, () => PLACES.forEach(([dx, high, place], n) => drawCowFront(ctx, x + dx - (FRONT.w >> 1), GROUND + 1 - DECK - high, drawn(time) + n * 1.7, { mood: cheers && place === 1 ? 'moos' : 'chews', flowers: place === 1, swing: cheers ? Math.sin(time * 9 + n) : 0 })));
+    for (let i = 0; i < 23; i++) bulb(ctx, x + 8 + i * 7, GROUND - 101, i, time, lamps);
 }
 
 const wagon = plate(132, 74, (ctx) => {
@@ -176,7 +189,7 @@ export function drawHarvester(ctx, x, { light, time }) {
 }
 
 export function drawCowFence(ctx, x, o) {
-    inLight(ctx, o.light, () => drawCowFront(ctx, x + 46, GROUND - 4, drawn(o.time) + x, { mood: 'chews' }));
+    inLight(ctx, o.light, () => drawCowFront(ctx, x + 22, GROUND - 4, drawn(o.time) + x, { mood: 'chews' }));
     drawFence(ctx, x, o);
 }
 

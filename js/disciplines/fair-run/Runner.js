@@ -1,5 +1,5 @@
 import { bodyAt } from '../../shared/promille.js';
-import { HEAP, KINDS, LAP, LENGTH, RUNS, SIGNS, STATIONS, TROTS, blocks, obstacles, placeNear, placeOf } from './course.js';
+import { KINDS, LONG, RUNS, TROTS, blocks, placeOf } from './course.js';
 import { KINDS as SAUSAGES } from './stations/Grill.js';
 import { OPEN } from './stations/index.js';
 
@@ -7,7 +7,7 @@ import { OPEN } from './stations/index.js';
 // is for running, the other one for jumping. Running drives up the pulse, trotting brings it down again; whoever
 // overdoes it gets a stitch in the side.
 
-export const DOES = { READY: 'READY', RUNS: 'RUNS', WAITS: 'WAITS', STITCH: 'STITCH', DOWN: 'DOWN', STOPS: 'STOPS', LAPS: 'LAPS', DONE: 'DONE' };
+export const DOES = { READY: 'READY', RUNS: 'RUNS', WAITS: 'WAITS', STITCH: 'STITCH', DOWN: 'DOWN', STOPS: 'STOPS', LAPS: 'LAPS', REELS: 'REELS', DONE: 'DONE' };
 
 const GAINS = 190;              // px/s more every second
 const LOSES = 260;
@@ -24,6 +24,7 @@ export const PRESSES = 0.72;    // from here on one runs with the knees together
 export const CROSSED = 0.9;            // ...and here one does not lift a leg any more
 const SQUEEZED = 0.9;           // of the speed
 export const WORTH = 0.3;              // below that nobody turns off
+const REELS = { least: 0.5, most: 2.4, speed: 36 };     // s and px/s after the ride: the world still goes round
 const SAFE = 0.9;               // s after a mishap in which nothing else happens
 
 /** What a mishap costs: s, and the speed during that. */
@@ -39,10 +40,12 @@ export const MISHAPS = {
 export default class Runner {
     /**
      * @param {object} player `promille`: more breath, less balance
-     * @param {object[]} way what is in it (course.js)
-     * @param {object} [options] `random` for the stations; `open`: which of them, by id
+     * @param {object[]|null} way what is in it (course.js)
+     * @param {object} [options] `course`; `random` for the stations; `open`: which of them, by id
      */
-    constructor(player, way = obstacles(Math.random), { random = Math.random, open = Object.keys(OPEN) } = {}) {
+    constructor(player, way = null, { course = LONG, random = Math.random, open = Object.keys(OPEN) } = {}) {
+        this.course = course;
+        way ??= course.obstacles(Math.random);
         const body = bodyAt(player.promille);
         this.body = body;
         this.random = random;
@@ -78,13 +81,15 @@ export default class Runner {
         this.bladder = open.includes('loo') ? Math.min(BLADDER.most, BLADDER.starts + BLADDER.drunk * (player.promille ?? 0)) : 0; // 1: now
         this.kidneys = 0;       // what is still on its way there
         this.stops = 0;         // how often one has been
+        this.spat = false;      // it has not stayed down
+        this.reels = 0;         // s left of not knowing where the ground is
     }
 
     /** Reeling costs a little as well. */
     get top() { return RUNS * (0.86 + 0.14 * this.balance ** 0.35) * (this.presses ? SQUEEZED : 1); }
     get presses() { return this.bladder >= PRESSES; }
     /** The sign at which one could turn off just now, or null. */
-    get sign() { return this.does === DOES.RUNS && !this.flies && this.bladder >= WORTH && this.open.includes('loo') ? SIGNS.find(({ from, to }) => this.x >= from && this.x <= to) ?? null : null; }
+    get sign() { return this.does === DOES.RUNS && !this.flies && this.bladder >= WORTH && this.open.includes('loo') ? this.course.signs.find(({ from, to }) => this.x >= from && this.x <= to) ?? null : null; }
     get flies() { return this.z > 0 || this.rise > 0; }
     get ducks() { return this.does === DOES.RUNS && !this.flies && this.speed < DUCKS && this.nearest('high', 46) !== null; }
 
@@ -135,10 +140,11 @@ export default class Runner {
             this.safe = SAFE;
             this.enter(DOES.RUNS);
         } else if (this.does === DOES.STITCH && this.age >= STITCH.lasts) this.enter(DOES.RUNS);
+        else if (this.does === DOES.REELS && this.age >= this.reels) this.enter(DOES.RUNS);
         const { sign } = this;
         if (this.does === DOES.RUNS && !this.flies && (this.bladder >= 1 || (fresh && sign))) {
             const forced = this.bladder >= 1;
-            this.station = { id: 'loo', rules: new OPEN.loo.Rules({ random: this.random, full: this.bladder, place: forced ? placeNear(this.x) : sign.place, forced }) };
+            this.station = { id: 'loo', rules: new OPEN.loo.Rules({ random: this.random, full: this.bladder, place: forced ? this.course.placeNear(this.x) : sign.place, forced }) };
             this.speed = 0;
             this.enter(DOES.STOPS);
             news.push(forced ? 'must' : 'off');
@@ -193,19 +199,20 @@ export default class Runner {
     move(dt, runs, news) {
         const wanted = this.does === DOES.DOWN ? MISHAPS[this.mishap.how].speed
             : this.does === DOES.STITCH ? STITCH.speed
+                : this.does === DOES.REELS ? REELS.speed
                 : this.does === DOES.WAITS ? 0 : runs ? this.top : this.flies ? JUMP.far : TROTS;
         const step = (wanted > this.speed ? GAINS : LOSES) * dt;
         this.speed = Math.abs(wanted - this.speed) <= step ? wanted : this.speed + Math.sign(wanted - this.speed) * step;
         const from = this.x;
         this.x = Math.max(0, this.x + this.speed * dt);
         this.watch(runs, news);
-        for (const { id, at } of STATIONS) if (from < at && this.x >= at) {
+        for (const { id, at } of this.course.stations) if (from < at && this.x >= at) {
             this.splits.push(this.time);
             news.push('split');
             if (this.open.includes(id)) this.arriveAt(id, at);
         }
-        if (this.x < LENGTH) return;
-        this.x = LENGTH;
+        if (this.x < this.course.length) return;
+        this.x = this.course.length;
         this.enter(DOES.DONE);
         news.push('finish');
     }
@@ -219,7 +226,7 @@ export default class Runner {
         this.z = 0;
         this.rise = 0;
         this.mishap = null;
-        this.station = { id, rules: new Rules({ random: this.random, technique: this.body.technique, strength: this.body.strength, power: SAUSAGES[this.snack]?.power ?? 0 }) };
+        this.station = { id, rules: new Rules({ random: this.random, technique: this.body.technique, strength: this.body.strength, power: SAUSAGES[this.snack]?.power ?? 0, weight: SAUSAGES[this.snack]?.weight ?? 0, balance: this.balance, presses: this.presses }) };
         this.enter(DOES.STOPS);
     }
 
@@ -235,9 +242,15 @@ export default class Runner {
         this.safe = SAFE;
         this.age = 0;
         if (id === 'wheat') {
-            const { x, w } = STATIONS.find((one) => one.id === id);
+            const { x, w } = this.course.station(id);
             this.x = x + w - 24; // at the other end of the counter
             this.kidneys += BLADDER.wheat;
+        } else if (id === 'carousel') {
+            this.spat = rules.spat;
+            this.reels = REELS.least + REELS.most * rules.queasy;
+            news.push('leaves');
+            this.enter(DOES.REELS);
+            return;
         } else if (id === 'loo') {
             this.bladder = 0;
             this.stops++;
@@ -253,7 +266,7 @@ export default class Runner {
             this.enter(DOES.RUNS);
             return;
         }
-        this.x = HEAP.x;
+        this.x = this.course.heap.x;
         this.lap = 0;
         this.speed = TROTS;
         this.enter(DOES.LAPS);
@@ -266,8 +279,8 @@ export default class Runner {
         const wanted = tries ? this.top : TROTS;
         this.speed += Math.sign(wanted - this.speed) * Math.min(Math.abs(wanted - this.speed), GAINS * dt);
         this.lap += this.speed * dt;
-        if (this.lap < LAP) return;
-        this.lap -= LAP;
+        if (this.lap < this.course.lap) return;
+        this.lap -= this.course.lap;
         this.laps--;
         news.push('lap');
         if (!this.laps) this.enter(DOES.RUNS);

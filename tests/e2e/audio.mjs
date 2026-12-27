@@ -35,6 +35,8 @@ const tracks = [
     'data/music/augustin.json',
     'data/music/landmann.json',
     'data/music/cancan.json',
+    'data/music/wellen.json',
+    'data/music/wellen_retour.json',
     ...sponsors.map((sponsor) => sponsor.anthem_file.replace(/^\.\//, ''))
 ];
 
@@ -250,7 +252,7 @@ async function measure([files, fading]) {
         'cans: burp': (s) => cans.playBurp(s, 0),
         'cans: the silo burps': (s) => cans.playBurp(s, 1),
         // across the fair
-        ...Object.fromEntries(['Start', 'Jump', 'Land', 'Fall', 'Slide', 'Mugs', 'Hug', 'Boing', 'Sticky', 'Honk', 'Stitch', 'Hopp'].map((name) => [`run ${name.toLowerCase()}`, (s) => race[`play${name}`](s)])),
+        ...Object.fromEntries(['Start', 'Jump', 'Land', 'Fall', 'Slide', 'Mugs', 'Hug', 'Boing', 'Sticky', 'Honk', 'Stitch', 'Hopp', 'Pant', 'Barrow', 'Cloth'].map((name) => [`run ${name.toLowerCase()}`, (s) => race[`play${name}`](s)])),
         'run: a foot, trotting': (s) => race.playFoot(s, 0, false),
         'run: a foot, running': (s) => race.playFoot(s, 1, true),
         'run: a station, faster': (s) => race.playSplit(s, true),

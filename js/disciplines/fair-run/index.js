@@ -16,7 +16,8 @@ export default {
         { text: 'WHEAT WANTS OUT: [B] AT A WC SIGN', color: rgb([7, 6, 1]) }
     ],
     metric: { label: 'TIME', unit: 's', decimals: 1, better: 'lower' },
-    record: 72,        // world record to beat, in the metric's unit, until a player does better
+    counts: 2,         // it is the finale
+    record: 86,        // world record to beat, in the metric's unit, until a player does better
     mistakes: 'BUMPS',
     promille: 0.5,     // one wheat beer, in one go and in the middle of a run
     needs: ['strength', 'stamina', 'balance', 'technique'],
@@ -30,7 +31,7 @@ export default {
             wild: ['I SAW ONLY DUST.'], happy: ['LIKE ME AT CLOSING!', 'HALF A METRE. GOOD.'], fair: ['DID YOU SAVE A BEER?', 'WHO SPILLS WHEAT?!', 'WHO WAS IN THERE?'], poor: ['THE COW SAYS HELLO.'], awful: ['THE SUN IS UP, YOU KNOW']
         },
         svetlana: {
-            wild: ['RUN TO ME, DARLING!'], happy: ['SUCH CALVES...', 'MY GERANIUMS NEXT TIME?'], fair: ['YOU ARE GLOWING.'], poor: ['TAKE A TAXI.', 'MUSTARD ON YOUR CHIN.'], awful: ['SWEET. ARE YOU ALIVE?']
+            wild: ['RUN TO ME, DARLING!'], happy: ['SUCH CALVES...', 'MY GERANIUMS NEXT TIME?'], fair: ['YOU ARE GLOWING.'], poor: ['TAKE A TAXI.', 'MUSTARD ON YOUR CHIN.', 'THE UMBRELLA WAS MINE.'], awful: ['SWEET. ARE YOU ALIVE?', 'SLEEP IN THE GRASS.']
         }
     },
     coach: COACH,

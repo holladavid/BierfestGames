@@ -1,6 +1,5 @@
 import { box } from '../../../render/woodwork.js';
 import { GUESTS, drawFolk, idlePose } from '../folk.js';
-import { HEAP, LAP, STATIONS } from '../course.js';
 import { lettering } from '../stalls.js';
 import { LANE, drawGoose } from '../things.js';
 import { QUEUE } from './Wheat.js';
@@ -18,12 +17,14 @@ const BELL = 55;                // where it hangs
 // --- Where somebody is, and what they do ------------------------------------------------------------------------
 
 /** On the way round the heap: from the front to the right, behind it, and back. */
-const roundAt = (a) => ({ dx: Math.round(Math.sin(a) * HEAP.rx), lift: Math.round((1 - Math.cos(a)) * HEAP.ry), flip: Math.cos(a) < 0 });
+const roundAt = (a, { rx, ry }) => ({ dx: Math.round(Math.sin(a) * rx), lift: Math.round((1 - Math.cos(a)) * ry), flip: Math.cos(a) < 0 });
+const angleOf = ({ lap, course }) => (lap / course.lap) * Math.PI * 2;
 
 /** For somebody who runs laps. */
-export function lapPose({ lap, speed }) {
+export function lapPose(runner) {
+    const { lap, speed, course } = runner;
     const step = Math.floor(lap / (speed > 84 ? 13 : 10)) % 4;
-    return { pose: `${speed > 84 ? 'run' : 'jog'}_${step}`, ...roundAt((lap / LAP) * Math.PI * 2) };
+    return { pose: `${speed > 84 ? 'run' : 'jog'}_${step}`, ...roundAt(angleOf(runner), course.heap) };
 }
 
 /** For somebody who is at a station. */
@@ -44,8 +45,8 @@ export function stationPose({ id, rules }, time) {
 // --- The queue ---------------------------------------------------------------------------------------------------
 
 /** [y of the feet, draw] for everybody in front; `lit(draw)`: in the light of the hour. */
-export function queueParts(ctx, { rules }, cam, time, lit) {
-    const { at } = STATIONS.find(({ id }) => id === 'wheat');
+export function queueParts(ctx, { course, station: { rules } }, cam, time, lit) {
+    const { at } = course.station('wheat');
     return Array.from({ length: QUEUE }, (_, i) => [LANE - 3, () => {
         const x = at - cam + 24 + i * SLOT;
         const next = i === rules.passed && rules.phase === 'QUEUE' && !rules.passing;
@@ -62,28 +63,29 @@ export function queueParts(ctx, { rules }, cam, time, lit) {
 // --- Laps of honour, for the goose ----------------------------------------------------------------------------------
 
 /** Whether the runner is behind the heap just now. */
-export const isBehind = ({ lap }) => Math.cos((lap / LAP) * Math.PI * 2) < 0;
+export const isBehind = (runner) => Math.cos(angleOf(runner)) < 0;
 
 /** She lives there, and she has not been asked. `behind`: only if she is behind the heap, or only if she is not. */
-export function drawChase(ctx, { lap, laps }, cam, { time, light, behind }) {
-    const a = (lap / LAP) * Math.PI * 2 - BEHIND;
+export function drawChase(ctx, runner, cam, { time, light, behind }) {
+    const { laps, course: { heap } } = runner;
+    const a = angleOf(runner) - BEHIND;
     if (!behind) {
-        const [x, y] = [Math.round(HEAP.x - cam), LANE - 78]; // how many times more, on a slate
+        const [x, y] = [Math.round(heap.x - cam), LANE - 78]; // how many times more, on a slate
         box(ctx, '#000000', x - 19, y, 39, 13);
         box(ctx, [1, 2, 1], x - 18, y + 1, 37, 11);
         lettering(ctx, `LAPS ${laps}`, x + 1, y + 9, '#FFFFFF', { font: 'bold 7px monospace' });
     }
     if (Math.cos(a) < 0 !== behind) return;
-    const { dx, lift, flip: left } = roundAt(a);
-    const x = Math.round(HEAP.x - cam) + dx;
+    const { dx, lift, flip: left } = roundAt(a, heap);
+    const x = Math.round(heap.x - cam) + dx;
     drawGoose(ctx, x, LANE + 1 - lift, { time, light, angry: true, flip: !left });
 }
 
 // --- The high striker ----------------------------------------------------------------------------------------------------
 
 /** The stump that is hit, in front of the tower; pressed down while the weight is on its way. */
-export function strikerParts(ctx, station, cam, { time, colour }) {
-    const { x, at } = STATIONS.find(({ id }) => id === 'lukas');
+export function strikerParts(ctx, { course, station }, cam, { time, colour }) {
+    const { x, at } = course.station('lukas');
     const mid = at - cam + STUMP;
     const rules = station?.id === 'lukas' ? station.rules : null;
     const down = rules && (rules.does === 'RISES' || (rules.does === 'STRIKES' && rules.age > 0.06)) && rules.ends === null ? 3 : 0;

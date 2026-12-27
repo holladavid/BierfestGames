@@ -196,7 +196,7 @@ export function drawEventTable(renderer, { discipline, results, players, time, m
             name: leader.player_name,
             line: judged ? `JUDGES ${leader.judges.map(j => `${j.name[0]}:${j.score.toFixed(1)}`).join('  ')}${leader.tent ? `  TENT:${signed(leader.tent)}` : ''}` : '',
             note: 'BAC IN PERMILLE',
-            points: `${leader.calculated_score.toFixed(1)} PTS`
+            points: `${leader.calculated_score.toFixed(1)} PTS${discipline.counts > 1 ? ` x${discipline.counts}` : ''}`
         });
     }
 
@@ -251,11 +251,12 @@ export function drawOverallTable(renderer, { events, rows, played, time, mobile,
     drawFreeSpace(ctx, rows.length, time, news);
 
     const leader = rows[0];
+    const double = events.find(({ counts }) => counts > 1);
     if (leader && time > writingTime(rows.length)) {
         drawLeader(ctx, {
             name: leader.player.name,
             line: `WON ${leader.wins} OF ${played} ${played === 1 ? 'EVENT' : 'EVENTS'}`,
-            note: 'GOLD: EVENT WON',
+            note: double && rows.some(({ scores }) => scores[events.indexOf(double)] !== undefined) ? `${double.short} COUNTS DOUBLE` : 'GOLD: EVENT WON',
             points: `${leader.total.toFixed(1)} PTS`
         });
     }

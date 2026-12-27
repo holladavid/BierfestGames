@@ -140,13 +140,17 @@ The winner starts at `7.3` (`+0.9` for 2:0), the loser at `3.0` (`+1.6` for a ro
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Base** (lost) | `9.7` | `8.8` | `6.9` | `5.3` | `3.7` | `1.9` |
 
-### Base Score for *The Fair Run* (`scoreOf` in `FairRun.js`, until the carousel is open)
+### Base Score for *The Fair Run* (`scoreOf` in `FairRun.js`)
 
-`1.0 + 8.8 * e^(-(t - 74) / 22)` for the time from the start to the finish.
+`1.0 + 8.8 * e^(-(t - 90) / 24)` for the time from the start to the finish, on the short course (five players and more) `1.0 + 8.8 * e^(-(t - 70) / 19)`. One point less, but never below 1.0, for whoever has not kept everything down on the chairoplane. In the overall table the final score counts double (`counts: 2`).
 
-| Time | `74 s` | `81 s` | `87 s` | `93 s` | `100 s` | `115 s` |
+| Time | `90 s` | `97 s` | `103 s` | `110 s` | `117 s` | `130 s` |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Base** | `9.8` | `7.4` | `5.9` | `4.7` | `3.7` | `2.4` |
+| **Base** | `9.8` | `7.6` | `6.1` | `4.8` | `3.9` | `2.7` |
+
+| Time, short course | `70 s` | `77 s` | `81 s` | `85 s` | `90 s` | `100 s` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Base** | `9.8` | `7.1` | `5.9` | `5.0` | `4.1` | `2.8` |
 
 ### Two at Once
 
@@ -177,7 +181,7 @@ Every upcoming discipline automatically integrates by returning `score` and `mis
 | **Finger Pull** (*Fingerhakeln*) | Rounds won, how long the others lasted, strongest jerk (`kg`) | Pulling before the call |
 | **Bottle Caps** (*Kronkorkenschnippen*) | Points of five caps | Caps lost over the edge |
 | **Can Stab** (*Dosenstechen*) | Time for three cans (`s`), and who was faster | Too soon, coughing, seen by the innkeeper |
-| **The Fair Run** (*Volksfestlauf*, the finale) | Time from start to finish (`s`) | Bumping into something, a stitch in the side, and at the stops: an elbow, foam in the nose, a burnt tongue, a stroke without the bell, somebody who has seen what happens to their geraniums |
+| **The Fair Run** (*Volksfestlauf*, the finale) | Time from start to finish (`s`) | Bumping into something, a stitch in the side, and at the stops: an elbow, foam in the nose, a burnt tongue, a stroke without the bell, somebody who has seen what happens to their geraniums, a church tower that was missed |
 
 ---
 

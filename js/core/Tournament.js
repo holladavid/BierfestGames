@@ -18,8 +18,8 @@ import { afterwards } from '../shared/promille.js';
  * Where the event has a `table`, up to so many sit down together, and whoever is last in the overall
  * table begins; the best table comes last. The jury looks at two of them at a time.
  *
- * Overall table: the judges' scores of all events added up. Equal totals go to
- * whoever won more events.
+ * Overall table: the judges' scores of all events added up; an event may count more than once (`counts`),
+ * which is what a finale is for. Equal totals go to whoever won more events.
  *
  * No DOM access on purpose: tested with `npm test`.
  */
@@ -224,7 +224,7 @@ export default class Tournament {
 
     /**
      * The overall table: one row for everybody who has a result, best first.
-     * `scores[i]` is the score in event i, `won[i]` whether that event was theirs.
+     * `scores[i]` is what event i was worth, `won[i]` whether that event was theirs.
      */
     standings() {
         const rows = this.players.map((player) => ({ player, total: 0, wins: 0, scores: [], won: [] }));
@@ -232,8 +232,9 @@ export default class Tournament {
             results.forEach((result, place) => {
                 const row = rows.find((candidate) => candidate.player.id === result.player_id);
                 if (!row) return;
-                row.total = round1(row.total + result.calculated_score);
-                row.scores[event] = result.calculated_score;
+                const worth = round1(result.calculated_score * (this.events[event]?.counts ?? 1));
+                row.total = round1(row.total + worth);
+                row.scores[event] = worth;
                 row.won[event] = place === 0;
                 if (place === 0) row.wins++;
             });

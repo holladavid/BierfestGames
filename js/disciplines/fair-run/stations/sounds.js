@@ -266,3 +266,57 @@ export function playRelief(synth, place) {
     else if (place === 'bulldog') [0, 0.16, 0.32].forEach((after) => { noise(synth, now + after, 0.07, 0.5, 520); synth.playTone(110, now + after, 0.08, 0.26, 0, 'lead', null, 0, dry); });
     else noise(synth, now, 0.5, 0.3, 3000, 0.7);
 }
+
+// --- The chairoplane ------------------------------------------------------------------------------------------------------------
+
+/** The church bell, from far away; `great`: both of them. */
+export function playBim(synth, great = true) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    for (const [after, freq] of great ? [[0, 784], [0.15, 988]] : [[0, 784]]) [[1, 0.6, 0.17], [2.4, 0.34, 0.1], [4.1, 0.16, 0.05]].forEach(([k, length, volume]) => synth.playTone(freq * k, now + after, length, volume, 0, 'vibes', null, 0, { echo: 0.2 }));
+}
+
+/** Something is on its way up, and it takes the stairs. */
+export function playRising(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    for (let i = 0; i < 8; i++) {
+        synth.playTone(196 * 1.11 ** i, now + i * 0.09, 0.07, 0.18, 0, 'whistle', null, 0, dry);
+        noise(synth, now + i * 0.09 + 0.03, 0.05, 0.2, 620 + i * 90, 3);
+    }
+}
+
+/** Down again. */
+export function playSwallowed(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    noise(synth, now, 0.05, 0.36, 1300, 2);
+    for (let i = 0; i < 7; i++) synth.playTone(620 * 0.86 ** i, now + 0.03 + i * 0.03, 0.035, 0.2, 0, 'whistle', null, 0, dry);
+}
+
+/** It has been between the teeth already. */
+export function playHick(synth) {
+    shout(synth, 0, { pitch: 330, to: 523, length: 0.09, volume: 0.22, vowel: 'i' });
+    const now = at(synth, 0.1);
+    if (now === null) return;
+    noise(synth, now, 0.12, 0.3, 900, 2);
+    synth.playTone(233, now, 0.1, 0.18, 0, 'lead', null, 0, dry);
+}
+
+/** Out with it, and a dozen umbrellas. */
+export function playSpat(synth) {
+    shout(synth, 0, { pitch: 196, to: 104, length: 0.55, volume: 0.24, vowel: 'o' });
+    shout(synth, 0.6, { pitch: 175, to: 110, length: 0.3, volume: 0.18, vowel: 'u' });
+    const now = at(synth, 0);
+    if (now === null) return;
+    for (let i = 0; i < 9; i++) noise(synth, now + 0.05 + i * 0.06, 0.07, 0.26 - i * 0.015, 1500 - (i % 3) * 300, 1);
+    for (let i = 0; i < 6; i++) noise(synth, now + 0.12 + i * 0.07, 0.05, 0.4, 480 + (i % 3) * 160, 1.4); // fwop
+}
+
+/** The man at the lever has had an idea. */
+export function playReverse(synth) {
+    [[0, 262, 'u'], [0.16, 262, 'e'], [0.3, 330, 'a'], [0.55, 392, 'u']].forEach(([after, pitch, vowel]) => shout(synth, after, { pitch, to: pitch * 0.9, length: after > 0.5 ? 0.34 : 0.13, volume: 0.22, vowel }));
+    const now = at(synth, 0.1);
+    if (now === null) return;
+    for (let i = 0; i < 16; i++) synth.playTone(1760 * 0.95 ** i, now + i * 0.045, 0.045, 0.1, 0, 'lead', null, 0, dry); // that is the brake
+}

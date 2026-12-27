@@ -156,7 +156,7 @@ const HUTS = {
             for (const y of [78, 96]) { box(ctx, [3, 1, 0], 3, y + 5, w - 6, 1); row(ctx, 10, w - 10, 13, y, (x, _, i) => teddy(ctx, x, y, [[5, 3, 1], [7, 4, 5], [2, 4, 7], [7, 7, 7], [6, 5, 1]][(i + (y > 80 ? 2 : 0)) % 5])); }
         },
         front: (ctx, w) => lettering(ctx, 'FIRST PRIZE: 1 TICKET', (w >> 1) + 1, COUNTER + 17, [7, 6, 2], { font: '6px monospace', wide: w - 6 }),
-        roof: (ctx, w) => { box(ctx, '#000000', (w >> 1) - 16, 30, 33, 14); teddy(ctx, w >> 1, 22, [5, 3, 1], 3); }
+        roof: (ctx, w) => { teddy(ctx, w >> 1, 22, [5, 3, 1], 3); }
     }),
     shooting: hut(104, {
         cloth: [[0, 4, 2], [7, 7, 7]], sign: 'THREE SHOTS', ground: [1, 1, 3], wall: [3, 4, 2], back: [2, 3, 4],
@@ -178,7 +178,7 @@ const HUTS = {
             box(ctx, [5, 5, 6], x + 20, 14, 6, 17);
             for (const y of [3, 41]) box(ctx, [6, 6, 7], x, y, 26, 2);
             for (let i = 0; i < 9; i++) box(ctx, '#000000', x - 1, 18 + i, Math.round(4 * Math.sin((i / 8) * Math.PI)) + 1, 1);
-            lettering(ctx, '6 = 1', x + 14, 26, [6, 0, 1], { font: '7px monospace' });
+            lettering(ctx, '6=1', x + 14, 26, [6, 0, 1], { font: 'bold 8px monospace' });
         }
     }),
     fish: hut(80, {
@@ -213,7 +213,7 @@ const HUTS = {
     fortune: hut(74, {
         cloth: [[3, 0, 5], [7, 6, 1]], sign: 'MADAME HUBER', ground: [2, 0, 3], ink: [7, 6, 2], wall: [3, 1, 4], back: [3, 0, 4],
         goods: (ctx) => { disc(ctx, [4, 6, 7], 37, 92, 8); disc(ctx, [7, 7, 7], 34, 89, 2); box(ctx, [6, 5, 1], 28, 99, 19, 3); for (let i = 0; i < 9; i++) box(ctx, [7, 6, 2], 8 + i * 7, 74 + (i * 5) % 7, 1, 1); },
-        front: (ctx, w) => { lettering(ctx, 'SHE SEES: YOU ARE', (w >> 1) + 1, COUNTER + 13, [7, 7, 5], { font: '6px monospace', wide: w - 4 }); lettering(ctx, 'THIRSTY', (w >> 1) + 1, COUNTER + 21, [7, 6, 2], { font: '6px monospace' }); },
+        front: (ctx, w) => { lettering(ctx, 'SHE SEES:', (w >> 1) + 1, COUNTER + 13, [7, 7, 5], { font: '6px monospace' }); lettering(ctx, 'YOU ARE THIRSTY', (w >> 1) + 1, COUNTER + 21, [7, 6, 2], { font: '6px monospace' }); },
         roof: (ctx, w) => { disc(ctx, '#000000', w >> 1, 26, 15); disc(ctx, [7, 6, 2], w >> 1, 26, 14); disc(ctx, [3, 0, 5], (w >> 1) + 6, 22, 12); for (const [x, y] of [[-20, 16], [22, 30], [-24, 34]]) { box(ctx, [7, 7, 5], (w >> 1) + x - 2, y, 5, 1); box(ctx, [7, 7, 5], (w >> 1) + x, y - 2, 1, 5); } }
     })
 };
@@ -223,7 +223,7 @@ function glass(ctx, x, y, h, full = true) {
 }
 function teddy(ctx, x, y, colour, k = 1) {
     for (const s of [-1, 1]) disc(ctx, colour, x + s * 3 * k, y - 5 * k, k);
-    if (k > 1) { disc(ctx, '#000000', x, y - 2 * k, 4 * k); for (const s of [-1, 1]) { disc(ctx, '#000000', x + s * 3 * k, y - 5 * k, k + 2); disc(ctx, colour, x + s * 3 * k, y - 5 * k, k + 1); } }
+    if (k > 1) { disc(ctx, '#000000', x, y + 3 * k, 4 * k + 1); disc(ctx, '#000000', x, y - 2 * k, 4 * k); for (const s of [-1, 1]) { disc(ctx, '#000000', x + s * 3 * k, y - 5 * k, k + 2); disc(ctx, colour, x + s * 3 * k, y - 5 * k, k + 1); } }
     disc(ctx, colour, x, y - 2 * k, k > 1 ? 4 * k - 1 : 3);
     disc(ctx, colour, x, y + 3 * k, k > 1 ? 4 * k : 3);
     disc(ctx, [7, 6, 4], x, y - k, k);
@@ -277,8 +277,8 @@ const KEEPERS = {
     sausages: { who: COOK, at: 58 }, fortune: { who: GUESTS[7], at: 58 }
 };
 const EXTRAS = {
-    almonds: (ctx, x, top, { time }) => drawSmoke(ctx, x + 50, top + 88, time, { high: 26, drift: 3 }),
-    wheat: (ctx, x, top, { time }) => drawGiantGlass(ctx, x + 64, top - 2, time),
+    almonds: (ctx, x, top, { time }) => drawSmoke(ctx, x + 44, top + 91, time, { high: 15, drift: 2 }), // all smoke stays under the roof: above it there is something to read
+    wheat: (ctx, x, top, { time }) => drawGiantGlass(ctx, x + 58, top - 2, time),
     lottery: (ctx, x, top, { time }) => { // Gustl's cousin has found the bucket with the tickets
         const chews = flip(time, 5);
         const [gx, gy] = [x + 104, GROUND];
@@ -307,9 +307,9 @@ const EXTRAS = {
             box(ctx, '#000000', dx + 3, dy - 4, 1, 1);
         }
     },
-    fish: (ctx, x, top, { time }) => drawSmoke(ctx, x + 40, top + 90, time, { puffs: 7, high: 60, drift: 14 }),
-    sausages: (ctx, x, top, { time }) => { drawSmoke(ctx, x + 40, top + 88, time, { puffs: 6, high: 40, drift: 10 }); drawSmoke(ctx, x + 86, top + 88, time + 1.3, { puffs: 6, high: 46, drift: 10 }); },
-    fortune: (ctx, x, top, { time }) => { const c = [[4, 6, 7], [6, 4, 7], [7, 6, 4]][Math.floor(time * 2) % 3]; disc(ctx, c, x + 43, top + 92, 5); disc(ctx, '#FFFFFF', x + 40, top + 89, 1); }
+    fish: (ctx, x, top, { time }) => drawSmoke(ctx, x + 36, top + 94, time, { puffs: 6, high: 18, drift: 10 }),
+    sausages: (ctx, x, top, { time }) => { drawSmoke(ctx, x + 34, top + 88, time, { puffs: 5, high: 14, drift: 8 }); drawSmoke(ctx, x + 80, top + 88, time + 1.3, { puffs: 5, high: 14, drift: 8 }); },
+    fortune: (ctx, x, top, { time }) => { const c = [[4, 6, 7], [6, 4, 7], [7, 6, 4]][Math.floor(time * 2) % 3]; disc(ctx, c, x + 37, top + 92, 5); disc(ctx, '#FFFFFF', x + 34, top + 89, 1); }
 };
 export const WIDTHS = { hearts: 84, almonds: 66, wheat: 116, candy: 70, lottery: 100, shooting: 104, cans: 118, fish: 80, sausages: 118, fortune: 74 };
 
@@ -336,9 +336,12 @@ const lampPost = plate(12, 96, (ctx) => { box(ctx, '#000000', 4, 4, 5, 92); box(
 /** A pole, and the string of lamps to the next one. */
 export function drawLamps(ctx, x, every, { light, time, lamps }) {
     ctx.drawImage(lampPost(light), x - 6, GROUND - 94);
-    for (let i = 0; i <= 30; i++) box(ctx, [1, 1, 1], Math.round(x + (every * i) / 30), Math.round(GROUND - 90 + Math.sin((i / 30) * Math.PI) * 13), Math.ceil(every / 30), 1);
-    for (let i = 1; i < 11; i++) {
-        const [lx, ly] = [Math.round(x + (every * i) / 11), Math.round(GROUND - 90 + Math.sin((i / 11) * Math.PI) * 13)];
+    const sag = Math.min(17, 5 + every / 16);
+    const hang = (s) => Math.round(GROUND - 90 + Math.sin(s * Math.PI) * sag);
+    for (let dx = 0; dx < every; dx += 4) box(ctx, [1, 1, 1], x + dx, hang(dx / every), 4, 1);
+    const count = Math.round(every / 11.6);
+    for (let i = 1; i < count; i++) {
+        const [lx, ly] = [Math.round(x + (every * i) / count), hang(i / count)];
         const c = [[7, 1, 1], [7, 6, 1], [2, 6, 2], [3, 5, 7], [7, 4, 1]][i % 5];
         const on = lamps && (i + Math.floor(time * 2)) % 4 !== 0;
         box(ctx, '#000000', lx - 1, ly + 1, 5, 6);

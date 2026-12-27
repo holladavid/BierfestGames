@@ -1,22 +1,22 @@
 // Legs and eyes for the Fair Run, from somebody who has never run for anything to somebody who runs for everything.
 import { DOES } from '../js/disciplines/fair-run/Runner.js';
-import { KINDS, RUNS, SIGNS, STATIONS, blocks } from '../js/disciplines/fair-run/course.js';
+import { KINDS, RUNS, blocks } from '../js/disciplines/fair-run/course.js';
 import { PYRAMID } from '../js/disciplines/fair-run/stations/Alley.js';
 import { HOT } from '../js/disciplines/fair-run/stations/Grill.js';
+import { BAR, SURGES, TOWERS } from '../js/disciplines/fair-run/stations/Ride.js';
 import { ROOM } from '../js/disciplines/fair-run/stations/Wheat.js';
 
-const STRIKER = STATIONS.find(({ id }) => id === 'lukas').at;
 const SKILLS = {
-    first: { late: 0.16, misses: 0.24, heart: 1.05, gaps: 0.35, ducks: 0.4, slow: 0.34, shaky: 0.13, aims: 22, waits: 1, long: 0.5 },
-    guest: { late: 0.1, misses: 0.12, heart: 0.9, gaps: 0.6, ducks: 0.7, slow: 0.26, shaky: 0.075, aims: 13, waits: 1.4, long: 0.5 },
-    regular: { late: 0.06, misses: 0.05, heart: 0.93, gaps: 0.8, ducks: 0.9, slow: 0.2, shaky: 0.045, aims: 9, waits: 1.8, long: 0.5, plans: 350 },
-    champion: { late: 0.03, misses: 0.015, heart: 0.97, gaps: 0.96, ducks: 1, slow: 0.16, shaky: 0.025, aims: 9, waits: 2.4, long: 0.5, plans: 700 }
+    first: { late: 0.16, misses: 0.24, heart: 1.05, gaps: 0.35, ducks: 0.4, slow: 0.34, shaky: 0.13, aims: 22, waits: 1, long: 0.5, sleeps: 0.22 },
+    guest: { late: 0.1, misses: 0.12, heart: 0.9, gaps: 0.6, ducks: 0.7, slow: 0.26, shaky: 0.075, aims: 13, waits: 1.4, long: 0.5, sleeps: 0.1 },
+    regular: { late: 0.06, misses: 0.05, heart: 0.93, gaps: 0.8, ducks: 0.9, slow: 0.2, shaky: 0.045, aims: 9, waits: 1.8, long: 0.5, plans: 350, sleeps: 0.05 },
+    champion: { late: 0.03, misses: 0.015, heart: 0.97, gaps: 0.96, ducks: 1, slow: 0.16, shaky: 0.025, aims: 9, waits: 2.4, long: 0.5, plans: 700, sleeps: 0.01 }
 };
 export const LEVELS = Object.keys(SKILLS);
 
 /** What two thumbs do at a station; `slow`: s until they see something, `shaky`, `aims` (px): how exact they are. */
-function hands({ slow, shaky, aims, waits, long }, dice, sausage) {
-    const mind = { since: null, what: null, off: 0, down: false, stroke: -1, wants: null, saw: [] };
+function hands({ slow, shaky, aims, waits, long, sleeps }, dice, sausage) {
+    const mind = { since: null, what: null, off: 0, down: false, stroke: -1, wants: null, saw: [], beats: new Map() };
     const tap = (now) => { mind.down = now && !mind.down; return mind.down; };
     const sees = (what, time) => { // how long ago has it become like that
         if (mind.what !== what) Object.assign(mind, { what, since: time, off: (dice() - 0.5) * 2 });
@@ -33,6 +33,16 @@ function hands({ slow, shaky, aims, waits, long }, dice, sausage) {
             if (rules.phase !== 'SPOT') return { ...none, runs: Math.floor(time * (3.2 + 0.8 / slow)) % 2 === 0 }; // thumbs are as fast as eyes
             const seen = sees(rules.guard.does, time) > slow * 0.75 ? rules.guard.does : { away: 'looks', comes: 'away', looks: 'comes' }[rules.guard.does];
             return { ...none, runs: seen === 'away' && !rules.stunned };
+        }
+        if (id === 'carousel') { // it has heard a waltz before, more or less
+            const next = (list, done) => { const i = done.indexOf(null); return i < 0 ? null : { i, at: list[i] * BAR }; };
+            const hits = (what, one) => { // when it presses, it makes up its mind once for each
+                if (!one) return false;
+                const key = `${what}${one.i}`;
+                if (!mind.beats.has(key)) mind.beats.set(key, dice() < sleeps ? Infinity : one.at + (dice() + dice() - 1) * shaky * 2.4 + shaky * 0.3);
+                return rules.age >= mind.beats.get(key);
+            };
+            return { runs: tap(hits('tower', next(TOWERS, rules.seen))), jumps: hits('surge', next(SURGES, rules.gulped)) && Math.floor(rules.age * 60) % 2 === 0 };
         }
         if (id === 'cans') {
             const { aim, stands } = rules;
@@ -64,10 +74,11 @@ export function legs(skill, dice, { sausage = null, loo = null } = {}) {
     const turns = loo ?? (dice() < 0.5 ? [2] : [3]); // the signs at which it would turn off
     return (runner) => {
         if (runner.does === DOES.STOPS) return atStation(runner);
-        const n = SIGNS.findIndex(({ from, to }) => runner.x > from + 8 && runner.x < to);
+        const n = runner.course.signs.findIndex(({ from, to }) => runner.x > from + 8 && runner.x < to);
         if (n >= 0 && runner.sign && (turns.includes(n + 1) || (n >= 1 && runner.presses && turns.length && skill !== 'first'))) return { runs: true, jumps: Math.floor(runner.time * 60) % 2 === 0 };
+        const ahead = runner.course.station('lukas').at - runner.x;
         if (runner.pulse > heart) rests = true;
-        else if (runner.pulse < 0.35 || (STRIKER - runner.x > 0 && STRIKER - runner.x < plans)) rests = false;
+        else if (runner.pulse < 0.35 || (ahead > 0 && ahead < plans)) rests = false;
         const i = runner.way.findIndex((one, n) => runner.met[n] === null && runner.at(n) + one.w / 2 > runner.x);
         if (i < 0) return { runs: !rests, jumps: false };
         const one = runner.way[i];

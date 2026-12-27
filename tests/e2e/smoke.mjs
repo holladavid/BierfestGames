@@ -572,20 +572,25 @@ async function fairTurn(page, { shots = false, first = false } = {}) {
         }
         await page.waitForFunction(() => window.app.runner.run.runner.splits.length === 4 && !window.app.runner.run.runner.station, null, { timeout: 60000 });
         await shot(page, '79e_run_dawn');
+        for (const [bar, tune] of [[4, 'wellen'], [12, 'wellen_retour']]) {
+            await page.waitForFunction((from) => { const { station } = window.app.runner.run.runner; return station?.id === 'carousel' && station.rules.bar > from; }, bar, { timeout: 120000 });
+            assert.equal(await song(page), tune, 'the organ goes round the way everything else does');
+            await shot(page, `79e_run_${tune}`);
+        }
     }
-    await turnPhase(page, 'FINISHED', 300000);
-    await sleep(900);
+    await turnPhase(page, 'FINISHED', 400000);
+    await sleep(shots ? 5000 : 900);
     if (shots) await shot(page, '79f_run_finish');
     await toResultCard(page);
     if (shots) await shot(page, '79g_run_result');
-    const { splits, time, hits, cans, snack, stops } = await page.evaluate(() => { const { splits, time, hits, cans, snack, stops } = window.app.runner.run.runner; return { splits: splits.length, time, hits, cans, snack, stops }; });
+    const { splits, time, hits, cans, snack, stops, spat } = await page.evaluate(() => { const { splits, time, hits, cans, snack, stops, spat } = window.app.runner.run.runner; return { splits: splits.length, time, hits, cans, snack, stops, spat }; });
     assert.equal(splits, 5, 'five stations');
     assert.ok(cans !== null && snack, 'nobody gets past the alley and the sausages');
     assert.ok(stops >= 1, 'what is drunk wants out');
-    assert.ok(time > 60 && time < 150, `${time} s`);
+    assert.ok(time > 75 && time < 170, `${time} s`);
     await tapStart(page);
     await throughJury(page, { shots: false });
-    return `${time.toFixed(1)} s, ${hits} bumps, ${cans} cans left, a ${snack} sausage, ${stops} times to the loo`;
+    return `${time.toFixed(1)} s, ${hits} bumps, ${cans} cans left, a ${snack} sausage, ${stops} times to the loo${spat ? ', umbrellas' : ''}`;
 }
 
 /** Three cans each behind the tent. The left one knows how it is done, the right one has never done it before. */

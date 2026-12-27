@@ -381,8 +381,8 @@ render: () => {
                     this.runner.start(this.training.discipline, this.training.activePlayers, 0, null, this.training);
                     return;
                 }
-                const { event, activePlayers, eventNumber, leader } = this.tournament;
-                this.runner.start(event, activePlayers, eventNumber, leader);
+                const { event, activePlayers, eventNumber, leader, players } = this.tournament;
+                this.runner.start(event, activePlayers, eventNumber, leader, null, players.length);
             },
             update: (dt, input) => {
                 this.runner.update(dt, input);
@@ -561,7 +561,9 @@ render: () => {
             holzhackerbuam: './data/music/holzhackerbuam.json',
             augustin: './data/music/augustin.json',
             landmann: './data/music/landmann.json',
-            cancan: './data/music/cancan.json'
+            cancan: './data/music/cancan.json',
+            wellen: './data/music/wellen.json',
+            wellen_retour: './data/music/wellen_retour.json'
         };
 
         await Promise.all(

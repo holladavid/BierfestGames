@@ -79,7 +79,9 @@ const COMPING = {
     // on tiptoe, and then only a heart
     tiptoe: [[0, 0.25, 'root'], [1, 0.25, 'fifth']],
     pulse: [[0, 0.25, 'root'], [0.5, 0.25, 'root']],
-    tiptoe3: [[0, 0.5, 'root'], [2, 0.25, 'chord']]
+    tiptoe3: [[0, 0.5, 'root'], [2, 0.25, 'chord']],
+    // pah, pah, oom
+    retour3: [[0, 0.5, 'chord'], [1, 0.5, 'chord'], [2, 1, 'root']]
 };
 
 const hits = (step, ...names) => names.map((name, i) => [i * step, name]).filter(([, name]) => name);
@@ -112,6 +114,7 @@ const DRUMS = {
     capsClap: [[0, 'kick'], [1, 'clap'], [1.5, 'cap'], [2, 'clap'], [2.5, 'cap']],
     capsAlone: [[0, 'stick'], [2, 'cap'], [2.5, 'cap']],
     toms3: [[0, 'kick'], [1, 'tomHigh'], [1.5, 'tomHigh'], [2, 'tomMid'], [2.5, 'tomLow']],
+    retour: [[0, 'cap'], [1, 'cap'], [2, 'kick']],
     hemiola: [[0, 'kick'], [2, 'kick']],
     hemiola2: [[0, 'cap'], [1, 'kick'], [2, 'cap'], [2.5, 'cap']],
     roll3: [[0, 'kick'], ...hits(0.25, '', '', '', '', 'snare', 'snare', 'snare', 'snare', 'snare', 'snare', 'snare', 'snare')],
@@ -304,6 +307,58 @@ const CANCAN_KIRRT = [ // whoever still has breath screams now
     ['A7', 'E6:1 F#6'], ['Em', 'A5:.5 G5 C#6 B5'], ['A7', 'A5:.5 G5 F#5 E5'], ['D', 'D5:.5 G#4:.25 A4 B4 A4 G#4 A4'],
     ['A7', 'B4:.25 A4 G#4 A4 B4 A4 G#4 A4'], ['A7', 'B4:.25 A4 G#4 A4 B4 A4 G#4 A4'], ['A7', 'D5:.5 G#5:.25 A5 B5 A5 G#5 A5'], ['A7', 'G#5:.25 A5 B5 A5 G#5 A5 B5 C#6', 'roll2']
 ];
+
+// "Über den Wellen" ("Sobre las olas"), waltz by Juventino Rosas (1868-1894), 1888. Melody and chords as in a MIDI file
+// supplied with the project; the barrel organ, the drums and the way back are ours. The chairoplane plays it at 0.9 s a bar.
+const WELLEN = [ // starts on the first beat
+    ['C', 'E4:3'], ['C', 'Eb4:1 E4 G4'], ['C', 'C5:3'], ['C', '~:1 B4 C5'],
+    ['C', 'D5:1 C5 B4'], ['C', 'C5:1 E4 G4'], ['G7', 'B4:3'], ['G7', '~:2 R:1'],
+    ['G7', 'F4:3'], ['G7', 'E4:1 F4 G4'], ['G7', 'B4:3'], ['G7', '~:1 Bb4 B4'],
+    ['G7', 'C5:1 B4 Bb4'], ['G7', 'B4:1 F4 B4'], ['C', 'E4:3'], ['C', '~:2 R:1']
+];
+const WELLEN_HOCH = [ // the second time it is worth the money
+    ['C', 'E4:3'], ['C', 'Eb4:1 E4 G4'], ['C', 'C5:3'], ['C', '~:1 B4 C5'],
+    ['C', 'D5:1 C5 B4'], ['C', 'C5:1 E4 A4'], ['Dm', 'A4:3'], ['Dm', '~:2 R:1'],
+    ['F', 'A4:3'], ['Dm', 'D5:1 F5 A5'], ['C', 'G5:3'], ['C', '~:1 F5 E5'],
+    ['G7', 'D5:1 C5 B4'], ['G7', 'A4:1 B4 D5'], ['C', 'C5:3'], ['C', '~:2 R:1']
+];
+const WELLEN_TANZT = [
+    ['C', 'E5:1 Eb5 E5'], ['C', 'C6:1 B5:1.5 A5:.5'], ['C', 'C6:3'], ['C', '~:1 B5 A5'],
+    ['C', 'E5:1 Eb5 E5'], ['C', 'A5:1 G5:1.5 F5:.5'], ['G7', 'B4:3'], ['G7', '~:2 R:1'],
+    ['G7', 'B4:1 Bb4 B4'], ['G7', 'A5:1 G5 F#5'], ['G7', 'A5:3'], ['G7', '~:1 G5 F5'],
+    ['G7', 'B4:1 Bb4 B4'], ['G7', 'F5:1 E5 D5'], ['C', 'C5:3'], ['C', '~:2 R:1']
+];
+/** The same paper through the organ from the other end: the last note first, and every note begins where it used to stop. */
+function backwards(bars, beats = 3) {
+    const notes = [];
+    bars.forEach(([, melody], bar) => {
+        let at = bar * beats;
+        let long = 1;
+        for (const word of melody.split(' ')) {
+            const [name, length] = word.split(':');
+            long = Number(length ?? long);
+            if (name === '~') notes.at(-1).long += long;
+            else notes.push({ name, at, long });
+            at += long;
+        }
+    });
+    const end = bars.length * beats;
+    const list = bars.map(([chord]) => [chord, []]).reverse();
+    for (const { name, at, long } of notes.reverse()) { // cut at the bar lines
+        let from = end - at - long;
+        let left = long;
+        let word = name;
+        while (left > 1e-9) {
+            const bar = Math.floor(from / beats + 1e-9);
+            const part = Math.min(left, (bar + 1) * beats - from);
+            list[bar][1].push(`${word}:${part}`);
+            word = name === 'R' ? 'R' : '~';
+            from += part;
+            left -= part;
+        }
+    }
+    return list.map(([chord, words]) => [chord, words.join(' ')]);
+}
 
 // "O du lieber Augustin", Viennese folk song, in print since about 1800, author unknown. Melody as
 // in a MIDI file supplied with the project; chords, variations and arrangement are ours.
@@ -624,6 +679,27 @@ const SONGS = [
             { section: 'VERSE', lead: 'accordion', drums: 'oompahClap', harmony: true, bars: CANCAN_STOLZ },
             { section: 'CHORUS', lead: 'horn', answer: 'whistle', drums: 'chop', bars: CANCAN_TIEF },
             { section: 'CHORUS', lead: 'trumpet', drums: 'galop', harmony: true, bars: CANCAN_KIRRT }
+        ]
+    },
+    {
+        // the chairoplane of the Fair Run: the barrel organ in the middle of it
+        file: 'data/music/wellen.json', id: 'wellen', title: 'Über den Wellen',
+        meter: '3/4', bpm: 200, gain: 0.65, scale: 'C', chords: 'accordion', harmony: 'flute',
+        ym: { bass: 'tri' },
+        parts: [
+            { section: 'CHORUS', lead: 'organ', drums: 'caps', harmony: true, bars: WELLEN },
+            { section: 'CHORUS', lead: 'organ', drums: 'capsQuick', harmony: true, bars: WELLEN_HOCH },
+            { section: 'VERSE', lead: 'organ', drums: ['caps', 'capsClap'], harmony: true, bars: WELLEN_TANZT }
+        ]
+    },
+    {
+        // ...and in reverse gear
+        file: 'data/music/wellen_retour.json', id: 'wellen_retour', title: 'nelleW ned rebÜ',
+        meter: '3/4', bpm: 200, gain: 0.69, scale: 'C', chords: 'accordion', harmony: 'flute',
+        ym: { bass: 'tri' },
+        parts: [
+            { section: 'CHORUS', lead: 'organ', drums: 'retour', comping: 'retour3', harmony: true, bars: backwards(WELLEN) },
+            { section: 'CHORUS', lead: 'organ', drums: 'retour', comping: 'retour3', harmony: true, bars: backwards(WELLEN_HOCH) }
         ]
     },
     {

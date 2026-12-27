@@ -22,7 +22,9 @@ const BONUS_TRACKS = [
     ['holzhackerbuam', 'HOLZHACKERBUAM', 'FINGER PULL'],
     ['augustin', 'O DU LIEBER AUGUSTIN', 'BOTTLE CAPS'],
     ['landmann', 'FRÖHLICHER LANDMANN', 'CAN STAB'],
-    ['cancan', 'CAN-CAN', 'THE FAIR RUN']
+    ['cancan', 'CAN-CAN', 'THE FAIR RUN'],
+    ['wellen', 'ÜBER DEN WELLEN', 'THE CHAIROPLANE'],
+    ['wellen_retour', 'NELLEW NED REBÜ', 'REVERSE GEAR']
 ];
 
 const SFX_PADS = [

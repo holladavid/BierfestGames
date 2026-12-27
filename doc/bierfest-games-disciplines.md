@@ -34,7 +34,7 @@ interface IDiscipline {
 
 ## 2. Spezifikation der Disziplinen
 
-> **Fahrplan:** Trichter-Exen, Masskrug-Stemmen und Fingerhakeln sind spielbar (`v0.6.0`), das Kronkorkenschnippen und das Dosenstechen auch. Vom Finale, dem Volksfestlauf, stehen der Lauf, vier Stationen und der Boxenstopp. Es folgt das Karussell; ein bis zwei weitere Disziplinen kommen später davor.
+> **Fahrplan:** Trichter-Exen, Masskrug-Stemmen und Fingerhakeln sind spielbar (`v0.6.0`), das Kronkorkenschnippen und das Dosenstechen auch. Das Finale, der Volksfestlauf, ist ganz da, bis auf die acht Tricks; ein bis zwei weitere Disziplinen kommen später davor.
 >
 > **Training:** Jede Disziplin lässt sich einzeln üben (Titelbild, `TRAINING` oder Taste `T`): Figur, Pegel (nüchtern, 0,8 ‰, 1,6 ‰) und bei Fingerhakeln, Kronkorken und Dosenstechen ein Freund sind frei wählbar. Gewertet wird mit denselben Punkten wie am Abend, aber ohne Jury. Weltrekorde zählen nicht, der eigene Bestwert schon. Logik in `js/core/Training.js`, geprüft in `tests/training.test.mjs`.
 >
@@ -214,7 +214,7 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 ### Disziplin 6, das Finale: „Der Volksfestlauf“ (*The Fair Run*)
 *Laufen, stehen bleiben, ruhige Hand beweisen, weiterlaufen: wie der Biathlon in „Winter Games“, nur mit Weißbier. Los geht es um Mitternacht, im Ziel geht die Sonne auf.*
 
-> **Stand:** Der Lauf ist spielbar, `js/disciplines/fair-run/`. Die Regeln stehen ohne Bild und Ton in `course.js` (Strecke, Hindernisse) und `Runner.js` (Beine, Puls, Missgeschicke), der Ablauf in `FairRun.js`. Was man sieht: `backdrop.js` (Himmel, Alpen, Dorf), `rides.js` (Fahrgeschäfte), `stalls.js` und `sights.js` (Buden und Sehenswürdigkeiten), `ground.js` (der Weg), `things.js` (was im Weg ist), `folk.js` (alle Figuren von der Seite), `scene.js` (alles zusammen), `hud.js`. Die Stationen liegen in `stations/`. Geprüft in `tests/fair-run.test.mjs`, simulierte Läufer in `tests/run-bots.mjs`.
+> **Stand:** Der Lauf ist spielbar, `js/disciplines/fair-run/`. Die Regeln stehen ohne Bild und Ton in `course.js` (Strecke, lang und kurz, Hindernisse) und `Runner.js` (Beine, Puls, Missgeschicke), der Ablauf in `FairRun.js`. Was man sieht: `backdrop.js` (Himmel, Alpen, Dorf), `rides.js` (Fahrgeschäfte), `stalls.js` und `sights.js` (Buden und Sehenswürdigkeiten), `ground.js` (der Weg), `things.js` (was im Weg ist), `folk.js` (alle Figuren von der Seite), `scene.js` (alles zusammen), `finish.js` (hinter der Ziellinie), `hud.js`. Die Stationen liegen in `stations/`. Geprüft in `tests/fair-run.test.mjs`, simulierte Läufer in `tests/run-bots.mjs`.
 
 *   **Einer nach dem anderen**, der Letzte der Gesamttabelle zuerst, der Führende zuletzt (`chase: true`).
 *   **Zwei Knöpfe:** **A halten** = rennen (118 px/s), loslassen = traben (62 px/s). **B** = springen, 0,6 s in der Luft.
@@ -230,14 +230,15 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
     Ein Missgeschick kostet 1,5 bis 2,4 s, und ausgeruht ist man danach nicht. Wer in einer Lücke schon drin ist, wird durchgelassen. Den Tieren passiert nie etwas.
 *   **Jeden Abend neu, für alle gleich:** Was im Weg liegt, würfelt der Erste aus (`dice(seed)`), alle anderen laufen dieselbe Strecke.
 *   **Der Schatten:** Der bisher Schnellste läuft als Schatten mit. An jeder Station gibt es eine Zwischenzeit mit dem Abstand zu ihm.
-*   **Strecke:** gut 1000 m in fünf Abschnitten: Festzelt, Budengasse, Vieh, Technik, Morgen hinter den Wohnwagen.
+*   **Strecke:** gut 1000 m in fünf Abschnitten: Festzelt, Budengasse, Vieh, Technik, Morgen hinter den Wohnwagen. **Ab fünf Spielern die kurze** (`SHORT`): dieselben Stationen, weniger dazwischen, rund 20 s schneller, ohne Weltrekord.
+*   **Laternen** stehen in den Lücken (`Course.lampPoles()`), nie unter einem Dach oder Wagen, und an Start und Ziel hängen sie am Tor.
 *   **Licht:** neun Stufen von Mitternacht bis Sonnenaufgang, jede nur eine andere Palette (`fair0` bis `fair8`, `far0` bis `far8` in `render/light.js`, Bilder in `render/plate.js`). Beim Training ist es Vormittag.
-*   **Musik:** Offenbachs *Höllengalopp*, so schnell wie der Puls (`MusicPlayer.setPace()`).
-*   **Wertung, vorläufig:** `1 + 8,8 · e^(−(Zeit − 74) / 22)`: 74 s sind 9,8, 81 s 7,4, 87 s 5,9, 100 s 3,7 Punkte. Fehler sind Zusammenstöße, Seitenstechen und Patzer an den Stationen. **Weltrekord:** 72,0 s.
-*   **Wie viele schaffen sie?** Simulierte Läufer (Mitte): Anfänger 101 s, Partygast 87 s, Stammgast 83 s, Champion 81 s. Auf beide Knöpfe hämmern: 132 s. Nur den Knopf halten: 159 s. Nichts tun: 196 s, und auch so kommt man ins Ziel.
+*   **Musik:** Offenbachs *Höllengalopp*, so schnell wie der Puls (`MusicPlayer.setPace()`). Im Karussell die Drehorgel mit *Über den Wellen*, und im Rückwärtsgang von hinten nach vorn (`wellen_retour`).
+*   **Wertung:** `1 + 8,8 · e^(−(Zeit − 90) / 24)`: 90 s sind 9,8, 97 s 7,6, 103 s 6,1, 117 s 3,9 Punkte; auf der kurzen Strecke mit 70 und 19. Wer im Karussell nicht alles bei sich behält: ein Punkt Abzug. **Das Finale zählt doppelt** (`counts: 2`). Fehler sind Zusammenstöße, Seitenstechen und Patzer an den Stationen. **Weltrekord:** 86,0 s.
+*   **Wie viele schaffen sie?** Simulierte Läufer (Mitte): Anfänger 117 s, Partygast 103 s, Stammgast 99 s, Champion 97 s (kurze Strecke: 90, 81, 78, 77 s). Auf beide Knöpfe hämmern: 149 s. Nur den Knopf halten: 176 s. Nichts tun: 213 s, und auch so kommt man ins Ziel.
 *   **Alkohol-Auswirkung:** +0,5 ‰, das Weizen. Ausdauer lässt den Puls langsamer steigen, schlechte Balance macht das Tempo kleiner, schlechte Technik den Ring beim Dosenwerfen größer, und Kraft hilft am Lukas.
 
-**Die vier Stationen** (Regeln ohne Bild in `stations/`, die Uhr läuft weiter, der Puls sinkt derweil):
+**Die fünf Stationen** (Regeln ohne Bild in `stations/`, die Uhr läuft weiter, der Puls sinkt derweil):
 
 | Station | Was man tut | Was schiefgeht | Puls |
 | :--- | :--- | :--- | :--- |
@@ -245,11 +246,13 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 | **Dosenwerfen** (`Alley.js`) | Der Ring kreist über den sechs platten Dosen vom Dosenstechen, **A** wirft. Drei Bälle. Wer unten zwischen zwei trifft, räumt fünf ab | Jede Dose, die stehen bleibt: eine Runde um den Misthaufen, mit Gans | **ruhig:** Der Ring wird bis zu viermal so groß und schneller |
 | **Würstchen** (`Grill.js`) | **A** = Wiener (4 Bissen, Puls steigt danach 10 % langsamer), **B** = halber Meter (9 Bissen, viel mehr Luft, Kraft für den Lukas). Dann **B** pusten, **A** beißen | Zu heiß: Zunge verbrannt, 1,1 s. Zu schnell: verschluckt | egal |
 | **Hau den Lukas** (`Striker.js`) | **A halten** holt aus, im richtigen Moment loslassen. So oft, bis die Glocke läutet; jeder Schlag treibt den Puls | Zu früh oder zu spät: „ONLY GRANDMA!“ | **hoch** hilft, der halbe Meter auch |
+| **Kettenkarussell** (`Ride.js`) | Dauert für alle gleich lang, gut 17 Walzertakte. **A**, wenn auf der Eins der Kirchturm im Ring ist. **B**, wenn etwas hochkommt und zwischen den Strichen ist: dreimal schlucken, das letzte Mal, wenn man schon steht. Auf halber Strecke geht es rückwärts | Eine Kuh angeschaut, den Turm verpasst, nicht geschluckt: Der Magen steigt. Ist er voll, gehen unten die Schirme auf, und es kostet einen Punkt | egal |
 
 *   **Niemand bleibt stecken.** Die Schlange rückt von selbst nach, der Ball fliegt nach 5 s allein, der Koch füttert, und nach 5 s oder sieben Schlägen macht es der Schmied mit einem Finger. Alles davon ist langsamer als selber machen.
 *   **Wiener oder halber Meter** ist ungefähr gleich schnell (Unterschied in der Simulation unter 2 s). Schwer im Magen liegt der halbe Meter erst im Karussell (`weight`).
+*   **Wem es im Karussell schlecht wird:** Es zählt, was man gegessen hat, wie viel Balance der Abend übrig gelassen hat, und ob die Blase drückt. In der Simulation behalten Champions alles bei sich, Partygäste verlieren es nüchtern fast nie und mit halbem Meter, 1 ‰ und voller Blase in 3 von 10 Fällen, Anfänger in 4 bis 9 von 10. Danach torkelt man, je schlechter einem ist, desto länger (0,5 bis 2,9 s).
 *   **Die Schlange und das Würfeln** sind für alle an einem Abend gleich (`dice(seed + 7)`).
-*   **Nahaufnahmen:** Weizen, Dosen und Wurst zeigt ein Rahmen in der Mitte (`panel.js`), die Schlange, die Strafrunden und der Lukas bleiben in der Laufansicht (`outside.js`).
+*   **Nahaufnahmen:** Weizen, Dosen, Wurst und Karussell zeigt ein Rahmen in der Mitte (`panel.js`), die Schlange, die Strafrunden und der Lukas bleiben in der Laufansicht (`outside.js`).
 
 **Blase und Boxenstopp** (`Runner.js`, Regeln vor Ort in `stations/Loo.js`, die Verstecke in `stations/spots.js`):
 
@@ -269,11 +272,12 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 *   **Niemand bleibt stecken:** Man läuft auch ohne Hämmern an, und nach 2,4 s ohne Daumen hilft die Natur.
 *   Zu sehen sind immer nur Hut oder Frisur, bei Männern wie bei Frauen. Erst wer erwischt wird oder fertig ist, steht auf.
 
-**Beschlossen, noch zu bauen** (Reihenfolge der Lieferungen):
+**Hinter der Ziellinie** (`finish.js`): noch zwei Schritte mit den Armen oben, dann die Knie, dann das Gras. Dort liegen schon alle, die an dem Abend vorher dran waren (`evening.field`). Die Feuerwehr kommt mit der Schubkarre, deckt zu und stellt eine Mass daneben, falls jemand aufwacht.
 
-1.  **Karussell und Ziel.** Was dann noch in der Blase ist, fährt mit. Bei jeder Runde kommt der Kirchturm vorbei; wer im Walzertakt drauftippt, dem beruhigt sich der Magen. Dann rückwärts, die Drehorgel auch (*Über den Wellen*). Wer speit, verliert einen Punkt. Danach liegen alle im Gras wie nach einem Triathlon, mit karierten Tischdecken als Rettungsdecken.
-2.  **Acht Tricks:** Dieter hält den Platz am Weizenstand frei, die Wurst in einem Zug, ein Ritt auf der verliebten Kuh, eine Rakete über alles hinweg, im Karussell einschlafen, ein Jodler macht den Weg frei, der Engel lässt ein eigenes Häusl herunter, der Lukas mit der Stirn.
-3.  **Außerdem:** Das Finale zählt doppelt. Ab fünf Spielern wird die Strecke kürzer.
+**Beschlossen, noch zu bauen:**
+
+1.  **Acht Tricks:** Dieter hält den Platz am Weizenstand frei, die Wurst in einem Zug, ein Ritt auf der verliebten Kuh, eine Rakete über alles hinweg, im Karussell einschlafen, ein Jodler macht den Weg frei, der Engel lässt ein eigenes Häusl herunter, der Lukas mit der Stirn.
+
 ---
 
 ## 3. Promille und Lieblingstrunk

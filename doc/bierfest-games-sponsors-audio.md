@@ -200,6 +200,7 @@ The tracks in `data/music/` are written by `tools/generate_music.mjs`. They are 
 | Bottle Caps, its result card, jukebox | *O du lieber Augustin* (`augustin`) | Viennese folk song, author unknown, in print since about 1800; the melody was known before that as a Bohemian waltz | a MIDI file supplied with the project (melody only; chords and variations are ours); origin: English Wikipedia, austria-forum.org |
 | Can Stab, its result card, jukebox | *Fröhlicher Landmann, von der Arbeit zurückkehrend*, op. 68 no. 10 (`landmann`) | Robert Schumann (1810-1856), *Album für die Jugend*, 1848, no words; free everywhere | a MIDI file supplied with the project (melody and chords only; the file itself carries a notice by its maker, Bernd Krueger, 2008, so nothing of his tempo and dynamics was taken from it; the last two variations are ours) |
 | The Fair Run, its result card, jukebox | *Galop infernal* from *Orphée aux enfers* (`cancan`), known as the can-can | Jacques Offenbach (1819-1880), 1858, no words used; free everywhere | a MIDI file supplied with the project (melody and chords only); order, voices, build-up and arrangement are ours |
+| The chairoplane of the Fair Run, jukebox | *Über den Wellen* (*Sobre las olas*), waltz (`wellen`; `wellen_retour` is the same from the last note to the first) | Juventino Rosas (1868-1894), 1888, no words used; free everywhere | a MIDI file supplied with the project (melody and chords only); barrel organ, drums and the way back are ours |
 | Grinness | *The Wild Rover* | traditional folk song | thesession.org |
 | Heineklon | *Al die willen te kap'ren varen* | Flemish sea song, printed 1856 | folktunefinder.com, German Wikipedia |
 | Jagerkleister | *Ein Jäger aus Kurpfalz* | German hunting song, traditional | Essen Folksong Collection |
@@ -213,6 +214,6 @@ The tracks in `data/music/` are written by `tools/generate_music.mjs`. They are 
 
 *Rasa Sayang* is passed down as a folk song in Malaysia, Singapore and Indonesia. Some Indonesian sources credit Paulus Pea (born 1907) with the Ambonese version *Rasa Sayange*; that is disputed. Swap the tune if the game is ever published commercially and nobody can settle it.
 
-Reserved for the carousel of the Fair Run: *Über den Wellen* (*Sobre las olas*), Juventino Rosas (1868-1894), 1888, free everywhere. Not to be mixed up with *Über den Wolken* by Reinhard Mey, which is not free.
+*Über den Wellen* is not to be mixed up with *Über den Wolken* by Reinhard Mey, which is not free.
 
 **Before adding a tune:** every composer and lyricist must have been dead for more than 70 years (EU rule; for a joint work the last survivor counts), and nobody else's arrangement may be copied. *Böhmischer Traum*, for example, is **not** free: Norbert Gälle (born 1964) wrote it in 1997. Nor are the famous bossa novas: the style began in the late 1950s, and its composers died too recently or are still alive.

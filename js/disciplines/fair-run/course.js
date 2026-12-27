@@ -33,88 +33,127 @@ export const KINDS = {
     grandpa: { moves: [3.4, 0.4], wide: 16, costs: 'bounce', says: 'IS THIS THE LOO?' }
 };
 
-/** What stands beside the way: [what, how wide]; `gap` px between two of them. */
+/**
+ * What stands beside the way: [what, how wide]; `gap` px between two of them. `less`: what is left of it on the short
+ * course, for evenings on which more than a handful want to run.
+ */
 const GAP = 24;
 const STRETCHES = [
-    { id: 'tent', station: 'wheat', wide: 116, stop: 10, props: [['birch', 30], ['hearts', 84], ['table', 60], ['almonds', 66], ['photos', 108], ['table', 60], ['candy', 70], ['loo', 50], ['table', 60], ['kiddy', 100]],
-        kinds: ['puddle', 'hen', 'drunks', 'crate', 'tray'] },
+    { id: 'tent', station: 'wheat', wide: 116, stop: 10, props: [['hearts', 84], ['table', 60], ['almonds', 66], ['photos', 108], ['table', 60], ['candy', 70], ['loo', 50], ['table', 60], ['kiddy', 100]],
+        kinds: ['puddle', 'hen', 'drunks', 'crate', 'tray'], less: { props: [0, 1, 3, 6, 8], kinds: 3 } },
     { id: 'lane', station: 'cans', wide: 118, props: [['lottery', 142], ['table', 60], ['shooting', 104], ['fish', 80], ['birch', 30], ['fortune', 74], ['table', 60], ['almonds', 66], ['loo', 50], ['birch', 30]],
-        kinds: ['leash', 'tray', 'floss', 'drunks', 'crate'] },
+        kinds: ['leash', 'tray', 'floss', 'drunks', 'crate'], less: { props: [0, 2, 5, 6, 8], kinds: 3 } },
     { id: 'cows', station: 'sausages', wide: 118, props: [['dung', 92], ['show', 172], ['cows', 96], ['hay', 132], ['birch', 30], ['cows', 96], ['table', 60], ['loo', 50]],
-        kinds: ['bale', 'cow', 'goose', 'band', 'puddle'] },
+        kinds: ['bale', 'cow', 'goose', 'band', 'puddle'], less: { props: [0, 1, 3, 7], kinds: 3 } },
     { id: 'power', station: 'lukas', wide: 96, stop: 14, props: [['engine', 146], ['birch', 30], ['tractors', 88], ['table', 60], ['hearts', 84], ['harvester', 150], ['loo', 50], ['table', 60]],
-        kinds: ['hose', 'tractor', 'rope', 'tray', 'drunks'] },
+        kinds: ['hose', 'tractor', 'rope', 'tray', 'drunks'], less: { props: [0, 2, 3, 6, 7], kinds: 3 } },
     { id: 'dawn', station: 'carousel', wide: 176, props: [['birch', 30], ['van', 198], ['table', 60], ['cows', 96], ['photos', 108], ['van', 198], ['birch', 30]],
-        kinds: ['sleeper', 'grandpa', 'goose', 'sleeper', 'crate', 'cow'] }
+        kinds: ['sleeper', 'grandpa', 'goose', 'sleeper', 'crate', 'cow'], less: { props: [1, 2, 3, 6], kinds: 3 } }
 ];
 
-const FIRST = 40;               // px from the start to the first thing beside the way
+const FIRST = 84;               // px from the start to the first thing beside the way: until there it is the arch
 const CLEAR = 150;              // px without anything in the way after the start and after a station
 const APART = 50;               // px between two of them, if they have to make room
 const FINISH = 150;             // px from the carousel to the line
-
-/** Everything that stands beside the way, from left to right, and where the stretches begin and the stations are. */
-export const PROPS = [];
-export const STATIONS = [];     // { id, x: left edge, at: where one stops and the time is taken, from: where the stretch began }
-{
-    let x = FIRST;
-    for (const [n, { props, station, wide, stop = wide / 2 }] of STRETCHES.entries()) {
-        const from = n ? x : 0;
-        for (const [what, w] of props) {
-            PROPS.push({ what, x: Math.round(x), w });
-            x += w + GAP;
-        }
-        STATIONS.push({ id: station, x: Math.round(x), w: wide, at: Math.round(x + stop), from: Math.round(from) });
-        x += wide + GAP + 20;
-    }
-}
-/** The signs at which one can turn off: [from, to] px, and what stands about where one ends up. */
-export const SIGNS = PROPS.filter(({ what }) => what === 'loo').map(({ x, w }, i) => ({ from: x - 14, to: x + w + 14, at: x + w / 2, place: ['geraniums', 'tuba', 'bulldog', 'drum'][i] }));
-/** What there is for whoever cannot wait any longer: always what comes next. */
-export const placeNear = (x) => (SIGNS.find(({ to }) => to > x) ?? SIGNS.at(-1)).place;
-
-/** Round this one runs for every can that has been left standing. */
-export const HEAP = (() => { const { x, w } = PROPS.find(({ what }) => what === 'dung'); return { x: x + w / 2, rx: 58, ry: 13 }; })();
-export const LAP = Math.round(Math.PI * 2 * Math.sqrt((HEAP.rx ** 2 + HEAP.ry ** 2) / 2)); // px, once round
-export const LENGTH = STATIONS.at(-1).at + FINISH; // the finish line
-export const metres = (px) => Math.max(0, Math.round(px / PER_METRE));
+export const START = 14;        // the middle of the arch at the start; that at the finish stands on the line
+const LEG = 46;                 // px from there to its legs
+const PLACES = ['geraniums', 'tuba', 'bulldog', 'drum']; // what there is at which sign, if the door is locked (stations/Loo.js)
 
 const mod = (a, b) => ((a % b) + b) % b;
 
 /**
- * What is in the way tonight.
- * @param {() => number} random
- * @returns {object[]} { id, kind, x, w, phase }: from left to right
+ * One way across the fair.
+ *   props     everything that stands beside it, from left to right: { what, x, w }
+ *   stations  { id, x: left edge, at: where one stops and the time is taken, from: where the stretch began }
+ *   signs     where one can turn off: { from, to, at, place }
+ *   heap, lap the dung heap, and px once round it, for every can that has been left standing
+ *   poles     where the lamps hang
+ *   length    where the finish line is
  */
-export function obstacles(random) {
-    const list = [];
-    STATIONS.forEach(({ from, at }, n) => {
-        const kinds = [...STRETCHES[n].kinds];
-        const room = (at - 70 - from - CLEAR) / kinds.length;
-        for (let i = kinds.length - 1; i > 1; i--) { // shuffled, but never the same twice in a row; the first one is what the stretch is about
-            const j = 1 + Math.floor(random() * i);
-            [kinds[i], kinds[j]] = [kinds[j], kinds[i]];
-        }
-        for (let i = 1; i < kinds.length - 1; i++) if (kinds[i] === kinds[i - 1]) [kinds[i], kinds[i + 1]] = [kinds[i + 1], kinds[i]];
-        const there = kinds.map((kind, i) => ({ kind, x: Math.round(from + CLEAR + room * (i + 0.25 + random() * 0.3)), w: KINDS[kind].wide, phase: random() }));
-        // B is for turning off at a sign, so there is nothing to jump over; and whoever has to make room for that does
-        const sign = SIGNS.find(({ at: where }) => where > from && where < at);
-        if (sign) {
-            let edge = sign.from - 12;
-            for (const one of there.filter(({ x }) => x < sign.at).reverse()) {
-                one.x = Math.min(one.x, Math.floor(edge - one.w / 2));
-                edge = one.x - one.w / 2 - APART;
+class Course {
+    constructor(short) {
+        this.short = short;
+        this.stretches = STRETCHES.map((one) => (short ? { ...one, props: one.less.props.map((i) => one.props[i]), kinds: one.kinds.slice(0, one.less.kinds) } : one));
+        this.props = [];
+        this.stations = [];
+        let x = FIRST;
+        for (const [n, { props, station, wide, stop = wide / 2 }] of this.stretches.entries()) {
+            const from = n ? x : 0;
+            for (const [what, w] of props) {
+                this.props.push({ what, x: Math.round(x), w });
+                x += w + GAP;
             }
-            edge = sign.to + 12;
-            for (const one of there.filter(({ x }) => x >= sign.at)) {
-                one.x = Math.max(one.x, Math.ceil(edge + one.w / 2));
-                edge = one.x + one.w / 2 + APART;
-            }
+            this.stations.push({ id: station, x: Math.round(x), w: wide, at: Math.round(x + stop), from: Math.round(from) });
+            x += wide + GAP + 20;
         }
-        for (const one of there) list.push({ id: list.length, ...one });
-    });
-    return list;
+        this.length = this.stations.at(-1).at + FINISH;
+        this.signs = this.props.filter(({ what }) => what === 'loo').map(({ x: left, w }, i) => ({ from: left - 14, to: left + w + 14, at: left + w / 2, place: PLACES[i] }));
+        const dung = this.props.find(({ what }) => what === 'dung');
+        this.heap = { x: dung.x + dung.w / 2, rx: 58, ry: 13 };
+        this.lap = Math.round(Math.PI * 2 * Math.sqrt((this.heap.rx ** 2 + this.heap.ry ** 2) / 2));
+        this.poles = this.lampPoles();
+    }
+
+    station(id) { return this.stations.find((one) => one.id === id); }
+
+    /** What there is for whoever cannot wait any longer: always what comes next. */
+    placeNear(x) { return (this.signs.find(({ to }) => to > x) ?? this.signs.at(-1)).place; }
+
+    /** In the gaps, so that no pole comes out of a roof or from under a cart; at both ends they hang from the arch. */
+    lampPoles() {
+        const { length } = this;
+        const all = [...this.props, ...this.stations].sort((a, b) => a.x - b.x);
+        const gaps = all.slice(0, -1).map(({ x, w }, i) => Math.round((x + w + all[i + 1].x) / 2));
+        const list = [-310, -170, START - LEG, START + LEG];
+        for (const [i, x] of gaps.entries()) {
+            const next = gaps[i + 1] ?? length - LEG;
+            if (x - list.at(-1) > 84) list.push(x);
+            else if (next - list.at(-1) > 230 && x - list.at(-2) <= 230) list[list.length - 1] = x; // rather this one than both
+            else if (next - list.at(-1) > 262) list.push(x);
+        }
+        return [...list, length - LEG, length + LEG, length + 174, length + 302, length + 430];
+    }
+
+    /**
+     * What is in the way tonight.
+     * @param {() => number} random
+     * @returns {object[]} { id, kind, x, w, phase }: from left to right
+     */
+    obstacles(random) {
+        const list = [];
+        this.stations.forEach(({ from, at }, n) => {
+            const kinds = [...this.stretches[n].kinds];
+            const room = (at - 70 - from - CLEAR) / kinds.length;
+            for (let i = kinds.length - 1; i > 1; i--) { // shuffled, but never the same twice in a row; the first one is what the stretch is about
+                const j = 1 + Math.floor(random() * i);
+                [kinds[i], kinds[j]] = [kinds[j], kinds[i]];
+            }
+            for (let i = 1; i < kinds.length - 1; i++) if (kinds[i] === kinds[i - 1]) [kinds[i], kinds[i + 1]] = [kinds[i + 1], kinds[i]];
+            const there = kinds.map((kind, i) => ({ kind, x: Math.round(from + CLEAR + room * (i + 0.25 + random() * 0.3)), w: KINDS[kind].wide, phase: random() }));
+            // B is for turning off at a sign, so there is nothing to jump over; and whoever has to make room for that does
+            const sign = this.signs.find(({ at: where }) => where > from && where < at);
+            if (sign) {
+                let edge = sign.from - 12;
+                for (const one of there.filter(({ x }) => x < sign.at).reverse()) {
+                    one.x = Math.min(one.x, Math.floor(edge - one.w / 2));
+                    edge = one.x - one.w / 2 - APART;
+                }
+                edge = sign.to + 12;
+                for (const one of there.filter(({ x }) => x >= sign.at)) {
+                    one.x = Math.max(one.x, Math.ceil(edge + one.w / 2));
+                    edge = one.x + one.w / 2 + APART;
+                }
+            }
+            for (const one of there) list.push({ id: list.length, ...one });
+        });
+        return list;
+    }
 }
+export const LONG = new Course(false);
+export const SHORT = new Course(true);
+/** From so many players on it is the short one: by then the first of them has been asleep for a while. */
+export const MANY = 5;
+export const metres = (px) => Math.max(0, Math.round(px / PER_METRE));
 
 /** Where it is `t` s after the start: some of them come towards the runner once he is near enough (`seen`: s since then). */
 export const placeOf = ({ kind, x }, seen = 0) => x - (KINDS[kind].comes ?? 0) * Math.max(0, seen);

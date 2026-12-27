@@ -4,12 +4,12 @@ import { view } from '../../render/view.js';
 import { box } from '../../render/woodwork.js';
 import { drawActionButtons } from '../../shared/Hud.js';
 import { CROSSED, DOES } from './Runner.js';
-import { LENGTH, STATIONS, metres } from './course.js';
+import { metres } from './course.js';
 import { BARRIER, drawBarrier } from './ground.js';
+import { BAR, GULP, LOOK, STOPS, SURGES, TOWERS } from './stations/Ride.js';
 import { ROOM } from './stations/Wheat.js';
 
 const MAP = { from: 66, to: 262, y: BARRIER + 8 };
-const along = (x) => Math.round(MAP.from + (MAP.to - MAP.from) * Math.max(0, Math.min(1, x / LENGTH)));
 
 /** What the stations are, five by five pixels each and in chalk. */
 const ICONS = {
@@ -21,6 +21,8 @@ const ICONS = {
 export function drawMap(ctx, run) {
     drawBarrier(ctx);
     const { runner, ghost } = run;
+    const { length, stations } = runner.course;
+    const along = (x) => Math.round(MAP.from + (MAP.to - MAP.from) * Math.max(0, Math.min(1, x / length)));
     ctx.font = 'bold 8px monospace';
     ctx.textAlign = 'left';
     ctx.fillStyle = '#FFFFFF';
@@ -28,10 +30,10 @@ export function drawMap(ctx, run) {
     ctx.font = '7px monospace';
     ctx.textAlign = 'right';
     ctx.fillStyle = rgb([5, 5, 5]);
-    drawText(ctx, `${metres(LENGTH - runner.x)} M`, 312, BARRIER + 10);
+    drawText(ctx, `${metres(length - runner.x)} M`, 312, BARRIER + 10);
     ctx.textAlign = 'left';
     for (let x = MAP.from; x <= MAP.to; x += 3) box(ctx, x <= along(runner.x) ? [7, 6, 1] : [4, 4, 4], x, MAP.y, 2, 1);
-    STATIONS.forEach(({ id, at }, n) => {
+    stations.forEach(({ id, at }, n) => {
         const done = runner.splits.length > n;
         ICONS[id].forEach((row, dy) => { for (let dx = 0; dx < 5; dx++) if (row[dx] === '#') box(ctx, done ? [7, 6, 1] : [6, 6, 6], along(at) - 2 + dx, MAP.y - 2 + dy, 1, 1); });
     });
@@ -55,6 +57,10 @@ const AT = {
     loo: ({ phase, guard, stunned, ends, age }) => [
         phase === 'SPRINT' ? 'HAMMER!' : phase === 'DOOR' ? (age < 0.42 ? 'KNOCK!' : 'OH NO!') : ends !== null ? 'AAAH!' : stunned > 0 ? 'SORRY!' : { away: 'HOLD', comes: 'STOP!', looks: 'WAIT!' }[guard.does], '...'
     ],
+    carousel: ({ spits, tower, age, surge, bar, gulped }) => [
+        spits > 0 ? 'UMBRELLA!' : tower >= 0 && Math.abs(TOWERS[tower] * BAR - age) < LOOK.good ? 'NOW!' : bar < STOPS ? 'TOWER?' : '...',
+        surge === null ? '...' : Math.abs(SURGES[gulped.indexOf(null)] * BAR - age) < GULP ? 'SWALLOW!' : 'WAIT...'
+    ],
     lukas: ({ does, ends }) => [ends !== null ? 'DING!' : { READY: 'HOLD', RAISES: 'LET GO' }[does] ?? 'HIT!', '...']
 };
 
@@ -64,7 +70,7 @@ export function wordsFor(run) {
     if (!run.started) return ['HOLD=RUN', 'JUMP'];
     if (runner.does === DOES.STOPS) return AT[runner.station.id](runner.station.rules);
     if (runner.does === DOES.LAPS) return [runner.speed > 84 ? 'RUN' : 'HOLD=RUN', '...'];
-    const a = { [DOES.STITCH]: 'STITCH!', [DOES.DOWN]: 'OUCH!', [DOES.WAITS]: 'AFTER YOU', [DOES.DONE]: 'MADE IT!' }[runner.does] ?? (runner.pulse > 0.8 ? 'LET GO!' : runner.speed > 84 ? 'RUN' : 'HOLD=RUN');
+    const a = { [DOES.STITCH]: 'STITCH!', [DOES.DOWN]: 'OUCH!', [DOES.WAITS]: 'AFTER YOU', [DOES.REELS]: 'WHOA!', [DOES.DONE]: 'MADE IT!' }[runner.does] ?? (runner.pulse > 0.8 ? 'LET GO!' : runner.speed > 84 ? 'RUN' : 'HOLD=RUN');
     return [a, runner.sign ? 'TO THE WC' : runner.bladder >= CROSSED ? 'NO JUMP!' : 'JUMP'];
 }
 
@@ -74,6 +80,7 @@ function litAt({ id, rules }) {
     if (id === 'loo') return rules.phase === 'SPRINT' ? Math.floor(rules.age * 10) % 2 === 0 : rules.phase === 'SPOT' && rules.guard.does === 'away' && !rules.stunned;
     if (id === 'wheat') return rules.phase === 'QUEUE' ? rules.guest.does === 'away' && !rules.stunned : rules.tilt - rules.need < ROOM * 0.72;
     if (id === 'sausages') return !rules.kind || (!rules.hot && !rules.busy && !rules.chewing);
+    if (id === 'carousel') return !rules.spits && rules.tower >= 0 && Math.abs(TOWERS[rules.tower] * BAR - rules.age) < LOOK.good;
     if (id === 'cans') return !rules.ball && !rules.waits;
     return rules.does === 'READY' || (rules.does === 'RAISES' && rules.charge < 0.94);
 }
@@ -85,7 +92,8 @@ export function drawHud(ctx, run) {
     const words = wordsFor(run);
     const low = runner.does === DOES.RUNS && !runner.flies && runner.nearest('low', 62) !== null;
     const rules = runner.station?.rules;
-    const lit = rules ? { a: litAt(runner.station), b: Boolean(rules.kind && rules.hot) || rules.kind === null } : { a: run.started && [DOES.RUNS, DOES.LAPS].includes(runner.does) && runner.pulse < 0.8, b: low || Boolean(runner.sign) };
+    const swallows = runner.station?.id === 'carousel' && rules.surge !== null && Math.abs(SURGES[rules.gulped.indexOf(null)] * BAR - rules.age) < GULP;
+    const lit = rules ? { a: litAt(runner.station), b: swallows || Boolean(rules.kind && rules.hot) || rules.kind === null } : { a: run.started && [DOES.RUNS, DOES.LAPS].includes(runner.does) && runner.pulse < 0.8, b: low || Boolean(runner.sign) };
     drawActionButtons(ctx, {
         locked: false, flashA: 0, flashB: runner.flies ? 0.2 : 0, mobile: run.isMobile(), lit,
         subs: words, waiting: { a: Math.min(1, runner.pulse), b: runner.station?.id === 'loo' ? runner.station.rules.left : runner.bladder }, ...(view.wing > 40 ? {} : { y: 68, places: { a: view.left + 24, b: view.right - 24 } })

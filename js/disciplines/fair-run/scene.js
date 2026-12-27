@@ -4,7 +4,8 @@ import { view } from '../../render/view.js';
 import { box } from '../../render/woodwork.js';
 import { drawFar, drawSky } from './backdrop.js';
 import { DOES, WORTH } from './Runner.js';
-import { KINDS, LENGTH, PROPS, SIGNS, STATIONS, roundOf } from './course.js';
+import { KINDS, LONG, START, roundOf } from './course.js';
+import { drawBrigade, drawField, finishPose } from './finish.js';
 import { drawRunner, faceOf } from './folk.js';
 import { drawWay } from './ground.js';
 import { drawRides } from './rides.js';
@@ -13,6 +14,7 @@ import { GROUND, WIDTHS, disc, lettering, drawBirch, drawDung, drawLamps, drawPo
 import { drawChase, isBehind, lapPose, queueParts, stationPose, strikerParts } from './stations/outside.js';
 import { OPENS } from './stations/panel.js';
 import { prepareLoo } from './stations/looView.js';
+import { prepareRide } from './stations/rideView.js';
 import { closeUp } from './stations/views.js';
 import { prepareWheat } from './stations/wheatView.js';
 import { LANE, partsOf } from './things.js';
@@ -21,16 +23,14 @@ import { LANE, partsOf } from './things.js';
 // the finish the sun is up.
 
 const ANCHOR = 92;              // where on the stage somebody runs
-const POLES = 128;              // px between two poles with lamps
 const EARLY = 0.62;             // of the way: until then it stays night
 const FRAME = { x: 122, y: 46, w: 160, h: 124 }; // for the ritual
-const STRIKER = STATIONS.find(({ id }) => id === 'lukas');
 const flip = (time, pace) => Math.floor(time * pace) % 2;
 
 /** The left edge of the stage on the way; on a wide screen one sees further ahead. */
 export const cameraOf = (x) => x - ANCHOR + Math.round(view.wing * 0.35);
 /** 0 (midnight) to 1 (sunrise) at that place. */
-export const hourOf = (x) => { const p = Math.max(0, Math.min(1.024, x / (LENGTH - 260))); return p < EARLY ? p * 0.62 : EARLY * 0.62 + ((p - EARLY) / (1 - EARLY)) * (1 - EARLY * 0.62); };
+export const hourOf = (x, length = LONG.length) => { const p = Math.max(0, Math.min(1.024, x / (length - 260))); return p < EARLY ? p * 0.62 : EARLY * 0.62 + ((p - EARLY) / (1 - EARLY)) * (1 - EARLY * 0.62); };
 
 const SIGHTS = {
     birch: (ctx, x, o) => drawBirch(ctx, x + 14, o),
@@ -52,6 +52,7 @@ export function poseOf(runner, time) {
     if (does === DOES.LAPS) return at('', lapPose(runner));
     if (does === DOES.READY) return at('set_0');
     if (does === DOES.DONE) return at(`win_${flip(time, 5)}`);
+    if (does === DOES.REELS) return at(`dizzy_${flip(time, 5)}`, { stars: true, lift: Math.round((1 + Math.sin(age * 5)) * 3) });
     if (does === DOES.STITCH) return at(`stitch_${flip(time, 4)}`);
     if (does === DOES.WAITS) return at('jog_1', { polite: true });
     if (does === DOES.DOWN) {
@@ -70,10 +71,10 @@ export function poseOf(runner, time) {
 
 function drawContestant(ctx, run, x, light) {
     const { runner, time } = run;
-    const { pose, up, dx, lift, flip: left, stars, splash, sticky, foam, polite } = poseOf(runner, time);
+    const { pose, up, dx, lift, flip: left, stars, splash, sticky, foam, polite, lies } = { ...poseOf(runner, time), ...(run.over ? finishPose(run.since, time) : {}) };
     x += dx;
     const ground = LANE - lift;
-    const flat = pose === 'flat_0';
+    const flat = Boolean(lies) || pose === 'flat_0';
     box(ctx, 'rgba(0, 0, 0, 0.35)', x - 9, ground - 1, 19, 2);
     inLight(ctx, light, () => drawRunner(ctx, run.player.look, pose, x, ground + (flat ? 1 : 0) - up, { flip: left }));
     const face = faceOf(pose);
@@ -107,7 +108,7 @@ function drawContestant(ctx, run, x, light) {
 /** Whoever has been the fastest so far, as a shadow: it runs the same way at the same time. */
 function drawShadow(ctx, run, cam) {
     const at = run.ghostAt();
-    if (!at || at.pose === 'away') return;
+    if (!at || at.gone || at.pose === 'away') return;
     const x = Math.round(at.x - cam);
     if (x < view.left - 30 || x > view.right + 30) return;
     inLight(ctx, 'shadow', () => drawRunner(ctx, run.ghost.look, at.pose, x, LANE - 7 - at.up, { flip: at.flip }));
@@ -118,16 +119,21 @@ function drawShadow(ctx, run, cam) {
  * stumbles over it later. Each in the light in which it is met.
  * @returns {boolean} whether there was something left to do
  */
-export function prepare(ctx, n, day = false, look = null) {
-    const all = [...PROPS, ...STATIONS.map(({ id, x, w }) => ({ what: id, x, w }))];
+export function prepare(ctx, n, { day = false, look = null, course = LONG } = {}) {
+    const all = [...course.props, ...course.stations.map(({ id, x, w }) => ({ what: id, x, w }))];
     if (n === all.length * 2) {
         prepareWheat();
-        if (look) for (const pose of ['idle_0', 'run_0']) inLight(ctx, `fair${day ? STEPS : Math.round(hourOf(STATIONS.find(({ id }) => id === 'lukas').at) * STEPS)}`, () => drawRunner(ctx, look, pose, -2000, LANE));
+        if (look) for (const pose of ['idle_0', 'run_0']) inLight(ctx, `fair${day ? STEPS : Math.round(hourOf(course.station('lukas').at, course.length) * STEPS)}`, () => drawRunner(ctx, look, pose, -2000, LANE));
         return true;
     }
-    if (n > all.length * 2) return prepareLoo(n - all.length * 2 - 1, `fair${day ? STEPS : 1}`);
+    if (n > all.length * 2) {
+        const left = n - all.length * 2 - 1;
+        if (left > 0) return prepareLoo(left - 1, `fair${day ? STEPS : 1}`);
+        prepareRide(`fair${day ? STEPS : STEPS - 1}`);
+        return true;
+    }
     const { what, x } = all[n >> 1];
-    const light = `fair${day ? STEPS : Math.min(STEPS, Math.round(hourOf(x) * STEPS) + (n % 2))}`;
+    const light = `fair${day ? STEPS : Math.min(STEPS, Math.round(hourOf(x, course.length) * STEPS) + (n % 2))}`;
     const o = { light, time: 0, lamps: true, folk: (draw) => inLight(ctx, light, draw), n: 0, mood: 'waits', speed: 1 };
     if (WIDTHS[what]) drawStall(ctx, what, -2000, o);
     else (SIGHTS[what] ?? STATION[what])(ctx, -2000, o);
@@ -156,7 +162,10 @@ export function drawRitualFrame(ctx, warmUp) {
 export function drawScene(ctx, run) {
     const { runner, time } = run;
     const cam = Math.round(cameraOf(runner.x) + run.pan);
-    const p = run.early ? hourOf(LENGTH) : hourOf(runner.x); // training is in the morning
+    const { course } = runner;
+    const { props, stations, signs, poles, length } = course;
+    const striker = course.station('lukas');
+    const p = hourOf(run.early ? length : runner.x, length); // training is in the morning
     // the light comes from behind: one layer after the other, so that never all of them are mixed in the same frame
     const [far, rides, step] = [0, 0.012, 0.024].map((later) => Math.round(Math.max(0, p - later) * STEPS));
     const light = `fair${step}`;
@@ -174,13 +183,13 @@ export function drawScene(ctx, run) {
     const covered = inside && (runner.station.rules.age > OPENS || (runner.station.id === 'loo' && runner.station.rules.phase !== 'SPRINT')); // there they are bigger
     const me = () => !covered && drawContestant(ctx, run, Math.round(runner.x - cam), light);
     const shown = (x, w) => x + w > cam + view.left - 60 && x < cam + view.right + 60;
-    for (let i = Math.floor((cam + view.left) / POLES) - 1; i * POLES < cam + view.right; i++) if (i >= 0 && i * POLES < LENGTH + 90) drawLamps(ctx, i * POLES - cam + 20, POLES, { light, time, lamps });
-    drawArches(ctx, cam, { light, time, lamps }, shown);
+    for (let i = 0; i + 1 < poles.length; i++) if (shown(poles[i], poles[i + 1] - poles[i])) drawLamps(ctx, poles[i] - cam, poles[i + 1] - poles[i], { light, time, lamps });
+    drawArches(ctx, cam, { light, time, lamps, length }, shown);
     if (laps) {
         drawChase(ctx, runner, cam, { time, light, behind: true });
         if (isBehind(runner)) me();
     }
-    PROPS.forEach(({ what, x, w }, n) => {
+    props.forEach(({ what, x, w }, n) => {
         if (!shown(x, w)) return;
         const near = Math.abs(x + w / 2 - runner.x) < 150;
         const o = { light, time: time + n * 0.37, lamps, folk, n, cheers: near, mood: near && run.started ? (runner.does === DOES.DOWN ? 'claps' : 'cheers') : 'waits' };
@@ -188,7 +197,7 @@ export function drawScene(ctx, run) {
         else SIGHTS[what](ctx, x - cam, o);
         if (WIDTHS[what] && lamps) drawPool(ctx, x + WIDTHS[what] / 2 - cam);
     });
-    for (const { id, x, w } of STATIONS) {
+    for (const { id, x, w } of stations) {
         if (!shown(x, w)) continue;
         const o = { light, time, lamps, folk, shut: !runner.open.includes(id), speed: 0.8, ...(id === 'lukas' ? strikerNow(runner, time) : {}) };
         if (STATION[id]) STATION[id](ctx, x - cam, o);
@@ -198,16 +207,20 @@ export function drawScene(ctx, run) {
 
     drawShadow(ctx, run, cam);
     const parts = laps ? [[LANE + 1, () => drawChase(ctx, runner, cam, { time, light, behind: false })]] : [];
+    if (shown(length - 60, 420)) {
+        parts.push([LANE - 5, () => drawField(ctx, run.field, length, cam, { time, light })]);
+        if (run.over) parts.push([LANE + 2, () => drawBrigade(ctx, run.since, Math.round(length - cam) + finishPose(run.since, time).dx, { time, light, right: view.right, look: run.player.look })]);
+    }
     if (!laps || !isBehind(runner)) parts.push([runner.does === DOES.DOWN ? LANE + 9 : LANE + 0.5, me]);
-    if (runner.station?.id === 'wheat' && !covered) parts.push(...queueParts(ctx, runner.station, cam, time, folk));
-    if (shown(STRIKER.x, STRIKER.w)) parts.push(...strikerParts(ctx, runner.station, cam, { time, colour: (colour) => litStyle(rgb(colour), light) }));
+    if (runner.station?.id === 'wheat' && !covered) parts.push(...queueParts(ctx, runner, cam, time, folk));
+    if (shown(striker.x, striker.w)) parts.push(...strikerParts(ctx, runner, cam, { time, colour: (colour) => litStyle(rgb(colour), light) }));
     runner.way.forEach((one, i) => {
         const x = runner.at(i);
         if (!shown(x - one.w, one.w * 2)) return;
         const hitFor = run.hitAt[i] === null ? null : time - run.hitAt[i];
         parts.push(...partsOf(ctx, one, x - cam, { p: roundOf(one, runner.time), time, met: runner.met[i], light, hitFor, near: x - runner.x < 90 && x > runner.x && Boolean(KINDS[one.kind].comes) }));
     });
-    if (runner.does === DOES.RUNS && runner.bladder >= WORTH) for (const { from, at } of SIGNS) if (runner.x > from - 110 && runner.x < at + 30) parts.push([LANE + 3, () => drawTurnOff(ctx, Math.round(at - cam), time, Boolean(runner.sign))]);
+    if (runner.does === DOES.RUNS && runner.bladder >= WORTH) for (const { from, at } of signs) if (runner.x > from - 110 && runner.x < at + 30) parts.push([LANE + 3, () => drawTurnOff(ctx, Math.round(at - cam), time, Boolean(runner.sign))]);
     parts.sort(([a], [b]) => a - b).forEach(([, draw]) => draw());
     inside?.(ctx, run, { time, lamps, light });
 }
@@ -229,7 +242,8 @@ function strikerNow({ station }, time) {
 }
 
 function drawArches(ctx, cam, o, shown) {
-    if (shown(-60, 120)) drawArch(ctx, 14 - cam, 'start', o);
-    if (shown(LENGTH - 60, 120)) drawArch(ctx, LENGTH - cam, 'finish', o);
-    if (shown(LENGTH - 4, 8)) for (let y = GROUND; y < 186; y += 4) for (let k = 0; k < 4; k++) if ((y / 4 + k) % 2 < 1) box(ctx, '#FFFFFF', LENGTH - cam - 26 + k * 5 - ((y - GROUND) >> 2), y, 5, 4); // flour, and it was meant for dumplings
+    const { length } = o;
+    if (shown(-60, 120)) drawArch(ctx, START - cam, 'start', o);
+    if (shown(length - 60, 120)) drawArch(ctx, length - cam, 'finish', o);
+    if (shown(length - 4, 8)) for (let y = GROUND; y < 186; y += 4) for (let k = 0; k < 4; k++) if ((y / 4 + k) % 2 < 1) box(ctx, '#FFFFFF', length - cam - 26 + k * 5 - ((y - GROUND) >> 2), y, 5, 4); // flour, and it was meant for dumplings
 }

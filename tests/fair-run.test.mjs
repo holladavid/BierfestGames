@@ -6,7 +6,7 @@ import DisciplineRunner from '../js/disciplines/DisciplineRunner.js';
 import { DISCIPLINES } from '../js/disciplines/registry.js';
 import { scoreOf } from '../js/disciplines/fair-run/FairRun.js';
 import Runner, { CROSSED, DOES, MISHAPS, PRESSES, WORTH } from '../js/disciplines/fair-run/Runner.js';
-import { KINDS, LENGTH, PROPS, RUNS, SIGNS, STATIONS, TROTS, blocks, dice, obstacles, roundOf, waitFor } from '../js/disciplines/fair-run/course.js';
+import { KINDS, LONG, RUNS, SHORT, TROTS, blocks, dice, roundOf, waitFor } from '../js/disciplines/fair-run/course.js';
 import { drawFar, drawSky } from '../js/disciplines/fair-run/backdrop.js';
 import { GUESTS, POSES, drawFolk, drawRunner, faceOf } from '../js/disciplines/fair-run/folk.js';
 import { wordsFor } from '../js/disciplines/fair-run/hud.js';
@@ -17,6 +17,7 @@ import Alley, { PYRAMID } from '../js/disciplines/fair-run/stations/Alley.js';
 import Grill, { HOT, KINDS as SAUSAGES } from '../js/disciplines/fair-run/stations/Grill.js';
 import Loo, { PLACES } from '../js/disciplines/fair-run/stations/Loo.js';
 import { SPOTS } from '../js/disciplines/fair-run/stations/spots.js';
+import Ride, { BAR, ENDS, SURGES, TOWERS, roundsAt } from '../js/disciplines/fair-run/stations/Ride.js';
 import Striker from '../js/disciplines/fair-run/stations/Striker.js';
 import Wheat, { QUEUE, ROOM } from '../js/disciplines/fair-run/stations/Wheat.js';
 import { OPEN } from '../js/disciplines/fair-run/stations/index.js';
@@ -29,6 +30,8 @@ import { LOOKS } from '../js/shared/athlete/looks.js';
 import { seeded } from './bots.mjs';
 import { LEVELS, legs } from './run-bots.mjs';
 
+const { props: PROPS, stations: STATIONS, signs: SIGNS, length: LENGTH } = LONG;
+const obstacles = (random) => LONG.obstacles(random);
 const DT = 1 / 60;
 Math.random = seeded(1972);
 const synth = new Proxy({}, { get: (_, key) => (key === 'ctx' ? null : () => {}) });
@@ -240,6 +243,64 @@ test('the high striker: the right moment, a hot heart and half a metre', () => {
     assert.ok(play(new Striker(), () => ({}), 20).includes('smith'));
 });
 
+test('the chairoplane: the tower on the first beat, three times down again, and it goes backwards', () => {
+    TOWERS.forEach((bar) => assert.ok(Math.abs(roundsAt(bar) - Math.round(roundsAt(bar))) < 1e-9, `bar ${bar}: the tower is not there`));
+    assert.ok(roundsAt(7) > roundsAt(5) && roundsAt(14.5) < roundsAt(12), 'forwards, and then backwards');
+    for (let b = 0; b < ENDS; b += 0.02) assert.ok(Math.abs(roundsAt(b + 0.02) - roundsAt(b)) < 0.03, `it jumps at bar ${b}`);
+    const rides = (look, swallow, options = {}) => {
+        const ride = new Ride(options);
+        const news = play(ride, ({ age, tower, gulped }) => { const i = gulped.indexOf(null); return { a: look && tower >= 0 && age >= TOWERS[tower] * BAR && age < TOWERS[tower] * BAR + 0.05, b: swallow && i >= 0 && age >= SURGES[i] * BAR && age < SURGES[i] * BAR + 0.05 }; });
+        return { ride, news };
+    };
+    const calm = rides(true, true, { weight: 0.6, balance: 0.4 });
+    assert.equal(count(calm.news, 'great'), TOWERS.length);
+    assert.equal(count(calm.news, 'gulp'), SURGES.length);
+    assert.ok(!calm.ride.spat && calm.ride.slips === 0);
+    const sick = rides(false, false);
+    assert.equal(count(sick.news, 'spat'), 1, 'once is enough');
+    assert.equal(sick.ride.slips, TOWERS.length + SURGES.length);
+    assert.ok(Math.abs(sick.ride.age - calm.ride.age) < 0.02 && calm.ride.age < 17, 'the ride takes as long as it takes');
+    assert.ok(rides(true, false, { weight: 0.6 }).ride.queasy > rides(true, true, { weight: 0.6 }).ride.queasy);
+    const hammers = new Ride({ weight: 0.25 });
+    assert.ok(play(hammers, (_, t) => ({ a: Math.floor(t * 14) % 2 === 0, b: Math.floor(t * 14) % 2 === 1 })).includes('spat'), 'whoever hammers looks at cows');
+    const starts = (options) => new Ride(options).queasy;
+    assert.ok(starts({ weight: 0.6 }) > starts({ weight: 0.25 }) && starts({ presses: true }) > starts({}));
+});
+
+test('after the ride the world goes on turning, the longer the worse one feels; and it costs a point if it came back', () => {
+    const reels = (queasy) => { const runner = Object.assign(new Runner({}, [], { open: ['carousel'] }), { x: LONG.station('carousel').at - 1 }); runner.start(); while (runner.does === DOES.RUNS) runner.update(DT, true, false); while (runner.does === DOES.STOPS) { runner.station.rules.queasy = queasy; runner.update(DT, false, false); } assert.equal(runner.does, DOES.REELS); return runner.reels; };
+    assert.ok(reels(0.8) > reels(0.1) + 1);
+    const { run } = turn('sepp');
+    Object.assign(run.runner, { time: 95, spat: false });
+    const { score } = run.outcome();
+    run.runner.spat = true;
+    assert.equal(run.outcome().score, Math.round((score - 1) * 10) / 10);
+    Object.assign(run.runner, { time: 400 });
+    assert.equal(run.outcome().score, 1);
+});
+
+test('from five on it is the short course: the same stations, nothing that stands on something else, and no world record', () => {
+    assert.deepEqual(SHORT.stations.map(({ id }) => id), LONG.stations.map(({ id }) => id));
+    assert.ok(SHORT.length < LONG.length * 0.72, `${SHORT.length} of ${LONG.length}`);
+    assert.equal(SHORT.signs.length, 4);
+    for (const course of [LONG, SHORT]) {
+        const all = [...course.props, ...course.stations].sort((a, b) => a.x - b.x);
+        all.slice(1).forEach((one, i) => assert.ok(all[i].x + all[i].w <= one.x));
+        course.poles.slice(1).forEach((x, i) => assert.ok(x - course.poles[i] > 50 && x - course.poles[i] < 300, `${x - course.poles[i]} px between two poles`));
+        for (const pole of course.poles) assert.ok(all.every(({ x, w }) => pole <= x || pole >= x + w), `a pole in ${all.find(({ x, w }) => pole > x && pole < x + w)?.what}`);
+        for (let seed = 1; seed < 40; seed++) {
+            const way = course.obstacles(dice(seed));
+            way.slice(1).forEach((one, i) => assert.ok(one.x - one.w / 2 - way[i].x - way[i].w / 2 > 45, `${way[i].kind} and ${one.kind}`));
+            assert.ok(way.every((one) => course.signs.every(({ from, to }) => one.x + one.w / 2 < from || one.x - one.w / 2 > to)));
+        }
+    }
+    const few = turn('sepp', { field: 4 });
+    const many = turn('sepp', { field: 5 });
+    assert.ok(!few.run.course.short && few.run.official);
+    assert.ok(many.run.course.short && !many.run.official && many.runner.target === null);
+    assert.ok(scoreOf(80, SHORT) < scoreOf(80, LONG));
+});
+
 test('a lap round the heap for every can, and the goose sees to it', () => {
     const runner = new Runner({}, [], { random: seeded(2) });
     runner.start();
@@ -312,7 +373,7 @@ test('practice helps: every level is faster than the one below it, and thinking 
     const nothing = median(times(() => () => ({ runs: false, jumps: false })));
     assert.ok(holds > guest + 40, `hold: ${holds}`);
     assert.ok(hammers > guest + 25, `hammer: ${hammers}`);
-    assert.ok(nothing > 160 && nothing < 215, `nothing: ${nothing}, and even so one gets there`);
+    assert.ok(nothing > 170 && nothing < 230, `nothing: ${nothing}, and even so one gets there`);
     assert.ok(Math.min(...times('champion')) > fairRun.record - 3, 'the record takes a good evening');
     assert.ok(median(times('regular', 2.4)) > regular + 0.6, 'too much is too much');
 });
@@ -323,7 +384,7 @@ test('the frame rate makes no difference', () => {
 });
 
 test('points: the faster the more', () => {
-    const scores = [75, 81, 86, 92, 100, 140].map(scoreOf);
+    const scores = [91, 97, 103, 110, 117, 165].map((seconds) => scoreOf(seconds));
     scores.slice(1).forEach((score, i) => assert.ok(score < scores[i]));
     assert.ok(scores[0] > 9 && scores.at(-1) >= 1 && scores.at(-1) < 1.6 && scoreOf(20) === 10);
 });
@@ -331,9 +392,9 @@ test('points: the faster the more', () => {
 // --- From the card to the finish ------------------------------------------------------------------------------------------
 
 /** A turn with the whole screen around it; `best` as in a tournament: null for whoever starts. */
-function turn(look, { best = null, level = 'champion', seed = 4 } = {}) {
+function turn(look, { best = null, level = 'champion', seed = 4, field = 1 } = {}) {
     const runner = new DisciplineRunner({ synth });
-    runner.start(fairRun, { id: look, name: look.toUpperCase(), sponsor: null, look, promille: 0 }, 6, best);
+    runner.start(fairRun, { id: look, name: look.toUpperCase(), sponsor: null, look, promille: 0 }, 6, best, null, field);
     const bot = legs(level, seeded(seed));
     let was = {};
     const step = (held = []) => {
@@ -355,6 +416,8 @@ test('the finale is the last event, and the leader runs last', () => {
     tournament.history = [[{ player_id: 'b', calculated_score: 9 }, { player_id: 'a', calculated_score: 7 }, { player_id: 'c', calculated_score: 2 }]];
     tournament.nextEvent();
     assert.deepEqual(tournament.turns.map(([{ id }]) => id), ['c', 'a', 'b']);
+    tournament.history[1] = [{ player_id: 'c', calculated_score: 8.3 }, { player_id: 'a', calculated_score: 5 }, { player_id: 'b', calculated_score: 2 }];
+    assert.deepEqual(tournament.standings().map(({ player, total }) => [player.id, total]), [['c', 18.6], ['a', 17], ['b', 13]], 'and it counts double');
 });
 
 test('the fastest so far runs along as a shadow, and a new evening has none', () => {
@@ -462,7 +525,7 @@ test('the whole way can be painted, narrow and wide, at any hour', () => {
     view.wing = before;
     let n = 0;
     while (prepare(paint, n)) n++;
-    assert.equal(n, (PROPS.length + STATIONS.length) * 2 + 1 + 3 + Object.keys(SPOTS).length);
+    assert.equal(n, (PROPS.length + STATIONS.length) * 2 + 1 + 4 + Object.keys(SPOTS).length);
 });
 
 test('everything that gets in the way can be painted in every moment, and stands there when it is in the way', () => {

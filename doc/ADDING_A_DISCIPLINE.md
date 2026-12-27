@@ -62,6 +62,7 @@ export default {
         clara: { wild: ['STEADY HANDS!'], awful: ['WEAK WRISTS.'] } // wild, happy, fair, poor, awful
     },
     promille: -0.1,              // what a run does to the blood: above 0 only where somebody drinks
+    counts: 2,                   // optional: how often its scores count in the overall table; for a finale
     needs: ['strength', 'stamina', 'balance'], // what it is about, of TRAITS in shared/promille.js
     party: 'bier_her',           // optional: the song for a good result, instead of the waltz
     tricks: {},                  // optional: what the figures' tricks do here (section 7)
@@ -77,7 +78,8 @@ better result for the world record.
 
 Pick `record` so that a good run beats it and an average one does not; bots like the ones in
 `tests/chug.test.mjs` tell you what is possible. The runner does the rest: `outcome().value`
-is compared with the record, and only a strictly better result, as displayed with
+is compared with the record (unless the run has set `this.official = false`, because it was played under other
+conditions: the Fair Run does so on its short course, which it takes if `context.field` says that many take part), and only a strictly better result, as displayed with
 `metric.decimals`, replaces it. Keep the `id` once players have records under it. If you change the
 rules so much that old results say nothing any more, add `recordId: '<id>_2'`: the records start anew.
 

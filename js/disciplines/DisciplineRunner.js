@@ -86,8 +86,9 @@ export default class DisciplineRunner {
      * @param {number} eventNumber position of the event in the tournament, from 1
      * @param {{value: number, name: string}|null} best the best result of this event so far
      * @param {object|null} practice core/Training.js if this is only training
+     * @param {number} field how many take part in the tournament
      */
-    start(discipline, players, eventNumber = 1, best = null, practice = null) {
+    start(discipline, players, eventNumber = 1, best = null, practice = null, field = 1) {
         this.leave();
         this.musicPlayer?.stop();
         this.discipline = discipline;
@@ -127,8 +128,10 @@ export default class DisciplineRunner {
             best,
             record: this.target?.value ?? null,
             early: Boolean(practice),
-            again: Boolean(practice?.again)
+            again: Boolean(practice?.again),
+            field
         });
+        if (this.run.official === false) this.target = null; // not what the record was set on
         this.active = true;
         this.warmUp = player.look && discipline.grip ? new WarmUp({
             look: player.look, short: Boolean(player.introduced), synth: this.synth, ...discipline.grip
@@ -381,7 +384,7 @@ export default class DisciplineRunner {
             .filter(({ player }) => !player.house)
             .sort((x, y) => compareRaw(discipline.metric, x.value, y.value));
         this.champion = book[0]?.i ?? 0;
-        this.newRecord = book.length ? this.records?.submit(discipline, {
+        this.newRecord = book.length && this.run.official !== false ? this.records?.submit(discipline, {
             value: book[0].value,
             player_name: book[0].player.name,
             look: book[0].player.look ?? null
@@ -459,7 +462,7 @@ export default class DisciplineRunner {
             drawDuelCard(ctx, {
                 players,
                 ready: this.ready,
-                heading: this.practice ? 'TRAINING' : `EVENT ${this.eventNumber}`,
+                heading: this.practice ? 'TRAINING' : `EVENT ${this.eventNumber}${discipline.counts > 1 ? ` (x${discipline.counts})` : ''}`,
                 title: discipline.title,
                 rules: discipline.rules,
                 perks: players.map((each) => this.trick(each)),
@@ -471,7 +474,7 @@ export default class DisciplineRunner {
             drawTableCard(ctx, {
                 players,
                 perks: players.map((each) => this.trick(each)),
-                heading: this.practice ? 'TRAINING' : `EVENT ${this.eventNumber}`,
+                heading: this.practice ? 'TRAINING' : `EVENT ${this.eventNumber}${discipline.counts > 1 ? ` (x${discipline.counts})` : ''}`,
                 title: discipline.title,
                 rules: discipline.rules,
                 mobile: this.isMobile(),
@@ -481,7 +484,7 @@ export default class DisciplineRunner {
         } else if (this.phase === PHASE.INTRO) {
             drawRulesCard(ctx, {
                 player,
-                heading: this.practice ? 'TRAINING' : `EVENT ${this.eventNumber}`,
+                heading: this.practice ? 'TRAINING' : `EVENT ${this.eventNumber}${discipline.counts > 1 ? ` (x${discipline.counts})` : ''}`,
                 title: discipline.title,
                 rules: discipline.rules,
                 perk: this.trick(),
