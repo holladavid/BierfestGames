@@ -69,11 +69,12 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
   * **Everybody has one trick per duel**, and it comes when it hurts most: Dieter emerges from below the table and drinks what stands on it, a schnapps replaces a breath and comes out again as a flame, a heart melts the first big jerk, a cloud finds its way under the table, the Sleep Drinker is locked to the strap until somebody rings a cowbell, painted Alps rise behind a yodeller, an angel hangs on to the braces, and whoever has an iron liver holds four cards and shows nothing at all.
   * **Neighbours in the table meet**, the best two last. Whoever is left over, or alone, gets the **Smith** of the Lower Village, who only takes his little finger.
   * One jury for both: two cards from every judge, two high strikers, and each end of the rope pulls for one of the two. World record to beat: a jerk of `110.0 kg`.
-* **Event 4 — Bottle Caps (*Kronkorkenschnippen*):** the long table of the regulars, seen from its end, and up to **four players who flick one cap each in turn**, five times round. *Playable; the eight tricks are still to come.*
+* **Event 4 — Bottle Caps (*Kronkorkenschnippen*):** the long table of the regulars, seen from its end, and up to **four players who flick one cap each in turn**, five times round.
   * The hand sways: hold `A`, and the **direction stays**; the longer it is held, the **further** the chalk line and the cap will go, and too long is too long. While the cap slides, `B` **blows** it a little further, as long as there is breath.
   * Beer mats are worth `3`, `5` and `8`, the **Mass below the edge** `10`. Whoever is too fast flies over it and hits somebody in the first row, and the band plays *alles ist hin*.
   * **Every cap stays where it is** and is in the way of the next one. What has been chalked up stays chalked up, even if somebody pushes it off the table; if they push it onto a better place, so much the better.
   * Before every round something new is on the table: a puddle, a radish and the arm of **grandpa**, who is asleep, somebody's **teeth**, which snap, and the **hen**, who has the right of way.
+  * **Everybody has one trick**, and it comes by itself when it is worth something: Dieter turns up with his walking stick and pulls a mat to the cap, a turbo gullet breathes a lost cap back over the whole table (and has the hiccups at the next one), the hen carries a cap to a mat for love, two farts are a tailwind, a yodel makes the table shake and the cap hop over the others, an angel brings back what has been lost and holds the hand the second time. The Sleep Drinker's hand sleeps, with a nightcap on the finger, and whoever has an iron liver has an iron finger as well.
   * Five to eight players sit down at two tables, one after the other. The jury looks at two of them at a time. World record to beat: `37` of 50.
 * **Training (`T` key or `TRAINING` on the title screen):** one event, one figure, as often as you like. It takes place **in the morning, before the tent opens**: daylight through the canvas, benches upside down on the tables, the waitress with a broom, the band at its rehearsal, two hands that clap.
   * Pick the **event** from the beer mats on the line, the **figure**, and how much they have in them already (**sober, merry or sideways**), to see what drink does to it. Finger Pull is against the Smith or a friend, Bottle Caps alone or with one.
@@ -232,7 +233,6 @@ bierfest-games/
 
 ## What's Next (Roadmap)
 
-* **Bottle Caps:** the eight tricks
 * **Two or three more disciplines**, the next one probably *Dosenstechen*: shotgunning a sponsor's can behind the tent
 * **The grand finale:** a run across the fairground with stations on the way (wheat beer stand, high striker, pee break, sausage, tin can alley) and a carousel ride at the end, in which all of that has to stay down, in the spirit of the biathlon in *Winter Games*
 * Event selector (`DISCIPLINE_SELECT`); until then `?event=` in the address does it

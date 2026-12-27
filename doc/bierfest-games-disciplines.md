@@ -34,7 +34,7 @@ interface IDiscipline {
 
 ## 2. Spezifikation der Disziplinen
 
-> **Fahrplan:** Trichter-Exen, Masskrug-Stemmen und Fingerhakeln sind spielbar (`v0.6.0`), das Kronkorkenschnippen auch, aber noch ohne die acht Tricks. Danach kommen zwei bis drei weitere Disziplinen, als Nächstes wohl das Dosenstechen, und zum Schluss das große Finale: der Lauf über den Rummelplatz.
+> **Fahrplan:** Trichter-Exen, Masskrug-Stemmen und Fingerhakeln sind spielbar (`v0.6.0`), das Kronkorkenschnippen auch. Danach kommen zwei bis drei weitere Disziplinen, als Nächstes wohl das Dosenstechen, und zum Schluss das große Finale: der Lauf über den Rummelplatz.
 >
 > **Training:** Jede Disziplin lässt sich einzeln üben (Titelbild, `TRAINING` oder Taste `T`): Figur, Pegel (nüchtern, 0,8 ‰, 1,6 ‰) und bei Fingerhakeln und Kronkorken ein Freund sind frei wählbar. Gewertet wird mit denselben Punkten wie am Abend, aber ohne Jury. Weltrekorde zählen nicht, der eigene Bestwert schon. Logik in `js/core/Training.js`, geprüft in `tests/training.test.mjs`.
 >
@@ -124,7 +124,7 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 ### Disziplin 4: „Kronkorkenschnippen“ (*Bottle Caps*)
 *Zielen, spannen, schnippen, pusten: Jeder einen Korken, dann ist der Nächste dran.*
 
-> **Stand:** spielbar, `js/disciplines/bottle-caps/`, noch ohne die acht Tricks. Was auf dem Tisch passiert, steht ohne Bild und Ton in `Table.js`, die Hand in `Finger.js`, der Ablauf in `BottleCapsRun.js`. Geprüft in `tests/bottle-caps.test.mjs`.
+> **Stand:** spielbar, `js/disciplines/bottle-caps/`. Was auf dem Tisch passiert, steht ohne Bild und Ton in `Table.js`, die Hand in `Finger.js`, der Ablauf in `BottleCapsRun.js`. Die Tricks: Zahlen und Texte in `tricks.js`, wann einer kommt in `moments.js`, was dann passiert in `acts.js`, was man sieht in `trickPoses.js` und `trickViews.js`. Geprüft in `tests/bottle-caps.test.mjs`, `tests/caps-tricks.test.mjs` und `tests/caps-balance.test.mjs`.
 
 *   **Ein ganzer Tisch auf einmal:** Bis zu vier sitzen zusammen und schnippen **abwechselnd**, fünf Runden lang. Bei fünf bis acht Leuten gibt es zwei Tische nacheinander, der bessere kommt zuletzt. Wer in der Gesamttabelle hinten liegt, fängt an.
 *   **Steuerung, eine Bewegung:**
@@ -148,6 +148,20 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 *   **Wertung:** 1,0 bei 0 Punkten, 5,0 bei 10, 7,0 bei 18, 8,8 bei 29, 10,0 ab 40. Ein verlorener Korken ist ein Fehler. Die Jury sieht sich immer zwei auf einmal an, die besten zwei zuletzt.
 *   **Weltrekord:** 37 von 50 Punkten.
 *   **Wie viele schaffen sie?** Simulierte Spieler (Mitte): erste Runde 9 Punkte, Partygast 17, Stammgast um die 30, Champion 37. Es wird von Runde zu Runde voller, aber bis zuletzt führt ein Weg zu den Achtern. Dem Letzten in der Reihe liegen die Korken der anderen im Weg: Wer sich sein Ziel danach aussucht, den kostet das im Schnitt 3 bis 4 Punkte, wer stur auf dieselbe Stelle zielt, verliert bis zu 11. Der Letzte ist, wer in der Gesamttabelle führt, also darf das so sein. Ein Korken dauert mit allem Drum und Dran etwa sechs Sekunden, ein voller Tisch gut zwei Minuten.
+*   **Die acht Tricks:** Jeder hat seinen **einmal in fünf Korken**, und er kommt von selbst. Der Tisch rechnet vorher aus, was ohne und was mit dem Trick herauskäme (`Table.forecast()`). In der ersten Runde muss er mindestens fünf Punkte bringen, in der letzten reicht einer. So verschwendet ihn keiner, und kaum einer geht leer aus.
+
+    | Trick | Wann | Was er tut | Was es kostet | Was man sieht |
+    | :--- | :--- | :--- | :--- | :--- |
+    | Stammgast (Sepp, Vroni) | der Korken liegt knapp neben einem Dreier oder Fünfer | Dieter zieht den Bierdeckel darunter. Angeschrieben ist angeschrieben, danach geht der Deckel zurück. An die Achter traut er sich nicht, Clara schaut | nichts | Dieter tritt an die Tischecke, hakt den Deckel mit dem Hacklstecken ein, dreimal ein Ruck, dann pfeift er |
+    | Turboschlund (Xaver, Resi) | der Korken geht über die Kante, oder er liegt hinter einem Deckel | zieht ihn bis zu 30 cm zurück | beim nächsten Korken **Schluckauf**, der die Hand verreißt | Lippen wie ein Abfluss, Schaum und Brösel fliegen über den Tisch, Backen, Schluck, HIC! |
+    | Charmeur (Flori, Zenzi) | der Korken liegt auf dem blanken Holz | das Huhn trägt ihn zum nächsten Dreier oder Fünfer, auf dem Platz ist | nichts | Kussherz, das Huhn kommt geflogen, trabt mit dem Korken im Schnabel und ist verliebt |
+    | Raketenfurz (Hias, Gretl) | der Korken ist zu früh liegen geblieben | zwei Stöße Rückenwind bis zum Deckel dahinter | Clara hält sich die Nase zu | Er dreht sich um: Lederhose mit Flicken, bei ihr ein Rock mit Schleife. Beide Rohre, grüne Wolken über dem Tisch |
+    | Schläfer (Wastl, Toni) | Korken 2, 4 und 5 | die Hand schläft: ruhig, langsam, rutscht nicht ab | im Schlaf pustet keiner | Zipfelmütze, auch auf dem Finger, und der hat die Augen zu |
+    | Jodler (Korbi, Mitzi) | gleich stößt der Korken irgendwo an | der Tisch bebt, der Korken hüpft drüber und bleibt trotzdem liegen, wo die Kreidelinie es gesagt hat | Svetlana hasst Jodeln | Ringe über den Tisch, alles hüpft, das ganze Zelt auch, die anderen halten sich die Ohren zu |
+    | Glückspilz (Girgl, Liesl) | der erste Korken ist verloren; ab Runde 3 genügt es, dass er auf dem Holz liegt | noch einmal schnippen, und der Engel führt die Hand | ein Punkt gehört dem Engel | Er taucht hinter dem Getroffenen auf („YOURS?“), bringt den Korken zurück und bleibt klein am Handgelenk |
+    | Eisenleber (Alois, Traudl) | immer | ein Finger aus Eisen: zittert halb so viel, lässt sich Zeit, hält doppelt so lange gespannt | nichts | CLANG!, und in der Nahaufnahme ist er genietet |
+
+*   **Was die Tricks bringen:** Simuliert, je 200 Abende zu dritt gegen zwei ohne Trick: ein bis dreieinhalb Punkte mehr auf dem Tisch. Mit dem, was die Jury dafür gibt oder nimmt, sind das 0,4 bis 0,9 in der Wertung für eine erste Runde, ähnlich viel für einen Partygast und 0,1 bis 0,6 für einen Champion. Am wenigsten hat der Champion von der schlafenden Hand: Er war schon vorher ruhig. Engel und Turboschlund helfen in Wirklichkeit mehr, denn die simulierten Spieler pusten nie und verlieren darum selten einen Korken. Ein Trick dauert zwei bis drei Sekunden.
 *   **Alkohol-Auswirkung:** **0,0 ‰**, denn hier wird nicht getrunken. Gefragt ist **Technik**: Je mehr jemand hat, desto mehr zittert die Hand, auch noch beim Spannen.
 
 ### Disziplin 5: „Dosenstechen“ (Vorschlag)

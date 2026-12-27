@@ -29,9 +29,10 @@ function drawSlates(ctx, run) {
             ctx.fillStyle = on && Math.floor(time * 3) % 2 ? '#FFFFFF' : accentOf(player);
             drawText(ctx, player.name.slice(0, 7), x + 16, top + 8, 28);
             const caps = run.capsOf(i);
+            const still = ['SLIDE', 'TRICK'].includes(run.phase) ? run.cap : null; // nobody knows yet
             for (let c = 0; c < CAPS; c++) {
                 const cap = caps[c];
-                const settled = cap && !(cap === run.cap && run.phase === 'SLIDE');
+                const settled = cap && cap !== still;
                 ctx.fillStyle = settled ? (cap.points >= 8 ? '#00FF49' : cap.points ? '#FFFFFF' : rgb([7, 2, 1])) : rgb([3, 3, 3]);
                 const text = settled ? (cap.points === 10 ? 'X' : cap.points || '-') : '.';
                 drawText(ctx, `${text}`, x + 47 + c * 7, top + 8);
@@ -39,7 +40,7 @@ function drawSlates(ctx, run) {
             ctx.textAlign = 'right';
             ctx.fillStyle = rgb([7, 6, 1]);
             ctx.font = 'bold 8px monospace';
-            drawText(ctx, `${run.sumOf(i)}`, x + w - 2, top + 9);
+            drawText(ctx, `${run.sumOf(i) - (caps.includes(still) ? still.points : 0)}`, x + w - 2, top + 9);
             ctx.textAlign = 'left';
         });
     });

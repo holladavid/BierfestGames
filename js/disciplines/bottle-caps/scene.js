@@ -6,6 +6,7 @@ import { MASS, drawMass, drawWood } from './board.js';
 import { drawCast, drawFist } from './cast.js';
 import { project } from './perspective.js';
 import { START } from './Table.js';
+import { drawBehind, drawInFront, drawOver, drawUnder, hiccup, hopOf, leapOf } from './trickViews.js';
 import { coloursOf, drawCap, drawFalling, drawGrandpa, drawLying, drawThing } from './things.js';
 
 const FRONT = [ // the two in the first row who sit in the way
@@ -69,10 +70,12 @@ export function drawScene(ctx, run) {
     const { tent, table, players, phase, time, cap } = run;
     const colours = players.map(coloursOf);
     tent.drawBack(ctx);
+    drawBehind(ctx, run);
     const at = drawCast(ctx, run);
     const sleeps = table.things.find(({ id }) => id === 'arm');
     if (sleeps) drawGrandpa(ctx, sleeps);
     drawWood(ctx);
+    drawUnder(ctx, run, at);
 
     // flat things first, then whatever is further away
     table.things.filter(({ id }) => id === 'puddle').forEach((thing) => drawThing(ctx, thing, table.time));
@@ -83,11 +86,13 @@ export function drawScene(ctx, run) {
     }
     drawFist(ctx, run, at);
     const standing = [
-        ...table.things.filter(({ id }) => id !== 'puddle').map((thing) => ({ z: thing.z, draw: () => drawThing(ctx, thing, table.time) })),
-        ...table.lying.map((each) => ({ z: each.z, draw: () => drawLying(ctx, each, colours[each.owner], time) }))
+        ...table.things.filter(({ id }) => id !== 'puddle').map((thing, i) => ({ z: thing.z, draw: () => drawThing(ctx, thing, table.time, hopOf(run, i + 3)) })),
+        ...table.lying.filter(({ hidden }) => !hidden).map((each, i) => ({ z: each.z, draw: () => drawLying(ctx, each, colours[each.owner], time, leapOf(run, each)?.up ?? hopOf(run, i)) }))
     ];
     standing.sort((a, b) => a.z - b.z).forEach(({ draw }) => draw());
     if (phase === 'SLIDE') drawBreath(ctx, run, at?.mouth);
+    if (phase === 'AIM' && at && run.finger.jolt > 0.1) hiccup(ctx, at, (1 - run.finger.jolt) * 0.4);
+    drawOver(ctx, run, at);
 
     tent.drawFront(ctx, HANDS_FREE);
     const mugs = table.caps.filter(({ gone }) => gone === 'mug');
@@ -96,6 +101,7 @@ export function drawScene(ctx, run) {
     const hurt = drawFirstRow(ctx, run);
     run.falling.filter(({ gone }) => gone === 'floor').forEach((each) => drawFalling(ctx, each, colours[each.owner], time - each.leaves.seen));
     if (hurt !== null) bubble(ctx, 'AUA!', hurt - 15, 152, 30, rgb([7, 2, 0]));
+    drawInFront(ctx, run, at);
     drawWorth(ctx, run, cap);
 }
 

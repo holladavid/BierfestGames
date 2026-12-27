@@ -1,6 +1,7 @@
 import { rgb } from '../../render/palette.js';
 import BottleCapsRun from './BottleCapsRun.js';
 import { COACH } from './coach.js';
+import { TRICKS, TRICK_TEXTS } from './tricks.js';
 
 /** Discipline 4: Bottle Caps ("Kronkorkenschnippen"), up to four at one table, one cap each in turn. */
 export default {
@@ -21,6 +22,8 @@ export default {
     promille: 0,       // nothing to drink, nothing to sweat
     needs: ['technique'],
     party: 'augustin',
+    tricks: TRICKS,
+    trickTexts: TRICK_TEXTS,
     judgeLines: {
         clara: {
             wild: ['WHAT A WRIST!'], happy: ['CLEAN SHOT!'], fair: ['TRAIN THAT FINGER!'], poor: ['EYES OPEN?'], awful: ['AIM. THEN FLICK.']

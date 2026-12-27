@@ -43,9 +43,11 @@ export function drawCap(ctx, x, y, size, [body, mark], turn = 0) {
     box(ctx, '#FFFFFF', px - half + 2, py - high + 1, 2, 1);
 }
 
-/** One of those on the table. */
-export function drawLying(ctx, cap, colours, time) {
-    const { x, y, size } = project(cap.x, cap.z);
+/** One of those on the table, or `up` px above it. */
+export function drawLying(ctx, cap, colours, time, up = 0) {
+    const { x, y: ground, size } = project(cap.x, cap.z);
+    const y = ground - up;
+    if (up > 2) box(ctx, [3, 1, 0], Math.round(x) - 4, Math.round(ground), 9, 2);
     const speed = Math.hypot(cap.vx, cap.vz);
     const shivers = cap.bitten ? flip(time, 24) * 2 - 1 : 0;
     if (speed > 0.5) for (let i = 1; i < 4; i++) { // it has been here a moment ago
@@ -101,15 +103,15 @@ function puddle(ctx, thing, time) {
 }
 
 /** Grandpa has gone to sleep at the side of the table, and one arm has not. */
-function arm(ctx, thing, time) {
+function arm(ctx, thing, time, lifts) {
     const hand = project(thing.to, thing.z);
     const y = Math.round(hand.y);
     const edge = Math.round(project(thing.x, thing.z).x);
     const [from, to] = [Math.round(hand.x) + 3, edge + 9];
     const twitch = time - thing.hitAt < 0.5 ? flip(time, 12) : 0;
     const breath = flip(time, 0.6);
-    drawSleepingArm(ctx, from, to, y - twitch);
-    const [hx, hy] = [edge + 2, y - 15 - breath];
+    drawSleepingArm(ctx, from, to, y - twitch - lifts);
+    const [hx, hy] = [edge + 2, y - 15 - breath - lifts];
     drawSleepingHead(ctx, hx, hy);
     snoreBubble(ctx, hx - 4, hy + 5, 2 + Math.round((Math.sin(drawn(time) * 3) + 1) * 2));
 }
@@ -120,20 +122,21 @@ export function drawGrandpa(ctx, thing) {
     drawGrandpasBack(ctx, Math.round(x) + 6, Math.round(y) - 6);
 }
 
-/** `age`: s since it was put there, and it comes from above. */
-export function drawThing(ctx, thing, time) {
+/** `age`: s since it was put there, and it comes from above. `lifts` px that the table throws it into the air. */
+export function drawThing(ctx, thing, time, lifts = 0) {
+    if (thing.away) return;
     const age = drawn(time - thing.since);
     const { x, y, size } = project(thing.x, thing.z);
     const falls = Math.max(0, 1 - age / 0.25);
     const hop = age > 0.25 && age < 0.45 ? 3 : 0;
-    const drop = Math.round(falls * falls * 70) + hop;
+    const drop = Math.round(falls * falls * 70) + hop + lifts;
     const [px, py] = [Math.round(x), Math.round(y) - drop];
     const hit = time - thing.hitAt < 0.25 ? flip(time, 24) * 2 - 1 : 0;
     if (thing.id === 'puddle') {
         if (age > 0.2) puddle(ctx, thing, time);
         return;
     }
-    if (thing.id === 'arm') { arm(ctx, thing, time); return; }
+    if (thing.id === 'arm') { arm(ctx, thing, time, lifts); return; }
     if (drop < 20) disc(thing.x, thing.z, thing.r, (row, from, wide) => box(ctx, [3, 1, 0], from + 2, row, wide, 1)); // its shadow
     if (thing.id === 'radish') stamp(ctx, RADISH, px - 7 + hit, py - 12, RADISH_COLOURS);
     else if (thing.id === 'teeth') {

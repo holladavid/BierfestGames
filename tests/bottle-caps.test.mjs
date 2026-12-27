@@ -5,7 +5,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import Tournament from '../js/core/Tournament.js';
-import DisciplineRunner from '../js/disciplines/DisciplineRunner.js';
 import { scoreOf } from '../js/disciplines/bottle-caps/BottleCapsRun.js';
 import { placeOf } from '../js/disciplines/bottle-caps/cast.js';
 import Finger from '../js/disciplines/bottle-caps/Finger.js';
@@ -14,9 +13,9 @@ import { project } from '../js/disciplines/bottle-caps/perspective.js';
 import Table, { CAP, HALF, LONG, MATS, MUG, START, THINGS, pointsAt } from '../js/disciplines/bottle-caps/Table.js';
 import { LOOKS } from '../js/shared/athlete/looks.js';
 import { seeded } from './bots.mjs';
+import { evening } from './caps-bots.mjs';
 
 const DT = 1 / 60;
-const synth = new Proxy({}, { get: (_, key) => (key === 'ctx' ? null : () => {}) });
 
 // --- A table in the tournament -------------------------------------------------------------------
 
@@ -265,53 +264,6 @@ test('the more somebody has had, the more the hand shakes', () => {
 
 // --- An evening at the table ---------------------------------------------------------------------
 
-const ERRORS = { first: [0.11, 0.16], guest: [0.07, 0.1], champion: [0.02, 0.03] }; // s: direction, strength
-
-/** Presses like somebody of that level; `dice` for the hand. */
-function thumb(level, dice) {
-    const [aims, bends] = ERRORS[level];
-    const gauss = () => Math.sqrt(-2 * Math.log(1 - dice())) * Math.cos(2 * Math.PI * dice());
-    let turn = -1;
-    let plan = null;
-    return (run) => {
-        if (run.phase !== 'AIM') return [];
-        if (turn !== run.turn) {
-            turn = run.turn;
-            const goals = level === 'champion' ? [4, 5] : level === 'guest' ? [2, 3] : [0, 1, 2, 3, 4, 5];
-            const mat = MATS[goals[Math.floor(dice() * goals.length)]];
-            plan = { angle: Math.atan2(mat.x, mat.z - START), metres: Math.hypot(mat.x, mat.z - START), late: Math.abs(gauss()) * aims, off: gauss() * bends, press: null };
-        }
-        const { finger } = run;
-        if (plan.press === null && run.age > 0.2 && (Math.abs(finger.angle - plan.angle) < 0.02 || run.age > 4)) plan.press = run.age + plan.late;
-        const held = plan.press !== null && run.age >= plan.press && (finger.locked === null || finger.metres < plan.metres + plan.off * 1.67);
-        return held ? ['BUTTON_A'] : [];
-    };
-}
-
-function evening(looks, { levels = looks.map(() => 'guest'), seed = 1, records, musicPlayer = null, watch = () => {} } = {}) {
-    const runner = new DisciplineRunner({ synth, records, musicPlayer });
-    const players = looks.map((look, i) => ({ id: `p${i}`, name: `P${i}`, look, sponsor: null, promille: 0 }));
-    const random = Math.random;
-    Math.random = seeded(seed);
-    try {
-        runner.start(bottleCaps, players, 4);
-        const { run } = runner;
-        const thumbs = levels.map((level, i) => thumb(level, seeded(seed * 100 + i)));
-        let was = [];
-        const frame = (now) => {
-            runner.update(DT, { isPressed: (key) => now.includes(key), isJustPressed: (key) => now.includes(key) && !was.includes(key) });
-            was = now;
-        };
-        for (let t = 0; t < 0.5; t += DT) frame([]);
-        frame(['START']);
-        for (let t = 0; t < 400 && runner.phase === 'PLAYING'; t += DT) {
-            frame(run.phase === 'RITUAL' && Math.floor(t * 10) % 4 === 0 ? ['BUTTON_A'] : thumbs[run.current](run));
-            watch(runner, run);
-        }
-    } finally { Math.random = random; }
-    return runner;
-}
-
 test('one cap each, then it is the next one, five times round', () => {
     const order = [];
     const heads = new Set();
@@ -357,7 +309,7 @@ test('the song starts with the first cap, sings "alles ist hin" when one is lost
 test('who is better gets more, and it does not matter who begins', () => {
     const sums = (level) => {
         const all = [];
-        for (let seed = 1; seed <= 14; seed++) all.push(evening(['sepp', 'resi', 'wastl', 'alois'], { levels: Array(4).fill(level), seed }).outcomes.map(({ value }) => value));
+        for (let seed = 1; seed <= 14; seed++) all.push(evening([null, null, null, null], { levels: Array(4).fill(level), seed }).outcomes.map(({ value }) => value));
         return all;
     };
     const mean = (list) => list.reduce((a, b) => a + b) / list.length;

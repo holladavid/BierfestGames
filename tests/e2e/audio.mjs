@@ -48,6 +48,7 @@ async function measure([files, fading]) {
     const mass = await import('/js/disciplines/mass-lift/sounds.js');
     const pull = await import('/js/disciplines/finger-pull/sounds.js');
     const caps = await import('/js/disciplines/bottle-caps/sounds.js');
+    const favours = await import('/js/disciplines/bottle-caps/trickNoises.js');
     const training = await import('/js/shared/training/sounds.js');
     const morning = await import('/js/shared/tent/morningSounds.js');
     const { RITUALS, ritualOf } = await import('/js/shared/athlete/rituals/index.js');
@@ -216,6 +217,7 @@ async function measure([files, fading]) {
         'morning: a sparrow': (s) => morning.playChirp(s, 0.4),
         ...Object.fromEntries([['applause', (s) => tent.playOvation(s, 0.5)], ['groan', tent.playGroan], ['chant', (s) => tent.playChant(s)]]
             .map(([name, play]) => [`morning: ${name}`, (s) => { tent.setAudience(true); play(s); tent.setAudience(false); }])),
+        ...Object.fromEntries(Object.entries(favours).map(([name, play]) => [`caps trick: ${name.slice(4).toLowerCase()}`, (s) => play(s, name === 'playTrot' ? 0.6 : 0)])),
         'caps: finger half bent': (s) => caps.playBend(s, 0.5),
         'caps: flick, soft': (s) => caps.playFlick(s, 0.4),
         'caps: flick, hard': (s) => caps.playFlick(s, 1.6),

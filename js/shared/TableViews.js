@@ -14,10 +14,12 @@ import { stanceAt } from './promille.js';
 
 const MIDDLE = 160;
 const FRAME = { w: 44, h: 70 };
+const READS = 2.2;          // s for one of the tricks
 
 const accentOf = (player) => player.sponsor?.ui_accent || '#FFDB00';
 
-export function drawTableCard(ctx, { players, heading, title, rules, mobile, blink, time = 0 }) {
+/** `perks`: what everybody's trick does here (DisciplineRunner.trick), one after the other in the last line. */
+export function drawTableCard(ctx, { players, perks = [], heading, title, rules, mobile, blink, time = 0 }) {
     board(ctx, 30, 40, 260, 137);
     chalkDust(ctx, 30, 40, 260, 137);
     ctx.textAlign = 'center';
@@ -49,12 +51,18 @@ export function drawTableCard(ctx, { players, heading, title, rules, mobile, bli
     ctx.font = '7px monospace';
     rules.forEach((rule, i) => {
         ctx.fillStyle = rule.color;
-        drawText(ctx, rule.text, i % 2 ? 224 : 96, 146 + Math.floor(i / 2) * 9, 124);
+        drawText(ctx, rule.text, i % 2 ? 224 : 96, 145 + Math.floor(i / 2) * 8, 124);
     });
+    const known = players.map((player, i) => ({ player, perk: perks[i] })).filter(({ perk }) => perk);
+    if (known.length) {
+        const { player, perk } = known[Math.floor(time / READS) % known.length];
+        ctx.fillStyle = accentOf(player);
+        drawText(ctx, `${player.name}: ${perk.pro}`, MIDDLE, 162, 244);
+    }
     if (blink) {
         ctx.fillStyle = '#00FF00';
         ctx.font = 'bold 8px monospace';
-        drawText(ctx, `${players[0].name} BEGINS: ${mobile ? 'TAP!' : 'PRESS SPACE!'}`, MIDDLE, 171, 250);
+        drawText(ctx, `${players[0].name} BEGINS: ${mobile ? 'TAP!' : 'PRESS SPACE!'}`, MIDDLE, 172, 250);
     }
     ctx.textAlign = 'left';
 }

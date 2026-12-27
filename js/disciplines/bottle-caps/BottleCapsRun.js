@@ -1,15 +1,20 @@
 import DisciplineRun from '../DisciplineRun.js';
+import { perkIdOf } from '../../shared/athlete/perks.js';
 import Festzelt from '../../shared/tent/Festzelt.js';
 import WarmUp from '../../shared/WarmUp.js';
 import * as voices from '../../shared/tent/tentSounds.js';
+import { ACTS, untilOf } from './acts.js';
 import Finger from './Finger.js';
 import { drawHud } from './hud.js';
+import { afterStop, napsIn, whileSliding } from './moments.js';
 import { drawScene } from './scene.js';
 import * as sounds from './sounds.js';
 import Table from './Table.js';
+import { playHic, playSteelFlick, playWake } from './trickNoises.js';
+import { LINES, TRICKS } from './tricks.js';
 
 export const ROUNDS = 5;            // caps for everybody
-export const PHASE = { COMES: 'COMES', RITUAL: 'RITUAL', AIM: 'AIM', SLIDE: 'SLIDE', COUNT: 'COUNT', OVER: 'OVER' };
+export const PHASE = { COMES: 'COMES', RITUAL: 'RITUAL', AIM: 'AIM', SLIDE: 'SLIDE', TRICK: 'TRICK', COUNT: 'COUNT', OVER: 'OVER' };
 
 const STEPS_UP = 0.5;               // s until the next one is at the table
 const PUTS = 1.5;                   // s more if something has just been put on it
@@ -26,6 +31,7 @@ const SONG = { id: 'augustin', starts: 0, lost: 96, last: 174, quieter: 0.7, loo
 /**
  * Up to four at one table. Everybody flicks one cap, then it is the next one's turn, five times round;
  * what lies there stays there. The rules of the table are in Table.js, those of the hand in Finger.js.
+ * The tricks: moments.js says when one is worth it, acts.js what happens then.
  */
 export default class BottleCapsRun extends DisciplineRun {
     constructor(context) {
@@ -35,7 +41,13 @@ export default class BottleCapsRun extends DisciplineRun {
         this.tent = new Festzelt({ player: this.player, early: this.early });
         this.tent.hum.start(this.synth);
         this.table = new Table();
-        this.fingers = this.players.map(({ promille }) => new Finger(promille ?? 0));
+        this.perks = this.players.map(perkIdOf);
+        this.tricks = [...this.perks];                  // those that are still to come: everybody has theirs once
+        this.played = this.players.map(() => ({}));     // ...and those that have been seen
+        this.hiccups = this.players.map(() => false);   // who has breathed in too much
+        this.show = null;                               // the trick that is going on: { id, by, at, ...its plan }
+        this.owes = 0;                                  // points the angel wants of the next cap
+        this.fingers = this.players.map(({ promille }, i) => new Finger(promille ?? 0, Math.random, { steel: this.perks[i] === 'liver' }));
         this.turn = 0;           // flicks so far, by all of them
         this.cap = null;         // the one that slides
         this.last = null;        // how it went: { what: 'lies' | 'mug' | 'floor' | 'slip', points, x, z }
@@ -77,6 +89,8 @@ export default class BottleCapsRun extends DisciplineRun {
     /** Somebody steps up; before a new round something may have been put on the table. */
     nextTurn() {
         this.finger.ready();
+        for (const thing of this.table.things.filter(({ away }) => away)) Object.assign(thing, { away: false, since: this.table.time }); // the hen is back
+        this.show = null;
         this.cap = null;
         this.comes = STEPS_UP;
         const { name, look } = this.players[this.current];
@@ -107,6 +121,8 @@ export default class BottleCapsRun extends DisciplineRun {
         }
         const speed = this.cap && !this.cap.gone ? Math.hypot(this.cap.vx, this.cap.vz) : 0;
         this.tent.update(dt, { heat: this.phase === PHASE.SLIDE ? 0.3 + speed * 0.3 : this.phase === PHASE.AIM ? 0.14 : 0.2, notes: song?.getNotes() ?? null });
+        const beats = this.show ? ACTS[this.show.id].beats : [];
+        while (this.show && this.time - this.show.at >= (beats[this.show.beat]?.[0] ?? Infinity)) beats[this.show.beat++][1](this, this.show);
         this.falling = this.falling.filter(({ leaves }) => this.time - leaves.seen < 0.7);
     }
 
@@ -117,6 +133,7 @@ export default class BottleCapsRun extends DisciplineRun {
         else if (this.phase === PHASE.RITUAL) this.goThrough(dt, input);
         else if (this.phase === PHASE.AIM) this.aim(dt, pressed && this.fresh);
         else if (this.phase === PHASE.SLIDE) this.slide(dt, input);
+        else if (this.phase === PHASE.TRICK) this.perform(dt);
         else if (this.phase === PHASE.COUNT) {
             this.table.update(dt);
             this.report();
@@ -133,7 +150,7 @@ export default class BottleCapsRun extends DisciplineRun {
         if (this.ritual) {
             this.say(this.ritual.line, 2);
             this.enter(PHASE.RITUAL);
-        } else this.enter(PHASE.AIM);
+        } else this.takeAim();
     }
 
     /** What has to be done has to be done, but a tap will do as well. */
@@ -145,6 +162,58 @@ export default class BottleCapsRun extends DisciplineRun {
         this.ritual = null;
         this.fresh = false;
         this.say('HOLD [A]!', 1.2);
+        this.takeAim();
+    }
+
+    /** The hand is on the table: in some of them there is a trick already. */
+    takeAim() {
+        const { current, finger } = this;
+        this.enter(PHASE.AIM);
+        if (this.hiccups[current]) {
+            this.hiccups[current] = false;
+            finger.hiccup();
+        }
+        if (this.perks[current] === 'sleeper' && napsIn(this.round)) {
+            finger.sleep();
+            this.present('sleeper');
+            this.tent.react('hush', 1.6);
+        } else if (this.tricks[current] === 'liver') this.present('liver');
+    }
+
+    /** Everybody look here: that is a trick. `plan` is what moments.js has thought of. */
+    present(id, plan = {}) {
+        const { current, players } = this;
+        this.show = { id, by: current, at: this.time, beat: 0, ...plan };
+        if (this.tricks[current]) this.say(LINES[players[current].look], 1.7);
+        this.tricks[current] = null;
+        this.played[current][id] = 1;
+    }
+
+    /** ...and nothing else happens until it is over. */
+    startTrick(plan) {
+        this.present(this.tricks[this.current], plan);
+        this.enter(PHASE.TRICK);
+    }
+
+    perform(dt) {
+        const { show, table } = this;
+        const act = ACTS[show.id];
+        table.update(dt * (act.pace?.(this.age) ?? 1));
+        this.report();
+        act.move?.(this, show, this.age);
+        if (this.age >= untilOf(show) && (show.id !== 'fart' || !table.moving)) act.then(this, show);
+    }
+
+    /** The angel has brought it back: that one has never happened. */
+    flickAgain() {
+        const { cap, finger, table } = this;
+        table.caps = table.caps.filter((each) => each !== cap);
+        this.cap = null;
+        this.owes = TRICKS.lucky.share;
+        finger.ready();
+        finger.led = true;
+        this.fresh = false;
+        this.say('ONCE MORE!', 1.2);
         this.enter(PHASE.AIM);
     }
 
@@ -154,20 +223,28 @@ export default class BottleCapsRun extends DisciplineRun {
         const { finger } = this;
         const before = finger.locked;
         const was = Math.floor(finger.bent * 8);
+        const calm = finger.jolt < 0.5;
         const flick = finger.aim(dt, pressed);
+        if (calm && finger.jolt > 0.5) playHic(this.synth);
         if (before === null && finger.locked !== null) sounds.playTouch(this.synth);
         else if (Math.floor(finger.bent * 8) > was) sounds.playBend(this.synth, finger.bent);
         if (!flick) return;
         this.cap = this.table.flick(this.current, flick.angle, flick.metres);
+        this.cap.share = this.owes;
+        this.owes = 0;
         this.slipped = flick.slipped;
         this.say('', 0);
         if (flick.slipped) sounds.playSlip(this.synth);
         else sounds.playFlick(this.synth, flick.metres);
+        if (finger.steel) playSteelFlick(this.synth);
         this.enter(PHASE.SLIDE);
     }
 
     slide(dt, input) {
-        const { cap, finger, table, synth } = this;
+        const { cap, finger, round, table, synth } = this;
+        const trick = this.tricks[this.current];
+        const now = whileSliding(trick, { table, cap, round });
+        if (now) { this.startTrick(now); return; }
         const push = finger.puff(dt, input.isJustPressed('BUTTON_B') && !cap.gone);
         if (push && table.blow(cap, push)) {
             this.puffed = this.time;
@@ -181,7 +258,10 @@ export default class BottleCapsRun extends DisciplineRun {
             this.slides = 0.07;
             sounds.playScrape(synth, speed);
         }
-        if (this.age > 0.3 && !table.moving) this.count();
+        if (this.age <= 0.3 || table.moving) return;
+        const plan = afterStop(trick, { table, cap, round });
+        if (plan) this.startTrick(plan);
+        else this.count();
     }
 
     /** What the table has to tell since the last time. */
@@ -192,6 +272,7 @@ export default class BottleCapsRun extends DisciplineRun {
             else if (what === 'clack') { if (this.phase !== PHASE.COMES) sounds.playClack(this.synth); }
             else if (what === 'bite') { sounds.playBite(this.synth); this.tent.react('gasp', 0.6); }
             else if (what === 'spit') { sounds.playSpit(this.synth); this.shakeTimer = 0.1; }
+            else if (what === 'lands') sounds.playClick(this.synth, 0.8);
             else if (what === 'bump') this.bumped(thing, hard);
             else { // over the edge
                 cap.leaves.seen = this.time;
@@ -220,6 +301,10 @@ export default class BottleCapsRun extends DisciplineRun {
         const what = cap.gone === 'mug' ? 'mug' : cap.gone ? 'floor' : this.slipped ? 'slip' : 'lies';
         this.last = { what, points: cap.points, x: cap.gone ? cap.leaves.x : cap.x, z: cap.gone ? cap.leaves.z : cap.z };
         this.enter(PHASE.COUNT);
+        if (this.finger.asleep) { // who, where, what?
+            this.show = { ...this.show, wakes: this.time };
+            playWake(synth);
+        }
         if (what === 'mug') {
             this.say('INTO THE MASS!', 1.4);
             tent.react('party', 1.6);
@@ -259,6 +344,7 @@ export default class BottleCapsRun extends DisciplineRun {
                 value,
                 score: scoreOf(value),
                 mistakes: caps.filter(({ points }) => !points).length,
+                tricks: this.played[i],
                 rating: ratingOf(value, mugs),
                 details: `CAPS ${caps.map(({ points }) => points || '-').join(' ')}`,
                 caps: caps.map(({ points }) => points)

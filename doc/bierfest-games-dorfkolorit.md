@@ -103,7 +103,7 @@ Wer schon da ist, wird wiederverwendet. Ein bekanntes Gesicht an einem neuen Ort
 | **Frau Huber** | Festbüro (`inn/clerk.js`) | Stempelt, streicht durch, hat zu jeder Figur etwas zu sagen. Hasst Papierkram. |
 | **Der Wirt** | Rückfragen (`inn/callers.js`), Schiedsrichter beim Fingerhakeln (`finger-pull/crew.js`) | Glatze, Schnauzer, beide Hände am Schild. Denkt ans Geschäft. Fliegt jemand über den Tisch, rettet er sein Bier und sonst nichts. Wer beim Hakeln einschläft, bekommt die Kuhglocke. |
 | **Die Feuerwehr** | Fingerhakeln (`finger-pull/crew.js`) | Zwei Mann, ein langer und ein runder, mit den Helmen ihrer Großväter. Fangen den Sieger auf. Einer von beiden schläft immer im Stehen. |
-| **Dieter**, der Richter | Jury, und beim Fingerhakeln unter dem Tisch (`finger-pull/effects.js`) | Kennt die Stammgäste und jeden Tisch von unten. Trinkt, was herumsteht. |
+| **Dieter**, der Richter | Jury, beim Fingerhakeln unter dem Tisch (`finger-pull/effects.js`), beim Kronkorkenschnippen an der Tischecke (`bottle-caps/trickViews.js`) | Kennt die Stammgäste und jeden Tisch von unten. Trinkt, was herumsteht. Hat einen Hacklstecken mit Abzeichen, alle von Brauereien, und zieht damit Bierdeckel zurecht. Danach pfeift er. |
 | **Jemand im Häusl** | Pause (`inn/callers.js`) | Zwei Augen im Herz. Man erfährt nie, wer es ist. |
 | **Die Bedienung** | Eröffnung, Trichtersaufen, Maßkrugstemmen (`tent/Waitress.js`), im Training mit Besen | Beim Maßkrugstemmen schenkt sie auf der Bühne nach, also fehlt sie an den Tischen. |
 | **Die Blechschädel** | Eröffnung, Disziplinen, Siegerehrung (`tent/BrassBand.js`) | Spielen wirklich, was man hört. |
@@ -118,7 +118,7 @@ Wer schon da ist, wird wiederverwendet. Ein bekanntes Gesicht an einem neuen Ort
 | Wer | Wo | Eigenart |
 | :--- | :--- | :--- |
 | **Waldi**, der Dackel | Eröffnung und Disziplinen, unterm Tisch; beim Maßkrugstemmen und beim Fingerhakeln auch auf der Bühne (dort holt er die Breze); vor der Jury zieht er als Letzter an unserem Tau | Ist wegen der Wurst da. In der Eröffnung liegt er trotz Hundeverbot im Zelt und jault am Ende jeder Strophe. |
-| **Das Huhn** | Tisch der Disziplinen (`tent/tableLife.js`); beim Kronkorkenschnippen auch auf dem Stammtisch, mit Vorfahrt | Geht auf und ab, pickt, flattert bei Lärm, bleibt bei Spannung stehen. |
+| **Das Huhn** | Tisch der Disziplinen (`tent/tableLife.js`); beim Kronkorkenschnippen auch auf dem Stammtisch, mit Vorfahrt | Geht auf und ab, pickt, flattert bei Lärm, bleibt bei Spannung stehen. Für Flori und Zenzis Gertrud trägt es Kronkorken bis ans Ende der Welt, oder wenigstens zum nächsten Dreier. |
 | **Karl**, der Goldfisch | Trichter (`chug-siphon/karl.js`) | Zieht um, bevor es eng wird, und gibt damit das Zeichen zum Endspurt. Es wurde noch nie ein Karl verschluckt. |
 | **Die Schnecke** | Maßkrugstemmen (`mass-lift/scene.js`) | Tritt gegen den Weltrekord an. |
 | **Die Kuh** | Eröffnung, hinter dem Zelt, und im Training ganz (`tent/cow.js`) | Hat bezahlt. Bei der Eröffnung sieht man, was vorne ist, hinter dem Zelt den Rest. Am Vormittag ist sie die Jury: Sie kaut, muht je nach Leistung, trägt bei einer sehr guten Blumen, und bei einer schlechten dreht sie sich um. |

@@ -470,6 +470,7 @@ export default class DisciplineRunner {
         } else if (this.phase === PHASE.INTRO && players.length > 1) {
             drawTableCard(ctx, {
                 players,
+                perks: players.map((each) => this.trick(each)),
                 heading: this.practice ? 'TRAINING' : `EVENT ${this.eventNumber}`,
                 title: discipline.title,
                 rules: discipline.rules,

@@ -4,7 +4,9 @@ import { board } from '../../shared/Hud.js';
 import { HANDS, drawCuff, drawPalm, limb } from '../../shared/athlete/closeUp.js';
 import { getLook } from '../../shared/athlete/looks.js';
 import { rect, shift } from '../../shared/athlete/frontPixels.js';
+import { STEEL } from './cast.js';
 import { coloursOf } from './things.js';
+import { fingerCap } from './trickViews.js';
 
 // The finger from close up while it is bent: that is what tells how far the cap will go, and how long
 // this can go well. The hand comes from the left, the thumb holds the finger back, the cap waits.
@@ -15,15 +17,17 @@ const PHASES = 12;
 
 const canvas = painted(PICTURE.w, PICTURE.h, () => {});
 
-function paint(ctx, { look, bent, strain, flicked, colours, time }) {
+function paint(ctx, { look, bent, strain, flicked, colours, time, steel, asleep, jolt }) {
     const { w, h } = PICTURE;
-    const hand = HANDS[look.id] ?? {};
+    const hand = steel ? { ...HANDS[look.id], nails: [6, 6, 7], hairs: false, dirty: false } : HANDS[look.id] ?? {};
     const skin = strain > 0 && Math.floor(time * PHASES) % 2 ? shift(look.skin.flush, 0) : look.skin.base;
     const tones = [rgb(skin), rgb(shift(skin, 1)), rgb(look.skin.shade)];
     for (let y = 0; y < h; y += 1) rect(ctx, rgb(y % 14 === 13 ? [3, 1, 0] : y % 14 < 7 ? [6, 4, 1] : [5, 3, 1]), 0, y, w, 1); // the table
     for (const [x, y, long] of [[50, 4, 26], [58, 17, 22], [40, 50, 30], [4, 8, 18]]) rect(ctx, rgb([4, 2, 0]), x, y, long, 1);
-    const shakes = strain > 0 ? (Math.floor(time * 24) % 2) * 2 - 1 : 0;
+    const shakes = (strain > 0 ? (Math.floor(time * 24) % 2) * 2 - 1 : 0) + Math.round(jolt * 5);
 
+    ctx.save();
+    if (asleep) ctx.translate(0, 6); // a cap needs room
     // the cap, on its own shadow; gone once it has been hit
     if (!flicked) {
         const [cx, cy] = [78, NAIL.y + 1];
@@ -60,7 +64,17 @@ function paint(ctx, { look, bent, strain, flicked, colours, time }) {
         rect(ctx, rgb(hand.nails ?? shift(skin, 1)), tip[0] + 4, NAIL.y - 1, 3, 4);
         limb(ctx, [[24, 44], [38, 46], [tip[0] + 1, NAIL.y + 9]], 5, tones); // the thumb, in front of it
         rect(ctx, tones[2], tip[0] - 3, NAIL.y + 6, 5, 1);
+        if (steel) for (const [x, y] of [[kx + 4, ky - 3], [Math.round((kx + tip[0]) / 2) + 3, ky - arch + 1], [34, 45]]) { // riveted
+            rect(ctx, '#000000', x - 1, y - 1, 4, 4);
+            rect(ctx, '#FFFFFF', x, y, 2, 2);
+        }
+        if (asleep) { // it even has its eyes shut
+            const [x, y] = [Math.round((kx + tip[0]) / 2) + 5, ky - arch];
+            fingerCap(ctx, x, y, 2);
+            for (const dx of [-7, 4]) rect(ctx, '#000000', x + dx, y + 5, 4, 1);
+        }
     }
+    ctx.restore();
     if (strain > 0) for (const [x, y] of [[20, 6], [30, 2], [40, 5]]) rect(ctx, rgb([3, 6, 7]), x, y + Math.floor(time * 20) % 4, 2, 3);
 }
 
@@ -75,7 +89,7 @@ export function drawHand(ctx, run) {
     const player = players[current];
     const sheet = canvas();
     paint(sheet.getContext('2d'), {
-        look: getLook(player.look), bent: flicked ? 0 : Math.ceil(finger.bent * 10) / 10, strain: flicked ? 0 : finger.strain,
+        look: finger.steel ? { ...getLook(player.look), ...STEEL } : getLook(player.look), steel: finger.steel, asleep: finger.asleep, jolt: flicked ? 0 : finger.jolt, bent: flicked ? 0 : Math.ceil(finger.bent * 10) / 10, strain: flicked ? 0 : finger.strain,
         flicked, colours: coloursOf(player), time: run.time
     });
     const top = y + ((h - high) >> 1);

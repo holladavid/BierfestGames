@@ -10,7 +10,7 @@ export const HALF = 0.5;
 export const CAP = 0.021;           // radius: a little less than it looks, so that twenty of them leave a way through
 export const START = 0.05;          // z of a cap before it is flicked
 
-const FRICTION = 1.15;              // m/s², on wood
+export const FRICTION = 1.15;              // m/s², on wood
 const WET = 2.2;                    // times that, in a puddle
 const BOUNCE = 0.72;                // of the speed is left when two caps meet
 const STEP = 1 / 240;               // s
@@ -48,9 +48,12 @@ export function pointsAt(x, z) {
 
 export default class Table {
     constructor() {
-        this.caps = [];     // { owner, x, z, vx, vz, points, gone: null | 'mug' | 'floor', bitten }
+        // { owner, x, z, vx, vz, points, gone: null | 'mug' | 'floor', bitten, air, held, share }: `air`: s that it
+        // still flies over everything, `held`: something else moves it, `share`: points that belong to an angel
+        this.caps = [];
         this.things = [];   // those that are on it: { ...one of THINGS, x, z, solid }
         this.time = 0;
+        this.thinks = false; // it is only somebody's idea of a table
         this.events = [];   // what has happened since the last take(): { what, cap, thing?, hard? }
     }
 
@@ -77,12 +80,12 @@ export default class Table {
     }
 
     get lying() { return this.caps.filter(({ gone }) => !gone); }
-    get moving() { return this.caps.some((cap) => !cap.gone && (cap.vx || cap.vz || cap.bitten)); }
+    get moving() { return this.caps.some((cap) => !cap.gone && (cap.vx || cap.vz || cap.bitten || cap.held || cap.air)); }
 
     /** `angle` in radians, 0 straight ahead, above 0 to positive x; `metres` it would slide on dry wood. */
     flick(owner, angle, metres, x = 0) {
         const speed = speedFor(metres);
-        const cap = { owner, x, z: START, vx: Math.sin(angle) * speed, vz: Math.cos(angle) * speed, points: 0, gone: null, bitten: 0 };
+        const cap = { owner, x, z: START, vx: Math.sin(angle) * speed, vz: Math.cos(angle) * speed, points: 0, gone: null, bitten: 0, air: 0, held: false, share: 0 };
         this.caps.push(cap);
         return cap;
     }
@@ -109,7 +112,39 @@ export default class Table {
 
     /** Everything lies still: what is there is chalked up, if it is more than before. */
     write() {
-        for (const cap of this.lying) cap.points = Math.max(cap.points, pointsAt(cap.x, cap.z));
+        for (const cap of this.lying) this.chalk(cap, pointsAt(cap.x, cap.z));
+    }
+
+    chalk(cap, points) { cap.points = Math.max(cap.points, WOOD, points - cap.share); }
+
+    /** The same table once more, for whoever wants to know what would happen. */
+    clone() {
+        return Object.assign(new Table(), { thinks: true, time: this.time, caps: this.caps.map((cap) => ({ ...cap })), things: this.things.map((thing) => ({ ...thing })) });
+    }
+
+    /**
+     * What becomes of a cap if nobody blows; change(cap, table) may do something to it first. Everybody on this
+     * table is on their own, so what comes true here comes true there.
+     * @returns {object} the cap, when everything lies still
+     */
+    forecast(cap, change = null) {
+        const table = this.clone();
+        const same = table.caps[this.caps.indexOf(cap)];
+        change?.(same, table);
+        for (let t = 0; t < 5 && table.moving && !same.gone; t += 0.05) table.update(0.05);
+        if (!same.gone) table.chalk(same, pointsAt(same.x, same.z));
+        return same;
+    }
+
+    /** Is there room for a cap at (x, z)? `cap` itself is not in its own way. */
+    isFree(x, z, cap = null) {
+        if (Math.abs(x) > HALF - CAP || z > LONG - CAP || z < 0) return false;
+        if (this.lying.some((other) => other !== cap && Math.hypot(other.x - x, other.z - z) < CAP * 2 + 0.003)) return false;
+        return this.things.every((thing) => {
+            if (thing.id === 'puddle' || thing.id === 'hen') return true;
+            const near = this.nearest(thing, { x });
+            return Math.hypot(near.x - x, near.z - z) > CAP + thing.r;
+        });
     }
 
     step(dt) {
@@ -117,10 +152,15 @@ export default class Table {
         for (const thing of this.things) this.move(thing);
         const { lying } = this;
         for (const cap of lying) {
+            if (cap.held) continue;
             if (cap.bitten) { this.chew(cap, dt); continue; }
+            if (cap.air > 0) { // it still comes to rest where the chalk line said, but over everybody's heads
+                cap.air = Math.max(0, cap.air - dt);
+                if (!cap.air) this.events.push({ what: 'lands', cap });
+            }
             const speed = Math.hypot(cap.vx, cap.vz);
             if (!speed) continue;
-            const slower = speed - FRICTION * (this.wet(cap) ? WET : 1) * dt;
+            const slower = speed - FRICTION * (!cap.air && this.wet(cap) ? WET : 1) * dt;
             const keeps = slower < STILL ? 0 : slower / speed;
             cap.vx *= keeps;
             cap.vz *= keeps;
@@ -128,7 +168,10 @@ export default class Table {
             cap.z += cap.vz * dt;
         }
         lying.forEach((cap, i) => {
-            for (const other of lying.slice(i + 1)) this.meet(cap, other);
+            for (let n = i + 1; n < lying.length; n++) {
+                const other = lying[n];
+                if (!this.thinks || cap.vx || cap.vz || other.vx || other.vz) this.meet(cap, other); // a thought does not look at what lies still
+            }
             for (const thing of this.things) this.bump(cap, thing);
             this.edge(cap);
         });
@@ -145,7 +188,7 @@ export default class Table {
             const way = lap < 0.4 ? lap / 0.4 : lap < 0.5 ? 1 : lap < 0.9 ? 1 - (lap - 0.5) / 0.4 : 0;
             thing.x = (way * 2 - 1) * thing.reach;
             thing.walks = way > 0 && way < 1 ? (lap < 0.5 ? 1 : -1) : 0;
-            thing.solid = this.time - thing.hitAt > thing.up;
+            thing.solid = !thing.away && this.time - thing.hitAt > thing.up; // `away`: she has something else to do
         }
     }
 
@@ -156,7 +199,7 @@ export default class Table {
 
     /** Two caps, equally heavy. */
     meet(a, b) {
-        if (a.gone || b.gone || a.bitten || b.bitten) return;
+        if (a.gone || b.gone || a.bitten || b.bitten || a.air || b.air || a.held || b.held) return;
         const [dx, dz] = [b.x - a.x, b.z - a.z];
         const far = Math.hypot(dx, dz) || 1e-6;
         if (far >= CAP * 2) return;
@@ -178,7 +221,7 @@ export default class Table {
     }
 
     bump(cap, thing) {
-        if (thing.id === 'puddle' || cap.gone || cap.bitten) return;
+        if (thing.id === 'puddle' || cap.gone || cap.bitten || cap.air || cap.held) return;
         const at = this.nearest(thing, cap);
         const [dx, dz] = [cap.x - at.x, cap.z - at.z];
         const far = Math.hypot(dx, dz) || 1e-6;
@@ -223,12 +266,12 @@ export default class Table {
 
     /** Over the edge: into the Mass, or among the people. */
     edge(cap) {
-        if (cap.gone) return;
+        if (cap.gone || cap.held) return;
         if (cap.z <= LONG && cap.z >= 0 && Math.abs(cap.x) <= HALF) return;
         const speed = Math.hypot(cap.vx, cap.vz);
         const hit = cap.z > LONG && Math.abs(cap.x - MUG.x) <= MUG.r;
         cap.gone = hit && speed <= MUG.fastest ? 'mug' : 'floor';
-        if (cap.gone === 'mug') cap.points = MUG.points;
+        if (cap.gone === 'mug') this.chalk(cap, MUG.points);
         cap.leaves = { x: cap.x, z: cap.z, vx: cap.vx, vz: cap.vz, at: this.time, over: hit && cap.gone === 'floor' };
         cap.vx = cap.vz = 0;
         this.events.push({ what: cap.gone, cap });

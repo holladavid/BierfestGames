@@ -41,7 +41,7 @@ function mat(ctx, { x, z, r, points }) {
     ctx.textAlign = 'left';
 }
 
-const wood = painted(320, 200, (ctx) => {
+const bare = painted(320, 200, (ctx) => {
     for (let y = TOP; y <= EDGE; y++) {
         const half = halfAt(y);
         const [left, right] = [Math.round(MIDDLE - half), Math.round(MIDDLE + half)];
@@ -72,7 +72,6 @@ const wood = painted(320, 200, (ctx) => {
     // where they flick: a line that has been drawn with a wet finger and never dried
     const line = project(0, 0.12);
     for (let x = -42; x <= 42; x += 3) box(ctx, [7, 6, 3], MIDDLE + x, Math.round(line.y), 2, 1);
-    MATS.forEach((each) => mat(ctx, each));
     // the edge that all of it falls over
     const [left, wide] = [MIDDLE - 100, 201];
     box(ctx, '#000000', left - 2, EDGE + 1, wide + 4, THICK + 2);
@@ -87,7 +86,19 @@ const wood = painted(320, 200, (ctx) => {
     }
 });
 
+const wood = painted(320, 200, (ctx) => {
+    ctx.drawImage(bare(), 0, 0);
+    MATS.forEach((each) => mat(ctx, each));
+});
+
 export const drawWood = (ctx) => ctx.drawImage(wood(), 0, 0);
+
+/** One of the mats, `dx` and `dz` metres from its place; where it has been there is only wood. */
+export function drawPulledMat(ctx, i, dx, dz) {
+    const { x, z, r } = MATS[i];
+    disc(x, z, r + 0.012, (y, from, wide) => ctx.drawImage(bare(), from - 1, y, wide + 2, 2, from - 1, y, wide + 2, 2));
+    mat(ctx, { ...MATS[i], x: x + dx, z: z + dz });
+}
 
 export const MASS = { x: Math.round(project(MUG.x, 1.5).x), top: EDGE + 6, w: 31, h: 34 };
 

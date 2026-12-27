@@ -5,6 +5,8 @@ import { getLook } from '../../shared/athlete/looks.js';
 import { stanceAt } from '../../shared/promille.js';
 import { MIDDLE, TOP } from './perspective.js';
 import { drawn } from './things.js';
+import { trickPose, witnessPose } from './trickPoses.js';
+import { drawAtFigure, fingerCap } from './trickViews.js';
 
 // Who stands at the far end of the table: in the middle whoever flicks, on the right whoever is next,
 // and on the left whoever has just had his turn and wants to see that it was worse than his.
@@ -13,6 +15,8 @@ const BELT = 30;            // px from the ground to where the table begins, for
 const APART = 41;
 const AWAY = 100;           // where the fourth one waits: with the beer
 const CHANGE = 0.45;        // s for everybody to move up
+/** What an iron finger is made of. */
+export const STEEL = { skin: { base: [5, 5, 6], shade: [3, 3, 4], flush: [6, 5, 5] } };
 
 /** Where everybody stands, px from the middle; `turn` counts the flicks, `age` s since it is this one. */
 export function placeOf(i, turn, count, age) {
@@ -33,7 +37,9 @@ export function placeOf(i, turn, count, age) {
 function onlooker(run, i, time) {
     const { phase, last } = run;
     const base = { time, bob: Math.floor(time * 1.5 + i * 0.4) % 2, eyes: 'side', free: { x: -13, y: 14 } };
-    if (phase === 'SLIDE') return { ...base, eyes: 'wide', mouth: 'oh', bob: 0 };
+    const seen = witnessPose(run);
+    if (seen) return { ...base, ...seen };
+    if (phase === 'SLIDE' || phase === 'TRICK') return { ...base, eyes: 'wide', mouth: 'oh', bob: 0 };
     if (phase !== 'COUNT' || !last) return base;
     if (last.what === 'floor' || last.what === 'slip') return { ...base, eyes: 'shut', mouth: 'grin', bob: Math.floor(time * 8) % 2 };
     if (last.points >= 8) return { ...base, eyes: 'wide', mouth: 'oh', brows: 'worried' };
@@ -45,6 +51,8 @@ function flicker(run, time) {
     const { phase, finger, last, age } = run;
     const { angle } = finger;
     const base = { time, bob: 0, right: { x: 6 + Math.round(angle * 14), y: 19 }, free: { x: -12, y: 17 } };
+    const trick = trickPose(run, time);
+    if (trick) return { ...base, ...trick };
     if (phase === 'AIM') {
         if (finger.locked === null) return { ...base, eyes: 'open', mouth: 'flat', sway: Math.round(angle * 8), bob: Math.floor(time * 2) % 2 };
         const strain = finger.strain > 0;
@@ -93,7 +101,10 @@ export function drawCast(ctx, run) {
         const pose = i === current && phase !== 'COMES' ? flicker(run, time) : onlooker(run, i, time);
         if (phase === 'COMES' && moved < CHANGE) pose.bob = Math.floor(time * 10) % 2 * 2;
         const at = drawFrontFigure(ctx, look, x, ground, { ...pose, flush: Math.max(flush, pose.flush ?? 0), sway: (pose.sway ?? 0) + (i === current ? 0 : sway), mirrored: false, shadow: false });
-        if (i === current) hand = at;
+        if (i === current) {
+            hand = at;
+            drawAtFigure(ctx, run, x);
+        }
     }
     ctx.restore();
     return hand;
@@ -103,7 +114,7 @@ export function drawCast(ctx, run) {
 export function drawFist(ctx, run, at) {
     const { finger, phase, age, players, current } = run;
     if (!at?.right || (phase !== 'AIM' && !(phase === 'SLIDE' && age < 0.25))) return;
-    const { skin } = getLook(players[current].look);
+    const { skin } = finger.steel ? STEEL : getLook(players[current].look);
     const [x, y] = [at.right.x, TOP - 2];
     const long = phase === 'SLIDE' ? 7 : 3 - Math.round(finger.bent * 2);
     box(ctx, '#000000', x - 6, y - 5, 12, 9);
@@ -112,4 +123,6 @@ export function drawFist(ctx, run, at) {
     box(ctx, skin.shade, x - 5, y + 2, 10, 1);
     box(ctx, '#000000', x - 2, y + 2, 5, long + 2);
     box(ctx, skin.base, x - 1, y + 1, 3, long + 2);
+    if (finger.steel) box(ctx, '#FFFFFF', x - 4, y - 3, 2, 1);
+    if (finger.asleep) fingerCap(ctx, x, y + 1);
 }
