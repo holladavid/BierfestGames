@@ -36,13 +36,13 @@ export const KINDS = {
 /** What stands beside the way: [what, how wide]; `gap` px between two of them. */
 const GAP = 24;
 const STRETCHES = [
-    { id: 'tent', station: 'wheat', wide: 116, props: [['birch', 30], ['hearts', 84], ['table', 60], ['almonds', 66], ['photos', 108], ['table', 60], ['candy', 70], ['loo', 50], ['table', 60], ['kiddy', 100]],
+    { id: 'tent', station: 'wheat', wide: 116, stop: 10, props: [['birch', 30], ['hearts', 84], ['table', 60], ['almonds', 66], ['photos', 108], ['table', 60], ['candy', 70], ['loo', 50], ['table', 60], ['kiddy', 100]],
         kinds: ['puddle', 'hen', 'drunks', 'crate', 'tray'] },
     { id: 'lane', station: 'cans', wide: 118, props: [['lottery', 142], ['table', 60], ['shooting', 104], ['fish', 80], ['birch', 30], ['fortune', 74], ['table', 60], ['almonds', 66], ['loo', 50], ['birch', 30]],
         kinds: ['leash', 'tray', 'floss', 'drunks', 'crate'] },
-    { id: 'cows', station: 'sausages', wide: 118, props: [['show', 172], ['cows', 96], ['dung', 92], ['hay', 132], ['birch', 30], ['cows', 96], ['table', 60], ['loo', 50]],
+    { id: 'cows', station: 'sausages', wide: 118, props: [['dung', 92], ['show', 172], ['cows', 96], ['hay', 132], ['birch', 30], ['cows', 96], ['table', 60], ['loo', 50]],
         kinds: ['bale', 'cow', 'goose', 'band', 'puddle'] },
-    { id: 'power', station: 'lukas', wide: 96, props: [['engine', 146], ['birch', 30], ['tractors', 88], ['table', 60], ['hearts', 84], ['harvester', 150], ['loo', 50], ['table', 60]],
+    { id: 'power', station: 'lukas', wide: 96, stop: 14, props: [['engine', 146], ['birch', 30], ['tractors', 88], ['table', 60], ['hearts', 84], ['harvester', 150], ['loo', 50], ['table', 60]],
         kinds: ['hose', 'tractor', 'rope', 'tray', 'drunks'] },
     { id: 'dawn', station: 'carousel', wide: 176, props: [['birch', 30], ['van', 198], ['table', 60], ['cows', 96], ['photos', 108], ['van', 198], ['birch', 30]],
         kinds: ['sleeper', 'grandpa', 'goose', 'sleeper', 'crate', 'cow'] }
@@ -54,19 +54,22 @@ const FINISH = 150;             // px from the carousel to the line
 
 /** Everything that stands beside the way, from left to right, and where the stretches begin and the stations are. */
 export const PROPS = [];
-export const STATIONS = [];     // { id, x: left edge, at: where the time is taken, from: where the stretch began }
+export const STATIONS = [];     // { id, x: left edge, at: where one stops and the time is taken, from: where the stretch began }
 {
     let x = FIRST;
-    for (const [n, { props, station, wide }] of STRETCHES.entries()) {
+    for (const [n, { props, station, wide, stop = wide / 2 }] of STRETCHES.entries()) {
         const from = n ? x : 0;
         for (const [what, w] of props) {
             PROPS.push({ what, x: Math.round(x), w });
             x += w + GAP;
         }
-        STATIONS.push({ id: station, x: Math.round(x), w: wide, at: Math.round(x + wide / 2), from: Math.round(from) });
+        STATIONS.push({ id: station, x: Math.round(x), w: wide, at: Math.round(x + stop), from: Math.round(from) });
         x += wide + GAP + 20;
     }
 }
+/** Round this one runs for every can that has been left standing. */
+export const HEAP = (() => { const { x, w } = PROPS.find(({ what }) => what === 'dung'); return { x: x + w / 2, rx: 58, ry: 13 }; })();
+export const LAP = Math.round(Math.PI * 2 * Math.sqrt((HEAP.rx ** 2 + HEAP.ry ** 2) / 2)); // px, once round
 export const LENGTH = STATIONS.at(-1).at + FINISH; // the finish line
 export const metres = (px) => Math.max(0, Math.round(px / PER_METRE));
 

@@ -1,0 +1,12 @@
+import Alley from './Alley.js';
+import Grill from './Grill.js';
+import Striker from './Striker.js';
+import Wheat from './Wheat.js';
+
+/** The stations that are open: the rules of each, and how fast the pulse comes down there (a second). */
+export const OPEN = {
+    wheat: { Rules: Wheat, calms: 0.15 },
+    cans: { Rules: Alley, calms: 0.17 },
+    sausages: { Rules: Grill, calms: 0.18 },
+    lukas: { Rules: Striker, calms: 0.04 }
+};

@@ -140,13 +140,13 @@ The winner starts at `7.3` (`+0.9` for 2:0), the loser at `3.0` (`+1.6` for a ro
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Base** (lost) | `9.7` | `8.8` | `6.9` | `5.3` | `3.7` | `1.9` |
 
-### Base Score for *The Fair Run* (`scoreOf` in `FairRun.js`, until the stations are open)
+### Base Score for *The Fair Run* (`scoreOf` in `FairRun.js`, until the carousel is open)
 
-`1.0 + 8.8 * e^(-(t - 55) / 17)` for the time from the start to the finish.
+`1.0 + 8.8 * e^(-(t - 67) / 22)` for the time from the start to the finish.
 
-| Time | `55 s` | `60 s` | `65 s` | `76 s` | `90 s` | `108 s` |
+| Time | `67 s` | `74 s` | `79 s` | `85 s` | `92 s` | `110 s` |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Base** | `9.8` | `7.6` | `5.9` | `3.6` | `2.1` | `1.4` |
+| **Base** | `9.8` | `7.4` | `6.1` | `4.9` | `3.8` | `2.2` |
 
 ### Two at Once
 
@@ -177,7 +177,7 @@ Every upcoming discipline automatically integrates by returning `score` and `mis
 | **Finger Pull** (*Fingerhakeln*) | Rounds won, how long the others lasted, strongest jerk (`kg`) | Pulling before the call |
 | **Bottle Caps** (*Kronkorkenschnippen*) | Points of five caps | Caps lost over the edge |
 | **Can Stab** (*Dosenstechen*) | Time for three cans (`s`), and who was faster | Too soon, coughing, seen by the innkeeper |
-| **The Fair Run** (*Volksfestlauf*, the finale) | Time from start to finish (`s`) | Bumping into something, a stitch in the side |
+| **The Fair Run** (*Volksfestlauf*, the finale) | Time from start to finish (`s`) | Bumping into something, a stitch in the side, and at the stops: an elbow, foam in the nose, a burnt tongue, a stroke without the bell |
 
 ---
 

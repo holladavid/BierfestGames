@@ -156,9 +156,11 @@ Ein laufender Witz wird **weitergedreht, nicht wiederholt**: Jede neue Stelle er
 | **Das Echo** | Heute früh ist es an der Schänke abgegeben worden. Beim Dosenstechen wohnt es im Silo und antwortet auf jeden Rülpser. Wer jodelt, dem antwortet es hinter dem anderen | Es kommt immer zweimal zurück, beim zweiten Mal leiser. |
 | **Die Tuba** | Hat immer recht, ist bewohnt | Wer darin wohnt, bleibt offen. |
 | **Der Mähdrescher** | Laut Durchsage hat jemand den Mähdrescher im Biergarten geparkt, in der Hecke. Beim Volksfestlauf sieht man ihn: Der Motor läuft noch | Niemand holt ihn heraus. |
-| **Gleich wieder da** | Alle Stationen vom Volksfestlauf sind geschlossen, mit einem Zettel: *Back in 5 min.* | Der Zettel hängt, bis die Station gebaut ist. |
+| **Gleich wieder da** | Wer am Volksfest eine Bude zusperrt, hängt einen Zettel hin: *Back in 5 min.* | Der Zettel hängt, bis die Station gebaut ist; zur Zeit hängt keiner. |
+| **Die Gans** | Kommt einem beim Volksfestlauf entgegen und wohnt am Misthaufen. Wer dort Strafrunden dreht, dreht sie mit ihr | Sie hat Vorfahrt, und am Ende ist sie zufrieden. |
+| **Der halbe Meter** | Die Wurst ist einen halben Meter lang, die Semmel nicht. Der Koch hält das andere Ende mit der Gabel | Der Koch kennt nur die lange: Wer sich nicht entscheidet, bekommt sie. |
 | **Der Bürgermeister** | Darf nicht gefüttert werden, muss kehren | Er kommt nie selbst ins Bild. |
-| **Das Unterdorf** | Hält seit vier Uhr das Tau fest, obwohl das Tauziehen vorbei ist | Es lässt nicht los. Lange hörte man nur von ihm, jetzt steht es vor der Jury und zieht. Beim Fingerhakeln schickt es seinen Schmied, der nur den kleinen Finger nimmt. Beim Volksfestlauf liegt das Tau quer über den Weg, und am Hau den Lukas steht der Schmied. |
+| **Das Unterdorf** | Hält seit vier Uhr das Tau fest, obwohl das Tauziehen vorbei ist | Es lässt nicht los. Lange hörte man nur von ihm, jetzt steht es vor der Jury und zieht. Beim Fingerhakeln schickt es seinen Schmied, der nur den kleinen Finger nimmt. Beim Volksfestlauf liegt das Tau quer über den Weg, und am Hau den Lukas steht der Schmied. Wer die Glocke gar nicht trifft, dem hilft er, mit einem Finger. |
 
 ---
 

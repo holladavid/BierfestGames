@@ -182,20 +182,22 @@ export function drawCowFence(ctx, x, o) {
 
 // --- Station 4: the high striker ------------------------------------------------------------------------------------------
 
-const striker = plate(96, 128, (ctx) => {
-    box(ctx, '#000000', 34, 8, 28, 112); box(ctx, [6, 4, 2], 35, 9, 26, 110); box(ctx, '#FFFFFF', 46, 14, 4, 104); box(ctx, '#000000', 45, 14, 1, 104); box(ctx, '#000000', 50, 14, 1, 104);
-    ['GRANDMA', 'FLY', 'CLERK', 'BAKER', 'OX', 'BULL'].forEach((word, i) => { const y = 104 - i * 14; box(ctx, [[2, 5, 7], [2, 6, 2], [6, 6, 1], [7, 4, 0], [7, 2, 0], [6, 0, 1]][i], 36, y, 9, 5); box(ctx, [[2, 5, 7], [2, 6, 2], [6, 6, 1], [7, 4, 0], [7, 2, 0], [6, 0, 1]][i], 51, y, 9, 5); void word; });
-    box(ctx, '#000000', 14, 114, 68, 14); box(ctx, [5, 2, 1], 15, 115, 66, 12); disc(ctx, '#000000', 76, 114, 8, 0.45); disc(ctx, [3, 3, 3], 76, 113, 7, 0.4);
-    for (let i = 0; i < 26; i++) for (const s of [-1, 1]) box(ctx, i % 4 < 2 ? [6, 0, 1] : '#FFFFFF', 48 + s * (14 + Math.round(Math.abs(Math.sin(i * 0.5)) * 4)) - 2, 14 + i * 4, 4, 3);
+const TOWER = 108;              // px; the bell has to be below the board with the news
+const MARKS = [[2, 5, 7], [2, 6, 2], [6, 6, 1], [7, 4, 0], [7, 2, 0], [6, 0, 1]]; // grandma, a fly, the clerk, the baker, an ox, a bull
+const striker = plate(96, TOWER, (ctx) => {
+    box(ctx, '#000000', 34, 8, 28, 92); box(ctx, [6, 4, 2], 35, 9, 26, 90); box(ctx, '#FFFFFF', 46, 14, 4, 84); box(ctx, '#000000', 45, 14, 1, 84); box(ctx, '#000000', 50, 14, 1, 84);
+    MARKS.forEach((colour, i) => { const y = 84 - i * 11; for (const x of [36, 51]) box(ctx, colour, x, y, 9, 5); });
+    box(ctx, '#000000', 14, 94, 68, 14); box(ctx, [5, 2, 1], 15, 95, 66, 12); disc(ctx, '#000000', 76, 94, 8, 0.45); disc(ctx, [3, 3, 3], 76, 93, 7, 0.4);
+    for (let i = 0; i < 21; i++) for (const s of [-1, 1]) box(ctx, i % 4 < 2 ? [6, 0, 1] : '#FFFFFF', 48 + s * (14 + Math.round(Math.abs(Math.sin(i * 0.5)) * 4)) - 2, 14 + i * 4, 4, 3);
     disc(ctx, '#000000', 48, 9, 8); disc(ctx, [7, 6, 1], 48, 9, 7); disc(ctx, [7, 7, 5], 46, 7, 2); // the bell
 });
-export function drawStriker(ctx, x, { light, time, lamps, folk, shut }) {
-    ctx.drawImage(striker(light), x, GROUND - 128);
-    const t = mod(time, 3.4);
-    const high = shut ? 0 : t < 0.35 ? (t / 0.35) : Math.max(0, 1 - (t - 0.35) / 0.5);
-    box(ctx, '#000000', x + 44, GROUND - 14 - Math.round(high * 78), 8, 7); box(ctx, [7, 1, 1], x + 45, GROUND - 13 - Math.round(high * 78), 6, 5);
-    folk(() => drawFolk(ctx, SMITH_LOOK, shut ? 'stand_0' : `clap_${flip(time, 4)}`, x + 12, GROUND + 2));
-    for (let i = 0; i < 14; i++) for (const d of [32, 62]) bulb(ctx, x + d, GROUND - 118 + i * 8, i, time, lamps);
+/** `high`: where the weight is, 0 to 1. `smith`: his pose; `helps`: he does it himself. */
+export function drawStriker(ctx, x, { light, time, lamps, folk, high = 0, smith = 'stand_0', helps = false }) {
+    ctx.drawImage(striker(light), x, GROUND - TOWER);
+    const up = Math.round(high * (TOWER - 31));
+    box(ctx, '#000000', x + 44, GROUND - 14 - up, 8, 7); box(ctx, [7, 1, 1], x + 45, GROUND - 13 - up, 6, 5);
+    folk(() => drawFolk(ctx, SMITH_LOOK, smith, x + (helps ? 52 : 92), GROUND + (helps ? 18 : 4), { flip: true }));
+    for (let i = 0; i < 12; i++) for (const d of [32, 62]) bulb(ctx, x + d, GROUND - 98 + i * 7, i, time, lamps);
 }
 
 // --- Station 5: the carousel -------------------------------------------------------------------------------------------------

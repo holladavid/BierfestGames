@@ -13,6 +13,11 @@ import { wordsFor } from '../js/disciplines/fair-run/hud.js';
 import fairRun from '../js/disciplines/fair-run/index.js';
 import { drawRides } from '../js/disciplines/fair-run/rides.js';
 import { hourOf, prepare } from '../js/disciplines/fair-run/scene.js';
+import Alley, { PYRAMID } from '../js/disciplines/fair-run/stations/Alley.js';
+import Grill, { HOT, KINDS as SAUSAGES } from '../js/disciplines/fair-run/stations/Grill.js';
+import Striker from '../js/disciplines/fair-run/stations/Striker.js';
+import Wheat, { QUEUE, ROOM } from '../js/disciplines/fair-run/stations/Wheat.js';
+import { OPEN } from '../js/disciplines/fair-run/stations/index.js';
 import { partsOf } from '../js/disciplines/fair-run/things.js';
 import { LIGHTS, STEPS } from '../js/render/light.js';
 import { Tracing, plate } from '../js/render/plate.js';
@@ -26,18 +31,18 @@ const DT = 1 / 60;
 Math.random = seeded(1972);
 const synth = new Proxy({}, { get: (_, key) => (key === 'ctx' ? null : () => {}) });
 
-/** Somebody on a way with only these things in it: [kind, x, phase]. */
+/** Somebody on a way with only these things in it, and all the stations are shut: [kind, x, phase]. */
 function on(things = [], player = {}) {
-    const runner = new Runner(player, things.map(([kind, x, phase = 0], id) => ({ id, kind, x, w: KINDS[kind].wide, phase })));
+    const runner = new Runner(player, things.map(([kind, x, phase = 0], id) => ({ id, kind, x, w: KINDS[kind].wide, phase })), { open: [] });
     runner.start();
     const go = (seconds, runs = true, jumps = false) => { const news = []; for (let t = 0; t < seconds - 1e-9; t += DT) news.push(...runner.update(DT, runs, jumps)); return news; };
     return { runner, go };
 }
-const evening = (level, seed, promille = 0) => {
-    const runner = new Runner({ promille }, obstacles(dice(seed)));
+const evening = (level, seed, promille = 0, watch = () => {}) => {
+    const runner = new Runner({ promille }, obstacles(dice(seed)), { random: dice(seed + 7) });
     const bot = typeof level === 'string' ? legs(level, seeded(seed + 5)) : level;
     runner.start();
-    while (runner.does !== DOES.DONE && runner.time < 300) { const { runs, jumps } = bot(runner); runner.update(DT, runs, jumps); }
+    while (runner.does !== DOES.DONE && runner.time < 300) { const { runs, jumps } = bot(runner); runner.update(DT, runs, jumps); watch(runner); }
     return runner;
 };
 const median = (list) => [...list].sort((a, b) => a - b)[list.length >> 1];
@@ -158,31 +163,116 @@ test('the times at the stations, and the end', () => {
     assert.deepEqual(runner.update(DT, true, true), [], 'whoever is there is there');
 });
 
+// --- What there is to do on the way -------------------------------------------------------------------------------------
+
+/** Plays with the rules of a station: `hands(rules)` says what is held, until it is over or until `seconds` are. */
+function play(rules, hands, seconds = 60, pulse = 0.3) {
+    const news = [];
+    let was = {};
+    for (let t = 0; t < seconds && !rules.over; t += DT) {
+        const { a = false, b = false } = hands(rules, t);
+        news.push(...rules.update(DT, { a, b, freshA: a && !was.a, freshB: b && !was.b, pulse }));
+        was = { a, b };
+    }
+    return news;
+}
+const count = (news, what) => news.filter((one) => one === what).length;
+
+test('the queue: past whoever does not look, and an elbow for whoever is seen', () => {
+    const careful = new Wheat({ random: seeded(3) });
+    let news = play(careful, ({ phase, guest: { does }, passing }, t) => ({ a: phase === 'QUEUE' && does === 'away' && !passing && Math.floor(t * 60) % 2 === 0 }), 8);
+    assert.equal(count(news, 'pushed'), QUEUE);
+    assert.ok(news.includes('served') && !news.includes('elbow'));
+    const rude = new Wheat({ random: seeded(3) });
+    news = play(rude, ({ guest: { does } }, t) => ({ a: does === 'looks' && Math.floor(t * 60) % 2 === 0 }), 3);
+    assert.ok(news.includes('elbow') && rude.slips > 0);
+    assert.equal(rude.phase, 'QUEUE');
+    news = play(new Wheat({ random: seeded(3) }), () => ({}), 40);
+    assert.ok(count(news, 'moves') === QUEUE && news.includes('gone'), 'whoever does nothing gets on as well, only later');
+});
+
+test('the glass: further and further, but never too far', () => {
+    const glass = () => Object.assign(new Wheat({ random: seeded(3) }), { phase: 'GLASS' });
+    const calm = glass();
+    const news = play(calm, ({ tilt, need }) => ({ a: tilt - need < ROOM / 2 }));
+    assert.ok(news.includes('empty') && !news.includes('sneeze') && calm.over && calm.left === 0);
+    assert.ok(calm.age > 2 && calm.age < 5, `${calm.age} s`);
+    const greedy = glass();
+    assert.ok(count(play(greedy, () => ({ a: true })), 'sneeze') >= 1);
+    assert.ok(greedy.age > calm.age + 1.5, 'foam in the nose takes longer');
+});
+
+test('the cans: from the bottom, with a calm hand, and nothing stays in the air', () => {
+    const falls = (x, y) => { const alley = Object.assign(new Alley({ random: seeded(1) }), { ball: { x, y, age: 1 }, balls: 2 }); const news = alley.update(DT, { freshA: false, pulse: 0 }); alley.stands.forEach((stands, i) => { if (stands) assert.ok(PYRAMID[i][2].every((below) => alley.stands[below]), 'a can hangs in the air'); }); assert.ok(news.includes(alley.left < 6 ? 'hit' : 'thud')); return 6 - alley.left; };
+    assert.deepEqual([[-9.5, 10], [0, 10], [19, 10], [0, 30], [0, 52], [50, 10]].map((at) => falls(...at)), [5, 4, 3, 3, 1, 0], 'whoever hits between two at the bottom has nearly all of them');
+    const wide = (pulse) => { const alley = new Alley({ random: seeded(5) }); let far = 0; for (let t = 0; t < 4; t += DT) { alley.update(DT, { freshA: false, pulse }); far = Math.max(far, Math.abs(alley.aim.x)); } return far; };
+    assert.ok(wide(0.9) > wide(0.1) * 2, 'the pulse is in the hand');
+    const blind = new Alley({ random: seeded(9) });
+    const news = play(blind, () => ({}), 30);
+    assert.equal(count(news, 'throw'), 3, 'they go off by themselves at last');
+    assert.equal(blind.laps, blind.left);
+});
+
+test('the sausage: blow, bite, chew; and both of them are worth it', () => {
+    const eats = (kind) => { const grill = new Grill(); const news = play(grill, ({ kind: has, heat, chewing, blowing }, t) => { const now = Math.floor(t * 30) % 2 === 0; return has ? { a: now && heat <= HOT && !chewing, b: now && heat > HOT && !blowing } : { a: now && kind === 'short', b: now && kind === 'long' }; }); return { grill, news }; };
+    const [short, long] = ['short', 'long'].map(eats);
+    assert.equal(count(short.news, 'bite'), SAUSAGES.short.bites);
+    assert.equal(count(long.news, 'bite'), SAUSAGES.long.bites);
+    assert.ok(!long.news.includes('burnt') && long.grill.age > short.grill.age + 1);
+    const hasty = new Grill();
+    assert.ok(play(hasty, (_, t) => ({ a: Math.floor(t * 12) % 2 === 0 })).includes('burnt'));
+    const fed = new Grill();
+    assert.ok(play(fed, () => ({}), 40).includes('eaten') && fed.kind === 'long', 'the cook has a big heart');
+    const median20 = (sausage) => median(Array.from({ length: 60 }, (_, i) => { const runner = new Runner({}, obstacles(dice(i * 3 + 1)), { random: dice(i + 5) }); const bot = legs('regular', seeded(i + 1), { sausage }); runner.start(); while (runner.does !== DOES.DONE) { const { runs, jumps } = bot(runner); runner.update(DT, runs, jumps); } return runner.time; }));
+    assert.ok(Math.abs(median20('short') - median20('long')) < 3, 'neither of them is the only right one');
+});
+
+test('the high striker: the right moment, a hot heart and half a metre', () => {
+    const strikes = (wanted, pulse, power = 0) => { const striker = new Striker({ power }); const news = play(striker, ({ does, raised }, t) => ({ a: does === 'RAISES' ? raised < wanted : does === 'READY' && Math.floor(t * 60) % 2 === 0 }), 40, pulse); return { striker, news }; };
+    assert.equal(strikes(0.62, 0.9).striker.strokes, 1, 'one stroke, DING');
+    assert.ok(strikes(0.62, 0.9).news.includes('bell'));
+    assert.ok(strikes(0.62, 0.05).striker.strokes > strikes(0.62, 0.9).striker.strokes);
+    assert.ok(strikes(0.62, 0.2, SAUSAGES.long.power).striker.strokes < strikes(0.62, 0.2).striker.strokes);
+    assert.ok(strikes(0.2, 0.5).news.includes('smith'), 'and whoever cannot do it is helped');
+    assert.ok(play(new Striker(), () => ({}), 20).includes('smith'));
+});
+
+test('a lap round the heap for every can, and the goose sees to it', () => {
+    const runner = new Runner({}, [], { random: seeded(2) });
+    runner.start();
+    let laps = 0;
+    let most = 0;
+    while (runner.does !== DOES.DONE && runner.time < 200) { laps += runner.update(DT, runner.pulse < 0.7, false).filter((what) => what === 'lap').length; most = Math.max(most, runner.laps); }
+    assert.equal(laps, runner.cans);
+    assert.equal(most, runner.cans);
+    assert.ok(runner.snack && runner.splits.length === 5);
+});
+
 // --- Who gets how far -------------------------------------------------------------------------------------------------
 
 test('practice helps: every level is faster than the one below it, and thinking beats holding', () => {
     const times = (level, promille) => Array.from({ length: 50 }, (_, i) => evening(typeof level === 'string' ? level : level(), i * 3 + 1, promille).time);
     const [first, guest, regular, champion] = LEVELS.map((level) => median(times(level)));
-    assert.ok(first > guest + 4 && guest > regular + 2 && regular > champion + 0.8, `${[first, guest, regular, champion]}`);
+    assert.ok(first > guest + 7 && guest > regular + 1.5 && regular > champion + 0.8, `${[first, guest, regular, champion]}`);
     const holds = median(times(() => () => ({ runs: true, jumps: false })));
-    const hammers = median(times(() => (runner) => ({ runs: true, jumps: Math.floor(runner.time * 12) % 2 === 0 })));
+    const hammers = median(times(() => (runner) => ({ runs: Math.floor(runner.time * 12) % 2 === 0, jumps: Math.floor(runner.time * 12) % 2 === 1 })));
     const nothing = median(times(() => () => ({ runs: false, jumps: false })));
-    assert.ok(holds > guest + 12, `hold: ${holds}`);
-    assert.ok(hammers > guest + 6, `hammer: ${hammers}`);
-    assert.ok(nothing > 95 && nothing < 130, `nothing: ${nothing}`);
+    assert.ok(holds > guest + 40, `hold: ${holds}`);
+    assert.ok(hammers > guest + 25, `hammer: ${hammers}`);
+    assert.ok(nothing > 150 && nothing < 200, `nothing: ${nothing}, and even so one gets there`);
     assert.ok(Math.min(...times('champion')) > fairRun.record - 3, 'the record takes a good evening');
     assert.ok(median(times('regular', 2.4)) > regular + 0.6, 'too much is too much');
 });
 
 test('the frame rate makes no difference', () => {
-    const at = (rate) => { const runner = new Runner({}, []); runner.start(); while (runner.does !== DOES.DONE) runner.update(1 / rate, runner.pulse < 0.8 && Math.floor(runner.time / 4) % 2 === 0, false); return runner.time; };
+    const at = (rate) => { const runner = new Runner({}, [], { open: [] }); runner.start(); while (runner.does !== DOES.DONE) runner.update(1 / rate, runner.pulse < 0.8 && Math.floor(runner.time / 4) % 2 === 0, false); return runner.time; };
     assert.ok(Math.abs(at(30) - at(144)) < 0.6);
 });
 
 test('points: the faster the more', () => {
-    const scores = [54, 58, 62, 67, 79, 112].map(scoreOf);
+    const scores = [68, 74, 79, 85, 92, 130].map(scoreOf);
     scores.slice(1).forEach((score, i) => assert.ok(score < scores[i]));
-    assert.ok(scores[0] > 9.5 && scores.at(-1) >= 1 && scores.at(-1) < 1.6 && scoreOf(20) === 10);
+    assert.ok(scores[0] > 9 && scores.at(-1) >= 1 && scores.at(-1) < 1.6 && scoreOf(20) === 10);
 });
 
 // --- From the card to the finish ------------------------------------------------------------------------------------------
@@ -229,7 +319,7 @@ test('the fastest so far runs along as a shadow, and a new evening has none', ()
     assert.deepEqual(second.run.runner.way, first.run.runner.way, 'the same way');
     second.until('PLAYING');
     let far = 0;
-    while (second.runner.phase !== 'FINISHED') { second.go(); const at = second.run.ghostAt(); assert.ok(at.x >= far - 25, `${at.x} after ${far}`); far = Math.max(far, at.x); }
+    while (second.runner.phase !== 'FINISHED') { second.go(); const at = second.run.ghostAt(); assert.ok(at.x >= far - 125, `${at.x} after ${far}`); far = Math.max(far, at.x); }
     assert.ok(far >= LENGTH - 1, 'the shadow is there as well');
     assert.ok(second.run.runner.time > time);
 
@@ -242,10 +332,20 @@ test('everything that is said fits where it is written', () => {
     const fits = (text, width, size = 7) => assert.ok(textWidth(text, `${size}px monospace`) <= width, `"${text}" is ${textWidth(text, `${size}px monospace`)} px wide`);
     for (const { says } of Object.values(KINDS)) fits(says, 114, 6);
     for (const { text } of fairRun.rules) fits(text, 190);
+    const { run } = turn('sepp');
+    for (const time of [60, 70, 80, 95, 160]) {
+        Object.assign(run.runner, { time, hits: 12, slips: 11 });
+        const { rating, details } = run.outcome();
+        fits(`${rating}  |  ${details}`, 200);
+    }
     const { runner } = on();
     for (const does of Object.values(DOES)) for (const pulse of [0, 0.9]) {
         Object.assign(runner, { does, pulse });
-        for (const word of wordsFor({ runner, started: true })) fits(word, 45, 6);
+        if (does !== DOES.STOPS) for (const word of wordsFor({ runner, started: true })) fits(word, 45, 6);
+    }
+    for (const id of Object.keys(OPEN)) {
+        const guest = evening('first', 5, 0, (one) => { if (one.does === DOES.STOPS && one.station.id === id) for (const word of wordsFor({ runner: one, started: true })) fits(word, 45, 6); });
+        assert.equal(guest.does, DOES.DONE);
     }
 });
 
@@ -308,7 +408,7 @@ test('the whole way can be painted, narrow and wide, at any hour', () => {
     view.wing = before;
     let n = 0;
     while (prepare(paint, n)) n++;
-    assert.equal(n, (PROPS.length + STATIONS.length) * 2);
+    assert.equal(n, (PROPS.length + STATIONS.length) * 2 + 1);
 });
 
 test('everything that gets in the way can be painted in every moment, and stands there when it is in the way', () => {

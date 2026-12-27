@@ -565,22 +565,26 @@ async function fairTurn(page, { shots = false, first = false } = {}) {
         assert.equal(await song(page), null, 'the band goes on while paused');
         await tapStart(page); // RESUME is preselected
         await page.waitForFunction(() => window.app.resumeTimer <= 0 && !window.app.menu.isOpen);
-        await page.waitForFunction(() => window.app.runner.run.runner.x > 2600, null, { timeout: 60000 });
-        await shot(page, '79d_run_cows');
-        await past(4);
+        for (const [id, phase] of [['wheat', 'GLASS'], ['cans', null], ['sausages', null], ['lukas', null]]) {
+            await page.waitForFunction(([id, phase]) => { const { station } = window.app.runner.run.runner; return station?.id === id && (!phase || station.rules.phase === phase); }, [id, phase], { timeout: 90000 });
+            await sleep(700);
+            await shot(page, `79d_run_${id}`);
+        }
+        await page.waitForFunction(() => window.app.runner.run.runner.splits.length === 4 && !window.app.runner.run.runner.station, null, { timeout: 60000 });
         await shot(page, '79e_run_dawn');
     }
-    await turnPhase(page, 'FINISHED', 200000);
+    await turnPhase(page, 'FINISHED', 300000);
     await sleep(900);
     if (shots) await shot(page, '79f_run_finish');
     await toResultCard(page);
     if (shots) await shot(page, '79g_run_result');
-    const { splits, time, hits } = await page.evaluate(() => { const { splits, time, hits } = window.app.runner.run.runner; return { splits: splits.length, time, hits }; });
+    const { splits, time, hits, cans, snack } = await page.evaluate(() => { const { splits, time, hits, cans, snack } = window.app.runner.run.runner; return { splits: splits.length, time, hits, cans, snack }; });
     assert.equal(splits, 5, 'five stations');
-    assert.ok(time > 45 && time < 110, `${time} s`);
+    assert.ok(cans !== null && snack, 'nobody gets past the alley and the sausages');
+    assert.ok(time > 55 && time < 140, `${time} s`);
     await tapStart(page);
     await throughJury(page, { shots: false });
-    return `${time.toFixed(1)} s, ${hits} bumps`;
+    return `${time.toFixed(1)} s, ${hits} bumps, ${cans} cans left, a ${snack} sausage`;
 }
 
 /** Three cans each behind the tent. The left one knows how it is done, the right one has never done it before. */

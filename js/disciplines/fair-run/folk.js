@@ -87,7 +87,7 @@ const JOBS = { runner: job('runner', RUNNER), folk: job('folk', FOLK) };
 export const POSES = { runner: Object.keys(RUNNER), folk: Object.keys(FOLK) };
 
 function drawSprite(ctx, look, kind, pose, x, y, { flip = false, shown = CELL } = {}) {
-    const { image, data } = athleteSheet(look, JOBS[kind]);
+    const { image, data } = athleteSheet(look, JOBS[kind] ?? null);
     const { x: sx, y: sy } = data.frames[pose].frame;
     ctx.save();
     ctx.translate(Math.round(x), Math.round(y) - FOOT.y);
@@ -97,10 +97,10 @@ function drawSprite(ctx, look, kind, pose, x, y, { flip = false, shown = CELL } 
 }
 
 /** Where the middle of the face is in a pose of the runner, from the middle of the feet. */
-export const faceOf = (pose) => { const [cx, oy, lean = 0] = RUNNER[pose].at; return RUNNER[pose].turned ? { x: 47 - 18 - FOOT.x, y: -8 } : { x: cx + lean - FOOT.x, y: 18 + oy - FOOT.y }; };
+export const faceOf = (pose) => { if (!RUNNER[pose]) return { x: 1, y: -29 }; const [cx, oy, lean = 0] = RUNNER[pose].at; return RUNNER[pose].turned ? { x: 47 - 18 - FOOT.x, y: -8 } : { x: cx + lean - FOOT.x, y: 18 + oy - FOOT.y }; };
 
-/** A contestant; (x, y) is the middle of the feet. */
-export const drawRunner = (ctx, lookId, pose, x, y, o) => drawSprite(ctx, getLook(lookId), 'runner', pose, x, y, o);
+/** A contestant; (x, y) is the middle of the feet. Whoever has a mallet in their hands comes from the sheet of the opening. */
+export const drawRunner = (ctx, lookId, pose, x, y, o) => drawSprite(ctx, getLook(lookId), RUNNER[pose] ? 'runner' : 'mallet', pose, x, y, o);
 /** Somebody from the village; `shown`: so many rows from the hat downwards, for whoever stands behind a counter. */
 export const drawFolk = (ctx, look, pose, x, y, o) => drawSprite(ctx, look, 'folk', pose, x, y, o);
 

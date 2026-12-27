@@ -56,6 +56,15 @@ function goose(ctx, x, y, time, c, angry) {
     for (const s of [0, 1]) if (angry) box(ctx, c([7, 7, 7]), x + 2 + s * 4, y - 20 - step * 2 + s * 2, 5, 6);
 }
 
+/** Whoever is chased by her; she looks to the left, or to the right with `flip`. */
+export function drawGoose(ctx, x, y, { time, light, angry = false, flip: turned = false }) {
+    ctx.save();
+    ctx.translate(x, y);
+    if (turned) ctx.scale(-1, 1);
+    goose(ctx, 0, 0, time, (colour) => litStyle(rgb(colour), light), angry);
+    ctx.restore();
+}
+
 /** The bass drum, the trumpet, the tuba: what a folk figure of the band has with it. */
 function instrument(ctx, n, x, y, c, time) {
     if (n === 1) { disc(ctx, '#000000', x + 8, y - 20, 10); disc(ctx, c([7, 7, 6]), x + 8, y - 20, 9); disc(ctx, c([6, 1, 1]), x + 8, y - 20, 9 - 6); if (flip(time, 4)) box(ctx, c([6, 4, 2]), x + 14, y - 31, 2, 8); }

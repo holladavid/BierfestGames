@@ -54,6 +54,7 @@ async function measure([files, fading]) {
     const cans = await import('/js/disciplines/can-stab/sounds.js');
     const outside = await import('/js/disciplines/can-stab/trickNoises.js');
     const race = await import('/js/disciplines/fair-run/sounds.js');
+    const stops = await import('/js/disciplines/fair-run/stations/sounds.js');
     const training = await import('/js/shared/training/sounds.js');
     const morning = await import('/js/shared/tent/morningSounds.js');
     const { RITUALS, ritualOf } = await import('/js/shared/athlete/rituals/index.js');
@@ -254,6 +255,7 @@ async function measure([files, fading]) {
         'run: a foot, running': (s) => race.playFoot(s, 1, true),
         'run: a station, faster': (s) => race.playSplit(s, true),
         'run: a station, slower': (s) => race.playSplit(s, false),
+        ...Object.fromEntries(Object.entries(stops).map(([name, play]) => [`stop ${name.slice(4).toLowerCase()}`, (s) => play(s)])),
         // before a turn: what each of the sixteen does, and the hand from close up
         ...Object.fromEntries(Object.entries({ ...RITUALS, smith: ritualOf({ id: 'smith' }), burgl: ritualOf({ id: 'burgl' }) }).flatMap(([id, { cues }]) => cues.map(([at, play]) => [`${id} at ${at.toFixed(2)}`, play]))),
         // behind the tent: what each of them drinks

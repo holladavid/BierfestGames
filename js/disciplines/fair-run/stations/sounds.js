@@ -1,0 +1,180 @@
+import { shout } from '../../../shared/tent/tentSounds.js';
+import { at } from '../../../shared/trickSounds.js';
+
+// What one hears at the stations: elbows, tin, fat on embers, and a bell that everybody has been waiting for.
+
+const dry = { echo: 0 };
+const noise = (synth, when, length, volume, freq, q = 1, kind = 'bandpass') => synth.playNoise(when, length, volume, null, freq, kind, q);
+
+// --- The wheat beer stand -----------------------------------------------------------------------------------------
+
+/** "Hm?": the neck of somebody who has noticed something. */
+export function playTurn(synth) {
+    shout(synth, 0, { pitch: 196, to: 294, length: 0.14, volume: 0.15, vowel: 'u' });
+}
+
+/** Past somebody who has a big belly: cloth on cloth, and "'scuse me". */
+export function playShuffle(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    for (let i = 0; i < 5; i++) noise(synth, now + i * 0.05, 0.05, 0.34 - (i % 2) * 0.1, 1300 + i * 260, 1.2);
+    shout(synth, 0.06, { pitch: 330, to: 294, length: 0.12, volume: 0.1, vowel: 'e' });
+}
+
+/** An elbow, and what comes with it. */
+export function playElbow(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    noise(synth, now, 0.08, 0.5, 700);
+    synth.playTone(196, now, 0.09, 0.26, 0, 'marimba', null, 0, dry);
+    shout(synth, 0.06, { pitch: 233, to: 262, length: 0.22, volume: 0.24, vowel: 'e' });
+    shout(synth, 0.3, { pitch: 262, to: 165, length: 0.3, volume: 0.2, vowel: 'o' });
+}
+
+/** A full glass on wood, and it rings a little. */
+export function playServed(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    noise(synth, now, 0.05, 0.38, 900);
+    [[1568, 0.02], [2349, 0.05], [3136, 0.08]].forEach(([freq, after]) => synth.playTone(freq, now + after, 0.3, 0.13, 0, 'vibes', null, 0, { echo: 0.1 }));
+}
+
+/** One gulp of half a litre; `left` 1..0: the emptier the glass, the higher. */
+export function playGulp(synth, left = 1) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    const from = 300 + (1 - left) * 260;
+    for (let i = 0; i < 4; i++) synth.playTone(from * (1 + i * 0.16), now + i * 0.022, 0.028, 0.18, 0, 'whistle', null, 0, dry);
+    noise(synth, now + 0.02, 0.07, 0.24, 820 + (1 - left) * 500, 3);
+}
+
+/** Aah... aah... TSCHI, with foam. */
+export function playSneeze(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    shout(synth, 0, { pitch: 262, to: 392, length: 0.16, volume: 0.14, vowel: 'a' });
+    noise(synth, now + 0.2, 0.3, 0.36, 4200, 0.7);
+    noise(synth, now + 0.2, 0.12, 0.3, 1700);
+    shout(synth, 0.21, { pitch: 440, to: 196, length: 0.24, volume: 0.22, vowel: 'i' });
+}
+
+/** Everything down, and the glass as well. */
+export function playAah(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    shout(synth, 0.04, { pitch: 247, to: 175, length: 0.4, volume: 0.2, vowel: 'a' });
+    noise(synth, now + 0.3, 0.05, 0.4, 1000);
+    synth.playTone(2093, now + 0.3, 0.2, 0.14, 0, 'vibes', null, 0, dry);
+}
+
+// --- The tin can alley ----------------------------------------------------------------------------------------------
+
+export function playThrow(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    for (let i = 0; i < 6; i++) noise(synth, now + i * 0.035, 0.05, 0.16 + Math.sin((i / 5) * Math.PI) * 0.16, 900 + i * 420, 2);
+}
+
+/** So many cans at once: each has its own opinion. */
+export function playCans(synth, n = 3) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    noise(synth, now, 0.05, 0.5, 2600);
+    for (let i = 0; i < n * 3; i++) {
+        const after = 0.02 + i * 0.045 + (i % 3) * 0.012;
+        const volume = 0.2 * (1 - i / (n * 3 + 3));
+        synth.playTone(880 + ((i * 7) % 5) * 190, now + after, 0.07, volume, 0, 'marimba', null, 0, dry);
+        noise(synth, now + after, 0.03, volume * 1.5, 3300 + ((i * 5) % 4) * 600, 2.2);
+    }
+}
+
+/** Only canvas, and it has been expecting that. */
+export function playCanvasThud(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    noise(synth, now, 0.1, 0.46, 560);
+    synth.playTone(147, now, 0.12, 0.24, 0, 'marimba', null, 0, dry);
+    for (let i = 0; i < 4; i++) noise(synth, now + 0.1 + i * 0.05, 0.05, 0.14 - i * 0.03, 1500);
+}
+
+// --- The sausage stand --------------------------------------------------------------------------------------------------
+
+/** Off the grate and into the roll. */
+export function playSizzle(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    for (let i = 0; i < 9; i++) noise(synth, now + i * 0.05, 0.06, 0.21 - i * 0.016, 5200 - (i % 3) * 700, 1, i % 2 ? 'highpass' : 'bandpass');
+    synth.playTone(740, now, 0.06, 0.18, 0, 'marimba', null, 0, dry);
+}
+
+/** Pfff. */
+export function playBlow(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    noise(synth, now, 0.14, 0.36, 1900, 0.8);
+    noise(synth, now + 0.04, 0.12, 0.2, 3600, 1);
+}
+
+/** The skin cracks, as it should. */
+export function playSnap(synth, n = 0) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    noise(synth, now, 0.03, 0.5, 2700, 1.6);
+    synth.playTone(494 + (n % 3) * 62, now, 0.05, 0.22, 0, 'marimba', null, 0, dry);
+    [0.09, 0.17].forEach((after) => noise(synth, now + after, 0.05, 0.22, 900, 2));
+}
+
+/** HOT! HOT! HOT! */
+export function playHot(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    noise(synth, now, 0.4, 0.2, 5600, 1, 'highpass');
+    [0.05, 0.3, 0.55].forEach((after, i) => shout(synth, after, { pitch: 392 + i * 40, to: 494 + i * 40, length: 0.17, volume: 0.2, vowel: 'a' }));
+    for (let i = 0; i < 6; i++) noise(synth, now + 0.75 + i * 0.05, 0.04, 0.16, 2200, 1.4);
+}
+
+/** Too much at once. */
+export function playChoke(synth) {
+    [0, 0.16, 0.34].forEach((after, i) => shout(synth, after, { pitch: 247 - i * 20, to: 185, length: 0.1, volume: 0.19, vowel: 'o' }));
+    const now = at(synth, 0);
+    if (now === null) return;
+    [0, 0.16, 0.34].forEach((after) => noise(synth, now + after, 0.08, 0.34, 1200));
+}
+
+/** A short one, from the depth of half a metre; `long`: a longer one. */
+export function playBelch(synth, long = false) {
+    const length = long ? 0.6 : 0.3;
+    shout(synth, 0, { pitch: 123, to: 87, length, volume: 0.26, vowel: 'a' });
+    const now = at(synth, 0);
+    if (now === null) return;
+    for (let i = 0; i < length * 24; i++) synth.playTone(420 - i * 8 + (i % 3) * 44, now + i / 24, 0.03, 0.14, 0, 'lead', null, 0, dry);
+}
+
+// --- The high striker ------------------------------------------------------------------------------------------------------
+
+/** The mallet goes up, and so does everything else. */
+export function playRaise(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    for (let i = 0; i < 9; i++) synth.playTone(220 * 1.07 ** i, now + i * 0.065, 0.05, 0.13, 0, 'lead', null, 0, dry);
+    shout(synth, 0, { pitch: 147, to: 233, length: 0.45, volume: 0.13, vowel: 'u' });
+}
+
+/** Wood on rubber, and then the weight whistles as far up as it gets: `high` 0..1. */
+export function playStrike(synth, high = 1) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    noise(synth, now, 0.09, 0.6, 620);
+    synth.playTone(131, now, 0.16, 0.34, 0, 'marimba', null, 0, dry);
+    const steps = Math.max(3, Math.round(12 * high));
+    for (let i = 0; i < steps; i++) synth.playTone(523 * 2 ** ((i / 12) * 1.5), now + 0.04 + i * 0.032, 0.034, 0.17, 0, 'whistle', null, 0, dry);
+    if (high < 0.99) for (let i = 0; i < 6; i++) synth.playTone(523 * 2 ** ((steps / 12) * 1.5) * 0.9 ** i, now + 0.46 + i * 0.05, 0.045, 0.12, 0, 'whistle', null, 0, dry);
+}
+
+/** The bell. All of them have heard it, in the Lower Village as well. */
+export function playBell(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    for (const after of [0, 0.13, 0.26]) [[1047, 0.9, 0.16], [2637, 0.6, 0.12], [4186, 0.3, 0.06]].forEach(([freq, length, volume]) => synth.playTone(freq, now + after, length, volume * (1 - after), 0, 'vibes', null, 0, { echo: 0.25 }));
+    noise(synth, now, 0.03, 0.4, 5200, 1.4);
+}

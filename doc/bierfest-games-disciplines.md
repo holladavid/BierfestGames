@@ -34,7 +34,7 @@ interface IDiscipline {
 
 ## 2. Spezifikation der Disziplinen
 
-> **Fahrplan:** Trichter-Exen, Masskrug-Stemmen und Fingerhakeln sind spielbar (`v0.6.0`), das Kronkorkenschnippen und das Dosenstechen auch. Vom Finale, dem Volksfestlauf, steht der Lauf selbst. Es folgen seine Stationen, Boxenstopp und Karussell; ein bis zwei weitere Disziplinen kommen später davor.
+> **Fahrplan:** Trichter-Exen, Masskrug-Stemmen und Fingerhakeln sind spielbar (`v0.6.0`), das Kronkorkenschnippen und das Dosenstechen auch. Vom Finale, dem Volksfestlauf, stehen der Lauf und vier Stationen. Es folgen Boxenstopp und Karussell; ein bis zwei weitere Disziplinen kommen später davor.
 >
 > **Training:** Jede Disziplin lässt sich einzeln üben (Titelbild, `TRAINING` oder Taste `T`): Figur, Pegel (nüchtern, 0,8 ‰, 1,6 ‰) und bei Fingerhakeln, Kronkorken und Dosenstechen ein Freund sind frei wählbar. Gewertet wird mit denselben Punkten wie am Abend, aber ohne Jury. Weltrekorde zählen nicht, der eigene Bestwert schon. Logik in `js/core/Training.js`, geprüft in `tests/training.test.mjs`.
 >
@@ -214,7 +214,7 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 ### Disziplin 6, das Finale: „Der Volksfestlauf“ (*The Fair Run*)
 *Laufen, stehen bleiben, ruhige Hand beweisen, weiterlaufen: wie der Biathlon in „Winter Games“, nur mit Weißbier. Los geht es um Mitternacht, im Ziel geht die Sonne auf.*
 
-> **Stand:** Der Lauf ist spielbar, `js/disciplines/fair-run/`. Die Regeln stehen ohne Bild und Ton in `course.js` (Strecke, Hindernisse) und `Runner.js` (Beine, Puls, Missgeschicke), der Ablauf in `FairRun.js`. Was man sieht: `backdrop.js` (Himmel, Alpen, Dorf), `rides.js` (Fahrgeschäfte), `stalls.js` und `sights.js` (Buden und Sehenswürdigkeiten), `ground.js` (der Weg), `things.js` (was im Weg ist), `folk.js` (alle Figuren von der Seite), `scene.js` (alles zusammen), `hud.js`. Geprüft in `tests/fair-run.test.mjs`, simulierte Läufer in `tests/run-bots.mjs`.
+> **Stand:** Der Lauf ist spielbar, `js/disciplines/fair-run/`. Die Regeln stehen ohne Bild und Ton in `course.js` (Strecke, Hindernisse) und `Runner.js` (Beine, Puls, Missgeschicke), der Ablauf in `FairRun.js`. Was man sieht: `backdrop.js` (Himmel, Alpen, Dorf), `rides.js` (Fahrgeschäfte), `stalls.js` und `sights.js` (Buden und Sehenswürdigkeiten), `ground.js` (der Weg), `things.js` (was im Weg ist), `folk.js` (alle Figuren von der Seite), `scene.js` (alles zusammen), `hud.js`. Die Stationen liegen in `stations/`. Geprüft in `tests/fair-run.test.mjs`, simulierte Läufer in `tests/run-bots.mjs`.
 
 *   **Einer nach dem anderen**, der Letzte der Gesamttabelle zuerst, der Führende zuletzt (`chase: true`).
 *   **Zwei Knöpfe:** **A halten** = rennen (118 px/s), loslassen = traben (62 px/s). **B** = springen, 0,6 s in der Luft.
@@ -233,17 +233,30 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 *   **Strecke:** gut 1000 m in fünf Abschnitten: Festzelt, Budengasse, Vieh, Technik, Morgen hinter den Wohnwagen.
 *   **Licht:** neun Stufen von Mitternacht bis Sonnenaufgang, jede nur eine andere Palette (`fair0` bis `fair8`, `far0` bis `far8` in `render/light.js`, Bilder in `render/plate.js`). Beim Training ist es Vormittag.
 *   **Musik:** Offenbachs *Höllengalopp*, so schnell wie der Puls (`MusicPlayer.setPace()`).
-*   **Wertung, vorläufig:** `1 + 8,8 · e^(−(Zeit − 55) / 17)`: 55 s sind 9,8, 60 s 7,6, 65 s 5,9, 76 s 3,6 Punkte. Fehler sind Zusammenstöße und Seitenstechen. **Weltrekord:** 54,0 s.
-*   **Wie viele schaffen sie?** Simulierte Läufer (Mitte): Anfänger 76 s, Partygast 65 s, Stammgast 60 s, Champion 58 s. Nur den Knopf halten: 87 s. Nichts tun: 108 s.
-*   **Alkohol-Auswirkung, vorläufig:** −0,1 ‰, denn unterwegs gibt es noch nichts. Ausdauer lässt den Puls langsamer steigen, schlechte Balance macht das Tempo kleiner.
+*   **Wertung, vorläufig:** `1 + 8,8 · e^(−(Zeit − 67) / 22)`: 67 s sind 9,8, 74 s 7,4, 79 s 6,1, 92 s 3,8 Punkte. Fehler sind Zusammenstöße, Seitenstechen und Patzer an den Stationen. **Weltrekord:** 66,0 s.
+*   **Wie viele schaffen sie?** Simulierte Läufer (Mitte): Anfänger 92 s, Partygast 79 s, Stammgast 76 s, Champion 74 s. Auf beide Knöpfe hämmern: 120 s. Nur den Knopf halten: 148 s. Nichts tun: 181 s, und auch so kommt man ins Ziel.
+*   **Alkohol-Auswirkung:** +0,5 ‰, das Weizen. Ausdauer lässt den Puls langsamer steigen, schlechte Balance macht das Tempo kleiner, schlechte Technik den Ring beim Dosenwerfen größer, und Kraft hilft am Lukas.
+
+**Die vier Stationen** (Regeln ohne Bild in `stations/`, die Uhr läuft weiter, der Puls sinkt derweil):
+
+| Station | Was man tut | Was schiefgeht | Puls |
+| :--- | :--- | :--- | :--- |
+| **Weizenstand** (`Wheat.js`) | Drei Leute in der Schlange: **A**, solange der Vordermann wegschaut (erst „?“, dann „!“). Dann das Glas: **A halten** kippt es. Je leerer, desto weiter muss es | Ellbogen und ein Platz zurück; zu weit gekippt: Schaum in der Nase, Niesen, 1 s | egal |
+| **Dosenwerfen** (`Alley.js`) | Der Ring kreist über den sechs platten Dosen vom Dosenstechen, **A** wirft. Drei Bälle. Wer unten zwischen zwei trifft, räumt fünf ab | Jede Dose, die stehen bleibt: eine Runde um den Misthaufen, mit Gans | **ruhig:** Der Ring wird bis zu viermal so groß und schneller |
+| **Würstchen** (`Grill.js`) | **A** = Wiener (4 Bissen, Puls steigt danach 10 % langsamer), **B** = halber Meter (9 Bissen, viel mehr Luft, Kraft für den Lukas). Dann **B** pusten, **A** beißen | Zu heiß: Zunge verbrannt, 1,1 s. Zu schnell: verschluckt | egal |
+| **Hau den Lukas** (`Striker.js`) | **A halten** holt aus, im richtigen Moment loslassen. So oft, bis die Glocke läutet; jeder Schlag treibt den Puls | Zu früh oder zu spät: „ONLY GRANDMA!“ | **hoch** hilft, der halbe Meter auch |
+
+*   **Niemand bleibt stecken.** Die Schlange rückt von selbst nach, der Ball fliegt nach 5 s allein, der Koch füttert, und nach 5 s oder sieben Schlägen macht es der Schmied mit einem Finger. Alles davon ist langsamer als selber machen.
+*   **Wiener oder halber Meter** ist ungefähr gleich schnell (Unterschied in der Simulation unter 2 s). Schwer im Magen liegt der halbe Meter erst im Karussell (`weight`).
+*   **Die Schlange und das Würfeln** sind für alle an einem Abend gleich (`dice(seed + 7)`).
+*   **Nahaufnahmen:** Weizen, Dosen und Wurst zeigt ein Rahmen in der Mitte (`panel.js`), die Schlange, die Strafrunden und der Lukas bleiben in der Laufansicht (`outside.js`).
 
 **Beschlossen, noch zu bauen** (Reihenfolge der Lieferungen):
 
-1.  **Vier Stationen.** *Weizenstand:* vordrängeln, wenn keiner herschaut, dann exen, ohne dass der Schaum in die Nase steigt. *Dosenwerfen:* drei Bälle auf die platten Dosen vom Dosenstechen, braucht ruhigen Puls; für jede, die stehen bleibt, eine Strafrunde um den Misthaufen, mit Gans. *Würstchenstand:* Wiener oder halber Meter; der halbe Meter gibt Kraft und liegt später schwer. *Hau den Lukas:* Hier hilft hoher Puls; gehauen wird, bis die Glocke läutet.
-2.  **Blase und Boxenstopp.** Sie füllt sich mit allem, was man heute getrunken hat. An den Schildern „WC 2 KM“ biegt man mit B ab. Wer zu lange wartet, wird langsamer, springt nicht mehr, und irgendwann muss er. Das Häusl ist besetzt. Dann hilft nur Kreativität: die Geranien vom Wirt, der Kühler vom Bulldog, die Feuertonne oder die Tuba. Man sieht immer nur Hut oder Frisur hinter der Deckung.
-3.  **Karussell und Ziel.** Bei jeder Runde kommt der Kirchturm vorbei; wer im Walzertakt drauftippt, dem beruhigt sich der Magen. Dann rückwärts, die Drehorgel auch (*Über den Wellen*). Wer speit, verliert einen Punkt. Danach liegen alle im Gras wie nach einem Triathlon, mit karierten Tischdecken als Rettungsdecken.
-4.  **Acht Tricks:** Dieter hält den Platz am Weizenstand frei, die Wurst in einem Zug, ein Ritt auf der verliebten Kuh, eine Rakete über alles hinweg, im Karussell einschlafen, ein Jodler macht den Weg frei, der Engel lässt ein eigenes Häusl herunter, der Lukas mit der Stirn.
-5.  **Außerdem:** Das Finale zählt doppelt. Ab fünf Spielern wird die Strecke kürzer. Das Weizen bringt +0,5 ‰.
+1.  **Blase und Boxenstopp.** Sie füllt sich mit allem, was man heute getrunken hat. An den Schildern „WC 2 KM“ biegt man mit B ab. Wer zu lange wartet, wird langsamer, springt nicht mehr, und irgendwann muss er. Das Häusl ist besetzt. Dann hilft nur Kreativität: die Geranien vom Wirt, der Kühler vom Bulldog, die Feuertonne oder die Tuba. Man sieht immer nur Hut oder Frisur hinter der Deckung.
+2.  **Karussell und Ziel.** Bei jeder Runde kommt der Kirchturm vorbei; wer im Walzertakt drauftippt, dem beruhigt sich der Magen. Dann rückwärts, die Drehorgel auch (*Über den Wellen*). Wer speit, verliert einen Punkt. Danach liegen alle im Gras wie nach einem Triathlon, mit karierten Tischdecken als Rettungsdecken.
+3.  **Acht Tricks:** Dieter hält den Platz am Weizenstand frei, die Wurst in einem Zug, ein Ritt auf der verliebten Kuh, eine Rakete über alles hinweg, im Karussell einschlafen, ein Jodler macht den Weg frei, der Engel lässt ein eigenes Häusl herunter, der Lukas mit der Stirn.
+4.  **Außerdem:** Das Finale zählt doppelt. Ab fünf Spielern wird die Strecke kürzer.
 ---
 
 ## 3. Promille und Lieblingstrunk
@@ -275,7 +288,7 @@ Kraft und Ausdauer steigen anfangs und dann kaum noch, Balance und Technik falle
 | Fingerhakeln | Kraft, Ausdauer, Technik | −0,1 | hilft ein wenig, aber nur einer |
 | Kronkorkenschnippen | Technik | 0 | schadet, je mehr, desto deutlicher |
 | Dosenstechen | Ausdauer, Technik | +0,4 | einer oder zwei helfen ein wenig |
-| Volksfestlauf (Finale, bisher ohne Stationen) | Ausdauer, Balance | −0,1, später +0,5 | einer schadet nicht, viele machen langsam |
+| Volksfestlauf (Finale) | Kraft, Ausdauer, Balance, Technik | +0,5 | hilft am Lukas, stört beim Dosenwerfen; ab dem dritten wird man langsam |
 
 ### Stärke der Getränke
 

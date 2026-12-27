@@ -1,11 +1,13 @@
 import { bodyAt } from '../../shared/promille.js';
-import { KINDS, LENGTH, RUNS, STATIONS, TROTS, blocks, obstacles, placeOf } from './course.js';
+import { HEAP, KINDS, LAP, LENGTH, RUNS, STATIONS, TROTS, blocks, obstacles, placeOf } from './course.js';
+import { KINDS as SAUSAGES } from './stations/Grill.js';
+import { OPEN } from './stations/index.js';
 
 // Somebody who runs across the fair, without a picture and without a sound: a bot can do it as well. One button
 // is for running, the other one for jumping. Running drives up the pulse, trotting brings it down again; whoever
 // overdoes it gets a stitch in the side.
 
-export const DOES = { READY: 'READY', RUNS: 'RUNS', WAITS: 'WAITS', STITCH: 'STITCH', DOWN: 'DOWN', DONE: 'DONE' };
+export const DOES = { READY: 'READY', RUNS: 'RUNS', WAITS: 'WAITS', STITCH: 'STITCH', DOWN: 'DOWN', STOPS: 'STOPS', LAPS: 'LAPS', DONE: 'DONE' };
 
 const GAINS = 190;              // px/s more every second
 const LOSES = 260;
@@ -32,9 +34,13 @@ export default class Runner {
     /**
      * @param {object} player `promille`: more breath, less balance
      * @param {object[]} way what is in it (course.js)
+     * @param {object} [options] `random` for the stations; `open`: which of them, by id
      */
-    constructor(player, way = obstacles(Math.random)) {
+    constructor(player, way = obstacles(Math.random), { random = Math.random, open = Object.keys(OPEN) } = {}) {
         const body = bodyAt(player.promille);
+        this.body = body;
+        this.random = random;
+        this.open = open;
         this.breath = body.stamina;
         this.balance = body.balance;
         this.way = way;
@@ -55,7 +61,14 @@ export default class Runner {
         this.splits = [];   // s at each station
         this.hits = 0;
         this.stitches = 0;
-        this.was = false;
+        this.was = false;       // whether each button was down the last time
+        this.wasA = false;
+        this.station = null;    // { id, rules } while one is at one of them
+        this.slips = 0;         // what has gone wrong there
+        this.snack = null;      // 'short' or 'long'
+        this.cans = null;       // how many were left standing
+        this.laps = 0;          // still to run round the heap
+        this.lap = 0;           // px of this one
     }
 
     /** Reeling costs a little as well. */
@@ -88,12 +101,22 @@ export default class Runner {
     update(dt, runs, jumps) {
         const news = [];
         const fresh = jumps && !this.was;
+        const freshA = runs && !this.wasA;
         this.was = jumps;
+        this.wasA = runs;
         this.age += dt;
         if (this.does === DOES.READY || this.does === DOES.DONE) return news;
         this.time += dt;
         if (this.safe > 0) this.safe = Math.max(0, this.safe - dt);
 
+        if (this.does === DOES.STOPS) {
+            this.visit(dt, { a: runs, b: jumps, freshA, freshB: fresh, pulse: this.pulse }, news);
+            return news;
+        }
+        if (this.does === DOES.LAPS) {
+            this.goRound(dt, runs, news);
+            return news;
+        }
         if (this.does === DOES.DOWN && this.age >= MISHAPS[this.mishap.how].lasts) {
             this.mishap = null;
             this.safe = SAFE;
@@ -122,12 +145,13 @@ export default class Runner {
     }
 
     breathe(dt, runs, news) {
-        const tries = runs && this.does === DOES.RUNS;
+        const tries = runs && (this.does === DOES.RUNS || this.does === DOES.LAPS);
         const rests = this.does === DOES.DOWN ? 0 : PULSE.trots; // lying in a puddle is no rest
         this.pulse = Math.max(0, this.pulse + (tries ? PULSE.runs / this.breath : -rests) * dt);
         if (this.does === DOES.STITCH) this.pulse = Math.max(this.pulse, STITCH.leaves);
-        if (this.pulse < 1 || this.does !== DOES.RUNS || this.flies) return;
+        if (this.pulse < 1 || this.flies) return;
         this.pulse = 1;
+        if (this.does !== DOES.RUNS) return; // round the heap the goose sees to it that nobody stops
         this.stitches++;
         this.enter(DOES.STITCH);
         news.push('stitch');
@@ -142,14 +166,74 @@ export default class Runner {
         const from = this.x;
         this.x = Math.max(0, this.x + this.speed * dt);
         this.watch(runs, news);
-        for (const { at } of STATIONS) if (from < at && this.x >= at) {
+        for (const { id, at } of STATIONS) if (from < at && this.x >= at) {
             this.splits.push(this.time);
             news.push('split');
+            if (this.open.includes(id)) this.arriveAt(id, at);
         }
         if (this.x < LENGTH) return;
         this.x = LENGTH;
         this.enter(DOES.DONE);
         news.push('finish');
+    }
+
+    // --- At a station ------------------------------------------------------------------------------------------
+
+    arriveAt(id, at) {
+        const { Rules } = OPEN[id];
+        this.x = at;
+        this.speed = 0;
+        this.z = 0;
+        this.rise = 0;
+        this.mishap = null;
+        this.station = { id, rules: new Rules({ random: this.random, technique: this.body.technique, strength: this.body.strength, power: SAUSAGES[this.snack]?.power ?? 0 }) };
+        this.enter(DOES.STOPS);
+    }
+
+    /** What happens there; the pulse comes down meanwhile. */
+    visit(dt, buttons, news) {
+        const { id, rules } = this.station;
+        this.pulse = Math.max(0, this.pulse - OPEN[id].calms * dt);
+        news.push(...rules.update(dt, buttons));
+        this.pulse = Math.min(0.99, this.pulse + (rules.effort ?? 0));
+        if (!rules.over) return;
+        this.slips += rules.slips ?? 0;
+        this.station = null;
+        this.safe = SAFE;
+        this.age = 0;
+        if (id === 'wheat') {
+            const { x, w } = STATIONS.find((one) => one.id === id);
+            this.x = x + w - 24; // at the other end of the counter
+        } else if (id === 'sausages') {
+            this.snack = rules.kind;
+            this.breath *= SAUSAGES[rules.kind].breath;
+        } else if (id === 'cans') {
+            this.cans = rules.left;
+            this.laps = rules.laps;
+        }
+        news.push('leaves');
+        if (!this.laps) {
+            this.enter(DOES.RUNS);
+            return;
+        }
+        this.x = HEAP.x;
+        this.lap = 0;
+        this.speed = TROTS;
+        this.enter(DOES.LAPS);
+    }
+
+    /** Once round the dung heap for every can, and the goose is behind. */
+    goRound(dt, runs, news) {
+        const tries = runs && this.pulse < 1;
+        this.breathe(dt, tries, news);
+        const wanted = tries ? this.top : TROTS;
+        this.speed += Math.sign(wanted - this.speed) * Math.min(Math.abs(wanted - this.speed), GAINS * dt);
+        this.lap += this.speed * dt;
+        if (this.lap < LAP) return;
+        this.lap -= LAP;
+        this.laps--;
+        news.push('lap');
+        if (!this.laps) this.enter(DOES.RUNS);
     }
 
     /** What is in the way, and whether it still is. */
