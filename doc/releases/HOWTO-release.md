@@ -58,7 +58,7 @@ First the automatic checks (CI runs the same ones):
 ```bash
 npm run lint
 npm test
-npm run test:e2e   # once before: npx playwright install chromium
+npm run test:e2e   # about 40 minutes; once before: npx playwright install chromium
 ```
 
 Then by hand what a script cannot judge (sound, real phones), via VS Code Live Server (`http://127.0.0.1:5501`) or `npm run dev`:
@@ -70,6 +70,9 @@ Then by hand what a script cannot judge (sound, real phones), via VS Code Live S
 - [ ] **Warm-Up:** The ritual fits the figure, its noises come on time, the fingers close one after the other, a tap skips it.
 - [ ] **Gameplay (every event, a new one twice):** Runs cleanly without ghost pixels, passes results into **Judges**, changes promille (`BAC`) as announced. `?event=3` starts one of them directly.
 - [ ] **Duel:** Two people at one phone, both fingers down at the same time; with an odd number of players the Smith sits down.
+- [ ] **Table (Bottle Caps):** Up to four flick in turn, five to eight sit down at two tables, and the jury looks at two of them at a time.
+- [ ] **The Fair Run:** All stations, a stop at the loo, the shadow of the fastest from the second run on, the leader last, points twice in the overall table. With five players or more: the short course.
+- [ ] **Training:** Event, figure and head can be chosen, `AGAIN!` starts at once, no world records and no promille.
 - [ ] **Jury:** The rope moves for several fingers at once, and nobody skips the total by hammering.
 - [ ] **Behind the Tent:** The drink fits the figure, the slate tells the truth about the next event, one tap leads on.
 - [ ] **Standings & Podium:** Columns aligned, `B` returns to Lobby from Standings, `REMATCH` asks first, a tap elsewhere continues.

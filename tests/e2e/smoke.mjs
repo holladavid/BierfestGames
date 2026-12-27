@@ -588,7 +588,7 @@ async function fairTurn(page, { shots = false, first = false } = {}) {
     assert.ok(cans !== null && snack, 'nobody gets past the alley and the sausages');
     assert.ok(stops >= 1, 'what is drunk wants out');
     assert.ok(perk && tricks[perk] >= 1, `everybody has a trick, and it happens on every run: ${perk}, ${JSON.stringify(tricks)}`);
-    assert.ok(time > 75 && time < 170, `${time} s`);
+    assert.ok(time > (PLAYERS < 5 ? 75 : 55) && time < 170, `${time} s`); // from five on it is the short course
     await tapStart(page);
     await throughJury(page, { shots: false });
     return `${time.toFixed(1)} s, ${hits} bumps, ${cans} cans left, a ${snack} sausage, ${stops} times to the loo, the trick: ${perk}${spat ? ', umbrellas' : ''}`;

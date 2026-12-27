@@ -318,7 +318,7 @@ Viel ist nur dort gut, wo man Zeit zum Schauen hat.
 
 ## 12. Noch nicht aus einem Guss
 
-Stand 26.12.2026, beim Schreiben dieses Dokuments im Code gefunden. Die rechte Spalte ist jeweils ein **Vorschlag**. Die Jury ist inzwischen erledigt: Vor ihr ziehen das Dorf (mit Waldi) und das Unterdorf (mit Geiß) am Tau.
+Stand 27.12.2026, im Code gefunden; das ist die Liste für den Feinschliff in `v0.8.0`. Die rechte Spalte ist jeweils ein **Vorschlag**. Die Jury ist inzwischen erledigt: Vor ihr ziehen das Dorf (mit Waldi) und das Unterdorf (mit Geiß) am Tau.
 
 | Wo | Was nicht passt | Vorschlag |
 | :--- | :--- | :--- |
