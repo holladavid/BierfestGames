@@ -53,7 +53,7 @@ export default class Head {
         if (me.does === DOES.STAB) return this.stab(dt, me);
         if (me.does === DOES.WAIT) return round.waited >= this.fallsFor && round.waited < this.fallsFor + 0.1;
         if (me.does === DOES.DONE || me.clock < this.reacts) return false;
-        if (this.hides(dt, round.patrol) || me.busy) {
+        if (this.hides(dt, round.patrol, me) || me.busy) {
             this.back = this.late() * 0.6;
             this.drinks = false;
             return false;
@@ -85,15 +85,18 @@ export default class Head {
     }
 
     /** Is that him? */
-    hides(dt, patrol) {
+    hides(dt, patrol, me) {
         if (patrol.visits !== this.visit) {
             this.visit = patrol.visits;
             this.minds = patrol.who === 'host' ? this.random() > this.dreams : this.random() < this.fooled;
             this.knows = this.random() > this.dreams; // that he likes to turn round once more
             this.notices = this.late();
+            this.trusts = this.late(); // somebody helps: also that has to be noticed
         }
         if (!['opens', 'looks', 'turns', 'stands'].includes(patrol.does)) return false;
         this.notices -= dt;
+        this.trusts -= dt;
+        if (me.safe && this.trusts <= 0) return false;
         const gone = patrol.does === 'turns' && !this.knows && patrol.age > this.delay;
         return this.minds && this.notices <= 0 && !gone;
     }

@@ -3,18 +3,19 @@ import { getLook } from '../../shared/athlete/looks.js';
 import { stanceAt } from '../../shared/promille.js';
 import { note } from '../../shared/trickArt.js';
 import { box } from '../../render/woodwork.js';
-import { drawCan, drawKey } from './can.js';
+import { FLATTENS, TOSSES, drawCan, drawKey } from './can.js';
 import { DOES, FULL } from './Drinker.js';
 import { FLOOR, SPOTS } from './yard.js';
+import { trickPose } from './trickPoses.js';
+import { drawBehindTrick, drawInFront } from './trickViews.js';
 import { drawn } from './visitors.js';
 
 // What the two on the trailer do with their hands, their cheeks and the can. Both hold it on the side of the way
 // out, so that the innkeeper sees it first.
 
 export const STABS = 0.3;       // s that the key is on its way
+export { FLATTENS, TOSSES };
 export const OWN = 'korbi';      // has never had to ask anybody for a can
-export const FLATTENS = 0.55;   // s from the tap to a disc on the forehead
-export const TOSSES = 0.4;      // ...and over the shoulder with it
 export const BURP = { swells: 1, blows: 1.7, echoes: [2.35, 2.85], ends: 2.6 }; // s after the last can
 
 const flip = (time, pace) => Math.floor(time * pace) % 2;
@@ -45,6 +46,8 @@ export function poseOf(run, side) {
         return { pose: { ...base, right: { x: 15, y: 9 }, free: HIPS, mouth: 'grin' }, can: { how: 'upright', hand: 'right', dx: 0, dy: -5 } };
     }
     if (run.over) return finale(run, side, base);
+    const trick = trickPose(run, side, base, time);
+    if (trick) return trick;
 
     if (does === DOES.STAB) { // level in front of the belly, and nobody breathes
         const waves = Math.round(Math.sin(time * 6) * 1);
@@ -65,7 +68,7 @@ export function poseOf(run, side) {
     if (drinker.shower > 0) return showered(run, side, base, time);
 
     const cheeks = Math.round(mouth * 4);
-    if (drinker.visible) {
+    if (drinker.drinks) {
         const bursting = mouth >= FULL;
         return {
             pose: {
@@ -80,7 +83,7 @@ export function poseOf(run, side) {
         return { pose: { ...base, right: { x: 13, y: -4 - shakes * 2 }, free: HIPS, puff: cheeks, eyes: 'side', mouth: mouth > 0 ? 'flat' : 'grin', gulp: mouth > 0 ? { at: (time * 5) % 1 } : null }, can: { how: 'upright', hand: 'right', dx: 0, dy: -5 } };
     }
     const swallows = mouth > 0;
-    const watched = run.round.patrol.open > 0;
+    const watched = run.round.patrol.open > 0 && !drinker.covered;
     const face = { puff: cheeks, flush: Math.max(base.flush, Math.round(mouth * 2)), gulp: swallows ? { at: (time * (drinker.gulping === 'quick' ? 6 : 3)) % 1 } : null };
     if (watched) { // never seen a can in all my life
         return { pose: { ...base, ...face, free: { x: -12, y: 20 }, eyes: 'up', mouth: 'kiss', brows: null, bob: 0, sway: giddy + (flip(time, 2) ? 1 : 0) }, can: { how: 'upright', hand: 'behind' }, whistles: !swallows };
@@ -136,9 +139,10 @@ export function drawDrinker(ctx, run, side) {
     if (state.can?.hand === 'behind') { // two thirds of it are hidden by a back
         drawCan(ctx, player, x - dir * (17 + Math.max(0, getLook(player.look).build.waist)), FLOOR - 26, { how: 'upright', left });
     }
+    drawBehindTrick(ctx, run, side);
     const at = drawFrontFigure(ctx, getLook(player.look), x, FLOOR, state.pose);
     if (state.can?.hand === 'ground') drawCan(ctx, player, x + dir * 17, FLOOR - 7, { how: 'upright', left }); // put down for a moment
-    const hand = state.can && at[state.can.hand === 'free' ? 'hand' : 'right'];
+    const hand = { free: at.hand, right: at.right }[state.can?.hand]; // else it is behind them, or on the ground
     if (hand) {
         const { how, dx, dy } = state.can;
         drawCan(ctx, player, hand.x + dx * dir, hand.y + dy, { how, left, dir });
@@ -149,6 +153,7 @@ export function drawDrinker(ctx, run, side) {
     }
     if (state.key && at.right) drawKey(ctx, at.right.x - 1, at.right.y + 7);
     drawExtras(ctx, run, side, state, at, dir);
+    drawInFront(ctx, run, side, at, state);
     return at;
 }
 

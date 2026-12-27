@@ -51,6 +51,7 @@ async function measure([files, fading]) {
     const caps = await import('/js/disciplines/bottle-caps/sounds.js');
     const favours = await import('/js/disciplines/bottle-caps/trickNoises.js');
     const cans = await import('/js/disciplines/can-stab/sounds.js');
+    const outside = await import('/js/disciplines/can-stab/trickNoises.js');
     const training = await import('/js/shared/training/sounds.js');
     const morning = await import('/js/shared/tent/morningSounds.js');
     const { RITUALS, ritualOf } = await import('/js/shared/athlete/rituals/index.js');
@@ -233,6 +234,7 @@ async function measure([files, fading]) {
         ...Object.fromEntries(['Take', 'Horn', 'Moo', 'Ha', 'Phew', 'Battery', 'Cricket'].map((name) => [`cans ${name.toLowerCase()}`, (s) => cans[`play${name}`](s)])),
         ...Object.fromEntries(['Shower', 'Cough', 'Empty', 'Klonk', 'Clatter', 'Whistling'].map((name) => [`cans ${name.toLowerCase()}`, (s) => cans[`play${name}`](s, 0)])),
         ...Object.fromEntries(['host', 'waitress', 'grandpa', 'hare'].map((who) => [`cans: a step of the ${who}, far away`, (s) => cans.playStep(s, who, 0, 1)])),
+        ...Object.fromEntries(Object.entries(outside).map(([name, play]) => [`cans trick: ${name.slice(4).toLowerCase()}`, (s) => play(s, 0)])),
         'cans: a good hole': (s) => cans.playStab(s, 0, 1),
         'cans: a poor hole': (s) => cans.playStab(s, 1, 0.1),
         'cans: glug, full': (s) => cans.playGlug(s, 0, 1, 0),

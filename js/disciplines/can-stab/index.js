@@ -2,6 +2,7 @@ import { rgb } from '../../render/palette.js';
 import { BURGL } from './burgl.js';
 import CanStabRun from './CanStabRun.js';
 import { COACH } from './coach.js';
+import { TRICKS, TRICK_TEXTS } from './tricks.js';
 
 /** Discipline 5: Can Stab ("Dosenstechen"), behind the tent, because cans are forbidden inside. */
 export default {
@@ -24,6 +25,8 @@ export default {
     promille: 0.4,     // three small ones are a Mass and a half
     needs: ['stamina', 'technique'],
     party: 'landmann',
+    tricks: TRICKS,
+    trickTexts: TRICK_TEXTS,
     judgeLines: {
         clara: {
             wild: ['OFFICIALLY: NOTHING.'], happy: ['I SAW NO CAN.'], fair: ['WHAT IS THAT NOISE?'], poor: ['IT IS ON YOUR SHIRT.'], awful: ['EVEN HE SAW YOU.']

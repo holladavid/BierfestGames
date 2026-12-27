@@ -5,6 +5,7 @@ import { drawHouse } from '../../shared/inn/callers.js';
 import { drawCowFront } from '../../shared/tent/cow.js';
 import { GRASS, paintTable } from '../../shared/tent/outside.js';
 import { drawFerrisWheel } from '../../ui/fairground.js';
+import { drawCow, drawDieter, cowIsOut, trickSays } from './trickViews.js';
 import { BURP, drawDrinker, drawPile, excuseOf } from './drinkers.js';
 import { drawSays } from './hud.js';
 import { SAYS, doorOf, drawDoorway, drawGiant, drawLight, drawVisitor, drawn } from './visitors.js';
@@ -42,9 +43,10 @@ export function drawScene(ctx, run) {
         const hop = hoots !== null && hoots < 0.5 ? (Math.floor(hoots * 14) % 2) * 2 + 1 : 0;
         drawDriver(ctx, { time: drawn(time), hoots, hides: seen, hop, burglDrinks: run.players.some(({ house }) => house), asleep: day && !run.started });
         drawTractor(ctx, { time, hoots, lamp });
-        if (!run.advised) drawCowFront(ctx, COW.x, COW.y, drawn(time), { mood: moos ? 'moos' : 'chews', swing: moos ? Math.sin(time * 14) : 0 });
+        if (!run.advised && !cowIsOut(run)) drawCowFront(ctx, COW.x, COW.y, drawn(time), { mood: moos ? 'moos' : 'chews', swing: moos ? Math.sin(time * 14) : 0 });
     }, light);
-    const says = drawVisitor(ctx, patrol, time, run.catches);
+    const says = drawVisitor(ctx, patrol, time, run.catches, makesOf(round));
+    const mine = drawDieter(ctx, run);
     inLight(ctx, onTop, () => {
         drawPoles(ctx);
         drawTrailer(ctx);
@@ -59,16 +61,30 @@ export function drawScene(ctx, run) {
     inLight(ctx, onTop, () => {
         drawPile(ctx, run);
         drawTwo(ctx, run);
+        drawCow(ctx, run);
     });
     drawGlow(ctx, { lamp, day });
     if (!day) inLight(ctx, light, () => drawBacks(ctx, { time, beat, mood: seen ? 'hides' : run.over ? (lamp > 0 ? 'party' : null) : run.phase === 'CAN' && round.clock !== null ? 'cheers' : null }));
 
     if (moos) drawSays(ctx, 'MUUUH!', COW.x + 20, 66);
-    if (says) drawSays(ctx, says.text, says.x, says.y, says.angry);
+    const busy = says || patrol.does === 'scolds'; // the innkeeper has the first word
+    for (const words of [says, mine, busy ? null : trickSays(run)]) if (words) drawSays(ctx, words.text, words.x, words.y, words.angry);
     round.drinkers.forEach(({ scolded }, side) => {
         if (scolded > 0.05 && patrol.does === 'scolds' && patrol.age > SAYS) drawSays(ctx, excuseOf(side, run.catches), SPOTS[side] + (side ? 6 : -6), 58);
     });
     if (run.over && run.age > BURP.echoes[0] && run.age < BURP.echoes[1] + 0.5) drawSays(ctx, run.age < BURP.echoes[1] ? '...BUAARP...' : '...aarp...'.toUpperCase(), 40, 74);
+}
+
+/** What the innkeeper sees instead of a can: whose doing it is, and which side it is on. */
+function makesOf({ patrol, drinkers }) {
+    if (patrol.who !== 'host') return null;
+    if (patrol.does === 'admires') return { of: 'pot', side: drinkers.findIndex(({ potted }) => potted) };
+    if (patrol.blames !== null) return { of: 'blames', side: patrol.blames };
+    for (const [of, what] of [['sleeps', 'asleep'], ['dieter', 'lent'], ['cow', 'cow']]) {
+        const side = drinkers.findIndex((drinker) => drinker[what]);
+        if (side >= 0) return { of, side };
+    }
+    return null;
 }
 
 /** The two of them, or what they always do before they do anything. */

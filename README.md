@@ -81,7 +81,8 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
   * **The innkeeper makes his rounds.** His shadow comes along the canvas as big as a giant, the canvas opens, the music gets loud, and everybody looks at the sky and whistles. Whoever is seen with a can is told off, and as long as that takes, **the other one can drink**. From the second can on it may be somebody harmless: the waitress, grandpa on his way to the loo, or a hare with antlers. At the last can he turns round once more in the door; as long as his moustache sticks out he has not gone.
   * The can is the gauge and draws together the emptier it gets, the cheeks are the other one. When he looks, the pallet becomes a table with flowers on it, and the boots in the straw are gone.
   * After the last can: a burp, what the silo thinks of it, and the battery of the tractor.
-  * Whoever is left over drinks with **Burgl**, who owns the tractor. `+0.4‰`. World record to beat: one can in `7.50 s`. The eight tricks have not found their way out here yet; what the judges and the liver do is the same as everywhere.
+  * Whoever is left over drinks with **Burgl**, who owns the tractor. `+0.4‰`. World record to beat: one can in `7.50 s`.
+  * **Everybody's trick, once in three cans** and never in the first one: Dieter whistles from behind the bale and says the can is his, one pull empties a third of it (four hiccups), the cow stands in front of the one she loves and wants a kiss for it, a rocket start with the can at the mouth, drinking on in a nightcap while the innkeeper whispers, a yodel that makes him suspect the other one, an angel with an umbrella, a pat on the back or a flower pot, and a forehead on which cans go flat by themselves.
 * **Training (`T` key or `TRAINING` on the title screen):** one event, one figure, as often as you like. It takes place **in the morning, before the tent opens**: daylight through the canvas, benches upside down on the tables, the waitress with a broom, the band at its rehearsal, two hands that clap.
   * Pick the **event** from the beer mats on the line, the **figure**, and how much they have in them already (**sober, merry or sideways**), to see what drink does to it. Finger Pull is against the Smith or a friend, Can Stab against Burgl or a friend, Bottle Caps alone or with one.
   * After every go **`AGAIN!`** starts the next one at once, without cards and rituals; `START OVER` in the pause menu does not even wait for the end.
@@ -240,7 +241,6 @@ bierfest-games/
 
 ## What's Next (Roadmap)
 
-* **The eight tricks at Can Stab**: Dieter keeps a lookout, the cow falls in love, an angel turns a can into a flower pot
 * **One or two more disciplines**
 * **The grand finale:** a run across the fairground with stations on the way (wheat beer stand, high striker, pee break, sausage, tin can alley) and a carousel ride at the end, in which all of that has to stay down, in the spirit of the biathlon in *Winter Games*
 * Event selector (`DISCIPLINE_SELECT`); until then `?event=` in the address does it

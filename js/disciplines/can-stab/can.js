@@ -10,6 +10,9 @@ import { FULL } from './Drinker.js';
 
 const RED = [6, 1, 1];
 
+export const FLATTENS = 0.55;   // s from the tap to a disc on the forehead
+export const TOSSES = 0.4;      // ...and over the shoulder with it
+
 /** Main colour and its shade, from the sponsor; the house has cans without any writing on them. */
 export function coloursOf(player) {
     const hex = player.sponsor?.ui_accent;
@@ -22,7 +25,8 @@ export function coloursOf(player) {
 const dentsAt = (left) => (left > 0.75 ? 0 : left > 0.5 ? 1 : left > 0.25 ? 2 : 3);
 
 /**
- * In a hand; (x, y) is its middle. `how`: 'upright', 'level' (for the key), 'drinks' (tipped at the mouth) or 'flat'.
+ * In a hand; (x, y) is its middle. `how`: 'upright', 'level' (for the key), 'drinks' (tipped at the mouth), 'bottle' (the same, for
+ * whoever sleeps: with a teat) or 'flat'.
  * `dir` 1: whoever holds it looks to the right.
  */
 export function drawCan(ctx, player, x, y, { how = 'upright', left = 1, dir = 1 } = {}) {
@@ -45,7 +49,7 @@ export function drawCan(ctx, player, x, y, { how = 'upright', left = 1, dir = 1 
         for (const dx of [-half, half]) box(ctx, [6, 6, 7], x + dx, y - 4, 1, 8);
         return;
     }
-    const lean = how === 'drinks' ? dir : 0;
+    const lean = how === 'drinks' || how === 'bottle' ? dir : 0;
     const half = 3;
     const high = 12 - dents;
     for (let i = 0; i < high; i++) { // upright, or its top towards the nose
@@ -59,6 +63,11 @@ export function drawCan(ctx, player, x, y, { how = 'upright', left = 1, dir = 1 
     const end = lean ? Math.round((high / 2) * lean / 3) : 0;
     box(ctx, '#000000', x - half + end, y - (high >> 1) - 1, half * 2 + 1, 1);
     box(ctx, '#000000', x - half - end, y - (high >> 1) + high, half * 2 + 1, 1);
+    if (how !== 'bottle') return;
+    const [tx, ty] = [x - end - dir * 4, y + (high >> 1) - 2]; // rubber, and a little chewed
+    box(ctx, '#000000', tx - 3, ty - 3, 6, 6);
+    box(ctx, [7, 4, 2], tx - 2, ty - 2, 4, 4);
+    box(ctx, [7, 6, 4], tx - 2, ty - 2, 2, 1);
 }
 
 /** The key that a house has whose door does not lock any more; (x, y) is its tip. */

@@ -1,4 +1,5 @@
 import { bodyAt } from '../../shared/promille.js';
+import { TRICKS } from './tricks.js';
 
 // One of the two at the trailer, and one can. No drawing in here: a bot can drink it as well.
 //
@@ -54,6 +55,23 @@ export default class Drinker {
         this.clock = 0;         // s since the horn
         this.time = null;       // ...at which it was flat
         this.faults = { early: 0, coughs: 0, caught: 0 };
+        // what the tricks do to somebody (tricks.js); Round.js says when
+        this.covered = false;   // he cannot see it, whatever they do...
+        this.cow = false;       // ...because of her
+        this.guarded = false;   // Dieter takes the can when he looks...
+        this.lent = false;      // ...and has it just now
+        this.asleep = false;
+        this.sings = 0;         // s left of each of these
+        this.drains = 0;
+        this.rises = 0;
+        this.hic = 0;
+        this.kiss = 0;
+        this.lands = 0;
+        this.patted = 0;
+        this.hiccups = [];      // s until the next ones
+        this.lucky = false;     // the next mishap is somebody else's business
+        this.potted = false;    // it is a flower pot
+        this.iron = false;      // no tap is needed for the last thing
         this.held = false;      // it runs, or will as soon as the can is up
         this.was = true;        // a button that is still down from before does not count
     }
@@ -66,7 +84,13 @@ export default class Drinker {
     }
 
     /** The can is where everybody can see it. */
-    get visible() { return this.up > 0; }
+    get visible() { return this.up > 0 && !this.covered; }
+
+    /** It is at the mouth, whoever can see that. */
+    get drinks() { return this.up > 0; }
+
+    /** One can go on, whoever looks: the thumb should know. */
+    get safe() { return this.covered || this.guarded; }
 
     get busy() { return this.cough > 0 || this.scolded > 0 || this.shower > 0; }
 
@@ -113,12 +137,26 @@ export default class Drinker {
     }
 
     tooEarly(news) {
+        if (this.lucky) {
+            this.lucky = false;
+            news.push('umbrella');
+            return;
+        }
         this.faults.early++;
         this.shower = SHOWER; // it does not run before the horn
         news.push('early');
     }
 
     drink(dt, pressed, fresh, news) {
+        if (this.asleep) return this.nap(dt, news);
+        if (this.elsewhere(dt)) { // the can is; the thumb may stay where it is
+            this.up = 0;
+            if (fresh || (pressed && (this.potted || this.patted > 0))) this.held = true; // helped is helped: no other press is needed
+            if (!pressed) this.held = false;
+            this.swallow(dt);
+            if (this.does === DOES.EMPTY && fresh && this.lent) this.crush(news);
+            return;
+        }
         const spent = ['cough', 'scolded', 'shower'].filter((what) => this[what] > 0);
         spent.forEach((what) => { this[what] = Math.max(0, this[what] - dt); });
         if (spent.length) {
@@ -130,9 +168,10 @@ export default class Drinker {
         if (this.does === DOES.EMPTY) {
             this.up = 0;
             this.swallow(dt);
-            if (fresh) this.crush(news);
+            if (fresh || (this.iron && this.age >= TRICKS.liver.bangs && !this.watched)) this.crush(news);
             return;
         }
+        if (this.drains > 0 || this.rises > 0) return this.pull(dt, news);
         // whoever has been stopped has to press again
         if (fresh) this.held = true;
         if (!pressed) this.held = false;
@@ -157,10 +196,13 @@ export default class Drinker {
         this.left -= runs;
         this.mouth = Math.max(0, this.mouth + (runs - SEEPS * dt) / this.room);
         if (this.left <= 1e-9) {
-            this.left = 0;
-            this.gulping = 'quick';
-            this.enter(DOES.EMPTY);
-            news.push('empty');
+            this.runDry(news);
+        } else if (this.mouth >= 1 && this.lucky) { // somebody pats them on the back
+            this.lucky = false;
+            this.mouth = 0;
+            this.stop();
+            this.patted = TRICKS.lucky.pats;
+            news.push('pats');
         } else if (this.mouth >= 1) {
             this.faults.coughs++;
             this.cough = COUGH;
@@ -168,6 +210,86 @@ export default class Drinker {
             this.up = 0;
             news.push('cough');
         }
+    }
+
+    runDry(news) {
+        this.left = 0;
+        this.gulping = 'quick';
+        this.drains = this.rises = 0;
+        this.enter(DOES.EMPTY);
+        news.push('empty');
+    }
+
+    /** The can is down, and it takes another press. */
+    stop() {
+        this.up = 0;
+        this.held = false;
+    }
+
+    // --- The tricks -------------------------------------------------------------------------------
+
+    /** Is the can in other hands, or the mouth busy with something else? */
+    elsewhere(dt) {
+        for (const what of ['sings', 'hic', 'kiss', 'lands', 'patted']) this[what] = Math.max(0, this[what] - dt);
+        if (this.does === DOES.DRINK && this.hiccups.length) {
+            this.hiccups = this.hiccups.map((s) => s - dt);
+            if (this.hiccups[0] <= 0) {
+                this.hiccups.shift();
+                this.hic = TRICKS.turbo.hic;
+            }
+        }
+        return this.lent || this.potted || this.sings > 0 || this.hic > 0 || this.kiss > 0 || this.lands > 0 || this.patted > 0;
+    }
+
+    /** One long pull, or a rocket: it goes down without touching the cheeks. */
+    pull(dt, news) {
+        const [what, { takes, lasts }] = this.drains > 0 ? ['drains', TRICKS.turbo] : ['rises', TRICKS.fart];
+        this.up = 1;
+        this[what] = Math.max(0, this[what] - dt);
+        if (what === 'rises' && !this.rises) this.lands = TRICKS.fart.lands;
+        this.left -= (takes / lasts) * dt;
+        if (this.left <= 1e-9) this.runDry(news);
+    }
+
+    drain() {
+        this.drains = TRICKS.turbo.lasts;
+        this.hiccups = [...TRICKS.turbo.hiccups];
+    }
+
+    takeOff() { this.rises = TRICKS.fart.lasts; }
+
+    /** Drinks on, and no thumb is needed for it. */
+    nap(dt, news) {
+        this.up = 1;
+        this.mouth = 0;
+        this.left -= TRICKS.sleeper.flow * dt;
+        if (this.left > 1e-9) return;
+        this.runDry(news); // nothing wakes one up like nothing
+        this.asleep = false;
+        this.up = 0;
+    }
+
+    wake() {
+        this.asleep = false;
+        this.stop();
+        this.cough = TRICKS.sleeper.wakes;
+    }
+
+    sing() {
+        this.up = 0;
+        this.sings = TRICKS.yodel.sings;
+    }
+
+    /** She has been standing there for quite a while. */
+    kissed() {
+        this.up = 0;
+        this.kiss = TRICKS.charmer.kiss;
+    }
+
+    /** Dieter has it. He is a judge, he may. */
+    lend(it) {
+        if (it && !this.lent && this.left > TRICKS.regular.sip * 2) this.left -= TRICKS.regular.sip;
+        this.lent = it;
     }
 
     swallow(dt) {

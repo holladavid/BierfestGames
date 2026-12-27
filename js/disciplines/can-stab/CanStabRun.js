@@ -1,11 +1,14 @@
 import DisciplineRun from '../DisciplineRun.js';
 import { TentHum, playOvation, playGroan } from '../../shared/tent/tentSounds.js';
+import { perkIdOf } from '../../shared/athlete/perks.js';
 import Head from './burgl.js';
 import { BURP, FLATTENS, OWN, TOSSES } from './drinkers.js';
 import { drawBoard, drawHud } from './hud.js';
 import Round, { CANS } from './Round.js';
 import { drawScene } from './scene.js';
 import * as sounds from './sounds.js';
+import * as noises from './trickNoises.js';
+import { LINES, dueFor } from './tricks.js';
 
 const TAKE = 1.1;               // s: one each from the pallet
 const FLAT = 1.7;               // s after the second KLONK until the next one
@@ -15,6 +18,22 @@ const GLUG = 0.15;              // s between two of them
 const STEP = 0.35;              // s between two steps on the gravel
 const SONG = { id: 'landmann', quieter: 0.62, canvas: 750, open: 5200 }; // Hz that get through
 const HUM = 0.32;                // how loud the tent is while it is open; else one only hears the band
+
+// What a trick makes you hear, and when: [s after it has begun, play(synth, side)]
+const plain = (play) => (synth) => play(synth); // the ones that everybody uses take a delay, and not a side
+const TRICK_CUES = {
+    regular: [[0, noises.playLookout]],
+    turbo: [[0, noises.playImplosion]],
+    charmer: [[0, plain(noises.playSmooch)], [0.45, noises.playHooves], [1.85, sounds.playMoo]],
+    fart: [[0, plain(noises.playFart)], [0, noises.playLiftOff]],
+    sleeper: [[0.1, plain(noises.playSnore)], [0.4, noises.playShush]],
+    yodel: [[0, plain(noises.playYodel)], [0.5, (synth, side) => noises.playEcho(synth, 1 - side)], [0.95, (synth, side) => noises.playEcho(synth, 1 - side)]],
+    pot: [[0, plain(noises.playAngel)], [0.1, noises.playBloom]],
+    umbrella: [[0, noises.playUmbrella], [0.15, plain(noises.playAngel)]],
+    pats: [[0, noises.playPats], [0.2, plain(noises.playAngel)]],
+    liver: [[0.08, plain(noises.playClang)]]
+};
+const SUCKLES = 0.85;           // s between two times at the bottle
 
 const clamp = (v, from = 0, to = 1) => Math.max(from, Math.min(to, v));
 
@@ -43,7 +62,13 @@ export default class CanStabRun extends DisciplineRun {
         this.lamp = 1;              // what is left in the battery
         this.beat = 0;
         this.cues = [];             // [s into the phase, play]
-        this.next = { glug: [0, 0], step: 0, steps: 0, cricket: 1.5 };
+        this.next = { glug: [0, 0], suckle: 0, hic: [0, 0], lent: [false, false], step: 0, steps: 0, cricket: 1.5 };
+        this.perks = this.players.map((player) => (player.house ? null : perkIdOf(player)));
+        this.left = [...this.perks]; // the tricks that are still to come
+        this.due = dueFor(this.perks);
+        this.played = [{}, {}];     // ...and those that were: for the judges
+        this.shows = [null, null];  // the one that can be seen: { id, how, at }
+        this.cowLeft = [null, null]; // when she has turned round again
         this.heads = this.players.map((player) => (player.house ? new Head() : null));
         this.round = new Round(this.players, 0);
         this.hum = new TentHum();
@@ -97,7 +122,7 @@ export default class CanStabRun extends DisciplineRun {
     }
 
     takeOne() {
-        this.round = new Round(this.players, this.number);
+        this.round = new Round(this.players, this.number, Math.random, this.left.map((id, side) => (this.due[side] === null || this.number >= this.due[side] ? id : null)));
         this.stabbedAt = [0, 0];
         this.enter('TAKE');
         this.cues = [[0.42, sounds.playTake]];
@@ -121,9 +146,11 @@ export default class CanStabRun extends DisciplineRun {
         const { round, synth } = this;
         const bubbles = round.drinkers.map(({ bubble }) => bubble);
         const pressed = ['BUTTON_A', 'BUTTON_B'].map((button, side) => (this.heads[side] ? this.heads[side].decide(dt, round, side) : input.isPressed(button)));
-        const { sides, news } = round.update(dt, pressed);
+        const { sides, news, tricks } = round.update(dt, pressed);
         sides.forEach((acts, side) => acts.forEach((act) => this.react(side, act, bubbles[side])));
         news.forEach((what) => this.hear(what));
+        tricks.forEach(({ side, id, how }) => this.showTrick(side, id, how));
+        this.follow(dt);
         round.drinkers.forEach((drinker, side) => { // glug, glug, glug
             if (!drinker.held || drinker.up < 1) return;
             this.next.glug[side] -= dt;
@@ -139,6 +166,36 @@ export default class CanStabRun extends DisciplineRun {
             }
         }
         if (round.over) this.allFlat();
+    }
+
+    /** Somebody's big moment. What it does has already happened in the Round. */
+    showTrick(side, id, how) {
+        if (id !== 'liver') this.left[side] = null;
+        const first = !this.played[side][id];
+        this.played[side][id] = 1;
+        this.shows[side] = { id, how, at: this.time };
+        if (first) this.say(LINES[this.players[side].look], 1.5);
+        const cues = TRICK_CUES[how || id].map(([after, play]) => [this.age + after, (synth) => play(synth, side)]);
+        this.cues = [...this.cues, ...cues].sort(([a], [b]) => a - b);
+        if (id === 'fart') this.shakeTimer = 0.3;
+    }
+
+    /** What goes on with it: hiccups, a bottle, a sip that was not planned, and somebody who turns round again. */
+    follow(dt) {
+        const { round, synth, next } = this;
+        round.drinkers.forEach((drinker, side) => {
+            if (drinker.hic > next.hic[side]) noises.playHic(synth, side);
+            next.hic[side] = drinker.hic;
+            if (drinker.lent && !next.lent[side]) this.cues = [...this.cues, [this.age + 0.4, (s) => noises.playSip(s, side)]].sort(([a], [b]) => a - b);
+            next.lent[side] = drinker.lent;
+            if (drinker.kiss > 0 && this.cowLeft[side] === null) noises.playLick(synth, side);
+            if (this.shows[side]?.id === 'charmer' && this.cowLeft[side] === null && !drinker.cow) this.cowLeft[side] = this.time;
+            if (!drinker.asleep) return;
+            next.suckle -= dt;
+            if (next.suckle > 0) return;
+            next.suckle = SUCKLES;
+            noises.playSuckle(synth, side);
+        });
     }
 
     /** What one of the two has done. */
@@ -191,7 +248,7 @@ export default class CanStabRun extends DisciplineRun {
             sounds.playHa(synth);
             if (patrol.back) musicPlayer?.setMuffled?.(SONG.open);
             this.whistle();
-            this.say('NOBODY HAS A CAN!', patrol.seconds);
+            if (!this.shows.some((show) => show && this.time - show.at < 1)) this.say('NOBODY HAS A CAN!', patrol.seconds); // else it is somebody's moment
         } else if (what === 'stands') this.say({ waitress: 'ONLY THE WAITRESS!', grandpa: 'ONLY GRANDPA!', hare: 'ONLY A... WHAT?' }[patrol.who], 1.2);
         else if (what === 'turns') {
             sounds.playCanvas(synth, false);
@@ -221,6 +278,7 @@ export default class CanStabRun extends DisciplineRun {
         const { round, synth } = this;
         round.times.forEach((time, side) => this.done[side].push(time));
         round.drinkers.forEach(({ mistakes }, side) => { this.faults[side] += mistakes; });
+        this.shows.forEach((show, side) => { if (show?.id === 'charmer') this.cowLeft[side] ??= this.time; });
         const late = this.cues.map(([after, play]) => [after - this.age, play]);
         this.musicPlayer?.setMuffled?.(SONG.canvas);
         if (this.number < CANS - 1) {
@@ -272,6 +330,7 @@ export default class CanStabRun extends DisciplineRun {
             const faults = this.faults[side];
             return {
                 won,
+                tricks: this.played[side],
                 value: Math.min(...this.done[side]),
                 score: scoreOf(totals[side], won),
                 mistakes: faults,

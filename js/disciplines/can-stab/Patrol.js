@@ -22,13 +22,16 @@ export const PLANS = [
 const between = ([from, to], random) => from + random() * (to - from);
 
 export default class Patrol {
-    constructor(number = 0, random = Math.random) {
+    /** `sure`: somebody's trick needs him, so he is the first one to come. */
+    constructor(number = 0, random = Math.random, sure = false) {
         this.number = Math.min(number, PLANS.length - 1);
         this.plan = PLANS[this.number];
         this.random = random;
         this.visits = 0;
         this.hosts = 0;
         this.scolds = null;     // [bool, bool] while he does
+        this.blames = null;     // the side he looks at, and at no other
+        this.sure = sure;
         this.rest();
     }
 
@@ -36,6 +39,7 @@ export default class Patrol {
     rest() {
         this.who = null;
         this.back = false;      // he has turned round in the door
+        this.blames = null;
         this.steps = [];
         this.enter('gap', between(this.plan.gap, this.random));
     }
@@ -52,7 +56,7 @@ export default class Patrol {
         const n = this.visits++;
         let harmless = random() < plan.harmless;
         if (number === 1 && n === 1) harmless = this.hosts > 0;
-        if (n > 1 && !this.hosts) harmless = false; // he does come
+        if ((n > 1 && !this.hosts) || (this.sure && n === 0)) harmless = false; // he does come
         this.who = harmless ? HARMLESS[Math.floor(random() * HARMLESS.length)] : 'host';
         const twice = !harmless && (random() < plan.twice || (number === 2 && this.hosts === 0));
         if (!harmless) this.hosts++;
@@ -70,7 +74,7 @@ export default class Patrol {
         const p = Math.min(1, this.age / this.seconds);
         if (this.does === 'opens') return p;
         if (this.does === 'closes') return 1 - p;
-        return ['looks', 'stands', 'turns', 'scolds'].includes(this.does) ? 1 : 0;
+        return ['looks', 'stands', 'turns', 'scolds', 'admires'].includes(this.does) ? 1 : 0;
     }
 
     /** 0..1 along the canvas, or null: nobody walks. */
@@ -97,6 +101,12 @@ export default class Patrol {
             if (this.open > 0.5) this.enter('closes', CLOSES);
             else this.rest();
         } else if (this.age >= this.seconds) this.rest();
+    }
+
+    /** What he has seen is a flower pot, and a nice one. */
+    admire(seconds) {
+        this.steps = [['closes', CLOSES]];
+        this.enter('admires', seconds);
     }
 
     /** He has seen somebody, and that is all he sees for a while. `sides`: [bool, bool] */

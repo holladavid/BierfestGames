@@ -47,8 +47,8 @@ export function drawCans(ctx, run) {
         const looks = does === DOES.STAB && run.phase === 'CAN';
         drawBigCan(ctx, run.players[side], x, BIG.y, {
             left, time: run.time, hole, at: run.stabbedAt[side], bubble: looks ? bubble : null, flat: does === DOES.DONE,
-            shakes: drinker.visible && drinker.mouth >= FULL ? Math.floor(run.time * 14) % 2 : 0,
-            hidden: does === DOES.DRINK && !drinker.visible && round.patrol.open > 0
+            shakes: drinker.drinks && drinker.mouth >= FULL ? Math.floor(run.time * 14) % 2 : 0,
+            hidden: does === DOES.DRINK && !drinker.drinks && round.patrol.open > 0
         });
         if (does !== DOES.STAB && !(does === DOES.WAIT && age < STABS)) return;
         const tip = does === DOES.WAIT ? BIG.y + 11 : BIG.y - 1 + (Math.floor(run.time * 3) % 2);
@@ -67,9 +67,18 @@ export function wordFor(run, side) {
     if (drinker.scolded > 0) return ['BUSTED!', false];
     if (drinker.cough > 0) return ['COUGH!', false];
     if (drinker.shower > 0) return ['WET EYES', false];
-    if (patrol.who === 'host' && patrol.open > 0 && patrol.does !== 'scolds') return ['HANDS OFF', false];
+    if (drinker.asleep) return ['ZZZ...', false];
+    if (drinker.potted) return ['A FLOWER!', false];
+    if (drinker.sings > 0) return ['HOLLADIO!', false];
+    if (drinker.hic > 0) return ['HIC!', false];
+    if (drinker.patted > 0) return ['PAT, PAT', false];
+    if (drinker.kiss > 0) return ['SMOOCH!', false];
+    if (drinker.rises > 0 || drinker.lands > 0) return ['WHEEE!', false];
+    if (drinker.lent) return ['DIETER!', false];
+    if (drinker.safe && patrol.open > 0 && !drinker.drinks && drinker.does === DOES.DRINK) return ['DRINK ON!', true];
+    if (!drinker.safe && patrol.who === 'host' && patrol.open > 0 && patrol.does !== 'scolds') return ['HANDS OFF', false];
     if (drinker.does === DOES.EMPTY) return ['CRUSH IT!', true];
-    if (drinker.visible) return [drinker.mouth >= FULL ? 'LET GO!' : 'GLUG GLUG', drinker.mouth < FULL];
+    if (drinker.drinks) return [drinker.mouth >= FULL ? 'LET GO!' : 'GLUG GLUG', drinker.mouth < FULL];
     return [drinker.mouth > 0.1 ? 'SWALLOW' : 'HOLD=DRINK', drinker.mouth <= 0.1];
 }
 

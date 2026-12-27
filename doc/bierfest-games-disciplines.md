@@ -34,7 +34,7 @@ interface IDiscipline {
 
 ## 2. Spezifikation der Disziplinen
 
-> **Fahrplan:** Trichter-Exen, Masskrug-Stemmen und Fingerhakeln sind spielbar (`v0.6.0`), das Kronkorkenschnippen und das Dosenstechen auch, dieses noch ohne eigene Tricks. Danach kommen ein bis zwei weitere Disziplinen und zum Schluss das große Finale: der Lauf über den Rummelplatz.
+> **Fahrplan:** Trichter-Exen, Masskrug-Stemmen und Fingerhakeln sind spielbar (`v0.6.0`), das Kronkorkenschnippen und das Dosenstechen auch. Danach kommen ein bis zwei weitere Disziplinen und zum Schluss das große Finale: der Lauf über den Rummelplatz.
 >
 > **Training:** Jede Disziplin lässt sich einzeln üben (Titelbild, `TRAINING` oder Taste `T`): Figur, Pegel (nüchtern, 0,8 ‰, 1,6 ‰) und bei Fingerhakeln, Kronkorken und Dosenstechen ein Freund sind frei wählbar. Gewertet wird mit denselben Punkten wie am Abend, aber ohne Jury. Weltrekorde zählen nicht, der eigene Bestwert schon. Logik in `js/core/Training.js`, geprüft in `tests/training.test.mjs`.
 >
@@ -167,7 +167,7 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 ### Disziplin 5: „Dosenstechen“ (*Can Stab*)
 *Dosenbier hat im Festzelt Hausverbot. Also trifft man sich dahinter, und der Wirt weiß es, denn er sieht die Schatten.*
 
-> **Stand:** spielbar, `js/disciplines/can-stab/`, noch ohne die acht Tricks. Die Regeln stehen ohne Bild und Ton in `Drinker.js` (einer und seine Dose), `Patrol.js` (wer vorbeikommt) und `Round.js` (eine Dose für beide), Burgls Kopf in `burgl.js`, der Ablauf in `CanStabRun.js`. Was man sieht: `yard.js` (der Ort), `visitors.js` (Schatten und Zeltausgang), `youth.js` (die Landjugend), `drinkers.js` (die zwei), `can.js`, `hud.js`. Geprüft in `tests/can-stab.test.mjs`.
+> **Stand:** spielbar, `js/disciplines/can-stab/`. Die Regeln stehen ohne Bild und Ton in `Drinker.js` (einer und seine Dose), `Patrol.js` (wer vorbeikommt) und `Round.js` (eine Dose für beide), Burgls Kopf in `burgl.js`, der Ablauf in `CanStabRun.js`. Was man sieht: `yard.js` (der Ort), `visitors.js` (Schatten und Zeltausgang), `youth.js` (die Landjugend), `drinkers.js` (die zwei), `can.js`, `hud.js`. Die Tricks: Zahlen und Texte in `tricks.js`, wann einer kommt in `Round.js`, was man sieht in `trickPoses.js` und `trickViews.js`, was man hört in `trickNoises.js`. Geprüft in `tests/can-stab.test.mjs`, `tests/can-tricks.test.mjs` und `tests/can-balance.test.mjs`.
 
 *   **Duell, drei Dosen.** Jeder hat eine Taste. Es zählt die Zeit für alle drei zusammen, deshalb werden immer alle drei getrunken.
 *   **Eine Dose:**
@@ -195,7 +195,21 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 *   **Weltrekord:** die schnellste einzelne Dose, 7,50 s.
 *   **Wie viele schaffen sie?** Simulierte Spieler (Mitte, alle drei Dosen): Anfänger 37 s, Partygast 33 s, Stammgast 30 s, Champion 28 s. Jede Stufe schlägt die darunter in acht bis neun von zehn Duellen. Hämmern, Festhalten und Nichtstun bringen nichts, und wer nie zur Plane schaut, verliert vier von fünf Duellen gegen einen, der es tut. Ein Duell dauert etwa eine Minute.
 *   **Alkohol-Auswirkung:** +0,4 ‰. Ausdauer macht die Backen größer, schlechte Technik die Blase schneller und den Weg zum Mund länger. Ein oder zwei Getränke davor helfen einem Partygast ein wenig, ab 1,2 ‰ schadet jedes weitere.
-*   **Als Nächstes die acht Tricks** (so vorgesehen): Dieter steht Schmiere und pfeift, ein Zug leert ein Drittel der Dose, die Kuh stellt sich verliebt vor einen, Raketenstart beim Aufreißen, im Schlaf weitertrinken, der Jodler lockt den Wirt zum Silo, der Engel macht aus der Dose einen Blumentopf, die Dose wird von selbst platt.
+*   **Die acht Tricks:** Jeder hat seinen **einmal in drei Dosen**, und er kommt von selbst. In der ersten Dose nie, da lernt man noch. Haben beide einen, der seinen eigenen Moment braucht, bekommt der eine Dose 2 und der andere Dose 3. Wer den Wirt dafür braucht, zu dem kommt er in dieser Dose zuerst. Nur der Engel wartet nicht, und eine Eisenstirn hat man den ganzen Abend.
+
+    | Trick | Wann | Was er tut | Was es kostet | Was man sieht |
+    | :--- | :--- | :--- | :--- | :--- |
+    | Stammgast (Sepp, Vroni) | der Schatten vom Wirt kommt | Dieter nimmt die Dose, solange der Wirt schaut („MINE!“). Der Daumen darf unten bleiben, danach geht es sofort weiter | einen Schluck, 3 % | Dieter taucht hinter dem Strohballen auf, pfeift auf zwei Fingern und trinkt. Er ist Richter, er darf das („EVENING, DIETER!“) |
+    | Turboschlund (Xaver, Resi) | Dose angesetzt, höchstens 88 % drin | ein Zug, ein Drittel weg | viermal **Schluckauf**, je 0,6 s | SCHLURP!, die Dose zieht sich zusammen, der Schluck wandert den Hals hinunter, HIC! mit Luftsprung |
+    | Charmeur (Flori, Zenzi) | der Schatten vom Wirt kommt | Die Kuh stellt sich davor. Der Wirt sieht eine Kuh („NICE COW.“), dahinter wird weitergetrunken | sie will ein Bussi, 0,5 s | Kussherz, die Kuh steigt mit Blumenkranz auf den Anhänger. Ihre Zunge kommt überall hin |
+    | Raketenfurz (Hias, Gretl) | Dose angesetzt | hebt ab und trinkt oben 17 % | Clara hält sich die Nase zu | grüne Wolke, zwei Beine in der Luft, eine Landung, die die Bretter merken. Der andere hält sich die Nase zu |
+    | Schläfer (Wastl, Toni) | die Plane geht auf | schläft im Stehen und nuckelt weiter, auch wenn der Wirt schaut („SHHH!“) | wacht mit Husten auf, 0,65 s | Zipfelmütze, und auf der Dose ein Schnuller |
+    | Jodler (Korbi, Mitzi) | die Plane geht auf | das Echo antwortet hinter dem anderen, und der Wirt schaut nur noch den an („WAS THAT YOU?“) | 0,8 s fürs Jodeln, und Svetlana hasst es | beide Hände am Mund, Ringe, und der andere weiß von nichts |
+    | Glückspilz (Girgl, Liesl) | beim ersten Missgeschick, auch schon in Dose 1 | zu früh gestochen: ein Schirm. Zu voll genommen: er klopft auf den Rücken. Erwischt: Aus der Dose wird ein Blumentopf („NICE GERANIUMS!“) | nichts, aber nur einmal | der Engel, klein und mit Schirm, oder zwei Hände voll Geranien |
+    | Eisenleber (Alois, Traudl) | nach dem letzten Tropfen | die Dose wird an der Stirn von selbst platt, der Tipp entfällt. Unter den Augen vom Wirt wartet sie | nichts | CLANG!, und es ist nicht die Stirn, die nachgibt |
+
+*   **Was die Tricks bringen:** Simuliert, je 500 Duelle gegen jemanden, der gleich gut ist und keinen Trick hat: Mit Trick gewinnt man 52 bis 71 von 100 Duellen statt etwa 50. Mit dem, was die Jury dafür gibt oder nimmt, sind das 0,1 bis 0,9 Punkte. Am meisten bringen einem Anfänger Dieter und der Engel, einem Champion die Kuh und Dieter. Jodler und Eisenstirn bringen Zeit, aber wenig Punkte.
+*   **Eine Sprechblase nach der anderen:** Der Wirt hat das erste Wort. Solange er redet oder schimpft, sagt sonst keiner etwas, der Schluckauf steht dann nur am Fass.
 
 ### Das große Finale: „Der Lauf über den Rummelplatz“
 *Laufen, stehen bleiben, ruhige Hand beweisen, weiterlaufen: wie der Biathlon in „Winter Games“, nur mit Weißbier.*

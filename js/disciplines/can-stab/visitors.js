@@ -185,15 +185,24 @@ function drawKeys(ctx, { x, y }, swing) {
     }
 }
 
-function hostPose(patrol, time, age) {
-    const look = Math.floor(age / 0.42) % 2; // to the one, to the other
+/** What he makes of a trick: his pose, and what he says to it. */
+const MAKES = {
+    pot: { says: 'NICE GERANIUMS!', pose: { free: { x: -5, y: 7 }, right: { x: 5, y: 7 }, brows: null, eyes: 'hearts', mouth: 'smile' } },
+    blames: { says: 'WAS THAT YOU?', pose: { free: { x: -13, y: 19 }, right: { x: 14, y: 12 }, sway: 5 } },
+    sleeps: { says: 'SHHH!', pose: { free: { x: -1, y: -7 }, right: { x: 14, y: 12 }, brows: null, eyes: 'side', mouth: 'kiss' } },
+    dieter: { says: 'EVENING, DIETER!', pose: { free: { x: -12, y: -9 }, right: { x: 14, y: 12 }, brows: null, eyes: 'open', mouth: 'grin' } },
+    cow: { says: 'NICE COW.', pose: { free: { x: -2, y: -2 }, right: { x: 14, y: 12 }, brows: null, eyes: 'side', mouth: 'flat' } }
+};
+
+function hostPose(patrol, time, age, makes) {
+    const look = makes ? makes.side : Math.floor(age / 0.42) % 2; // to the one, to the other
     if (patrol.does === 'scolds') {
         const [left, right] = patrol.scolds;
         const side = left && right ? (flip(age, 1.6) ? 1 : -1) : left ? -1 : 1;
         const shakes = flip(age, 8);
         return { pose: { mirrored: side > 0, sway: 5, free: { x: -15 - shakes * 3, y: -5 - shakes }, right: { x: 14, y: 12 }, brows: 'angry', eyes: 'wide', mouth: shakes ? 'wail' : 'oh', flush: 2, bob: 0 }, side };
     }
-    return { pose: { mirrored: Boolean(look), free: { x: -5, y: -17 }, right: { x: 15, y: 11 }, brows: 'angry', eyes: 'side', mouth: 'flat', bob: flip(age, 2.4) }, side: look ? 1 : -1 };
+    return { pose: { mirrored: Boolean(look), free: { x: -5, y: -17 }, right: { x: 15, y: 11 }, brows: 'angry', eyes: 'side', mouth: 'flat', bob: flip(age, 2.4), ...(makes ? MAKES[makes.of].pose : {}) }, side: look ? 1 : -1 };
 }
 
 /** The one behind the canvas has forgotten that he is wider than he thinks. */
@@ -212,8 +221,11 @@ function drawTips(ctx, open, time) {
     }
 }
 
-/** Whoever has come out, and what they say: { text, x, y } or null. `n` picks it. */
-export function drawVisitor(ctx, patrol, time, n) {
+/**
+ * Whoever has come out, and what they say: { text, x, y } or null. `n` picks it. `makes`: { of, side }, if somebody's
+ * trick is all that he sees (MAKES), and on which side.
+ */
+export function drawVisitor(ctx, patrol, time, n, makes = null) {
     const { who, does } = patrol;
     const age = drawn(patrol.age);
     const open = doorOf(patrol);
@@ -243,9 +255,10 @@ export function drawVisitor(ctx, patrol, time, n) {
         box(ctx, [5, 3, 1], hx + 1, hy - 2, 2, ground - hy);
         return does === 'stands' ? { text: NOTHING.grandpa, x, y: at.head.y - 20 } : null;
     }
-    const { pose: acts, side } = hostPose(patrol, time, age);
+    const { pose: acts, side } = hostPose(patrol, time, age, makes);
     const at = drawFrontFigure(ctx, HOST_LOOK, x, ground, { ...pose, ...(does === 'opens' || does === 'closes' ? { brows: 'angry', right: { x: 15, y: 11 }, free: { x: -15, y: 10 } } : acts) });
     if (at.right) drawKeys(ctx, at.right, flip(time, 7));
+    if (makes && ((does === 'looks' && !patrol.back && (makes.of === 'blames' ? age > 0.55 : age > 0.05 && age < SAYS - 0.2)) || does === 'admires')) return { text: MAKES[makes.of].says, x: x + side * 4, y: 60 };
     if (does !== 'scolds') return does === 'looks' && patrol.back && age > 0.08 ? { text: 'AHA!', x, y: 60 } : null;
     if (patrol.age > SAYS) return null; // and what has the other side to say?
     const both = patrol.scolds.every(Boolean);
