@@ -151,9 +151,9 @@ function fakeContext() {
 test('the tent can do everything an event asks of it', () => {
     globalThis.document = { createElement: () => ({ getContext: () => fakeContext() }) };
     try {
-        for (const act of [null, ...ACTS]) {
+        for (const [act, early] of [null, ...ACTS].flatMap((each) => [[each, false], [each, true]])) {
             for (const heat of [0, 0.3, 1]) {
-                const tent = new Festzelt({ random: () => 0.4 });
+                const tent = new Festzelt({ random: () => 0.4, early });
                 if (act) tent.react(act, 2, 'PROST!');
                 for (let i = 0; i < 12; i++) {
                     if (i % 4 === 0) tent.pulse();

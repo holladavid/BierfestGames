@@ -1,5 +1,6 @@
 import { rgb } from '../../render/palette.js';
 import { box } from '../../render/woodwork.js';
+import { drawGrandpasBack, drawSleepingArm, drawSleepingHead } from '../../shared/tent/grandpa.js';
 import { drawTheHen } from '../../shared/tent/tableLife.js';
 import { snoreBubble } from '../../shared/trickArt.js';
 import { EDGE, disc, project } from './perspective.js';
@@ -107,44 +108,16 @@ function arm(ctx, thing, time) {
     const [from, to] = [Math.round(hand.x) + 3, edge + 9];
     const twitch = time - thing.hitAt < 0.5 ? flip(time, 12) : 0;
     const breath = flip(time, 0.6);
-    box(ctx, '#000000', from + 3, y - 9 - twitch, to - from, 12);
-    box(ctx, [3, 4, 5], from + 4, y - 8 - twitch, to - from, 10);
-    box(ctx, [5, 6, 7], from + 4, y - 8 - twitch, to - from, 2);
-    box(ctx, '#FFFFFF', from + 4, y - 8 - twitch, 3, 10);
-    box(ctx, '#000000', from - 6, y - 7 - twitch, 10, 9); // the hand
-    box(ctx, [7, 5, 3], from - 5, y - 6 - twitch, 9, 7);
-    for (const dy of [-4, -2, 0]) box(ctx, [6, 4, 2], from - 5, y + dy - twitch, 5, 1);
-    // a head on the table, a hat on the head
+    drawSleepingArm(ctx, from, to, y - twitch);
     const [hx, hy] = [edge + 2, y - 15 - breath];
-    box(ctx, '#000000', hx - 1, hy - 1, 21, 15);
-    box(ctx, [7, 5, 3], hx, hy, 19, 13);
-    box(ctx, [7, 3, 2], hx + 3, hy + 7, 4, 3);
-    box(ctx, '#000000', hx + 4, hy + 4, 4, 1);
-    box(ctx, [6, 6, 6], hx - 1, hy + 9, 12, 4); // the moustache does most of the snoring
-    box(ctx, [5, 5, 5], hx + 14, hy - 1, 6, 14);
-    box(ctx, '#000000', hx + 2, hy - 8, 22, 9);
-    box(ctx, [1, 3, 1], hx + 3, hy - 7, 20, 7);
-    box(ctx, [3, 5, 1], hx + 3, hy - 3, 20, 2);
-    box(ctx, '#FFFFFF', hx + 20, hy - 13, 2, 7);
+    drawSleepingHead(ctx, hx, hy);
     snoreBubble(ctx, hx - 4, hy + 5, 2 + Math.round((Math.sin(drawn(time) * 3) + 1) * 2));
 }
 
 /** The rest of him sits beside the table: behind it, so that it is drawn before. */
 export function drawGrandpa(ctx, thing) {
     const { x, y } = project(thing.x, thing.z);
-    const [left, top] = [Math.round(x) + 6, Math.round(y) - 6];
-    box(ctx, '#000000', left - 1, top - 1, 24, 40); // his back
-    box(ctx, [3, 4, 5], left, top, 22, 38);
-    box(ctx, [2, 3, 4], left + 15, top, 7, 38);
-    box(ctx, [4, 2, 0], left + 5, top, 3, 38); // braces
-    box(ctx, '#000000', left - 6, top + 38, 30, 11); // Lederhosen on a stool
-    box(ctx, [3, 1, 0], left - 5, top + 39, 28, 9);
-    box(ctx, '#000000', left - 6, top + 48, 10, 17);
-    box(ctx, [6, 6, 5], left - 5, top + 49, 8, 11);
-    box(ctx, [2, 1, 0], left - 8, top + 60, 11, 4);
-    box(ctx, '#000000', left + 2, top + 49, 22, 5);
-    box(ctx, [6, 4, 1], left + 3, top + 50, 20, 3);
-    for (const dx of [5, 18]) { box(ctx, '#000000', left + dx - 1, top + 53, 5, 12); box(ctx, [4, 2, 0], left + dx, top + 53, 3, 11); }
+    drawGrandpasBack(ctx, Math.round(x) + 6, Math.round(y) - 6);
 }
 
 /** `age`: s since it was put there, and it comes from above. */

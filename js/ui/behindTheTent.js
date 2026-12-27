@@ -8,6 +8,7 @@ import { view } from '../render/view.js';
 import { box, drawFly, grain, grainAt } from '../render/woodwork.js';
 import { drawPortion } from '../shared/athlete/drinks/index.js';
 import { RED_INK, drawNote, writeNote } from '../shared/inn/paper.js';
+import { drawCowBehind } from '../shared/tent/cow.js';
 import { drawWaySign } from '../shared/tent/curiosities.js';
 import { drawFerrisWheel } from './fairground.js';
 
@@ -119,36 +120,6 @@ const crate = painted(CRATE.w + 2, CRATE.h + 2, (ctx) => {
 
 // --- The cow, from behind ---------------------------------------------------------------------
 
-const COW = { w: 40, h: 58 };
-const HIDE = { b: [4, 2, 1], B: [3, 1, 0], w: [6, 6, 5], W: [5, 5, 4], p: [7, 4, 4], P: [6, 3, 3], h: [2, 1, 1] };
-
-/** Which colour of her is at (x, y), 0 to 39 and 0 to 57; null: none. Legs, udder, and a good deal of beef. */
-function cowAt(x, y) {
-    const dx = x - 19.5;
-    const side = Math.abs(dx);
-    if (y >= 36) { // hind legs, a little apart
-        const inner = 7 + (y > 50 ? 0.5 : 0);
-        const outer = y < 42 ? 16 - (y - 36) * 0.4 : y > 52 ? 14.5 : 13.6;
-        if (side > inner && side < outer) return y > 53 ? (Math.abs(side - 10.8) < 0.6 ? null : 'h') : y > 45 ? (side > 12.4 ? 'W' : 'w') : side > 12.8 ? 'B' : 'b';
-    }
-    const [ux, uy] = [dx / 7.2, (y - 35) / 7];
-    if (y > 27 && ux * ux + uy * uy < 1) return ux > 0.35 || uy > 0.55 ? 'P' : 'p';
-    if ((side > 2.4 && side < 5.2) && y >= 41 && y < 45) return 'P';
-    const wide = y < 4 ? 11 + y * 1.6 : y < 26 ? 17.6 : 17.6 - (y - 26) * 0.12;
-    if (y > 37 || side > wide) return null;
-    const patch = (cx, cy, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1;
-    if (patch(8, 11, 6, 5.5) || patch(33, 20, 5, 7) || patch(30, 2, 6, 4) || patch(11, 30, 4, 4)) return side > 15.4 ? 'W' : 'w';
-    if (side > 15.4 || (y > 6 && side < 0.8 && y < 28)) return 'B';
-    return 'b';
-}
-
-const cow = painted(COW.w + 2, COW.h + 2, (ctx) => {
-    const cells = [];
-    for (let y = 0; y < COW.h; y++) for (let x = 0; x < COW.w; x++) { const tone = cowAt(x, y); if (tone) cells.push([x + 1, y + 1, HIDE[tone]]); }
-    cells.forEach(([x, y]) => { box(ctx, '#000000', x - 1, y, 3, 1); box(ctx, '#000000', x, y - 1, 1, 3); });
-    cells.forEach(([x, y, colour]) => box(ctx, colour, x, y, 1, 1));
-});
-
 /** She has paid, and she wants to see what for. `wags`: something has pleased her. */
 function drawCow(ctx, time, wags) {
     const [x, y] = [6, 95];
@@ -159,13 +130,7 @@ function drawCow(ctx, time, wags) {
         box(ctx, [6, 6, 5], x + 17 - half + fold, y - 12 + row, 4, 1);
         box(ctx, [2, 3, 6], x + 19 + half - fold, y - 12 + row, 4, 1);
     }
-    ctx.drawImage(cow(), x - 1, y - 1);
-    const swing = Math.round(Math.sin(Math.floor(time * 8) / 8 * (wags ? 9 : 2.4)) * (wags ? 12 : 6));
-    const tail = (i) => x + 19 + Math.round(swing * (i / 28) ** 2);
-    for (const [grow, colour] of [[1, '#000000'], [0, HIDE.B]]) for (let i = 0; i < 29; i++) box(ctx, colour, tail(i) - grow, y + 4 + i - grow, 2 + grow * 2, 1 + grow * 2);
-    box(ctx, '#000000', tail(28) - 3, y + 32, 7, 11);
-    box(ctx, HIDE.w, tail(28) - 2, y + 33, 5, 9);
-    box(ctx, HIDE.W, tail(28) + 1, y + 35, 2, 7);
+    drawCowBehind(ctx, x, y, time, wags);
 }
 
 // --- The shadows on the canvas -----------------------------------------------------------------------

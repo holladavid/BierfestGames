@@ -1,5 +1,6 @@
 import { rgb } from '../../render/palette.js';
 import MassLiftRun from './MassLiftRun.js';
+import { COACH } from './coach.js';
 import { TRICKS, TRICK_TEXTS } from './tricks.js';
 
 /** Discipline 2: Mass Lift ("Masskrug-Stemmen"). */
@@ -34,5 +35,6 @@ export default {
         }
     },
     grip: { kind: 'handle', after: 0.8 }, // the close-up of the hand, once the Mass has come
+    coach: COACH,
     createRun: (context) => new MassLiftRun(context)
 };

@@ -1,5 +1,6 @@
 import { rgb } from '../../render/palette.js';
 import FingerPullRun from './FingerPullRun.js';
+import { COACH } from './coach.js';
 import { SMITH } from './smith.js';
 import { TRICKS, TRICK_TEXTS } from './tricks.js';
 
@@ -36,5 +37,6 @@ export default {
             wild: ['THAT FINGER. MINE.'], happy: ['SUCH A GRIP...'], fair: ['MY NAILS! CAREFUL!'], poor: ['I YAWNED TWICE.'], awful: ['EMBARRASSING.']
         }
     },
+    coach: COACH,
     createRun: (context) => new FingerPullRun(context)
 };

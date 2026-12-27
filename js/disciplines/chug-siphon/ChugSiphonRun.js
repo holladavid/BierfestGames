@@ -40,7 +40,7 @@ export default class ChugSiphonRun extends DisciplineRun {
         this.started = false;
         this.tookHold = null;   // when they walked up to the hose; null: they were there all along
         this.finishedFor = null; // seconds since the funnel ran dry
-        this.tent = new Festzelt({ player: this.player });
+        this.tent = new Festzelt({ player: this.player, early: this.early });
         this.tent.hum.start(this.synth);
         this.tuneStep = 0;      // the note of the waltz the next gulp plays
         this.lastGulp = null;   // { step, at, perfect } for the band

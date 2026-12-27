@@ -44,7 +44,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 * **Mobile-First Touch & Desktop Mouse Support:** Dedicated retro `A / START / B` buttons on touch devices (dynamic labels incl. `WAIT` during Chug Siphon swallowing, `LIFT` and `BREATHE` at Mass Lift), landscape layout without any buttons beside the picture: everything is tapped in it, and in the events the two barrels are out at the edges under your thumbs, a "turn your phone" notice in portrait, native mobile keyboard bar (`font-size: 16px`, no iOS zoom), multi-touch 1-frame tap latch, direct WebAudio unlock, and full desktop left-click mouse support.
 * **Interactive Bierzelt Opening Ceremony:** *Entry of the Gladiators* for the march to the keg, the brass band *Die Blechschädel* with its conductor, who play the notes you hear, the hum of the tent, a waitress with full mugs in the aisle, Schunkelwalzer from the tapped keg on, the 12-pose Lederhosen athlete, Dirndl cheerleader tracking him left-to-right, timing-bar keg tap, pouring Masskrug, Tusch fanfare, chasing rafter lights, crowd mugs, and beer-vs-Dirndl finale gag. The lamps are turned down for the tapping and go on with it. Then the whole tent sways to the waltz (Schunkeln), feet and all, and guests at the front table stand up on the downbeat to raise their Maßkrug, clink and shout *PROST!*.
   * The regulars: one who sleeps through it all, a grandmother whose scarf gets longer and longer, feet in a tub with a duck, a Gamsbart the size of a broom, a child with a balloon, a dachshund under the *no dogs* sign who howls at the end of every phrase, two sparrows, a cow behind the canvas, a man with a snorkel in the rinsing tub, a cuckoo clock that mocks whoever misses the tap, and on wide screens a Wolpertinger that watches you.
-* **Boot Loader:** centered, TOS-style (`SYSTEM REVISION v0.6.0`), with checks (beer: cold, judges: bribed) and a 20-block bar. The title screen has a clickable **`MUSIC BOX [J]`** board and the announcements running past, and the waltz plays on from the intro.
+* **Boot Loader:** centered, TOS-style (`SYSTEM REVISION v0.6.0`), with checks (beer: cold, judges: bribed) and a 20-block bar. The title screen has two small boards to click, **`TRAINING [T]`** and **`MUSIC BOX [J]`**, and the announcements running past, and the waltz plays on from the intro.
 * **8-Player Pass-and-Play Lobby:** 2x4 roster with mini flags; behind the highlighted figure stands the place its story talks about, from the circus to the bus stop, moving with the music; the figure brings its name, and `RENAME` opens a German QWERTZ keyboard if wanted (up to 10 characters, umlauts, `ß` and spaces), direct canvas hitboxes, optional `START!` return menu, `CROSS OUT` with a red pencil, a way back to the title (`< TITLE` or `Esc`), live 9-bit palette swap, big waving sponsor flags, each crest a joke on the name (a grin, cloned sheep, a glued elk, a soft-boiled egg), Chorus-start looping anthem preview, and a real **8-band FFT equalizer**.
 * **Event 1 — Chug Siphon (*Trichter-Exen*):** on the stage of the tent, between two maypoles, the guests' table on the left, *Die Blechschädel* on the right.
   * The tent counts in: *Oans, zwoa, drei, g'suffa!* Then `A` and `B` in turn: red is swallowing (`WAIT`), green is the moment to tap, and tapping in the red ends in coughing (`1.25s`). **You drink a song:** every gulp plays the next note of *Trink, trink, Brüderlein trink* and is as long as that note, and a long note is a big gulp.
@@ -75,6 +75,11 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
   * **Every cap stays where it is** and is in the way of the next one. What has been chalked up stays chalked up, even if somebody pushes it off the table; if they push it onto a better place, so much the better.
   * Before every round something new is on the table: a puddle, a radish and the arm of **grandpa**, who is asleep, somebody's **teeth**, which snap, and the **hen**, who has the right of way.
   * Five to eight players sit down at two tables, one after the other. The jury looks at two of them at a time. World record to beat: `37` of 50.
+* **Training (`T` key or `TRAINING` on the title screen):** one event, one figure, as often as you like. It takes place **in the morning, before the tent opens**: daylight through the canvas, benches upside down on the tables, the waitress with a broom, the band at its rehearsal, two hands that clap.
+  * Pick the **event** from the beer mats on the line, the **figure**, and how much they have in them already (**sober, merry or sideways**), to see what drink does to it. Finger Pull is against the Smith or a friend, Bottle Caps alone or with one.
+  * After every go **`AGAIN!`** starts the next one at once, without cards and rituals; `START OVER` in the pause menu does not even wait for the end.
+  * The slate keeps the last ten tries and the best of all days. **World records do not count in the morning: nobody has seen it.** Nothing goes to the blood, either.
+  * The **coach is grandpa**, champion of 1958. He sleeps, a whistle between his teeth, and mumbles what would help. The **jury is the cow**: a good go gets a moo, a very good one flowers and bells, and if she turns round, that is her opinion.
 * **The Same Tent Everywhere:** in all events a hen walks up and down the table (and falls over when Hias does his trick), one guest sleeps nearest to the stage, a grandmother knits, the waitress squeezes through the aisle, Waldi looks out from under the cloth, shoes tap below it, and there are notes pinned to it (*Lost: teeth, still chewing*). While nothing happens on the stage somebody calls out what he thinks of it. How much there is room for depends on the screen.
 * **World Records:** every discipline has one; Chug Siphon's starts at `9.00 s`. A run that beats it is saved at once with name, figure, result, date and time, and gets a card of its own while *Ein Prosit* plays. The record to beat is on the rules card and in a corner during play. Records are kept in the browser of the device (`localStorage`, key `bierfest-games.records`); clearing the site's data resets them.
 * **Pause, Skip, Abort:** `Esc` / `P` / the `PAUSE` button (or switching away from the game) stops the clock. From there: resume (with a short count-in), skip the player (or the duel), or abort the event. Skip, abort and rematch ask first.
@@ -102,7 +107,10 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 | Two at once (Finger Pull: hold; tug of war: hammer) | Any key on your half of the keyboard | Halves of the picture | Halves of the picture, or `A` and `B` | D-Pad Left / Right |
 | Pause (game & judges) | `Esc` or `P` | `PAUSE` | `PAUSE` | Select / Back |
 | Rename (Lobby, sponsor screen) | `Up Arrow` | `RENAME` | `RENAME` | D-Pad Up |
-| Back (Lobby / Jukebox) | `Esc` | `< TITLE`, `< BACK` / `EXIT` | `< TITLE`, `< BACK` / `EXIT` | — |
+| Back (Lobby / Training / Jukebox) | `Esc` | `< TITLE`, `< BACK` / `EXIT` | `< TITLE`, `< BACK` / `EXIT` | — |
+| Open training (Title Screen) | `T` | Click `TRAINING [T]` | Tap `TRAINING` | — |
+| Training: another line / change it / go | `Up`, `Down` / `Left`, `Right` / `Space` | Click a beer mat, an arrow, `TRAIN!` | Tap them | D-Pad / Start |
+| Training, after a go: again / enough | `Space` or `A` / `B` | `AGAIN!` / `ENOUGH` | Anywhere / `ENOUGH` | A / B |
 | Open Jukebox (Title Screen) | `J` | Click `JUKEBOX [J]` | Tap `JUKEBOX / SFX` | — |
 | Sound on / off | `M` | `SOUND: ON` | `SOUND: ON` | — |
 | Full screen | `F` | Button left of `SOUND` | Button beside or below `SOUND`; on an iPhone it shows the way to the home screen | — |
@@ -193,12 +201,12 @@ bierfest-games/
 ├── tools/                            # Zero-dependency Node generators: music, spritesheets, icons
 ├── js/
 │   ├── audio/                        # Ym2149, YmReplayer + instruments (music), MusicPlayer, ChiptuneSynth (effects)
-│   ├── core/                         # App, Tournament, Records, StateMachine, GameLoop, AssetLoader, FullScreen, ErrorBanner
+│   ├── core/                         # App, Tournament, Training, Records, StateMachine, GameLoop, AssetLoader, FullScreen, ErrorBanner
 │   ├── disciplines/                  # registry, DisciplineRunner, DisciplineRun, one folder per event
 │   ├── input/                        # UnifiedInput.js
 │   ├── render/                       # AtariRenderer, view (wide screens), PixelFont + glyphs, Picture + painted, Transition, palette, AthleteAnimator
-│   ├── shared/                       # what every event draws and plays: athletes, judges, the tent (guests, band, voices), HUD, cards, flags, particles
-│   └── ui/                           # Intro, TitleScreen, Lobby, Jukebox, Scoring, Standings, VictoryPodium, menus & buttons
+│   ├── shared/                       # what every event draws and plays: athletes, judges, the tent (guests, band, voices, the morning before), training, HUD, cards, flags, particles
+│   └── ui/                           # Intro, TitleScreen, Lobby, TrainingScreen, Jukebox, Scoring, Standings, VictoryPodium, menus & buttons
 ├── tests/                            # node --test unit tests, e2e/ browser run
 └── doc/
     ├── bierfest-games-*.md           # Specs incl. judges & UI/UX guidelines

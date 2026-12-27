@@ -17,7 +17,7 @@ import { drawFlotsam } from './inTheBeer.js';
 const TOP = 24;      // below the header
 const BOTTOM = 179;  // above the scroller
 const BEER = [[7, 7, 2], [7, 6, 1], [7, 6, 0], [7, 5, 0], [7, 4, 0], [6, 3, 0]]; // bright at the top
-const JUKEBOX = { x: 114, y: 165, w: 92, h: 12 };
+const SIGNS = { training: { x: 66, y: 165, w: 92, h: 12 }, jukebox: { x: 162, y: 165, w: 92, h: 12 } };
 const BPM = 170; // of the title waltz, should it be silent
 const IMPRINT = 'BIERFEST GAMES   ***   (C) 1988 GEMINI SOFT   ***   8 PARODY SPONSORS   ***   UP TO 8 PLAYERS   ***   ATTENTION, PLEASE:   ';
 
@@ -74,9 +74,10 @@ export default class TitleScreen {
         this.time += dt;
     }
 
-    hitsJukebox(x, y) {
-        return x >= JUKEBOX.x - 2 && x <= JUKEBOX.x + JUKEBOX.w + 2
-            && y >= JUKEBOX.y - 2 && y <= JUKEBOX.y + JUKEBOX.h + 1;
+    /** Which of the two small signs is at (x, y): 'training', 'jukebox' or null. */
+    signAt(vx, vy) {
+        const hit = Object.entries(SIGNS).find(([, { x, y, w, h }]) => vx >= x - 1 && vx <= x + w + 1 && vy >= y - 2 && vy <= y + h + 1);
+        return hit?.[0] ?? null;
     }
 
     beat() {
@@ -173,7 +174,9 @@ export default class TitleScreen {
         drawSign(ctx, { x: 48, y: 143, w: 224, h: 18 }, this.isMobile() ? 'TAP THE SCREEN TO SIGN UP' : 'PRESS SPACE / START TO SIGN UP', {
             kind: 'go', hot: blink, font: 'bold 8px monospace', base: 13
         });
-        drawSign(ctx, JUKEBOX, this.isMobile() ? 'MUSIC BOX' : 'MUSIC BOX [J]', { font: 'bold 6px monospace', base: 8 });
+        const small = { font: 'bold 6px monospace', base: 8 };
+        drawSign(ctx, SIGNS.training, this.isMobile() ? 'TRAINING' : 'TRAINING [T]', small);
+        drawSign(ctx, SIGNS.jukebox, this.isMobile() ? 'MUSIC BOX' : 'MUSIC BOX [J]', small);
     }
 
     /** Whatever the loudspeaker has to say this evening. */

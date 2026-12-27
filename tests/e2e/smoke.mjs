@@ -11,8 +11,9 @@
  *    ceremony and rematch of the whole tournament.
  * 5. Every shape of screen: how much of the tent it shows, and whether the barrels work.
  * 6. Full screen: the button on Android, the card on an iPhone, the key on a computer.
+ * 7. Training, by touch and by keyboard: choose, play, again, start over, enough; no record is broken.
  *
- * Env: PLAYERS=2 for a quick run, ONLY=screens for parts 5 and 6 alone, SHOTS=<dir> to keep screenshots,
+ * Env: PLAYERS=2 for a quick run, ONLY=screens for parts 5 and 6 alone, ONLY=training for part 7, SHOTS=<dir> to keep screenshots,
  *      ALLOW_MISSING_IMAGES=1 if the binary art is not checked out.
  */
 import assert from 'node:assert/strict';
@@ -1147,6 +1148,124 @@ async function everyScreen(browser, base) {
     }
 }
 
+// --- 7. training ---------------------------------------------------------------
+async function training(browser, base) {
+    console.log('Training');
+    const page = await openPage(browser, base, { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+    const info = () => page.evaluate(() => {
+        const { training: t, runner, records } = window.app;
+        return {
+            event: t.discipline.id, look: t.lookId, promille: t.promille, friend: t.withFriend, tries: t.triesOf().length,
+            phase: runner.phase, players: t.activePlayers.map(({ name }) => name), record: records.get(t.discipline).player_name
+        };
+    });
+    const tapSign = async (name) => {
+        const at = await page.evaluate((id) => {
+            const { trainingScreen: s, training: t } = window.app;
+            const middle = ({ x, y, w, h }) => [x + w / 2, y + h / 2];
+            if (id.startsWith('mat')) return middle(s.mats[Number(id.slice(3))]);
+            if (id === 'go') return [160, 189];
+            if (id === 'title') return [39, 189];
+            return t.rows.includes(id) ? middle(s.arrowsOf(id)[1]) : null;
+        }, name);
+        await tapCanvas(page, ...at);
+        await sleep(120);
+    };
+    await page.evaluate(() => window.app.stateMachine.transitionTo('START_SCREEN'));
+    await page.waitForFunction(() => !window.app.transition.isRunning);
+    await shot(page, '80_title_signs');
+    await tapCanvas(page, 112, 171);
+    await inState(page, 'TRAINING');
+    await sleep(700);
+    await assertPictureFree(page, 'on the training screen');
+    await tapSign('mat3');
+    await tapSign('friend');
+    await tapSign('look');
+    await tapSign('head');
+    assert.deepEqual([(await info()).event, (await info()).friend, (await info()).look, (await info()).promille], ['kronkorken', true, 'xaver', 0.8]);
+    await sleep(900);
+    await shot(page, '81_training');
+    await tapSign('mat1');
+    await tapSign('go');
+    await inState(page, 'PLAYING');
+    assert.deepEqual((await info()).players, ['XAVER']);
+    await sleep(500);
+    await shot(page, '82_training_rules');
+    await tapCanvas(page, 160, 120);
+    await turnPhase(page, 'WARMUP');
+    await sleep(600);
+    await tapCanvas(page, 160, 120);
+    await turnPhase(page, 'PLAYING');
+    await sleep(900);
+    await shot(page, '83_training_play');
+    await turnPhase(page, 'FINISHED'); // a Mass that nobody lifts goes down
+    await page.waitForFunction(() => window.app.runner.card === 'result', null, { timeout: 15000 });
+    await sleep(2300);
+    assert.equal(await page.evaluate(() => window.app.stateMachine.currentState), 'PLAYING', 'the jury is asleep, only the cow is there');
+    await shot(page, '84_training_card');
+    await tapCanvas(page, 160, 189); // AGAIN!
+    await page.waitForFunction(() => window.app.runner.phase === 'COUNTDOWN' && window.app.training.again);
+    await turnPhase(page, 'PLAYING');
+    await tapButton(page, 'btn-pause');
+    await sleep(400);
+    await shot(page, '85_training_pause');
+    await page.evaluate(() => { const { menu } = window.app; menu.menu.options[1].run(); menu.close(); }); // START OVER
+    await page.waitForFunction(() => window.app.runner.phase === 'COUNTDOWN');
+    await turnPhase(page, 'FINISHED');
+    await sleep(1300);
+    await tapCanvas(page, 160, 100); // enough seen
+    await page.waitForFunction(() => window.app.runner.card === 'result');
+    await sleep(900);
+    await tapCanvas(page, 270, 189); // ENOUGH
+    await inState(page, 'TRAINING');
+    assert.deepEqual([(await info()).tries, (await info()).record, (await info()).players], [2, null, []]);
+    await sleep(600);
+    await tapSign('title');
+    await inState(page, 'START_SCREEN');
+    log('chosen, played, again, started over, enough, all by touch');
+
+    await page.reload();
+    await page.waitForFunction(() => window.app?.isLoaded);
+    const kept = await page.evaluate(() => { const t = window.app.training; return [t.discipline.id, t.lookId, t.promille, Boolean(t.bestOf()), t.triesOf().length]; });
+    assert.deepEqual(kept, ['masskrug_stemmen', 'xaver', 0.8, true, 0]);
+    await page.context().close();
+    log('the choice and the best are still there after a reload');
+
+    const desk = await openPage(browser, base, { viewport: { width: 1280, height: 800 } });
+    const key = async (name, wait = 350) => { await desk.keyboard.press(name, { delay: 0 }); await sleep(wait); };
+    await desk.evaluate(() => window.app.stateMachine.transitionTo('START_SCREEN'));
+    await key('t', 900);
+    await inState(desk, 'TRAINING');
+    await key('ArrowRight');
+    await key('ArrowRight'); // Finger Pull
+    await key('ArrowDown');
+    await key('ArrowLeft'); // the last figure
+    await key('ArrowUp');
+    await key('ArrowUp'); // round to the friend
+    await key('ArrowRight');
+    const chosen = await desk.evaluate(() => { const t = window.app.training; return [t.discipline.id, t.look, t.withFriend, t.head]; });
+    assert.deepEqual(chosen, ['fingerhakeln', 15, true, 0]);
+    await shot(desk, '86_training_keyboard');
+    await key('ArrowLeft'); // no, the Smith
+    await key('Space', 600);
+    await inState(desk, 'PLAYING');
+    assert.equal(await desk.evaluate(() => window.app.training.turnName.endsWith('THE SMITH')), true);
+    await key('Escape');
+    assert.ok(await desk.evaluate(() => window.app.menu.isOpen), 'Escape does not pause');
+    await key('ArrowRight');
+    await key('ArrowRight');
+    await key('Space', 700); // ENOUGH
+    await inState(desk, 'TRAINING');
+    await sleep(500);
+    await key('Escape', 500);
+    await inState(desk, 'START_SCREEN');
+    await key('Space', 500); // and the evening knows nothing of it
+    await inState(desk, 'LOBBY');
+    assert.equal(await desk.evaluate(() => window.app.training.active), false);
+    await desk.context().close();
+    log('the same with the keyboard');
+}
+
 // --- 6. full screen ------------------------------------------------------------
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
 
@@ -1250,15 +1369,18 @@ const { base } = server;
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 try {
-    if (process.env.ONLY !== 'screens') {
+    if (!process.env.ONLY) {
         await landscapeTournament(browser, base);
         await portraitNotice(browser, base);
         await desktopKeyboard(browser, base);
         await twoEvents(browser, base);
         await allHands(browser, base);
     }
-    await everyScreen(browser, base);
-    await fullScreen(browser, base);
+    if (process.env.ONLY !== 'training') {
+        await everyScreen(browser, base);
+        await fullScreen(browser, base);
+    }
+    if (process.env.ONLY !== 'screens') await training(browser, base);
 } catch (error) {
     problems.push(error.stack || String(error));
 } finally {

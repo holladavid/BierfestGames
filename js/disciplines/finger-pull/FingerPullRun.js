@@ -66,7 +66,7 @@ export default class FingerPullRun extends DisciplineRun {
         super(context);
         this.time = 0;
         this.finale = FINALE;
-        this.tent = new Festzelt({ player: this.player });
+        this.tent = new Festzelt({ player: this.player, early: this.early });
         this.tent.hum.start(this.synth);
         this.heads = this.players.map((player) => (player.house ? new SmithsHead() : null));
         this.perks = this.players.map((player) => (player.house ? null : perkIdOf(player)));

@@ -1,5 +1,6 @@
 import { rgb } from '../../render/palette.js';
 import ChugSiphonRun from './ChugSiphonRun.js';
+import { COACH } from './coach.js';
 import { TRICKS } from './tricks.js';
 
 /** Discipline 1: Chug Siphon ("Trichter-Exen"). */
@@ -22,5 +23,6 @@ export default {
     needs: ['stamina', 'technique'],
     tricks: TRICKS,
     grip: { kind: 'hose', after: 0.4 }, // the close-up of the hand, once they have walked up to it
+    coach: COACH,
     createRun: (context) => new ChugSiphonRun(context)
 };

@@ -48,6 +48,8 @@ async function measure([files, fading]) {
     const mass = await import('/js/disciplines/mass-lift/sounds.js');
     const pull = await import('/js/disciplines/finger-pull/sounds.js');
     const caps = await import('/js/disciplines/bottle-caps/sounds.js');
+    const training = await import('/js/shared/training/sounds.js');
+    const morning = await import('/js/shared/tent/morningSounds.js');
     const { RITUALS, ritualOf } = await import('/js/shared/athlete/rituals/index.js');
     const { DRINKS } = await import('/js/shared/athlete/drinks/index.js');
     const hand = await import('/js/shared/athlete/rituals/sounds.js');
@@ -205,6 +207,15 @@ async function measure([files, fading]) {
         ...Object.fromEntries(['Step', 'Touch', 'Slip', 'Clack', 'Bite', 'Spit', 'Snort', 'Cackle', 'Pling', 'Drop'].map((name) => [`caps ${name.toLowerCase()}`, (s) => caps[`play${name}`](s)])),
         ...Object.fromEntries(['puddle', 'arm', 'teeth', 'hen'].map((id) => [`caps: a ${id} comes`, (s) => caps.playPutDown(s, id)])),
         ...Object.fromEntries([1, 3, 5, 8].map((points) => [`caps: ${points} points`, (s) => caps.playPoints(s, points)])),
+        ...Object.fromEntries([0.15, 0.6, 1].map((mood) => [`moo, mood ${mood}`, (s) => training.playMoo(s, mood)])),
+        cowbells: training.playCowbells,
+        'cow: her last word': training.playSplat,
+        'grandpa breathes in': training.playSnoreIn,
+        'grandpa whistles': training.playSnoreWhistle,
+        'morning: the broom': morning.playSweep,
+        'morning: a sparrow': (s) => morning.playChirp(s, 0.4),
+        ...Object.fromEntries([['applause', (s) => tent.playOvation(s, 0.5)], ['groan', tent.playGroan], ['chant', (s) => tent.playChant(s)]]
+            .map(([name, play]) => [`morning: ${name}`, (s) => { tent.setAudience(true); play(s); tent.setAudience(false); }])),
         'caps: finger half bent': (s) => caps.playBend(s, 0.5),
         'caps: flick, soft': (s) => caps.playFlick(s, 0.4),
         'caps: flick, hard': (s) => caps.playFlick(s, 1.6),

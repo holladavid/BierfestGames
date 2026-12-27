@@ -32,7 +32,7 @@ export default class BottleCapsRun extends DisciplineRun {
         super(context);
         this.time = 0;
         this.finale = FINALE;
-        this.tent = new Festzelt({ player: this.player });
+        this.tent = new Festzelt({ player: this.player, early: this.early });
         this.tent.hum.start(this.synth);
         this.table = new Table();
         this.fingers = this.players.map(({ promille }) => new Finger(promille ?? 0));
@@ -90,7 +90,7 @@ export default class BottleCapsRun extends DisciplineRun {
             } else this.say(`${name} BEGINS!`, 1.4);
             if (this.round === ROUNDS - 1 && this.players.length > 1) this.strikeUp(SONG.last);
         } else if (this.turn > 0) this.say(`${name}!`, 1.2);
-        this.ritual = this.round === 0 && look ? new WarmUp({ look, kind: null, short: true, synth: this.synth }) : null;
+        this.ritual = this.round === 0 && look && !this.again ? new WarmUp({ look, kind: null, short: true, synth: this.synth }) : null;
         this.enter(PHASE.COMES);
         sounds.playStep(this.synth);
     }
@@ -247,6 +247,8 @@ export default class BottleCapsRun extends DisciplineRun {
             this.enter(PHASE.OVER);
         } else this.nextTurn();
     }
+
+    coached() { this.table.things = this.table.things.filter(({ id }) => id !== 'arm'); }
 
     outcome() {
         return this.players.map((_, i) => {

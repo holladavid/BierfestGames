@@ -10,7 +10,7 @@ import { DRINKS, PORTIONS, drawDrinking, drinkOf, strengthOf } from '../shared/a
 import { TRAITS, afterwards, bodyAt, stanceAt } from '../shared/promille.js';
 import { playProst } from '../shared/tent/tentSounds.js';
 import { STAND, drawBehindTheTent, drawStock } from './behindTheTent.js';
-import { drawFooterButtons, hitFooterButton } from './FooterButtons.js';
+import { drawFooterButtons, hitFooterButton } from '../shared/FooterButtons.js';
 
 export const SLATE = { x: 190, y: 34, w: 124, h: 136 };
 const LOCK = 0.5;           // the tap that closed the last screen shall not pour a drink

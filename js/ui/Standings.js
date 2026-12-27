@@ -3,7 +3,7 @@ import { drawMiniFlag } from '../shared/Flags.js';
 import { getLook } from '../shared/athlete/looks.js';
 import { drawPortrait } from '../shared/athlete/portrait.js';
 import { formatValue } from '../shared/metrics.js';
-import { drawFooterButtons, summaryButtons } from './FooterButtons.js';
+import { drawFooterButtons, summaryButtons } from '../shared/FooterButtons.js';
 import { drawText } from '../render/PixelFont.js';
 import { view } from '../render/view.js';
 import { chalkLine } from '../render/woodwork.js';

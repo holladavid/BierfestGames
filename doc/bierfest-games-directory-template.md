@@ -42,6 +42,7 @@ bierfest-games/
 │   │   ├── AssetLoader.js       # Asynchroner Preloader für Grafiken und Fonts
 │   │   ├── GameLoop.js          # Präzises Delta-Time-Timing (Atari ST 50Hz/60Hz V-Sync)
 │   │   ├── FullScreen.js        # Vollbild: was der Browser kann, hinein, hinaus, Querformat
+│   │   ├── Training.js          # Eine Disziplin üben: Auswahl, Versuche, Bestwert (ohne Bild und Ton)
 │   │   └── StateMachine.js      # Globaler Zustands-Manager (Lobby -> Spieldurchlauf)
 │   ├── disciplines/             # siehe doc/ADDING_A_DISCIPLINE.md
 │   │   ├── registry.js          # Liste aller Disziplinen in Spielreihenfolge
@@ -69,13 +70,15 @@ bierfest-games/
 │   │   ├── athlete/             # Die 16 Figuren: Aussehen, vier Körperformen (builds.js), Markenzeichen, Macken (rituals/), Lieblingsgetränke (drinks/), Hand (closeUp.js)
 │   │   ├── promille.js          # Was Alkohol mit Kraft, Ausdauer, Balance und Technik macht
 │   │   ├── inn/                 # Das Wirtshaus: Papier & Bierdeckel, Frau Huber, Wirt & Häusl, Durchsagen, Töne
-│   │   ├── tent/                # Das Festzelt: Tisch (frontTable.js), Gäste, Stammgäste (regulars.js), Leben an den Tischen (tableLife.js), Zwischenrufe, Bedienung, Blaskapelle, Stimmen (Festzelt.js = Bühne der Disziplinen)
+│   │   ├── tent/                # Das Festzelt: Tisch (frontTable.js), Gäste, Stammgäste (regulars.js), Leben an den Tischen (tableLife.js), Zwischenrufe, Bedienung, Blaskapelle, Stimmen (Festzelt.js = Bühne der Disziplinen, morning.js = dasselbe am Vormittag, grandpa.js, cow.js)
 │   │   ├── judges/              # Die drei Schiedsrichter: im Code gezeichnet, Regie, Sprüche, Töne, ihr Stand im Zelt
+│   │   ├── training/            # Das Training: Karte nach jedem Versuch, Bierdeckel-Bilder, Töne
 │   │   └── tug/                 # Das Tauziehen vor der Jury: Regeln, die beiden Mannschaften, Szene, Töne
 │   └── ui/
 │       ├── FullScreenButton.js  # Knopf neben SOUND, Taste F, „TURN IT FOR ME“
 │       ├── opening/             # Eröffnung: das Licht im gemalten Zelt (painting.js), Kauziges (oddities.js), Tierstimmen
 │       ├── backdrops/           # Woher die Figuren kommen: die Kulissen in der Auswahl
+│       ├── TrainingScreen.js    # Training: Disziplin, Figur, Pegel und Gegner aussuchen
 │       ├── BreakScreen.js       # Zwischen den Disziplinen: trinken oder weiter
 │       ├── behindTheTent.js     # Der Ort dazu: Zeltplane von hinten, Schatten, Kuh, Kiste
 │       ├── wings.js             # Neben der Bühne: das Team, Lautsprecher, der Beste und die Rote Laterne

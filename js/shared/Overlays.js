@@ -15,7 +15,7 @@ import { RED_INK, drawMat, drawNote, drawTally, writeNote } from './inn/paper.js
  * Rules before a turn, so whoever takes the phone knows who and what. Below them the
  * player's own trick (shared/athlete/perks.js), if it counts in this event.
  */
-export function drawRulesCard(ctx, { player, eventNumber, title, rules, perk = null, mobile, blink, time = 0, houseRule = 0 }) {
+export function drawRulesCard(ctx, { player, heading, title, rules, perk = null, mobile, blink, time = 0, houseRule = 0 }) {
     const accent = player.sponsor?.ui_accent || '#FFDB00';
     board(ctx, 30, 40, 260, 137);
     chalkDust(ctx, 30, 40, 260, 137);
@@ -33,7 +33,7 @@ export function drawRulesCard(ctx, { player, eventNumber, title, rules, perk = n
 
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 8px monospace';
-    drawText(ctx, `EVENT ${eventNumber}: ${title}`, 42, 71, 186);
+    drawText(ctx, `${heading}: ${title}`, 42, 71, 186);
 
     ctx.font = '7px monospace';
     rules.forEach((rule, i) => {

@@ -17,13 +17,13 @@ const FRAME = { w: 44, h: 70 };
 
 const accentOf = (player) => player.sponsor?.ui_accent || '#FFDB00';
 
-export function drawTableCard(ctx, { players, eventNumber, title, rules, mobile, blink, time = 0 }) {
+export function drawTableCard(ctx, { players, heading, title, rules, mobile, blink, time = 0 }) {
     board(ctx, 30, 40, 260, 137);
     chalkDust(ctx, 30, 40, 260, 137);
     ctx.textAlign = 'center';
     ctx.font = 'bold 8px monospace';
     ctx.fillStyle = '#FFFFFF';
-    drawText(ctx, `EVENT ${eventNumber}: ${title}`, MIDDLE, 51, 250);
+    drawText(ctx, `${heading}: ${title}`, MIDDLE, 51, 250);
     chalkLine(ctx, 42, 54, 236, rgb([7, 6, 1]));
 
     const step = players.length > 3 ? 60 : 72;

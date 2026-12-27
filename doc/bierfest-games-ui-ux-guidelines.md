@@ -106,7 +106,8 @@ All physical input devices map onto four virtual actions with edge detection (`i
 | **`INTRO` (entrance)** | `'split'` | `SKIP` | **`TAP KEG`** | `SKIP` | Anywhere jumps to keg tap |
 | **`INTRO` (`TAP_CHALLENGE`)** | `'split'` | **`SWING`** | **`HIT!`** | **`SWING`** | Anywhere swings mallet |
 | **`INTRO` (`FOUNTAIN`/`FINALE`)** | `'start'` | *(hidden)* | **`ENTER`** | *(hidden)* | Anywhere enters Start Screen |
-| **`START_SCREEN`** | `'start'` | **`PLAY`** | **`START`** | **`PLAY`** | Jukebox pill opens the Jukebox, anywhere else enters Lobby |
+| **`START_SCREEN`** | `'start'` | **`PLAY`** | **`START`** | **`PLAY`** | The two small signs open the training and the Jukebox, anywhere else enters Lobby |
+| **`TRAINING`** | `'split'` | **`◀`** | **`TRAIN!`** | **`▶`** | A beer mat picks the event; the arrows beside the name, the head and the friend change them; a tap on the figure does the same; `TRAIN!`, `< TITLE`. Taps elsewhere are ignored. On a keyboard up and down choose the line |
 | **`JUKEBOX`** | `'split'` | **`PREV`** | **`+0.8 BAC`** | **`NEXT`** | Track card, SFX pads, `BAC`, `EXIT` |
 | **`LOBBY` (`FIGURE`)** | `'split'` | **`<`** | **`PICK`** | **`>`** | Tap a figure, tap it again (or the big one) to take it |
 | **`LOBBY` (`SPONSOR`)** | `'split'` | **`<`** | **`PICK`** | **`>`** | The arrows at both edges cycle; the flag or the text locks the sponsor in; `RENAME` opens the keyboard |
@@ -122,6 +123,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 | **`PLAYING` (`WARMUP` of a duel, both rituals at once)** | `'start'` | *(hidden)* | **`SKIP`** | *(hidden)* | Anywhere goes on to the table |
 | **`PLAYING` (active *Finger Pull*)** | `'two'` | **`PULL`** (hold) / `WAIT` *(dim)* | *(hidden)* | **`PULL`** (hold) / `WAIT` *(dim)* | Each player holds down their half; both at once are not `START`. On a computer each has a half of the keyboard |
 | **`PLAYING` (active *Bottle Caps*)** | `'split'` | **`HOLD`** (hold) / `WAIT` *(dim)* | *(hidden)*, **`SKIP`** during a ritual | **`BLOW`** *(dim while nothing slides)* | Left half held and let go = flick, right half = blow. The phone goes round after every cap, or stays in the middle of the table |
+| **`PLAYING` (in training, after a go)** | `'start'` | **`AGAIN`** | **`AGAIN`** | **`ENOUGH`** | Anywhere = again, `ENOUGH` in the picture = back to the training screen. While the finish still plays a tap opens the card, and the card ignores taps for its first 0.7 s |
 | **`JUDGES_SCORING` (two or more players, cards going up)** | `'many'` | **`CHEER`** | *(hidden)* | **`BOO`** | Left half = pull for the contestant, right half = against; after a duel each half is for one of the two and carries the name. Every finger counts. `Space` shows all scores at once |
 | **`JUDGES_SCORING` (alone, or the total is up)** | `'start'` | *(hidden)* | **`REVEAL` / `NEXT`** | *(hidden)* | Fast-forwards reveal / continues |
 | **`SUMMARY`** | `'start'` | **`REMATCH`** | **`PODIUM`** (with several events also `TOTALS` / `NEXT`) | **`LOBBY`** | `REMATCH` / `LOBBY` buttons in the picture; anywhere else continues |
@@ -133,6 +135,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 * The pause menu offers **Resume** (preselected), **Skip Player** (**Skip Duel** where two are playing, **Skip Table** for a whole table; only while a run is unfinished) and **Abort Event** (`END GAME` when there are several events). Resuming mid-run counts in for 1.5 s.
 * With several events, leaving early (**Abort**, or **Lobby** on a table) asks `CLOSING TIME?`.
 * **Skip**, **Abort** and **Rematch** ask first, with the harmless answer preselected. A tap on a result screen only ever means "continue".
+* In training the menu offers **Resume**, **Start Over** and **Enough**, and asks nothing: there is nothing to lose.
 * A new menu ignores input for `0.25s`, so the press that opened it cannot pick an option.
 
 ---

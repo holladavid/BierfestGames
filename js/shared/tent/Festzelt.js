@@ -8,6 +8,8 @@
  *   heat          0..1 how exciting it is right now
  *   pulse()       something was done well: they clap, bob and chant on it
  *   react(act)    something happened, see ACTS
+ *
+ * With `early` it is the morning before: hardly anybody is there yet, and they are cleaning (morning.js).
  */
 import { rgb } from '../../render/palette.js';
 import { drawText } from '../../render/PixelFont.js';
@@ -21,6 +23,8 @@ import { boxOn, bunting, canvasRoof, post, stageFloor, tableCloth } from './scen
 import { drawGuest, LOOKS, swayOffset } from './SchunkelCrowd.js';
 import { drawSparrow, drawWolpertinger } from './curiosities.js';
 import { HECKLES, playHeckle } from './heckles.js';
+import { drawDust, drawEmptyBench, drawSweeper, drawUpturned, EARLY_HECKLES, morningTent, sweeperAt, upturnedAt } from './morning.js';
+import { playChirp, playSweep } from './morningSounds.js';
 import { drawKnitting, drawSleeper } from './regulars.js';
 import { drawBandName, drawHen, drawPeeper, drawPosters, drawShoes, POSTERS } from './tableLife.js';
 import { TentHum } from './tentSounds.js';
@@ -146,6 +150,9 @@ export function neighbours(wing) {
     return { guests, backs };
 }
 
+/** Who is there in the morning: one has kept her seat since yesterday, the other has not left. */
+const EARLY = GUESTS.filter(({ habit }) => habit);
+
 let seated = { wing: -1 };
 /** Everybody at the tables and in the first row; those on the stage's own seats come first. */
 function people() {
@@ -166,8 +173,9 @@ const FACES = {
 };
 
 export default class Festzelt {
-    constructor({ player = null, random = Math.random } = {}) {
+    constructor({ player = null, random = Math.random, early = false } = {}) {
         this.player = player;
+        this.early = early;
         this.random = random;
         this.time = 0;
         this.heat = 0;
@@ -225,6 +233,11 @@ export default class Festzelt {
         if (!['hush', 'breath', 'gasp', 'nose'].includes(this.act)) this.clock += dt;
         this.heckle(dt);
         this.band.update(dt, { notes, beat });
+        if (this.early) {
+            this.hum.setHeat(0);
+            this.tidy(dt);
+            return;
+        }
         const loud = { party: this.musicBeat === null ? 1 : 0.4, polite: 0.35, hush: 0.02, gasp: 0.06, groan: 0.2, breath: 0.005, count: 0.03 }[this.act] ?? 0.12 + this.heat * 0.6;
         this.hum.setHeat(loud);
     }
@@ -238,9 +251,18 @@ export default class Festzelt {
         this.nextHeckle -= dt;
         if (this.nextHeckle > 0 || this.shouted) return;
         this.nextHeckle = HECKLE.pause + this.random() * 3;
-        const text = HECKLES[Math.floor(this.random() * HECKLES.length)];
+        const lines = this.early ? EARLY_HECKLES : HECKLES;
+        const text = lines[Math.floor(this.random() * lines.length)];
         this.call(text, HECKLE.seconds);
         playHeckle(this.hum.synth, text);
+    }
+
+    /** In the morning the tent sounds of a broom and of sparrows. */
+    tidy(dt) {
+        const strokes = (time) => { const { stroke, walking } = sweeperAt(time + 2, view.left); return walking ? -1 : Math.floor(stroke + 0.75); };
+        const stroke = strokes(this.time);
+        if (stroke > 0 && stroke !== strokes(this.time - dt) && this.heat < 0.3) playSweep(this.hum.synth);
+        if (Math.floor(this.time / 4.3) !== Math.floor((this.time - dt) / 4.3) && this.heat < 0.3) playChirp(this.hum.synth, this.random());
     }
 
     /** What people do now: the current act, or what the heat makes of them. */
@@ -254,21 +276,25 @@ export default class Festzelt {
     // --- Behind the event -----------------------------------------------------
 
     drawBack(ctx) {
-        tent(ctx);
+        (this.early ? morning : tent)(ctx);
         this.drawBulbs(ctx);
-        this.drawFarCrowd(ctx);
+        if (this.early) drawDust(ctx, this.time);
+        else this.drawFarCrowd(ctx);
         this.drawHangings(ctx);
         this.drawOddities(ctx);
         this.drawBanner(ctx);
 
         const { doing } = this;
-        const { guests } = people();
+        const guests = this.early ? EARLY : people().guests;
+        const benches = (row, table) => { if (this.early) upturnedAt(view.wing, row).forEach(({ x, w }) => drawUpturned(ctx, x, table, w)); };
+        benches('rear', 99);
         guests.forEach((guest, i) => { if (guest.row === 'rear') this.drawOne(ctx, guest, i, doing); });
         ctx.fillStyle = rgb([3, 1, 0]); // their table
         ctx.fillRect(view.left, 98, LEFT + view.wing, 2);
         ctx.fillRect(STAGE.width, 98, view.wing, 2);
-        if (!this.absent.includes('waitress')) drawWaitress(ctx, this.time + 2, AISLE);
+        if (!this.absent.includes('waitress')) (this.early ? drawSweeper : drawWaitress)(ctx, this.time + 2, AISLE);
         guests.forEach((guest, i) => { if (guest.row === 'front') this.drawOne(ctx, guest, i, doing); });
+        benches('front', TABLE + 1);
 
         drawHen(ctx, this, view.left + view.edge + 4, LEFT - 34, TABLE + 1);
 
@@ -279,12 +305,12 @@ export default class Festzelt {
         ctx.restore();
         panels(ctx, TABLE);
         this.drawBelow(ctx, guests);
-        if (doing === 'swoon') this.drawFainted(ctx);
+        if (doing === 'swoon' && !this.early) this.drawFainted(ctx);
         if (this.shouted) this.drawCall(ctx);
         if (doing === 'hush') this.dim(ctx);
         else {
             if (this.gloom > 0.02) this.dim(ctx, this.gloom);
-            this.drawSpotlight(ctx, doing);
+            if (!this.early) this.drawSpotlight(ctx, doing);
         }
     }
 
@@ -299,11 +325,11 @@ export default class Festzelt {
         const green = doing === 'nose' && Math.floor(time * 12) % 2;
         for (const { x, y, group } of BULBS) {
             if (!inView(x - 1, 3)) continue;
-            const lit = doing !== 'hush' && (group === step || (quick && this.beats % 2));
+            const lit = !this.early && doing !== 'hush' && (group === step || (quick && this.beats % 2));
             ctx.fillStyle = rgb(lit ? [6, 3, 0] : [3, 1, 0]);
             ctx.fillRect(x - 1, y, 3, 1);
             ctx.fillRect(x, y - 1, 1, 3);
-            let colour = lit ? [7, 7, 4] : [6, 4, 1];
+            let colour = lit ? [7, 7, 4] : this.early ? [3, 3, 3] : [6, 4, 1];
             if (green) colour = [2, 7, 1];
             ctx.fillStyle = rgb(colour);
             ctx.fillRect(x, y, 1, 1);
@@ -492,6 +518,10 @@ export default class Festzelt {
     /** `free`: [from, to] of the first row where nobody is to be seen, or null. */
     drawFront(ctx, free = null) {
         const { doing, time, pulseAge } = this;
+        if (this.early) {
+            drawEmptyBench(ctx, free);
+            return;
+        }
         people().backs.forEach((back, i) => {
             if (free && back.x + 8 > free[0] && back.x < free[1]) return;
             const side = i % 2 ? 1 : -1;
@@ -648,6 +678,8 @@ const tent = paintedWide(200, (ctx, from, to) => {
     box([4, 2, 0], 102, 98, 117, 2);
     stageFloor(box, FLOOR, from, to);
 });
+
+const morning = morningTent(FLOOR);
 
 /** Table cloth on the left, front of the bandstand on the right. */
 const panels = paintedWide(FLOOR - TABLE, (ctx, from, to) => {

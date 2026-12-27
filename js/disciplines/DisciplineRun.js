@@ -18,8 +18,10 @@ export default class DisciplineRun {
      * @param {object|null} [context.musicPlayer] to see what the band plays; the runner starts the songs
      * @param {{value: number, name: string}|null} [context.best] the best result of this event so far
      * @param {number|null} [context.record] the world record, in the event's unit
+     * @param {boolean} [context.early] training: the tent is not open yet (pass it on to Festzelt)
+     * @param {boolean} [context.again] training: they have done it a minute ago, so no rituals
      */
-    constructor({ player, players = [player], synth, renderer, say, isMobile, musicPlayer = null }) {
+    constructor({ player, players = [player], synth, renderer, say, isMobile, musicPlayer = null, early = false, again = false }) {
         this.player = player;
         this.players = players;
         this.synth = synth;
@@ -27,6 +29,8 @@ export default class DisciplineRun {
         this.say = say;
         this.isMobile = isMobile;
         this.musicPlayer = musicPlayer;
+        this.early = early;
+        this.again = again;
         this.particles = new Particles();
         this.shakeTimer = 0;
         /** shared/WarmUp.js while it goes on: as long as `acting`, its drawFigure() is the contestant. */
@@ -75,6 +79,9 @@ export default class DisciplineRun {
 
     /** Every frame after the run; `time` is the seconds since it ended. */
     celebrate(_dt, _time) {}
+
+    /** Training: grandpa has come to say what he thinks of it, so he cannot be anywhere else in the picture. */
+    coached() {}
 
     /** Scene and readouts. Header, status line and cards are drawn on top by the runner. */
     render(_ctx) {

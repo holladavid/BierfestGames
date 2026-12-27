@@ -29,6 +29,7 @@ regular or animal takes part, which running joke goes on. The recipe is in
 js/disciplines/<name>/
   index.js        the description (below)
   <Name>Run.js    one turn, extends DisciplineRun
+  coach.js        what the training needs: a picture and grandpa's advice (section 12)
   scene.js, hud.js, sounds.js   optional, once the run class gets long
 ```
 
@@ -66,6 +67,7 @@ export default {
     tricks: {},                  // optional: what the figures' tricks do here (section 7)
     trickTexts: {},              // optional: { fart: { pro: '...', con: '...' } } for the rules card
     grip: { kind: 'handle', after: 0.8 }, // optional: the warm-up (section 3); 'handle' or 'hose'
+    coach: COACH,                // from coach.js: the training (section 12)
     createRun: (context) => new MassLiftRun(context)
 };
 ```
@@ -215,7 +217,7 @@ y 172, belongs to the event.
 ```js
 constructor(context) {
     super(context);
-    this.tent = new Festzelt({ player: this.player });
+    this.tent = new Festzelt({ player: this.player, early: this.early }); // early: training
     this.tent.hum.start(this.synth);
 }
 animate(dt) {
@@ -392,3 +394,34 @@ in the overall table begins, and the best table comes last. What is different fo
 
 The cards before and after are in `shared/TableViews.js`. The jury looks at two results at a time
 (`Tournament.jury`).
+
+## 12. Training
+
+Every event can be trained (`core/Training.js`, `ui/TrainingScreen.js`), and it does not have to know much
+about it. It is the same run in the same tent, only in the morning, before it opens
+(`shared/tent/morning.js`):
+
+*   `this.early` is true. Pass it on to `Festzelt`, which then sends the guests home and turns off the
+    lamps. The voices in `tentSounds.js` become one or two by themselves.
+*   `this.again` is true from the second go on: no rules card, no ritual, no close-up of the grip, straight to the
+    countdown, or to `begin()` where there is none. If your run lets anybody do a ritual by itself (section 11),
+    leave it out then.
+*   A duel is against the `opponent` or a friend, a table seats one or two.
+*   `coached()` is called when the card opens. Grandpa sits in front of it, asleep: if he is anywhere else in your
+    picture, take him away.
+*   World records are not touched, and what the run does to the blood is forgotten.
+
+`coach.js` has what is only true for your event:
+
+```js
+export const COACH = {
+    icon: ['.....kkk.....', ...],                   // 17 x 17 pixels on the beer mat, colours in shared/training/icons.js
+    boast: ['IN 58 I HELD IT', 'UNTIL 59.'],       // on the training screen, two lines up to 92 px
+    mistakes: [['SHORT PRESSES.', 'QUICK BEER IS WET BEER.']], // after a go with mistakes, up to 104 px
+    low: [['STAY AT THE CORD.', 'THERE IT WEIGHS LESS.']],     // below a score of 7
+    high: [['KEEP A BREATH', 'FOR THE WASP.']]                 // from 7 on
+};
+```
+
+Every tip has to be **true**: first what to do, then the joke. Two in each list, so that he does not repeat himself.
+`tests/training.test.mjs` measures the lines and plays every event through.

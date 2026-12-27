@@ -36,6 +36,8 @@ interface IDiscipline {
 
 > **Fahrplan:** Trichter-Exen, Masskrug-Stemmen und Fingerhakeln sind spielbar (`v0.6.0`), das Kronkorkenschnippen auch, aber noch ohne die acht Tricks. Danach kommen zwei bis drei weitere Disziplinen, als Nächstes wohl das Dosenstechen, und zum Schluss das große Finale: der Lauf über den Rummelplatz.
 >
+> **Training:** Jede Disziplin lässt sich einzeln üben (Titelbild, `TRAINING` oder Taste `T`): Figur, Pegel (nüchtern, 0,8 ‰, 1,6 ‰) und bei Fingerhakeln und Kronkorken ein Freund sind frei wählbar. Gewertet wird mit denselben Punkten wie am Abend, aber ohne Jury. Weltrekorde zählen nicht, der eigene Bestwert schon. Logik in `js/core/Training.js`, geprüft in `tests/training.test.mjs`.
+>
 > **Schauplatz und Kolorit** dafür: Vorschlag im [Dorfkolorit](./bierfest-games-dorfkolorit.md#vorschlag-für-dosenstechen-und-finale).
 
 Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entworfen. Die Steuerung ist auf genau **zwei Tasten** (bzw. Touch-Zonen / Gamepad-Buttons) reduziert, erfordert jedoch präzises Timing, Rhythmusgefühl oder Ausdauer.

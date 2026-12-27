@@ -21,13 +21,13 @@ const accentOf = (player) => player.sponsor?.ui_accent || '#FFDB00';
  * Both of them, the rules between them, and under each what they have to press to say that they are
  * ready. `perks`: the trick of each if it counts here, or null.
  */
-export function drawDuelCard(ctx, { players, ready, eventNumber, title, rules, perks, mobile, blink, time = 0 }) {
+export function drawDuelCard(ctx, { players, ready, heading, title, rules, perks, mobile, blink, time = 0 }) {
     board(ctx, 30, 40, 260, 137);
     chalkDust(ctx, 30, 40, 260, 137);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 8px monospace';
-    drawText(ctx, `EVENT ${eventNumber}`, MIDDLE, 54);
+    drawText(ctx, heading, MIDDLE, 54);
     ctx.fillStyle = rgb([7, 6, 1]);
     drawText(ctx, title, MIDDLE, 65, 118);
     chalkLine(ctx, 104, 69, 112, rgb([7, 6, 1]));

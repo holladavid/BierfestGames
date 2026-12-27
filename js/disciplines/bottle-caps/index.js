@@ -1,5 +1,6 @@
 import { rgb } from '../../render/palette.js';
 import BottleCapsRun from './BottleCapsRun.js';
+import { COACH } from './coach.js';
 
 /** Discipline 4: Bottle Caps ("Kronkorkenschnippen"), up to four at one table, one cap each in turn. */
 export default {
@@ -31,5 +32,6 @@ export default {
             wild: ['FLICK ME A DIAMOND'], happy: ['SUCH FINGERS...'], fair: ['MY NAILS DO BETTER'], poor: ['TIN. HOW SWEET.'], awful: ['IN MY HAIR!!']
         }
     },
+    coach: COACH,
     createRun: (context) => new BottleCapsRun(context)
 };

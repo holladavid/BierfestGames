@@ -4,8 +4,9 @@ import Particles from '../shared/Particles.js';
 import WarmUp from '../shared/WarmUp.js';
 import { drawDuelCard, drawDuelResult } from '../shared/DuelViews.js';
 import { drawTableCard, drawTableResult } from '../shared/TableViews.js';
+import PracticeCard from '../shared/training/PracticeCard.js';
 import { drawToast, drawNamePlate } from '../shared/Hud.js';
-import { playCountIn } from '../shared/tent/tentSounds.js';
+import { playCountIn, setAudience } from '../shared/tent/tentSounds.js';
 import { compareRaw, formatValue } from '../shared/metrics.js';
 import { PERKS, perkIdOf } from '../shared/athlete/perks.js';
 import { afterwards } from '../shared/promille.js';
@@ -29,6 +30,7 @@ const NEXT_LOCK = 2.65;
 const RECORD_LOCK = 1.5;     // the toast for a world record must not be tapped away
 const AFTER_RECORD = 0.4;    // nor the result card by the same double tap
 const PARTY_FROM = 6;        // the score from which the band has something to celebrate
+const PRACTICE = { skips: 1.2, lock: 0.7 }; // training: s after which a tap ends the finale, and that the card then holds
 const RECORD_BPM = 132;      // of the toast, if the track is missing
 
 /**
@@ -44,6 +46,10 @@ const RECORD_BPM = 132;      // of the toast, if the track is missing
  * An event with a `table` seats up to so many players at once. They take turns inside the run, which says
  * in `headline` whose turn it is and lets everybody do their ritual when they first step up; any of
  * them can open and close the cards.
+ *
+ * In training (`practice`) it is the same event in the empty tent of the morning. No record is broken, the
+ * result goes to the slate of core/Training.js, and at the end `choice` says whether they go on; the next
+ * go starts without cards and rituals.
  */
 export default class DisciplineRunner {
     /**
@@ -79,8 +85,9 @@ export default class DisciplineRunner {
      * @param {object|object[]} players whose turn it is: one, or the two of a duel
      * @param {number} eventNumber position of the event in the tournament, from 1
      * @param {{value: number, name: string}|null} best the best result of this event so far
+     * @param {object|null} practice core/Training.js if this is only training
      */
-    start(discipline, players, eventNumber = 1, best = null) {
+    start(discipline, players, eventNumber = 1, best = null, practice = null) {
         this.leave();
         this.musicPlayer?.stop();
         this.discipline = discipline;
@@ -103,6 +110,10 @@ export default class DisciplineRunner {
         this.newRecord = null;   // { record, previous } once this turn has beaten it
         this.champion = 0;       // and which of the players that was
         this.confetti = new Particles();
+        this.practice = practice;
+        this.practiceCard = null;
+        this.choice = null;      // after a go in training: 'again' or 'enough'
+        setAudience(Boolean(practice));
 
         const { player } = this;
         this.run = discipline.createRun({
@@ -114,19 +125,26 @@ export default class DisciplineRunner {
             isMobile: this.isMobile,
             musicPlayer: this.musicPlayer,
             best,
-            record: this.target?.value ?? null
+            record: this.target?.value ?? null,
+            early: Boolean(practice),
+            again: Boolean(practice?.again)
         });
         this.active = true;
         this.warmUp = player.look && discipline.grip ? new WarmUp({
             look: player.look, short: Boolean(player.introduced), synth: this.synth, ...discipline.grip
         }) : null;
         this.holding = false;
+        if (!practice?.again) return;
+        if (this.duel || this.group) this.beginPlay();
+        else this.startCountdown();
     }
 
     /** The turn is over, played to the end or not: the run stops whatever it still has going. */
     leave() {
         if (!this.active) return;
         this.active = false;
+        setAudience(false);
+        this.practiceCard?.close();
         this.run.destroy();
         const party = this.partySong();
         if (party && this.musicPlayer?.currentTrackId === party.id) this.musicPlayer.stop();
@@ -244,6 +262,13 @@ export default class DisciplineRunner {
             else this.openResultCard();
         }
         if (this.card === 'record') this.rainConfetti(dt);
+        if (this.practice) {
+            this.practiceCard.update(dt);
+            if (!this.card && this.phaseTimer >= PRACTICE.skips && ['START', 'BUTTON_A', 'BUTTON_B'].some((button) => input.isJustPressed(button))) this.openResultCard();
+            else if (this.card && this.actionLock <= 0 && input.isJustPressed('BUTTON_B')) this.choose('enough');
+            else if (this.card && this.confirmed(input)) this.choose('again');
+            return;
+        }
 
         if (!this.confirmed(input)) return;
         this.synth.playConfirmSFX();
@@ -253,6 +278,14 @@ export default class DisciplineRunner {
         } else {
             this.done = true;
         }
+    }
+
+    /** After a go in training. */
+    choose(choice) {
+        if (this.actionLock > 0 || !this.card) return;
+        this.synth.playConfirmSFX();
+        this.choice = choice;
+        this.done = true;
     }
 
     openRecordCard() {
@@ -270,7 +303,11 @@ export default class DisciplineRunner {
         if (party && !this.newRecord && Math.max(...this.results.map((result) => result.calculated_score)) >= PARTY_FROM) {
             this.musicPlayer?.playTrack({ ...party, gain: (party.gain ?? 1) * 0.7 }, 0);
         }
-        if (this.halved()) playClang(this.synth, 0.2); // the iron liver lands on it
+        if (this.practice) {
+            this.run.coached();
+            this.actionLock = PRACTICE.lock;
+            this.practiceCard.open();
+        } else if (this.halved()) playClang(this.synth, 0.2); // the iron liver lands on it
     }
 
     /** Beats of the record song since its card opened. */
@@ -331,6 +368,13 @@ export default class DisciplineRunner {
         this.actionLock = this.run.finale ? this.run.finale + NEXT_LOCK - CARD_AFTER : NEXT_LOCK;
         this.say('', 0);
         this.results = this.players.map((player, i) => this.resultOf(player, this.outcomes[i]));
+        if (this.practice) {
+            this.practiceCard = new PracticeCard({
+                discipline, players: this.players, results: this.results, outcomes: this.outcomes,
+                note: this.practice.note(this.results), record: this.target?.value ?? null, synth: this.synth
+            });
+            return;
+        }
         // Saved the moment it happens: whatever becomes of the tournament, the run was made. Of two
         // only the better one can have set a record, and the house does not take part in that
         const book = this.players.map((player, i) => ({ player, i, value: this.outcomes[i].value }))
@@ -379,6 +423,9 @@ export default class DisciplineRunner {
         if (this.phase === PHASE.COUNTDOWN) {
             return { mode: 'split', labels: { a: 'WAIT', start: '—', b: 'WAIT', aDim: true, startDim: true, bDim: true } };
         }
+        if (this.phase === PHASE.FINISHED && this.practice) {
+            return { mode: 'start', labels: { a: 'AGAIN', start: 'AGAIN', b: 'ENOUGH' } };
+        }
         if (this.phase === PHASE.FINISHED) {
             return { mode: 'start', labels: { a: '—', start: 'NEXT', b: '—', aDim: true, bDim: true } };
         }
@@ -412,7 +459,7 @@ export default class DisciplineRunner {
             drawDuelCard(ctx, {
                 players,
                 ready: this.ready,
-                eventNumber: this.eventNumber,
+                heading: this.practice ? 'TRAINING' : `EVENT ${this.eventNumber}`,
                 title: discipline.title,
                 rules: discipline.rules,
                 perks: players.map((each) => this.trick(each)),
@@ -423,7 +470,7 @@ export default class DisciplineRunner {
         } else if (this.phase === PHASE.INTRO && players.length > 1) {
             drawTableCard(ctx, {
                 players,
-                eventNumber: this.eventNumber,
+                heading: this.practice ? 'TRAINING' : `EVENT ${this.eventNumber}`,
                 title: discipline.title,
                 rules: discipline.rules,
                 mobile: this.isMobile(),
@@ -433,7 +480,7 @@ export default class DisciplineRunner {
         } else if (this.phase === PHASE.INTRO) {
             drawRulesCard(ctx, {
                 player,
-                eventNumber: this.eventNumber,
+                heading: this.practice ? 'TRAINING' : `EVENT ${this.eventNumber}`,
                 title: discipline.title,
                 rules: discipline.rules,
                 perk: this.trick(),
@@ -455,6 +502,8 @@ export default class DisciplineRunner {
                 blink: blink && this.actionLock <= 0
             });
             this.confetti.draw(ctx);
+        } else if (this.card === 'result' && this.practice) {
+            this.practiceCard.draw(ctx, { mobile: this.isMobile(), blink });
         } else if (this.card === 'result' && this.duel) {
             drawDuelResult(ctx, {
                 results: this.results,

@@ -16,6 +16,7 @@ import { HOUSE_RULES } from '../js/shared/Overlays.js';
 import { LOOKS } from '../js/shared/athlete/looks.js';
 import { ACTS } from '../js/shared/tent/Festzelt.js';
 import { HECKLES, playHeckle } from '../js/shared/tent/heckles.js';
+import { EARLY_HECKLES } from '../js/shared/tent/morning.js';
 import { BAND_NAME, POSTER, POSTERS, drawHen, drawPeeper, drawPoster, drawPosters, drawShoes, henAt, placesIn } from '../js/shared/tent/tableLife.js';
 import OverlayMenu from '../js/ui/OverlayMenu.js';
 import { drawFlotsam } from '../js/ui/inTheBeer.js';
@@ -51,7 +52,7 @@ test('every line fits on what it is written on', () => {
     for (const line of [...Object.values(REMARKS), FULL_BENCH, NOBODY_GOES, WELCOME_BACK, WHO_GOES, gone('WWWWWWWWWW')]) {
         assert.ok(60 + wide(line) + 5 <= 262, `Frau Huber runs into her sandwich: ${line}`);
     }
-    for (const line of HECKLES) assert.ok(wide(line) <= 88, `bubble: ${line}`);
+    for (const line of [...HECKLES, ...EARLY_HECKLES]) assert.ok(wide(line) <= 88, `bubble: ${line}`);
     for (const [, ...lines] of HOUSE_RULES) for (const line of lines) assert.ok(wide(line) <= 86, `house rule: ${line}`);
     for (const [title, , ...lines] of POSTERS) for (const line of [title, ...lines]) assert.ok(wide(line) <= POSTER.w - 6, `poster: ${line}`);
     assert.ok(wide(BAND_NAME) <= 70);
@@ -60,7 +61,7 @@ test('every line fits on what it is written on', () => {
 test('Frau Huber knows something about everybody, and nothing twice', () => {
     assert.deepEqual(Object.keys(REMARKS).sort(), LOOKS.map(({ id }) => id).sort());
     assert.equal(new Set(Object.values(REMARKS)).size, LOOKS.length);
-    for (const list of [HECKLES, ANNOUNCEMENTS.map(String)]) assert.equal(new Set(list).size, list.length);
+    for (const list of [HECKLES, EARLY_HECKLES, ANNOUNCEMENTS.map(String)]) assert.equal(new Set(list).size, list.length);
     assert.ok(ticker(3).startsWith(ANNOUNCEMENTS[3][0]) && ticker(3).includes(ANNOUNCEMENTS[2][1]));
 });
 

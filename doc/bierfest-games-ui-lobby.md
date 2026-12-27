@@ -16,7 +16,7 @@ Der Start-Bildschirm zieht den Spieler direkt in eine authentische Retro-Atmosph
 |     .     [Maß]   G A M E S   [Maß]            o          |
 |              THE BEER TENT TOURNAMENT                     |
 |  Gäste    [ PRESS SPACE / START TO SIGN UP ]     Gäste    |
-|                    [ MUSIC BOX [J] ]                      |
+|          [ TRAINING [T] ]   [ MUSIC BOX [J] ]             |
 |  (C) 1988 GEMINI SOFT  ***  Laufschrift  ***  PROST!      |
 +-----------------------------------------------------------+
 ```

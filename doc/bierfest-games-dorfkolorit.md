@@ -32,6 +32,7 @@ Dieses Dokument hält fest, was das Spiel **urig, kauzig und sonderbar** macht, 
 | Ort | Wo im Spiel | Was ihn ausmacht |
 | :--- | :--- | :--- |
 | **Das Festzelt** | Eröffnung, Disziplinen, Jury, Ergebnistafel | Weiß-blaues Dach, Hopfengirlande, Biertische, Bühne aus Brettern. Es ist überall **dasselbe** Zelt. |
+| **Das Zelt am Vormittag** | Training (`tent/morning.js`) | Dasselbe Zelt, bevor es aufmacht: Tageslicht durch die Plane, Lampen aus, Bänke verkehrt herum auf den Tischen, ein vergessener Hut. Die Kapelle probt, die Bedienung kehrt, Spatzen. Statt Jubel klatschen zwei Hände |
 | **Das Festbüro** | Anmeldung | Bretterwand, Akten, Klingel, ein angebissenes Brot |
 | **Hinter dem Zelt** | Zwischen den Disziplinen | Die Plane leuchtet von innen, die Schatten der Tische schunkeln darauf, die Musik ist gedämpft. Hier trinkt jeder, was er selbst mitgebracht hat |
 | **Das Häusl** | Pause | Holz, ein Herz in der Tür, besetzt |
@@ -47,7 +48,8 @@ Dieses Dokument hält fest, was das Spiel **urig, kauzig und sonderbar** macht, 
 5.  **„Grandma Huber“ und Frau Huber sind dieselbe Person.** Sie führt das Festbüro und hat das Armdrücken gewonnen.
 6.  **Die Bedienung ist nicht Vroni.** Vroni hat heute frei und will selbst einmal bedient werden.
 7.  **Eigene Getränke sind verboten, und jeder hat welche dabei.** Der Wirt weiß es, denn er sieht die Schatten.
-8.  **Das Dorf hat keinen Namen.** Einen Namen hat nur der Gegner: das Unterdorf (*Lower Village*).
+8.  **Trainiert wird am selben Tag, aber vormittags.** Das Zelt macht um zehn auf. Vorher zählt kein Weltrekord, weil ihn niemand gesehen hat, und im Krug ist Wasser.
+9.  **Das Dorf hat keinen Namen.** Einen Namen hat nur der Gegner: das Unterdorf (*Lower Village*).
 
 ---
 
@@ -101,10 +103,10 @@ Wer schon da ist, wird wiederverwendet. Ein bekanntes Gesicht an einem neuen Ort
 | **Die Feuerwehr** | Fingerhakeln (`finger-pull/crew.js`) | Zwei Mann, ein langer und ein runder, mit den Helmen ihrer Großväter. Fangen den Sieger auf. Einer von beiden schläft immer im Stehen. |
 | **Dieter**, der Richter | Jury, und beim Fingerhakeln unter dem Tisch (`finger-pull/effects.js`) | Kennt die Stammgäste und jeden Tisch von unten. Trinkt, was herumsteht. |
 | **Jemand im Häusl** | Pause (`inn/callers.js`) | Zwei Augen im Herz. Man erfährt nie, wer es ist. |
-| **Die Bedienung** | Eröffnung, Trichtersaufen, Maßkrugstemmen (`tent/Waitress.js`) | Beim Maßkrugstemmen schenkt sie auf der Bühne nach, also fehlt sie an den Tischen. |
+| **Die Bedienung** | Eröffnung, Trichtersaufen, Maßkrugstemmen (`tent/Waitress.js`), im Training mit Besen | Beim Maßkrugstemmen schenkt sie auf der Bühne nach, also fehlt sie an den Tischen. |
 | **Die Blechschädel** | Eröffnung, Disziplinen, Siegerehrung (`tent/BrassBand.js`) | Spielen wirklich, was man hört. |
 | **Der Schläfer** | Eröffnung, Disziplinen | Sitzt der Bühne am nächsten. Hebt beim Prosit den Krug, ohne aufzuwachen. |
-| **Opa** | Am Stammtisch beim Kronkorkenschnippen (`bottle-caps/things.js`) | Schläft mit dem Kopf auf der Tischplatte, ein Arm liegt im Weg. Hausregel 40 gilt ihm: *Let grandpa sleep.* Wer ihn trifft, muss flüstern. |
+| **Opa** | Am Stammtisch beim Kronkorkenschnippen (`bottle-caps/things.js`) | Schläft mit dem Kopf auf der Tischplatte, ein Arm liegt im Weg. Hausregel 40 gilt ihm: *Let grandpa sleep.* Wer ihn trifft, muss flüstern. Am Vormittag ist er der Trainer (`tent/grandpa.js`): Meister von 1958, Trillerpfeife im Mund, die beim Ausatmen pfeift, Stoppuhr in der Hand. Er schläft auch dann, aber was er im Schlaf murmelt, stimmt. |
 | **Die strickende Oma** | Eröffnung, Disziplinen | In der Eröffnung wird der Schal immer länger. |
 | **Fußbad, Gamsbart, Kind mit Ballon** | Eröffnung (`tent/regulars.js`) | Das Kind trinkt Limo. Kinder trinken bei uns immer Limo. |
 | **Der im Bottich** | Eröffnung (`ui/opening/oddities.js`) | Hut und Schnorchel. Taucht nach dem Anstich auf und bekommt ab, was aus Sepps Krug überläuft. |
@@ -117,7 +119,7 @@ Wer schon da ist, wird wiederverwendet. Ein bekanntes Gesicht an einem neuen Ort
 | **Das Huhn** | Tisch der Disziplinen (`tent/tableLife.js`); beim Kronkorkenschnippen auch auf dem Stammtisch, mit Vorfahrt | Geht auf und ab, pickt, flattert bei Lärm, bleibt bei Spannung stehen. |
 | **Karl**, der Goldfisch | Trichter (`chug-siphon/karl.js`) | Zieht um, bevor es eng wird, und gibt damit das Zeichen zum Endspurt. Es wurde noch nie ein Karl verschluckt. |
 | **Die Schnecke** | Maßkrugstemmen (`mass-lift/scene.js`) | Tritt gegen den Weltrekord an. |
-| **Die Kuh** | Eröffnung und hinter dem Zelt | Hat bezahlt. Drinnen sieht man, was vorne ist, draußen den Rest. |
+| **Die Kuh** | Eröffnung, hinter dem Zelt, und im Training ganz (`tent/cow.js`) | Hat bezahlt. Bei der Eröffnung sieht man, was vorne ist, hinter dem Zelt den Rest. Am Vormittag ist sie die Jury: Sie kaut, muht je nach Leistung, trägt bei einer sehr guten Blumen, und bei einer schlechten dreht sie sich um. |
 | **Die Katze** | auf der Ergebnistafel | Schläft. |
 | **Die Fliege** | Titelbild, Gästebuch, Regelkarte, Frau Hubers Brot | Auf dem Titelbild hat sie einen Schwimmreifen. |
 | **Zwei Spatzen** | Balken des Zelts | Fliegen auf, wenn es laut wird. |
@@ -165,7 +167,8 @@ Erste Zeile sachlich, zweite Zeile kippt. Trocken, kurz, ohne Erklärung.
 | Lautsprecher | amtlich, höflich, zwei Zeilen | `ANNOUNCEMENTS`, `inn/announcements.js` |
 | Frau Huber | Befehle und Seufzer, immer passend zur Geschichte der Figur | `REMARKS`, `inn/clerk.js` |
 | Wirt, Häusl | eine Frage oder ein Vorwurf | `says` und `FROM_THE_HOUSE`, `core/App.js` |
-| Zwischenrufer | ungeduldig, mit den eigenen Sorgen beschäftigt | `HECKLES`, `tent/heckles.js` |
+| Zwischenrufer | ungeduldig, mit den eigenen Sorgen beschäftigt; am Vormittag ist es die Bedienung, und es geht um den Boden | `HECKLES`, `tent/heckles.js`; `EARLY_HECKLES`, `tent/morning.js` |
+| Opa als Trainer | im Schlaf, zwei Zeilen: erst der Rat, der wirklich hilft, dann der Nachsatz. Auf dem Auswahlbild prahlt er mit 1958 | `coach.js` jeder Disziplin |
 | Hausregel | Verbot mit Nummer | `HOUSE_RULES`, `shared/Overlays.js` |
 | Aushang | Kleinanzeige mit Bild | `POSTERS`, `tent/tableLife.js` |
 | Lieblingstrunk | Etikett: was es ist, und warum man es lieber nicht wissen will | `about`, `athlete/drinks/` |
@@ -193,6 +196,7 @@ Der Witz steht in der Überschrift oder daneben. Auf dem Knopf steht, was passie
 | Hausregel | 2 Zeilen zu 20 Zeichen |
 | Aushang | Titel und 2 Zeilen zu 9 Zeichen |
 | Lieblingstrunk | 2 Zeilen zu 27 Zeichen |
+| Opas Rat | 2 Zeilen zu 22 Zeichen |
 | Jury | 14 Zeichen, sonst klein auf 2 Zeilen |
 
 M, N und W sind breiter als der Rest.
