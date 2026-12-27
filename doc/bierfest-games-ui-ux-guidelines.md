@@ -123,6 +123,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 | **`PLAYING` (`WARMUP` of a duel, both rituals at once)** | `'start'` | *(hidden)* | **`SKIP`** | *(hidden)* | Anywhere goes on to the table |
 | **`PLAYING` (active *Finger Pull*)** | `'two'` | **`PULL`** (hold) / `WAIT` *(dim)* | *(hidden)* | **`PULL`** (hold) / `WAIT` *(dim)* | Each player holds down their half; both at once are not `START`. On a computer each has a half of the keyboard |
 | **`PLAYING` (active *Bottle Caps*)** | `'split'` | **`HOLD`** (hold) / `WAIT` *(dim)* | *(hidden)*, **`SKIP`** during a ritual | **`BLOW`** *(dim while nothing slides)* | Left half held and let go = flick, right half = blow. The phone goes round after every cap, or stays in the middle of the table |
+| **`PLAYING` (active *Can Stab*)** | `'two'` | **`STAB`**, **`DRINK`** (hold), **`CRUSH`** / `STILL`, `WAIT`, `DONE` *(dim)* | *(hidden)* | the same | Each player has a half, as at *Finger Pull*. Below the barrels it says what the thumb should do now |
 | **`PLAYING` (in training, after a go)** | `'start'` | **`AGAIN`** | **`AGAIN`** | **`ENOUGH`** | Anywhere = again, `ENOUGH` in the picture = back to the training screen. While the finish still plays a tap opens the card, and the card ignores taps for its first 0.7 s |
 | **`JUDGES_SCORING` (two or more players, cards going up)** | `'many'` | **`CHEER`** | *(hidden)* | **`BOO`** | Left half = pull for the contestant, right half = against; after a duel each half is for one of the two and carries the name. Every finger counts. `Space` shows all scores at once |
 | **`JUDGES_SCORING` (alone, or the total is up)** | `'start'` | *(hidden)* | **`REVEAL` / `NEXT`** | *(hidden)* | Fast-forwards reveal / continues |
@@ -169,7 +170,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 
 ## 7. Checklist for Every New Screen or Discipline
 
-Before merging a new discipline (e.g., Dosenstechen):
+Before merging a new discipline:
 
 - [ ] Belongs to the village: the checklist in [`bierfest-games-dorfkolorit.md`](./bierfest-games-dorfkolorit.md#prüfliste) is done.
 - [ ] Built as described in [`ADDING_A_DISCIPLINE.md`](./ADDING_A_DISCIPLINE.md): a run class extending `DisciplineRun`, listed in `registry.js`.

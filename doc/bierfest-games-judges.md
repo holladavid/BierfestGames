@@ -132,6 +132,14 @@ The winner starts at `7.3` (`+0.9` for 2:0), the loser at `3.0` (`+1.6` for a ro
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Base** | `1.0` | `3.0` | `5.0` | `7.5` | `8.8` | `10.0` |
 
+### Base Score for *Can Stab* (`scoreOf` in `CanStabRun.js`)
+
+`1.4 + 7.4 * e^(-(t - 25) / 17)` for the time of all three cans, `+0.9` for whoever was faster than the other one.
+
+| Three cans | `23 s` | `25 s` | `30 s` | `36 s` | `45 s` | `72 s` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Base** (lost) | `9.7` | `8.8` | `6.9` | `5.3` | `3.7` | `1.9` |
+
 ### Two at Once
 
 After a duel the jury sits once for both. Every judge holds up two cards, left and right as the two were sitting, there are two high strikers, and the mood of the judges, the crowd and the bell go by the better card. `ScoringScreen.evaluate()` is asked once for each result and knows nothing of the other one.
@@ -160,6 +168,7 @@ Every upcoming discipline automatically integrates by returning `score` and `mis
 | **Mass Lift** (*Masskrug-Stemmen*) | Held duration (`s`) | Beer over the rim: the mug above the red end of the post, or jerked |
 | **Finger Pull** (*Fingerhakeln*) | Rounds won, how long the others lasted, strongest jerk (`kg`) | Pulling before the call |
 | **Bottle Caps** (*Kronkorkenschnippen*) | Points of five caps | Caps lost over the edge |
+| **Can Stab** (*Dosenstechen*) | Time for three cans (`s`), and who was faster | Too soon, coughing, seen by the innkeeper |
 | *Run across the fairground* (grand finale, an idea so far) | Time over the course | Missed at a station |
 
 ---

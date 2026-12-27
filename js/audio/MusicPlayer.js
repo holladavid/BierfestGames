@@ -21,6 +21,7 @@ export default class MusicPlayer {
         this.activeTimeouts = [];
 
         this.trackGain = null;
+        this.canvas = null;    // the filter of a song that is played inside while we are outside
         this.activeNodes = [];
         this.trackCache = {};
 
@@ -92,6 +93,19 @@ export default class MusicPlayer {
         if (this.isPlaying) this.replayer?.setPace(pace);
     }
 
+    /**
+     * Somebody opens the tent, or lets the canvas fall again: from now on this song, started with `muffled`, comes through
+     * up to that frequency in Hz. `seconds`: how long that takes.
+     */
+    setMuffled(hertz, seconds = 0.12) {
+        const { canvas, synth } = this;
+        if (!this.isPlaying || !canvas || !synth?.ctx) return;
+        const now = synth.ctx.currentTime;
+        canvas.frequency.cancelScheduledValues(now);
+        canvas.frequency.setValueAtTime(canvas.frequency.value, now);
+        canvas.frequency.exponentialRampToValueAtTime(hertz, now + seconds);
+    }
+
     /** The notes that sound right now (see YmReplayer.notesAt), or null while nothing plays. */
     getNotes() {
         if (!this.isPlaying || !this.synth?.ctx || !this.replayer) return null;
@@ -147,12 +161,14 @@ export default class MusicPlayer {
         const trackGain = ctx.createGain();
         trackGain.gain.setValueAtTime(trackData.gain ?? 1.0, ctx.currentTime);
         const out = this.synth.musicInput || this.synth.masterInput;
+        this.canvas = null;
         if (options.muffled) {
             const canvas = ctx.createBiquadFilter();
             canvas.type = 'lowpass';
             canvas.frequency.value = options.muffled;
             trackGain.connect(canvas);
             canvas.connect(out);
+            this.canvas = canvas;
         } else {
             trackGain.connect(out);
         }

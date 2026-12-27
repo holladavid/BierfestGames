@@ -516,6 +516,90 @@ async function duelTurn(page, { shots = false } = {}) {
     return wins;
 }
 
+/** Three cans each behind the tent. The left one knows how it is done, the right one has never done it before. */
+async function cansTurn(page, { shots = false } = {}) {
+    await inState(page, 'PLAYING');
+    await turnPhase(page, 'INTRO');
+    await sleep(400);
+    if (shots) await shot(page, '70_cans_rules');
+    assert.equal(await song(page), 'landmann', 'nothing to be heard from inside');
+    const house = await page.evaluate(() => Boolean(window.app.tournament.activePlayers[1].house));
+    await tapCanvas(page, 60, 120);
+    if (!house) await tapCanvas(page, 260, 120);
+    await turnPhase(page, 'WARMUP');
+    if (shots) {
+        await sleep(900);
+        await shot(page, '70_cans_rituals');
+    }
+    await tapCanvas(page, 160, 100);
+    await turnPhase(page, 'PLAYING');
+    await giveFingers(page);
+    await page.evaluate(async (alone) => {
+        const { default: Head } = await import('/js/disciplines/can-stab/burgl.js');
+        const heads = [
+            new Head(Math.random, { delay: 0.1, off: 0.02, wants: 0.8, unsure: 0.04, dreams: 0, fooled: 0 }),
+            new Head(Math.random, { delay: 0.35, off: 0.12, wants: 0.75, unsure: 0.2, dreams: 0.6, fooled: 0.9 })
+        ];
+        window.bothDown = 0;
+        window.starts = 0;
+        window.visitors = [];
+        const down = [false, false];
+        const press = (side, wanted) => {
+            if (down[side] === wanted) return;
+            down[side] = wanted;
+            window.finger(side ? 'b' : 'a', wanted ? 'pointerdown' : 'pointerup', 71 + side);
+        };
+        let last = performance.now();
+        const tick = (now) => {
+            const { run, phase } = window.app.runner;
+            const dt = Math.max(0.001, Math.min(0.1, (now - last) / 1000));
+            last = now;
+            if (window.app.stateMachine.currentState !== 'PLAYING' || phase === 'FINISHED') return [0, 1].forEach((side) => press(side, false));
+            const busy = run.phase === 'CAN' && !window.app.menu.isOpen && window.app.resumeTimer <= 0;
+            [0, 1].forEach((side) => { if (!side || !alone) press(side, busy && heads[side].decide(dt, run.round, side)); });
+            const { who } = run.round.patrol;
+            if (who && window.visitors.at(-1) !== who) window.visitors.push(who);
+            if (run.round.drinkers.every(({ visible }) => visible)) window.bothDown++;
+            if (window.app.input.isPressed('START')) window.starts++;
+            requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+    }, house);
+    await page.waitForFunction(() => window.app.runner.run.round.drinkers[0].left < 0.9);
+    await assertPictureFree(page, 'while two are drinking');
+    if (shots) {
+        await shot(page, '71_cans_drinking');
+        await page.waitForFunction(() => ['looks', 'scolds'].includes(window.app.runner.run.round.patrol.does));
+        await shot(page, '72_cans_host');
+        await tapButton(page, 'btn-pause');
+        await sleep(400);
+        assert.equal(await song(page), null, 'the band goes on while paused');
+        await tapStart(page); // RESUME is preselected
+        await page.waitForFunction(() => window.app.resumeTimer <= 0 && !window.app.menu.isOpen);
+    }
+    await turnPhase(page, 'FINISHED', 200000);
+    if (shots) {
+        await sleep(1900);
+        await shot(page, '73_cans_burp');
+        await sleep(2100);
+        await shot(page, '74_cans_battery');
+    }
+    await toResultCard(page);
+    if (shots) await shot(page, '75_cans_result');
+    const { done, totals, both, starts, visitors } = await page.evaluate(() => {
+        const { run } = window.app.runner;
+        return { done: run.done.map((cans) => cans.length), totals: run.totals, both: window.bothDown, starts: window.starts, visitors: window.visitors };
+    });
+    assert.deepEqual(done, [3, 3], 'three cans each');
+    assert.ok(totals[0] < totals[1], `looking at the canvas does not help: ${totals}`);
+    assert.ok(both > 5, 'two fingers at once are not two who drink');
+    assert.equal(starts, 0, 'two fingers at once are not START');
+    assert.ok(visitors.includes('host'), 'nobody has come round');
+    await tapStart(page);
+    await throughJury(page, { shots: false });
+    return totals.map((total) => total.toFixed(1));
+}
+
 /** One turn of Mass Lift, from the rules card to the judges. */
 async function holdTurn(page, seconds, { shots = false } = {}) {
     await inState(page, 'PLAYING');
@@ -756,9 +840,28 @@ async function landscapeTournament(browser, base) {
     await sleep(1000);
     await shot(page, '66_overall');
     await tapCanvas(page, 40, 100);
+
+    // Can Stab: two at a time again, outside
+    for (let turn = 0; turn < duels; turn++) {
+        await page.waitForFunction(() => ['BREAK', 'PLAYING'].includes(window.app.stateMachine.currentState));
+        const thirsty = await page.evaluate(() => window.app.tournament.activePlayers.filter(({ drinks }) => drinks > 0).length);
+        for (let n = 0; n < thirsty; n++) await takeBreak(page, 0);
+        const pair = await page.evaluate(() => window.app.tournament.turnName);
+        const totals = await cansTurn(page, { shots: turn === 0 });
+        log(`Can Stab ${turn + 1}/${duels}: ${pair} ${totals.join(' ')}`);
+    }
+    await inState(page, 'SUMMARY');
+    await sleep(900);
+    await shot(page, '76_cans_table');
+    assert.equal(await page.evaluate(() => window.app.tournament.results.length), PLAYERS, 'everybody has a result, Burgl has none');
+    await tapCanvas(page, 40, 100);
+    await page.waitForFunction(() => window.app.standingsPage === 'overall');
+    await sleep(1000);
+    await shot(page, '77_overall');
+    await tapCanvas(page, 40, 100);
     await inState(page, 'PODIUM');
-    assert.equal(await page.evaluate(() => window.app.tournament.finishedEvents), 4);
-    log('four events, the overall table and the ceremony');
+    assert.equal(await page.evaluate(() => window.app.tournament.finishedEvents), 5);
+    log('five events, the overall table and the ceremony');
     await sleep(1500);
     await shot(page, '13_podium_hoist');
     await sleep(4500);

@@ -4,6 +4,7 @@ import { CX, FEET } from '../frontPixels.js';
 import { MEN } from './men.js';
 import { WOMEN } from './women.js';
 import { frame } from './props.js';
+import { burgl } from './burgl.js';
 import { smith } from './smith.js';
 
 /**
@@ -25,7 +26,7 @@ import { smith } from './smith.js';
 export const RITUALS = { ...MEN, ...WOMEN };
 
 /** Also for those who only drop in. */
-export const ritualOf = ({ id }) => RITUALS[id] ?? { smith }[id];
+export const ritualOf = ({ id }) => RITUALS[id] ?? { smith, burgl }[id];
 
 const PHASES = 12;
 

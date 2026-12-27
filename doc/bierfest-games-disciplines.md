@@ -34,11 +34,11 @@ interface IDiscipline {
 
 ## 2. Spezifikation der Disziplinen
 
-> **Fahrplan:** Trichter-Exen, Masskrug-Stemmen und Fingerhakeln sind spielbar (`v0.6.0`), das Kronkorkenschnippen auch. Danach kommen zwei bis drei weitere Disziplinen, als Nächstes wohl das Dosenstechen, und zum Schluss das große Finale: der Lauf über den Rummelplatz.
+> **Fahrplan:** Trichter-Exen, Masskrug-Stemmen und Fingerhakeln sind spielbar (`v0.6.0`), das Kronkorkenschnippen und das Dosenstechen auch, dieses noch ohne eigene Tricks. Danach kommen ein bis zwei weitere Disziplinen und zum Schluss das große Finale: der Lauf über den Rummelplatz.
 >
-> **Training:** Jede Disziplin lässt sich einzeln üben (Titelbild, `TRAINING` oder Taste `T`): Figur, Pegel (nüchtern, 0,8 ‰, 1,6 ‰) und bei Fingerhakeln und Kronkorken ein Freund sind frei wählbar. Gewertet wird mit denselben Punkten wie am Abend, aber ohne Jury. Weltrekorde zählen nicht, der eigene Bestwert schon. Logik in `js/core/Training.js`, geprüft in `tests/training.test.mjs`.
+> **Training:** Jede Disziplin lässt sich einzeln üben (Titelbild, `TRAINING` oder Taste `T`): Figur, Pegel (nüchtern, 0,8 ‰, 1,6 ‰) und bei Fingerhakeln, Kronkorken und Dosenstechen ein Freund sind frei wählbar. Gewertet wird mit denselben Punkten wie am Abend, aber ohne Jury. Weltrekorde zählen nicht, der eigene Bestwert schon. Logik in `js/core/Training.js`, geprüft in `tests/training.test.mjs`.
 >
-> **Schauplatz und Kolorit** dafür: Vorschlag im [Dorfkolorit](./bierfest-games-dorfkolorit.md#vorschlag-für-dosenstechen-und-finale).
+> **Schauplatz und Kolorit** des Finales: Vorschlag im [Dorfkolorit](./bierfest-games-dorfkolorit.md#vorschlag-für-das-finale).
 
 Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entworfen. Die Steuerung ist auf genau **zwei Tasten** (bzw. Touch-Zonen / Gamepad-Buttons) reduziert, erfordert jedoch präzises Timing, Rhythmusgefühl oder Ausdauer.
 
@@ -164,14 +164,38 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 *   **Was die Tricks bringen:** Simuliert, je 200 Abende zu dritt gegen zwei ohne Trick: ein bis dreieinhalb Punkte mehr auf dem Tisch. Mit dem, was die Jury dafür gibt oder nimmt, sind das 0,4 bis 0,9 in der Wertung für eine erste Runde, ähnlich viel für einen Partygast und 0,1 bis 0,6 für einen Champion. Am wenigsten hat der Champion von der schlafenden Hand: Er war schon vorher ruhig. Engel und Turboschlund helfen in Wirklichkeit mehr, denn die simulierten Spieler pusten nie und verlieren darum selten einen Korken. Ein Trick dauert zwei bis drei Sekunden.
 *   **Alkohol-Auswirkung:** **0,0 ‰**, denn hier wird nicht getrunken. Gefragt ist **Technik**: Je mehr jemand hat, desto mehr zittert die Hand, auch noch beim Spannen.
 
-### Disziplin 5: „Dosenstechen“ (Vorschlag)
-*Dosenbier ist im Festzelt Hochverrat. Also trifft man sich draußen.*
+### Disziplin 5: „Dosenstechen“ (*Can Stab*)
+*Dosenbier hat im Festzelt Hausverbot. Also trifft man sich dahinter, und der Wirt weiß es, denn er sieht die Schatten.*
 
-> **Stand:** Idee, noch kein Plan.
+> **Stand:** spielbar, `js/disciplines/can-stab/`, noch ohne die acht Tricks. Die Regeln stehen ohne Bild und Ton in `Drinker.js` (einer und seine Dose), `Patrol.js` (wer vorbeikommt) und `Round.js` (eine Dose für beide), Burgls Kopf in `burgl.js`, der Ablauf in `CanStabRun.js`. Was man sieht: `yard.js` (der Ort), `visitors.js` (Schatten und Zeltausgang), `youth.js` (die Landjugend), `drinkers.js` (die zwei), `can.js`, `hud.js`. Geprüft in `tests/can-stab.test.mjs`.
 
-*   **Ort:** der Anhänger der Landjugend hinter dem Zelt. Jeder bringt die Dose seines Sponsors mit.
-*   **Zu zweit gegeneinander**, damit es kein zweites Trichter-Exen wird: das Loch an der richtigen Stelle stechen, im richtigen Moment aufreißen, dann den Schlund **halten** statt tippen. Zu weit auf heißt verschlucken, zu eng heißt, es läuft daneben.
-*   **Alkohol-Auswirkung:** steigt, und das kurz vor dem Finale.
+*   **Duell, drei Dosen.** Jeder hat eine Taste. Es zählt die Zeit für alle drei zusammen, deshalb werden immer alle drei getrunken.
+*   **Eine Dose:**
+
+    | Phase | Was man tut | Der Kniff |
+    | :--- | :--- | :--- |
+    | Stechen | tippen, wenn die Luftblase unter dem Schlüssel ist | Die Dose ist eine Wasserwaage. Von Dose zu Dose wandert die Blase schneller, mit Promille auch. Das schlechteste Loch lässt 30 % weniger durch. Nach 5 s stupst einen jemand an |
+    | Warten | nichts | Der Bulldog hupt 1,1 bis 3,2 s nach dem zweiten Loch. Ab Dose 2 muht meistens vorher die Kuh. Wer drückt, duscht, und wischt sich noch 1 s nach der Hupe die Augen |
+    | Trinken | **halten** = trinken, **loslassen** = schlucken, Dose hinter den Rücken | Wer erst mit vollen Backen loslässt (ab 72 %), schluckt dreimal so schnell. Wer platzt, hustet 1,3 s |
+    | Zerdrücken | noch einmal tippen | Erst mit dem KLONK steht die Uhr |
+
+*   **Der Wirt:** Sein Schatten kommt an der Plane entlang, riesengroß, mit Bauch, Schnauzer und Schlüsselbund, bleibt kurz stehen und geht zum Ausgang. Dann geht die Plane auf, und 0,45 s später zählt es: Wer jetzt noch trinkt oder zerdrückt, wird 1,8 s lang geschimpft. **Solange er den einen schimpft, kann der andere trinken.** Er kommt für beide gleich, egal was sie tun.
+
+    | Dose | Wer kommt |
+    | :--- | :--- |
+    | 1 | nur der Wirt, und er lässt sich Zeit |
+    | 2 | unter den ersten beiden ist einer harmlos: die Bedienung, Opa auf Klosuche oder der Wolpertinger. Wer sich vor denen versteckt, verliert Zeit |
+    | 3 | Der Wirt dreht sich in der Tür noch einmal um. Solange die Plane einen Spalt offen steht und der Schnauzer herausschaut, ist er noch da |
+
+*   **Anzeige:** die beiden Dosen unten im Bild, die sich zusammenziehen, je leerer sie sind. Die Backen sieht man im Gesicht und am Ring der Fässer. Die Zeiten stehen mit Kreide auf der Bordwand.
+*   **Gegnerin für Übriggebliebene:** Burgl von der Landjugend. Ihr gehört der Bulldog. Gegen einen Partygast gewinnt sie jedes vierte Duell, gegen einen Anfänger drei von vier.
+*   **Musik:** Schumanns *Fröhlicher Landmann*, dumpf durch die Plane (`MusicPlayer.setMuffled()`) und laut, solange sie offen ist. Dazu Grillen, Kies und der Schlüsselbund: Wer da kommt, kann man auch hören.
+*   **Schluss:** ein Rülpser, zweimal vom Silo zurück, dann ist die Batterie vom Bulldog leer.
+*   **Wertung:** `1,4 + 7,4 · e^(−(Zeit − 25) / 17)`, dazu 0,9 für den Sieger: 25 s sind 8,8, 30 s 6,9, 36 s 5,3, 45 s 3,7 Punkte. Fehler sind Frühstart, Husten und Erwischtwerden.
+*   **Weltrekord:** die schnellste einzelne Dose, 7,50 s.
+*   **Wie viele schaffen sie?** Simulierte Spieler (Mitte, alle drei Dosen): Anfänger 37 s, Partygast 33 s, Stammgast 30 s, Champion 28 s. Jede Stufe schlägt die darunter in acht bis neun von zehn Duellen. Hämmern, Festhalten und Nichtstun bringen nichts, und wer nie zur Plane schaut, verliert vier von fünf Duellen gegen einen, der es tut. Ein Duell dauert etwa eine Minute.
+*   **Alkohol-Auswirkung:** +0,4 ‰. Ausdauer macht die Backen größer, schlechte Technik die Blase schneller und den Weg zum Mund länger. Ein oder zwei Getränke davor helfen einem Partygast ein wenig, ab 1,2 ‰ schadet jedes weitere.
+*   **Als Nächstes die acht Tricks** (so vorgesehen): Dieter steht Schmiere und pfeift, ein Zug leert ein Drittel der Dose, die Kuh stellt sich verliebt vor einen, Raketenstart beim Aufreißen, im Schlaf weitertrinken, der Jodler lockt den Wirt zum Silo, der Engel macht aus der Dose einen Blumentopf, die Dose wird von selbst platt.
 
 ### Das große Finale: „Der Lauf über den Rummelplatz“
 *Laufen, stehen bleiben, ruhige Hand beweisen, weiterlaufen: wie der Biathlon in „Winter Games“, nur mit Weißbier.*
@@ -220,6 +244,7 @@ Kraft und Ausdauer steigen anfangs und dann kaum noch, Balance und Technik falle
 | Masskrug-Stemmen | Kraft, Ausdauer, Balance | −0,1 | hilft, aber nur einer oder zwei |
 | Fingerhakeln | Kraft, Ausdauer, Technik | −0,1 | hilft ein wenig, aber nur einer |
 | Kronkorkenschnippen | Technik | 0 | schadet, je mehr, desto deutlicher |
+| Dosenstechen | Ausdauer, Technik | +0,4 | einer oder zwei helfen ein wenig |
 | Lauf über den Rummelplatz (Finale, Idee) | alle vier | offen | offen |
 
 ### Stärke der Getränke

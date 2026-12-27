@@ -46,7 +46,35 @@ export function clover(ctx, x, y) {
     [[0, 0], [3, 0], [0, 3], [3, 3]].forEach(([dx, dy]) => rect(ctx, rgb([1, 6, 1]), x + dx, y + dy, 2, 2));
 }
 
+/** Rubber boots, up to the calves: whoever parks a trailer in a meadow knows why. `off`: the right one is somewhere else. */
+function rubberBoots(ctx, { legs, knees, feet, act }) {
+    legs.x.forEach((straight, i) => {
+        if (i && act.barefoot) return;
+        const [x, floor] = [straight + (feet[i] ? knees[i] : 0), 171 - feet[i]];
+        box(ctx, rgb([1, 4, 1]), x - 1, floor - 14, legs.w + 2, 12);
+        rect(ctx, rgb([2, 6, 2]), x - 1, floor - 14, legs.w + 2, 1);
+        rect(ctx, rgb([2, 6, 2]), x, floor - 12, 1, 9);
+        box(ctx, rgb([1, 4, 1]), i ? x - 1 : x - 4, floor - 4, legs.w + 5, 4);
+        rect(ctx, rgb([6, 5, 3]), i ? x - 1 : x - 4, floor, legs.w + 5, 1);
+    });
+}
+
 export const QUIRKS = {
+    burgl: {
+        legs: rubberBoots,
+        front(ctx, { hx, hy }) { // she has slept in the hay, and it does not want to leave her
+            for (const [dx, dy, w] of [[-2, -4, 4], [5, -5, 3], [11, -4, 5], [15, 1, 3]]) rect(ctx, rgb([7, 7, 2]), hx + dx, hy + dy, w, 1);
+        }
+    },
+    vitus: {
+        legs: rubberBoots,
+        front(ctx, { hx, hy, tilt, lift }) { // the cap of the club, the wrong way round
+            const [x, y] = [hx + tilt, hy + lift];
+            box(ctx, rgb([1, 4, 1]), x, y - 5, 15, 6);
+            rect(ctx, rgb([2, 6, 2]), x + 1, y - 5, 13, 1);
+            box(ctx, rgb([7, 6, 1]), x + 4, y - 1, 7, 2);
+        }
+    },
     host: {
         body(ctx, { ty }) { // his apron, and the cloth he wipes everything with
             const [green, dark] = [rgb([0, 3, 1]), rgb([0, 2, 0])];
@@ -112,7 +140,7 @@ export const QUIRKS = {
             stick(ctx, GOLD, hx - 5, hy - 1, hx - 1, hy + 4); // pencil behind the ear
             rect(ctx, rgb([7, 2, 3]), hx - 5, hy - 1, 1, 1);
             [[2, 6], [4, 7], [11, 6], [13, 7]].forEach(([dx, dy]) => rect(ctx, rgb([5, 2, 0]), hx + dx, hy + dy, 1, 1));
-            if (!hands) return;
+            if (!hands || act.handsFree) return;
             for (const side of rest && !act.oneArm ? [-1, 1] : [-1]) {
                 const by = (side < 0 ? left : right).x || side * out; // a hand that rests is as far out as the shoulders
                 const at = (dx) => (side < 0 ? CX - dx : CX + dx - 4) + by;

@@ -51,6 +51,7 @@ bierfest-games/
 │   │   ├── chug-siphon/         # Disziplin: Trichter-Exen (ein Ordner je Disziplin; karl.js = der Goldfisch)
 │   │   ├── mass-lift/           # Disziplin: Masskrug-Stemmen (Arm.js = Kräftemodell, visitors.js = wer dabei stört)
 │   │   ├── bottle-caps/         # Disziplin: Kronkorkenschnippen, bis zu vier an einem Tisch (Table.js = Physik und Punkte, Finger.js = die Hand, perspective.js/board.js/things.js/cast.js/hand.js = was man sieht, tricks.js/moments.js/acts.js/trickPoses.js/trickViews.js/trickNoises.js = die acht Tricks: Zahlen, Zeitpunkt, Ablauf, Posen, Bilder, Geräusche)
+│   │   ├── can-stab/            # Disziplin: Dosenstechen, Duell hinter dem Zelt (Drinker.js/Patrol.js/Round.js = Regeln, burgl.js = die Gegnerin, yard.js/visitors.js/youth.js/drinkers.js/can.js/hud.js = was man sieht)
 │   │   └── finger-pull/         # Disziplin: Fingerhakeln, das erste Duell (Bout.js = Regeln einer Runde, smith.js = der Schmied, stage.js/pullers.js/crew.js/finale.js = was man sieht, tricks.js/trickPoses.js/effects.js = die acht Tricks)
 │   ├── input/
 │   │   └── UnifiedInput.js      # Tastatur-, Touchscreen-Zweizonen- & HTML5-Gamepad-Mapper
@@ -70,7 +71,7 @@ bierfest-games/
 │   │   ├── athlete/             # Die 16 Figuren: Aussehen, vier Körperformen (builds.js), Markenzeichen, Macken (rituals/), Lieblingsgetränke (drinks/), Hand (closeUp.js)
 │   │   ├── promille.js          # Was Alkohol mit Kraft, Ausdauer, Balance und Technik macht
 │   │   ├── inn/                 # Das Wirtshaus: Papier & Bierdeckel, Frau Huber, Wirt & Häusl, Durchsagen, Töne
-│   │   ├── tent/                # Das Festzelt: Tisch (frontTable.js), Gäste, Stammgäste (regulars.js), Leben an den Tischen (tableLife.js), Zwischenrufe, Bedienung, Blaskapelle, Stimmen (Festzelt.js = Bühne der Disziplinen, morning.js = dasselbe am Vormittag, grandpa.js, cow.js)
+│   │   ├── tent/                # Das Festzelt (outside.js = Plane, Himmel und Wiese von draußen): Tisch (frontTable.js), Gäste, Stammgäste (regulars.js), Leben an den Tischen (tableLife.js), Zwischenrufe, Bedienung, Blaskapelle, Stimmen (Festzelt.js = Bühne der Disziplinen, morning.js = dasselbe am Vormittag, grandpa.js, cow.js)
 │   │   ├── judges/              # Die drei Schiedsrichter: im Code gezeichnet, Regie, Sprüche, Töne, ihr Stand im Zelt
 │   │   ├── training/            # Das Training: Karte nach jedem Versuch, Bierdeckel-Bilder, Töne
 │   │   └── tug/                 # Das Tauziehen vor der Jury: Regeln, die beiden Mannschaften, Szene, Töne

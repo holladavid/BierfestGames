@@ -124,7 +124,7 @@ test('a go in training breaks no record, and the next one starts at once', () =>
         training.event = i;
         training.start();
         runner.start(discipline, training.activePlayers, 0, null, training);
-        assert.deepEqual([runner.phase, runner.run.early, runner.run.tent.early], ['INTRO', true, true]);
+        assert.deepEqual([runner.phase, runner.run.early, (runner.run.tent ?? runner.run).early], ['INTRO', true, true]); // Can Stab is outside
         goOnce(runner, training);
         assert.equal(runner.newRecord, null);
         assert.equal(records.get(discipline).player_name, null, `${discipline.id}: nobody has seen it`);

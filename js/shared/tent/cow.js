@@ -3,7 +3,7 @@
  * (ui/opening/oddities.js), behind the tent the rest of her, and in training she is the jury, all of
  * her: she chews while she thinks about it, and if she thinks nothing of it she turns round.
  */
-import { painted } from '../../render/painted.js';
+import { litPainted } from '../../render/light.js';
 import { box } from '../../render/woodwork.js';
 
 const HIDE = {
@@ -13,7 +13,7 @@ const HIDE = {
 const inside = (x, y, cx, cy, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1;
 
 /** Everything of her in the right colour, and a black rim round it. */
-const cut = (w, h, toneAt) => painted(w + 2, h + 2, (ctx) => {
+const cut = (w, h, toneAt) => litPainted(w + 2, h + 2, (ctx) => {
     const cells = [];
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const tone = toneAt(x, y); if (tone) cells.push([x + 1, y + 1, HIDE[tone]]); }
     cells.forEach(([x, y]) => { box(ctx, '#000000', x - 1, y, 3, 1); box(ctx, '#000000', x, y - 1, 1, 3); });

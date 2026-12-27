@@ -75,7 +75,7 @@ export function drawActionButtons(ctx, {
 
         // the plate in the middle: white when hit, green when wanted, dark red when forbidden
         const bright = pressed || isNext;
-        const [w, h] = locked ? [28, 13] : [18, 17];
+        const [w, h] = locked ? [lockedLabel.length > 4 ? 34 : 28, 13] : [18, 17];
         ctx.fillStyle = '#000000';
         ctx.fillRect(cx - w / 2 - 1, cy - (h >> 1) - 1, w + 2, h + 2);
         ctx.fillStyle = pressed ? '#FFFFFF' : locked ? rgb([3, 0, 0]) : isNext ? rgb([0, 7, 1]) : rgb([2, 1, 0]);

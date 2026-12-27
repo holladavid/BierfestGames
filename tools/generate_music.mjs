@@ -29,7 +29,7 @@ const BAR_BEATS = { '2/4': 2, '4/4': 4, '3/4': 3, '6/8': 3 };
 const CHORDS = {
     Bb: [10, 'maj'], C: [0, 'maj'], C7: [0, '7'], D: [2, 'maj'], D7: [2, '7'], Dm: [2, 'min'],
     E: [4, 'maj'], Em: [4, 'min'], F: [5, 'maj'], G: [7, 'maj'], G7: [7, '7'],
-    A7: [9, '7'], Am: [9, 'min'], B7: [11, '7'],
+    A7: [9, '7'], Am: [9, 'min'], B7: [11, '7'], Gm: [7, 'min'],
     Dm9: [2, 'min7', [-9, -2, 2]], Dm7: [2, 'min7', [-9, -5, -2]],
     Gm9: [7, 'min7', [3, 10, 14]], Gm7: [7, 'min7', [3, 7, 10]],
     C13: [0, '7', [-2, 4, 9]], C9: [0, '7', [-2, 2, 4]],
@@ -245,6 +245,31 @@ const HOLZ_HACKEN = [ // the axe falls on every long note
     ['G7', 'F4:.75 G4:.25 E5:1'], ['G7', 'D5:.75 B4:.25 G4:1'], ['C', 'E4:.75 G4:.25 D5:1'], ['C', 'C5:.75 A4:.25 G4:1'],
     ['C', 'C4:.75 E4:.25 G4:1'], ['C', 'C4:.75 E4:.25 G4:1'], ['G7', 'F4:.75 G4:.25 E5:1'], ['G7', 'D5:.75 B4:.25 G4:1'],
     ['G7', 'F4:.75 G4:.25 E5:1'], ['G7', 'D5:.75 B4:.25 G4:.5 B4'], ['C', 'C5:2'], ['D7', 'R:1 D4:1', 'roll2']
+];
+
+// "Fröhlicher Landmann, von der Arbeit zurückkehrend", Robert Schumann (1810-1856), Album für die Jugend, op. 68
+// no. 10. Melody and chords as in a MIDI file supplied with the project; the last two rounds of variations and the
+// arrangement are ours. On the piano the left hand has the tune; here the horn is allowed to do it like that once.
+const LANDMANN = (last = 'C4:.5 C5:1 C4:.5') => [ // starts with a C4 on the last half beat of the bar before
+    ['F', 'F4:1.5 A4:.5'], ['F', 'C5:1.5 F4:.5'], ['Bb', 'Bb4:.5 D5 F5 D5'], ['F', 'C5:1.5 A4:.5'],
+    ['C7', 'Bb4:.5 G4 C4 Bb4'], ['F', 'A4:.5 F4 C4 A4'], ['C G7', 'E4:.5 G4 D4 B4'], ['C', last]
+];
+const LANDMANN_TIEF = [ // the left hand
+    ['F', 'F3:1.5 A3:.5'], ['F', 'C4:1.5 F3:.5'], ['Bb', 'Bb3:.5 D4 F4 D4'], ['F', 'C4:1.5 A3:.5'],
+    ['C7', 'Bb3:.5 G3 C3 Bb3'], ['F', 'A3:.5 F3 C3 A3'], ['C G7', 'E3:.5 *G4 D3 *B4'], ['C', 'C3:.5 *C5:1 C4:.5']
+];
+const LANDMANN_HEIM = [ // "and now home": both hands together
+    ['C7', 'Bb4:1.5 A4:.5'], ['C7', 'G4:1.5 C4:.5'], ['C7', 'Bb4:.5 A4 G4 F4'], ['C7', 'G4:1.5 C4:.5']
+];
+const LANDMANN_ENDE = [
+    ...LANDMANN().slice(0, 6), ['Gm C7', 'G4:1 E4:1'], ['F', 'F4:1.5 C4:.5']
+];
+const LANDMANN_HOPST = [ // he has had one on the way
+    ['C7', 'Bb4:.25 A4 Bb4 C5 Bb4:.5 A4'], ['C7', 'G4:.25 F#4 G4 A4 G4:.5 C4'], ['C7', 'Bb4:.25 Bb4 A4 A4 G4 G4 F4 F4'], ['C7', 'G4:.25 A4 G4 E4 C4:.5 C4']
+];
+const LANDMANN_TANZT = [ // ...and another one
+    ['F', 'F4:.25 G4 F4 G4 A4:.5 F4'], ['F', 'C5:.25 D5 C5 Bb4 A4:.5 F4'], ['Bb', 'Bb4:.25 D5 F5 D5 Bb4 D5 F5 D5'], ['F', 'C5:.25 D5 C5 Bb4 A4:.5 A4'],
+    ['C7', 'Bb4:.25 A4 G4 A4 Bb4:.5 Bb4'], ['F', 'A4:.25 G4 F4 G4 A4:.5 A4'], ['Gm C7', 'G4:.25 A4 Bb4 G4 E4 F4 G4 E4'], ['F', 'F4:.5 F5 F4 C4', 'stinger']
 ];
 
 // "O du lieber Augustin", Viennese folk song, in print since about 1800, author unknown. Melody as
@@ -536,6 +561,22 @@ const SONGS = [
             { section: 'VERSE', lead: 'sax', comping: 'tiptoe3', drums: 'capsAlone', bars: AUGUSTIN_ARM },
             { section: 'CHORUS', lead: 'organ', drums: ['caps', 'capsQuick'], harmony: true, bars: AUGUSTIN_ORGEL },
             { section: 'CHORUS', lead: 'trumpet', drums: ['caps', 'capsClap'], harmony: true, bars: AUGUSTIN_HOCH }
+        ]
+    },
+    {
+        // Can Stab hears it through the canvas, and properly whenever that opens
+        file: 'data/music/landmann.json', id: 'landmann', title: 'Fröhlicher Landmann',
+        meter: '2/4', bpm: 108, gain: 0.8, scale: 'F', flats: true, chords: 'accordion', harmony: 'horn',
+        ym: { bass: 'tri', fills: false, echo: 0.2 },
+        pickup: 0.5,
+        parts: [
+            { once: true, lead: 'trumpet', drums: 'thump', comping: 'none', bars: [['C7', 'R:1.5 C4:.5']] },
+            { section: 'CHORUS', lead: 'trumpet', drums: 'oompah', harmony: true, bars: LANDMANN() },
+            { section: 'VERSE', lead: 'horn', answer: 'accordion', drums: 'chop', bars: LANDMANN_TIEF },
+            { section: 'VERSE', lead: 'accordion', drums: 'shuffle', harmony: true, bars: LANDMANN_HEIM },
+            { section: 'CHORUS', lead: 'trumpet', drums: 'oompahClap', harmony: true, bars: LANDMANN_ENDE },
+            { section: 'VERSE', lead: 'flute', drums: 'shuffleClap', harmony: true, bars: LANDMANN_HOPST },
+            { section: 'CHORUS', lead: 'accordion', drums: 'galop', harmony: true, bars: LANDMANN_TANZT }
         ]
     },
     {

@@ -38,10 +38,12 @@ const WOLPERTINGER = [
 ];
 const TROPHY_COLOURS = { k: BLACK, b: rgb([4, 3, 1]), t: rgb([6, 5, 3]), w: WHITE, p: rgb([6, 3, 3]) };
 
-/** On his shield, 15 x 17. His eyes go to `look` (0 left, 1 right) and `down`; sometimes he blinks. Does he? */
-export function drawWolpertinger(ctx, x, y, { time, look = 0, down = 1 }) {
-    box(ctx, BLACK, x + 1, y + 1, 13, 16);
-    box(ctx, rgb([5, 3, 1]), x + 2, y + 2, 11, 14);
+/** On his shield, 15 x 17, or without it (`shield` false) wherever he pleases. His eyes go to `look` (0 left, 1 right) and `down`; sometimes he blinks. Does he? */
+export function drawWolpertinger(ctx, x, y, { time, look = 0, down = 1, shield = true }) {
+    if (shield) {
+        box(ctx, BLACK, x + 1, y + 1, 13, 16);
+        box(ctx, rgb([5, 3, 1]), x + 2, y + 2, 11, 14);
+    }
     stamp(ctx, WOLPERTINGER, x, y, TROPHY_COLOURS);
     if (Math.floor(time * 2) % 9) for (const dx of [5, 8]) box(ctx, BLACK, x + dx + look, y + 7 + down, 1, 1);
     else box(ctx, TROPHY_COLOURS.b, x + 5, y + 7, 5, 2);

@@ -16,7 +16,7 @@ only has to implement the game itself. Everything around it already exists:
 The smallest complete example is `tests/fixtures/tap-sprint.js`. The full ones are
 `js/disciplines/chug-siphon/` (rhythm, one button after the other) and
 `js/disciplines/mass-lift/` (balance, a button that is held). For an event in which two meet, see
-[section 10](#10-two-at-a-time) and `js/disciplines/finger-pull/`.
+[section 10](#10-two-at-a-time) and `js/disciplines/finger-pull/`, or `js/disciplines/can-stab/`, which does not take place on the stage of the tent but behind it.
 
 Before the first line of code, find the event its place in the village: where it happens, which
 regular or animal takes part, which running joke goes on. The recipe is in
@@ -210,7 +210,7 @@ Try it with a browser window of 1600 × 640, and with 1000 × 800, where there a
 
 ### The tent
 
-Every event takes place on the stage of the same tent: `shared/tent/Festzelt.js` brings the
+Nearly every event takes place on the stage of the same tent: `shared/tent/Festzelt.js` brings the
 guests, the brass band, the crowd and their voices. The middle, x 102 to 218 above the boards at
 y 172, belongs to the event.
 
@@ -238,6 +238,8 @@ destroy() { this.tent.hum.stop(); }
 *   `tent.react(act, seconds, 'WHOA!!')`: something happened. `ACTS` lists what they can do, from
     `toast` to `count`; the text is optional. The matching voices are in `tentSounds.js`.
 *   `tent.absent = ['waitress', 'dog']`: whoever is on the stage cannot be at the tables as well.
+*   An event outside does without `Festzelt` and brings a place of its own; `shared/tent/outside.js` has the sky, the meadow and
+    the canvas with the shadows on it, by night and by day (`can-stab/yard.js`). The band is then heard through the canvas: `playTrack(..., { muffled: 750 })` and `setMuffled()`.
 *   `notes` is what the band plays: `{ melody, second, low, drum }`, as `MusicPlayer.getNotes()`
     returns it. With `beat` as well, everybody sways to the song.
 
@@ -359,6 +361,7 @@ no bottle, sets no records and appears in no table; how they play is up to the e
 (`finger-pull/smith.js`). What is different for the run:
 
 *   The constructor receives `players` as well, left and right. `player` is the one on the left.
+*   `loses` in the description, up to 18 letters, is what the result card says about whoever has not won, instead of `IS LYING THERE.`
 *   Both say that they are ready, then both do the best two seconds of their ritual side by side. While
     that goes on, `run.rituals` holds the two of them; draw each with `drawFigure(ctx, x, y)` as long
     as it is `acting`. There is no close-up of the grip and no countdown: then comes `begin()`, and

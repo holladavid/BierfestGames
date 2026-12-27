@@ -2,7 +2,7 @@
 import { box } from '../../render/woodwork.js';
 
 const COLOURS = {
-    k: '#000000', y: [7, 5, 0], Y: [7, 7, 3], w: '#FFFFFF', W: [5, 5, 5], g: [5, 6, 7], b: [2, 3, 5], s: [7, 5, 3], S: [5, 3, 1], r: [6, 0, 1], o: [5, 3, 0], n: [3, 1, 0]
+    k: '#000000', y: [7, 5, 0], Y: [7, 7, 3], w: '#FFFFFF', W: [5, 5, 5], g: [5, 6, 7], b: [2, 3, 5], s: [7, 5, 3], S: [5, 3, 1], r: [6, 0, 1], R: [4, 0, 0], o: [5, 3, 0], n: [3, 1, 0]
 };
 
 /** `rows` as a discipline has them in its coach.js. */

@@ -1,4 +1,5 @@
 import bottleCaps from './bottle-caps/index.js';
+import canStab from './can-stab/index.js';
 import chugSiphon from './chug-siphon/index.js';
 import fingerPull from './finger-pull/index.js';
 import massLift from './mass-lift/index.js';
@@ -7,7 +8,7 @@ import massLift from './mass-lift/index.js';
  * The events of a tournament, in playing order.
  * A new discipline is added here and nowhere else; see doc/ADDING_A_DISCIPLINE.md.
  */
-export const DISCIPLINES = [chugSiphon, massLift, fingerPull, bottleCaps];
+export const DISCIPLINES = [chugSiphon, massLift, fingerPull, bottleCaps, canStab];
 
 export const findDiscipline = (id) => DISCIPLINES.find((discipline) => discipline.id === id) || null;
 

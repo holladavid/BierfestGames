@@ -33,6 +33,7 @@ const tracks = [
     'data/music/bier_her.json',
     'data/music/holzhackerbuam.json',
     'data/music/augustin.json',
+    'data/music/landmann.json',
     ...sponsors.map((sponsor) => sponsor.anthem_file.replace(/^\.\//, ''))
 ];
 
@@ -49,6 +50,7 @@ async function measure([files, fading]) {
     const pull = await import('/js/disciplines/finger-pull/sounds.js');
     const caps = await import('/js/disciplines/bottle-caps/sounds.js');
     const favours = await import('/js/disciplines/bottle-caps/trickNoises.js');
+    const cans = await import('/js/disciplines/can-stab/sounds.js');
     const training = await import('/js/shared/training/sounds.js');
     const morning = await import('/js/shared/tent/morningSounds.js');
     const { RITUALS, ritualOf } = await import('/js/shared/athlete/rituals/index.js');
@@ -227,8 +229,23 @@ async function measure([files, fading]) {
         'caps: radish': (s) => caps.playThud(s, 0.4),
         ...Object.fromEntries(['Fault', 'Hook', 'Strain', 'Thud', 'Puff', 'Dry', 'Slide', 'Sit', 'Snap', 'Catch', 'Back', 'Gulp', 'Time',
             'Knock', 'Prost', 'Schnapps', 'Fire', 'Hiccup', 'Aww', 'Stifled', 'Yawn', 'Lock', 'Cowbell', 'Wake', 'Braces', 'Phew', 'Cards'].map((name) => [`pull ${name.toLowerCase()}`, (s) => pull[`play${name}`](s, 0)])),
+        // behind the tent, where everybody whispers
+        ...Object.fromEntries(['Take', 'Horn', 'Moo', 'Ha', 'Phew', 'Battery', 'Cricket'].map((name) => [`cans ${name.toLowerCase()}`, (s) => cans[`play${name}`](s)])),
+        ...Object.fromEntries(['Shower', 'Cough', 'Empty', 'Klonk', 'Clatter', 'Whistling'].map((name) => [`cans ${name.toLowerCase()}`, (s) => cans[`play${name}`](s, 0)])),
+        ...Object.fromEntries(['host', 'waitress', 'grandpa', 'hare'].map((who) => [`cans: a step of the ${who}, far away`, (s) => cans.playStep(s, who, 0, 1)])),
+        'cans: a good hole': (s) => cans.playStab(s, 0, 1),
+        'cans: a poor hole': (s) => cans.playStab(s, 1, 0.1),
+        'cans: glug, full': (s) => cans.playGlug(s, 0, 1, 0),
+        'cans: glug, nearly empty': (s) => cans.playGlug(s, 1, 0.1, 0.9),
+        'cans: in one': (s) => cans.playSwallow(s, 0, true),
+        'cans: bit by bit': (s) => cans.playSwallow(s, 0, false),
+        'cans: the tent opens': (s) => cans.playCanvas(s, true),
+        'cans: the tent shuts': (s) => cans.playCanvas(s, false),
+        'cans: busted': (s) => cans.playScolding(s, [true, false]),
+        'cans: burp': (s) => cans.playBurp(s, 0),
+        'cans: the silo burps': (s) => cans.playBurp(s, 1),
         // before a turn: what each of the sixteen does, and the hand from close up
-        ...Object.fromEntries(Object.entries({ ...RITUALS, smith: ritualOf({ id: 'smith' }) }).flatMap(([id, { cues }]) => cues.map(([at, play]) => [`${id} at ${at.toFixed(2)}`, play]))),
+        ...Object.fromEntries(Object.entries({ ...RITUALS, smith: ritualOf({ id: 'smith' }), burgl: ritualOf({ id: 'burgl' }) }).flatMap(([id, { cues }]) => cues.map(([at, play]) => [`${id} at ${at.toFixed(2)}`, play]))),
         // behind the tent: what each of them drinks
         ...Object.fromEntries(Object.entries(DRINKS).flatMap(([id, { cues }]) => cues.map(([at, play]) => [`${id} drinks ${at.toFixed(2)}`, play]))),
         ...Object.fromEntries([0, 1, 2, 3].flatMap((i) => [

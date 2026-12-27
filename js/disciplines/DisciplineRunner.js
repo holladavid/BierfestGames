@@ -510,6 +510,7 @@ export default class DisciplineRunner {
                 results: this.results,
                 outcomes: this.outcomes,
                 metric: discipline.metric,
+                loses: discipline.loses,
                 record: this.newRecord ? this.champion : null,
                 mobile: this.isMobile(),
                 blink

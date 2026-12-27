@@ -152,6 +152,21 @@ export const SMITH_LOOK = man('smith', 'THE SMITH', {
     build: 'wardrobe', top: 'black', hair: 'black', style: 'bald', beard: 'full', legwear: 'black', mouth: 'flat', girth: 1
 });
 
+/** The country youth: hers is the tractor, his the place at the wheel. She drinks a can with whoever has nobody. */
+export const BURGL_LOOK = woman('burgl', 'BURGL', {
+    build: 'plain', top: 'green', apron: 'black', hair: 'ginger', style: 'braids', socks: [5, 4, 1], accent: [7, 6, 0], eyes: 'side', mouth: 'gap'
+});
+
+/** What she says goes for them as well: from the country youth, both of age, one of them for longer than he admits. */
+export const YOUTH_LOOK = man('vitus', 'VITUS', {
+    build: 'beanpole', shirt: 'check', top: 'royalBlue', hair: 'blond', legwear: 'black', eyes: 'lids', mouth: 'gap'
+});
+
+/** On his way to the loo, which is two kilometres off. By day he is the coach (tent/grandpa.js), asleep. */
+export const GRANDPA_LOOK = man('grandpa', 'GRANDPA', {
+    build: 'halfPint', shirt: 'jacket', top: 'loden', hair: 'white', hat: 'alpine', hatColor: [[4, 3, 1], [2, 1, 0]], beard: 'moustache', eyes: 'lids', mouth: 'flat'
+});
+
 /** The innkeeper: referee wherever two of his guests have to be told apart. Also nobody's to pick. */
 export const HOST_LOOK = man('host', 'THE HOST', {
     build: 'barrel', top: 'white', hair: 'brown', style: 'bald', beard: 'moustache', legwear: 'black', strap: [0, 4, 1], girth: 1
@@ -167,7 +182,7 @@ export const FIREMEN = ['beanpole', 'barrel'].map((build) => man('fireman', 'THE
     build, top: 'royalBlue', hair: build === 'barrel' ? 'ginger' : 'black', beard: build === 'barrel' ? 'moustache' : null, legwear: 'black', strap: [6, 6, 6]
 }));
 
-export const getLook = (id) => LOOKS.find((look) => look.id === id) ?? (id === SMITH_LOOK.id ? SMITH_LOOK : DEFAULT_LOOK);
+export const getLook = (id) => LOOKS.find((look) => look.id === id) ?? [SMITH_LOOK, BURGL_LOOK].find((look) => look.id === id) ?? DEFAULT_LOOK;
 
 /**
  * A free figure for the next player: from the same row as the last one, and if possible

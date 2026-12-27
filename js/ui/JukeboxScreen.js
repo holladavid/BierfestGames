@@ -20,7 +20,8 @@ const BONUS_TRACKS = [
     ['ein_prosit', 'EIN PROSIT', 'WORLD RECORD'],
     ['bier_her', 'BIER HER!', 'MASS LIFT'],
     ['holzhackerbuam', 'HOLZHACKERBUAM', 'FINGER PULL'],
-    ['augustin', 'O DU LIEBER AUGUSTIN', 'BOTTLE CAPS']
+    ['augustin', 'O DU LIEBER AUGUSTIN', 'BOTTLE CAPS'],
+    ['landmann', 'FRÖHLICHER LANDMANN', 'CAN STAB']
 ];
 
 const SFX_PADS = [

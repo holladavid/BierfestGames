@@ -75,7 +75,7 @@ export function drawDuelCard(ctx, { players, ready, heading, title, rules, perks
  * How it went, side by side. `outcomes` say `won`, `rating` and `details`; `record`: which of the
  * two has set a new one, or null.
  */
-export function drawDuelResult(ctx, { results, outcomes, metric, record, mobile, blink }) {
+export function drawDuelResult(ctx, { results, outcomes, metric, loses = 'IS LYING THERE.', record, mobile, blink }) {
     board(ctx, 34, 46, 252, 114);
     chalkDust(ctx, 34, 46, 252, 114);
     box(ctx, [4, 4, 4], MIDDLE, 54, 1, 82);
@@ -89,7 +89,7 @@ export function drawDuelResult(ctx, { results, outcomes, metric, record, mobile,
         };
         ctx.textAlign = 'center';
         line(result.player_name, 62, accentOf(result), 'bold 9px monospace');
-        line(won ? 'HAS WON!' : 'IS LYING THERE.', 73, won ? '#00FF00' : [7, 3, 2], 'bold 8px monospace');
+        line(won ? 'HAS WON!' : loses, 73, won ? '#00FF00' : [7, 3, 2], 'bold 8px monospace');
         line(formatValue(metric, result.raw_value, { gap: true }), 91, '#FFFFFF', 'bold 12px monospace');
         if (record === i) line('NEW WORLD RECORD', 100, [7, 6, 1], '7px monospace');
         line(`BASE SCORE: ${result.calculated_score.toFixed(1)}`, 111, [7, 6, 1], 'bold 8px monospace');

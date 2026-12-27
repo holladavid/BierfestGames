@@ -10,6 +10,7 @@ const clamp = (v) => Math.max(0, Math.min(7, Math.round(v)));
 export const LIGHTS = {
     dusk: ([r, g, b]) => [r * 0.8, g * (g < 3 ? 0.7 : 0.77), b * 0.78],   // the lamps are for the stage; brown stays brown
     night: ([r, g, b]) => [r * 0.62, g * (g < 6 ? 0.48 : 0.52), b * 0.52 + (r + g + b > 3 ? 0.3 : 0)], // bluish, but nobody turns into a ghost
+    lantern: ([r, g, b]) => [r * 0.86, g * 0.82, b * 0.72], // outside, a few coloured bulbs and one lamp
     gold: ([r, g, b]) => [r + (r > 1 ? 0.6 : 0), g, b * 0.86]            // all lamps on
 };
 

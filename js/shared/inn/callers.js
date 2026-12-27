@@ -11,7 +11,7 @@ const HOUSE = { w: 34, h: 34 };
 const flip = (time, pace) => Math.floor(time * pace) % 2;
 
 /** Boards, a crooked roof, and a heart in the door. Somebody is looking out of it. */
-function drawHouse(ctx, x, y, time) {
+export function drawHouse(ctx, x, y, time) {
     piece(ctx, 'little house', x, y, HOUSE.w, HOUSE.h, (sheet) => {
         for (let i = 0; i < 9; i++) { // the roof
             const half = 4 + Math.round(i * 1.5);
