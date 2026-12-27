@@ -1,5 +1,6 @@
 import { HOUSE_RULES, drawRulesCard, drawCountdown, drawResultCard, drawTwoWarmUps, drawWarmUpPlate } from '../shared/Overlays.js';
-import { drawRecordPlate, drawRecordTag, drawRecordCard } from '../shared/RecordViews.js';
+import { STAMPS_AT, drawRecordPlate, drawRecordTag, drawRecordCard } from '../shared/RecordViews.js';
+import { playStamp } from '../shared/inn/sounds.js';
 import Particles from '../shared/Particles.js';
 import WarmUp from '../shared/WarmUp.js';
 import { drawDuelCard, drawDuelResult } from '../shared/DuelViews.js';
@@ -296,6 +297,7 @@ export default class DisciplineRunner {
         this.cardTimer = 0;
         this.actionLock = RECORD_LOCK;
         this.nextBurst = 3; // beats: confetti on "Ein", then every other bar
+        playStamp(this.synth, STAMPS_AT + 0.12);
         if (this.recordTrack) this.musicPlayer?.playTrack(this.recordTrack, 0, { loop: false });
     }
 
@@ -502,6 +504,7 @@ export default class DisciplineRunner {
                 event: discipline.name,
                 player: players[this.champion],
                 beat: this.recordBeat(),
+                age: this.cardTimer,
                 mobile: this.isMobile(),
                 blink: blink && this.actionLock <= 0
             });

@@ -17,7 +17,7 @@ import { COACH_HEAD, drawCoach } from '../shared/tent/grandpa.js';
 const LOCK = 0.4;           // s: the tap that has opened this shall not start anything
 const REHEARSAL = 0.5;      // so loud is the band
 const SLATE = { x: 8, y: 66, w: 94, h: 105 };
-const MAT = { w: 27, h: 25, step: 33, y: 29 };
+const MAT = { w: 29, h: 29, step: 34, y: 28 };
 const COACH = { x: 226, floor: 176 };
 const STAND = { x: 160, y: 172 };
 const NAME = { x: 124, y: 61, w: 73, h: 11 };
@@ -180,9 +180,15 @@ export default class TrainingScreen {
             const chosen = i === training.event;
             const swing = chosen && this.row === 'event' ? flip(time, 2) : 0;
             drawMat(ctx, x, y + swing, MAT.w, MAT.h, chosen ? 'hot' : 'plain');
-            drawIcon(ctx, coachOf(discipline).icon, x + 5, y + 4 + swing);
-            box(ctx, '#000000', x + 11, y - 4 + swing, 5, 8);
-            box(ctx, [6, 4, 1], x + 12, y - 3 + swing, 3, 6);
+            const { icon } = coachOf(discipline);
+            drawIcon(ctx, icon, x + ((MAT.w - icon[0].length) >> 1), y + 3 + swing);
+            ctx.font = '6px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = chosen ? '#000000' : rgb([1, 2, 5]);
+            drawText(ctx, discipline.short, x + ((MAT.w + 1) >> 1), y + 26 + swing, MAT.w - 4);
+            ctx.textAlign = 'left';
+            box(ctx, '#000000', x + 12, y - 5 + swing, 5, 8);
+            box(ctx, [6, 4, 1], x + 13, y - 4 + swing, 3, 6);
         });
     }
 

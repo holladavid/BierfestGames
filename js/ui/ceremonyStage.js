@@ -1,11 +1,15 @@
 /**
- * The place of the medal ceremony: the fairground at dusk, the podium, the bandstand with the
+ * The place of the medal ceremony: the fairground on the morning after, the podium, the bandstand with the
  * table of golden beer, and the people in front. VictoryPodium.js decides what happens there.
  */
 import { rgb } from '../render/palette.js';
 import { painted, paintedWide } from '../render/painted.js';
+import { STEPS } from '../render/light.js';
 import { STAGE, view } from '../render/view.js';
 import { drawText } from '../render/PixelFont.js';
+import { drawFar, drawSky } from '../shared/fair/backdrop.js';
+import { drawWaldi } from '../shared/Waldi.js';
+import { drawTheHen } from '../shared/tent/tableLife.js';
 import { boxOn, stageFloor, tableCloth } from '../shared/tent/scenery.js';
 import { stamp } from '../shared/tent/pixelMaps.js';
 import { drawBeerTent, drawFerrisWheel, drawSwings } from './fairground.js';
@@ -37,42 +41,14 @@ export const BAND = {
 
 // --- Far away -----------------------------------------------------------------
 
-const DUSK = [[24, [0, 0, 1]], [40, [0, 0, 2]], [58, [1, 0, 3]], [76, [2, 1, 4]], [92, [3, 1, 4]], [106, [5, 2, 3]], [118, [6, 3, 2]]];
+/** The same sky, the same Alps and the same village as behind the finish of the Fair Run, a little later: the sun is up, and somebody has forgotten to switch the bulbs off. */
+const MORNING = { step: STEPS, p: 1, cam: 2240 };
 
-const evening = paintedWide(200, (ctx, from, to) => {
+const meadow = paintedWide(200 - HORIZON, (ctx, from, to) => {
     const box = boxOn(ctx);
-    const width = to - from;
-    DUSK.forEach(([y, colour], i) => {
-        const end = DUSK[i + 1]?.[0] ?? HORIZON;
-        box(colour, from, y, width, end - y);
-        if (i === 0) return;
-        for (let dy = 0; dy < 4; dy++) for (let x = from + ((dy + y) & 1); x < to; x += dy < 2 ? 2 : 4) box(DUSK[i - 1][1], x, y + dy, 1, 1);
-    });
-    // hills, the village with its onion tower, and the other tents
-    for (let x = from; x < to; x++) {
-        const y = 121 + Math.round(4 * Math.sin(x / 31) + 2 * Math.sin(x / 11));
-        box([2, 1, 3], x, y, 1, HORIZON - y);
-    }
-    for (let x = Math.floor(from / 40) * 40; x < to; x += 40) {
-        for (let dy = 0; dy < 8; dy++) box([1, 0, 2], x + 14 - dy * 2, 118 + dy, 4 + dy * 4, 1);
-        box([1, 0, 2], x, 126, 32, 8);
-        for (const dx of [5, 13, 21]) box([7, 5, 1], x + dx, 128, 3, 3);
-    }
-    for (let x = from; x < Math.min(to, MAST.x); x++) box([3, 2, 4], x, sag(x), 1, 1); // the string of lights
-    box([0, 1, 1], from, HORIZON, width, 200 - HORIZON); // the meadow
-    for (let i = 0; i < width / 5; i++) box([1, 2, 1], from + ((i * 37) % width), HORIZON + 2 + ((i * 7) % 40), 2, 1);
+    box([2, 4, 1], from, 0, to - from, 200 - HORIZON);
+    for (let i = 0; i < (to - from) * 2; i++) box(i % 3 ? [1, 3, 1] : [4, 5, 2], from + ((i * 37) % (to - from)), (i * 7) % 20, 2, 1);
 });
-
-const STARS = Array.from({ length: 34 }, (_, i) => ({ x: (i * 61 + 13) % STAGE.width, y: 34 + ((i * 29) % 54), phase: i * 0.9 }));
-
-function drawStars(ctx, time) {
-    STARS.forEach((star) => {
-        ctx.fillStyle = Math.sin(time * 3.5 + star.phase) > 0.3 ? '#FFFFFF' : rgb([3, 3, 5]);
-        for (const x of [star.x - STAGE.width, star.x, star.x + STAGE.width]) {
-            if (x >= view.left && x < view.right) ctx.fillRect(x, star.y, 1, 1);
-        }
-    });
-}
 
 const sag = (x) => { // of the string of lights, tied up every 60 pixels from the mast on
     const t = (((MAST.x - x) % 60) + 60) % 60 / 60;
@@ -92,8 +68,11 @@ function drawLights(ctx, time) {
 }
 
 export function drawFairground(ctx, time) {
-    evening(ctx);
-    drawStars(ctx, time);
+    drawSky(ctx, { ...MORNING, time });
+    drawFar(ctx, { ...MORNING, time });
+    meadow(ctx, HORIZON);
+    ctx.fillStyle = rgb([2, 1, 3]); // the string of lights
+    for (let x = view.left; x < MAST.x; x++) ctx.fillRect(x, sag(x), 1, 1);
     drawFerrisWheel(ctx, SPOTS[0].x, HORIZON + 8, time);
     placesFor(54).forEach(({ x, side }) => (side < 0 ? drawSwings : drawBeerTent)(ctx, x, FLOOR, time));
     drawLights(ctx, time);
@@ -188,7 +167,19 @@ const table = painted(TABLE.w, 24, (ctx) => {
     }
 });
 
-export const drawTable = (ctx) => ctx.drawImage(table(), TABLE.x, TABLE.y);
+/** The table with the beer, and below it somebody who sees to what drips from it. */
+export function drawTable(ctx, time) {
+    const [drops, ground] = [TABLE.x + 32, FOOT + 5];
+    const licks = Math.floor(time * 5) % 4;
+    drawWaldi(ctx, drops + 17, ground, { down: 6 + (licks === 1 ? 1 : 0), eager: time });
+    ctx.fillStyle = rgb([7, 6, 1]);
+    ctx.fillRect(drops - 4, ground - 1, 9, 1);
+    ctx.fillRect(drops - 3, ground - 2, 7, 1);
+    if (licks > 1) { ctx.fillStyle = rgb([7, 2, 3]); ctx.fillRect(drops + 5, ground - 4, 2, 3); }
+    const falls = (time * 0.9) % 1; // drip
+    if (falls < 0.5) { ctx.fillStyle = rgb([7, 6, 1]); ctx.fillRect(drops, Math.round(TABLE.y + 7 + falls * 2 * 12), 2, 2); }
+    ctx.drawImage(table(), TABLE.x, TABLE.y);
+}
 
 export function drawMast(ctx) {
     const { x, top, foot } = MAST;
@@ -212,11 +203,13 @@ const HEADS = [ // from behind: with a hat, with a bun, with short hair, with br
     ['..........', '...hhhh...', '..hhhhhh..', '..hhhhhh..', '..hhhhhh..', '..fhhhhf..', '...ffff...', '.ssssssss.', 'ssssssssss', 'ssssssssss', 'ssssssssss'],
     ['..........', '...hhhh...', '..hhhhhh..', '..hhhhhh..', '..hhhhhh..', '.hhhhhhhh.', '.h.ffff.h.', '.hwwwwwwh.', 'whssssssh.', 'wwssssssww', 'wwssssssww']
 ];
-const RAISED = ['www..', 'yyyww', 'yyy.w', 'yyyww', '.ff..', '.ss..', '.ss..'];
+const RAISED = ['www..', 'yyyww', 'yyy.w', 'yyyww', '.ff..', '.ss..', '.ss..', 'sss..', 'ss...'];
 const PEOPLE = [ // hair, shirt, hat and its ribbon
-    [[2, 1, 0], [1, 1, 3], [0, 2, 1], [4, 0, 1]], [[4, 3, 0], [3, 0, 1]], [[1, 0, 0], [0, 2, 1]], [[3, 1, 0], [2, 1, 3]], [[3, 3, 3], [2, 1, 0], [1, 1, 2], [4, 3, 0]],
+    [[2, 1, 0], [1, 1, 3], [0, 2, 1], [4, 0, 1]], [[4, 3, 0], [3, 0, 1]], [[1, 0, 0], [0, 2, 1]], [[6, 4, 0], [2, 1, 3]], [[3, 3, 3], [2, 1, 0], [1, 1, 2], [4, 3, 0]],
     [[1, 1, 1], [0, 2, 3]], [[3, 2, 1], [3, 2, 1]], [[4, 2, 0], [1, 2, 1]], [[2, 1, 0], [3, 1, 1], [2, 1, 0], [1, 3, 1]]
-].map(([h, s, t = [1, 1, 1], T = [2, 2, 2]]) => Object.fromEntries(Object.entries({ h, s, t, T, f: [4, 2, 1], w: [4, 4, 5], y: [6, 5, 1] }).map(([key, colour]) => [key, rgb(colour)])));
+].map(([h, s, t = [1, 1, 1], T = [2, 2, 2]]) => Object.fromEntries(Object.entries({ h, s, t, T, f: [5, 3, 2], w: [5, 5, 6], y: [7, 5, 0] }).map(([key, colour]) => [key, rgb(colour.map((c) => ('hstT'.includes(key) && c ? Math.min(7, c + 1) : c)))])));
+
+const HEN_ON = 15;              // whose head: between the podium and the beer
 
 /** The first row. `party`: they hop on the beat, and some have a mug to raise. */
 export function drawOnlookers(ctx, beat, party) {
@@ -224,10 +217,11 @@ export function drawOnlookers(ctx, beat, party) {
     for (let n = Math.ceil((view.left - 2) / step); n * step + 12 <= view.right + 2; n++) {
         const who = ((n * 5) % 36 + 36) % 36;
         const up = party ? (Math.floor(beat) + n) % 2 : 0;
-        const x = n * step + 1;
+        const x = n * step + (n === HEN_ON ? 4 : 1);
         const y = 168 + (who % 3) - up;
         const colours = PEOPLE[who % PEOPLE.length];
-        if (party && who % 4 === 1 && (x < 6 || x > 200)) stamp(ctx, RAISED, x + 8, y - 5 - up, colours);
+        if (party && who % 4 === 1 && (x < 6 || x > 200)) stamp(ctx, RAISED, x + 9, y - 2 - up, colours);
         stamp(ctx, HEADS[who % 4], x, y, colours);
+        if (n === HEN_ON) drawTheHen(ctx, x + 5, y + 1, { kind: party && up ? 'flutters' : 'stands', left: true }); // the best seat there is
     }
 }

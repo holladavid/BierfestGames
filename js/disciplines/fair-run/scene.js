@@ -3,10 +3,10 @@ import { rgb } from '../../render/palette.js';
 import { view } from '../../render/view.js';
 import { box } from '../../render/woodwork.js';
 import { getLook } from '../../shared/athlete/looks.js';
-import { drawFar, drawSky } from './backdrop.js';
-import { DOES, SAFE, WORTH } from './Runner.js';
+import { drawFar, drawSky } from '../../shared/fair/backdrop.js';
+import { CROSSED, DOES, SAFE, WORTH } from './Runner.js';
 import { KINDS, LONG, START, roundOf } from './course.js';
-import { drawBrigade, drawField, finishPose } from './finish.js';
+import { drawBrigade, drawCape, drawField, finishPose } from './finish.js';
 import { drawRunner, faceOf } from './folk.js';
 import { drawWay } from './ground.js';
 import { drawRides } from './rides.js';
@@ -88,7 +88,7 @@ export function hicOf({ hics }) {
 
 function drawContestant(ctx, run, x, light) {
     const { runner, time } = run;
-    const { pose, up, dx, lift, flip: left, stars, splash, sticky, foam, polite, lies, dreams, hics } = { ...poseOf(runner, time), ...(run.over ? finishPose(run.since, time) : {}) };
+    const { pose, up, dx, lift, flip: left, stars, splash, sticky, foam, polite, lies, dreams, hics, cape } = { ...poseOf(runner, time), ...(run.over ? finishPose(run.since, time) : {}) };
     x += dx;
     const ground = LANE - lift;
     const flat = Boolean(lies) || pose === 'flat_0' || pose.startsWith('fly');
@@ -97,6 +97,7 @@ function drawContestant(ctx, run, x, light) {
     if (iron) drawSpareMallet(ctx, x, c);
     if (runner.does === DOES.ROCKET) drawTrail(ctx, runner, x, time);
     if (runner.does !== DOES.RIDES) box(ctx, 'rgba(0, 0, 0, 0.35)', x - 9, ground - 1, 19, 2);
+    if (cape) drawCape(ctx, x, ground - up, light, time);
     inLight(ctx, light, () => drawRunner(ctx, run.player.look, pose, x, ground + (flat ? 1 : 0) - up, { flip: left }));
     const face = faceOf(pose);
     const [fx, fy] = [x + (left ? -face.x : face.x), ground - up + face.y];
@@ -255,13 +256,30 @@ export function drawScene(ctx, run) {
         else parts.push(...list.map(([y, draw]) => [y + 20, () => { ctx.save(); ctx.translate(flees.dx, flees.dy); draw(); ctx.restore(); }])); // over the barrier with it
     });
     if (runner.does === DOES.RUNS && runner.bladder >= WORTH) for (const { from, at } of signs) if (runner.x > from - 110 && runner.x < at + 30) parts.push([LANE + 3, () => drawTurnOff(ctx, Math.round(at - cam), time, Boolean(runner.sign))]);
+    if (runner.bladder < CROSSED) parts.push([LANE + 4, () => drawHop(ctx, runner, cam, time)]);
+    parts.push([LANE + 4, () => drawWarning(ctx, runner, cam)]);
     parts.sort(([a], [b]) => a - b).forEach(([, draw]) => draw());
     inside?.(ctx, run, { time, lamps, light });
 }
 
+/** What has to be jumped over has a B above it, and it lights up as long as that would work. */
+function drawHop(ctx, runner, cam, time) {
+    const { hop } = runner;
+    if (hop && !runner.sign) drawButton(ctx, Math.round(runner.at(hop.i) - cam), LANE - 46 - flip(time, hop.now ? 9 : 3) * 2, hop.now);
+}
+
+/** Five full mugs at the height of a face: she says so. */
+function drawWarning(ctx, runner, cam) {
+    const i = runner.trouble;
+    if (i === null || runner.way[i].kind !== 'tray') return;
+    const x = Math.round(runner.at(i) - cam);
+    box(ctx, '#000000', x - 17, LANE - 68, 35, 13); box(ctx, '#FFFFFF', x - 16, LANE - 67, 33, 11); box(ctx, '#000000', x - 2, LANE - 55, 5, 2);
+    lettering(ctx, 'DUCK!', x + 1, LANE - 58, [6, 0, 1]);
+}
+
 /** Which button leads to the loo, on top of the sign: from far away already, so that one can make up one's mind. */
-function drawTurnOff(ctx, x, time, now) {
-    const y = GROUND - 62 - flip(time, now ? 7 : 3) * 2;
+const drawTurnOff = (ctx, x, time, now) => drawButton(ctx, x, GROUND - 62 - flip(time, now ? 7 : 3) * 2, now);
+function drawButton(ctx, x, y, now) {
     disc(ctx, '#000000', x, y, 8);
     disc(ctx, now ? [0, 6, 2] : [0, 3, 1], x, y, 7);
     lettering(ctx, 'B', x + 1, y + 3, now ? '#FFFFFF' : [5, 6, 5]);

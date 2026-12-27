@@ -9,12 +9,12 @@ import { drawShelf, drawSign } from '../render/woodwork.js';
 export const summaryButtons = (next) => [
     { id: 'rematch', x: 8, w: 84, key: 'A: ', label: 'REMATCH' },
     { id: 'next', x: 102, w: 116, key: 'SPACE: ', label: next, primary: true },
-    { id: 'lobby', x: 228, w: 84, key: 'B: ', label: 'LOBBY' }
+    { id: 'lobby', x: 228, w: 84, key: 'B: ', label: 'SIGN-UP' }
 ];
 
 export const PODIUM_BUTTONS = [
     { id: 'rematch', x: 8, w: 84, key: 'A: ', label: 'REMATCH' },
-    { id: 'lobby', x: 102, w: 116, key: 'SPACE: ', label: 'LOBBY', primary: true }
+    { id: 'lobby', x: 102, w: 116, key: 'SPACE: ', label: 'SIGN-UP', primary: true }
 ];
 
 const BAR_TOP = 178;

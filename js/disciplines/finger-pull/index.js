@@ -13,10 +13,10 @@ export default {
     duel: true,        // two players a turn, left and right; both hold their own button
     opponent: SMITH,   // for whoever is left over
     rules: [
-        { text: 'HOLD = PULL', color: '#00FF49' },
-        { text: 'LET GO = BREATHE', color: rgb([7, 6, 1]) },
-        { text: 'PULL WHILE THEY BREATHE:', color: '#CCCCCC' },
-        { text: 'THAT IS A JERK!', color: rgb([7, 4, 0]) }
+        { text: 'HOLD = PULL. COSTS BREATH', color: '#00FF49' },
+        { text: 'LET GO = BREATHE', color: '#CCCCCC' },
+        { text: 'THEY LET GO? BARREL GOLD?', color: rgb([7, 6, 1]) },
+        { text: 'PRESS AFRESH = JERK!', color: rgb([7, 4, 0]) }
     ],
     metric: { label: 'JERK', unit: 'kg', decimals: 1, better: 'higher' },
     record: 110,       // world record to beat, in the metric's unit, until a player does better

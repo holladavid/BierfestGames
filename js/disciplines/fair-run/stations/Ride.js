@@ -5,8 +5,9 @@
 import { TRICKS } from '../tricks.js';
 
 export const BAR = 0.9;         // s, three beats
-/** The bars on whose first beat the tower is there. */
-export const TOWERS = [2, 4, 6, 8, 11, 13, 14, 15];
+/** The bars on whose first beat the tower is there. The first time it comes past, at SHOWN, it is only pointed out. */
+export const SHOWN = 2;
+export const TOWERS = [4, 6, 8, 11, 13, 14, 15];
 /** When what comes up has to be swallowed; the last one comes when it has stopped already. */
 export const SURGES = [5, 9.4, 16.5];
 export const TURNS = 8.6, BACK = 10, STOPS = 15.6, ENDS = 17.4; // bars
@@ -19,7 +20,7 @@ const MISSED = 0.09;            // the tower
 const DIZZY = 0.045;            // looked, but at a cow
 const COMES_UP = 0.3;           // not swallowed
 const DRY = 0.05;               // swallowed, but there was nothing
-const STARTS = 0.18, GROWS = 0.046;     // and more a second
+const STARTS = 0.06, GROWS = 0.046;     // and more a second
 const HEAVY = 0.4;              // times what the sausage weighs
 const FULL = 0.12;              // with a bladder that presses
 const AFTER = 0.3;              // afterwards one feels a lot better
@@ -120,7 +121,7 @@ export default class Ride {
             if (!this.spits) this.feels(MISSED, news);
             return;
         }
-        if (!fresh || this.spits || this.bar > STOPS || this.bar < 0.6) return;
+        if (!fresh || this.spits || this.bar > STOPS || this.bar < SHOWN + 0.5) return; // before that nobody can do anything wrong
         if (Math.abs(late) > LOOK.good) {
             this.is('cow');
             news.push('cow');

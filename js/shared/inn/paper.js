@@ -10,6 +10,7 @@ const SHEET = [7, 7, 5];
 const EDGE = [5, 4, 2];
 
 /** The ring a Mass leaves behind. */
+export { ring as drawRing };
 function ring(ctx, cx, cy, r) {
     ctx.fillStyle = rgb([6, 5, 2]);
     for (let a = 0; a < 80; a++) {

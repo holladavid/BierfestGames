@@ -72,6 +72,13 @@ export function playPuff(synth, side) {
     synth.playNoise(now + 0.14, 0.2, 0.1, null, freq * 1.5, 'bandpass', 1.8);
 }
 
+/** Now! Two short high ones, on the side of whoever could pull: the ears are faster than the eyes. */
+export function playChance(synth, side) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    [1760, 2349].forEach((freq, i) => synth.playTone(freq, now + i * 0.045, 0.05, 0.13, 0, 'marimba', null, 0, { echo: 0, pan: panOf(side) }));
+}
+
 /** Not a breath left. */
 export function playDry(synth, side) {
     shout(synth, 0, { pitch: side ? 330 : 262, to: 131, length: 0.4, volume: 0.17, vowel: 'a', pan: panOf(side) });

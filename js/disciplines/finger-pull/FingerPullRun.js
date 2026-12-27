@@ -2,8 +2,9 @@ import DisciplineRun from '../DisciplineRun.js';
 import Festzelt from '../../shared/tent/Festzelt.js';
 import * as voices from '../../shared/tent/tentSounds.js';
 import { HOOK_CUES, HOOKS } from '../../shared/athlete/closeUp.js';
+import { getLook } from '../../shared/athlete/looks.js';
 import { perkIdOf } from '../../shared/athlete/perks.js';
-import Bout, { LIMIT } from './Bout.js';
+import Bout, { LIMIT, chanceOf } from './Bout.js';
 import { levelAt } from './crew.js';
 import { BACK } from './finale.js';
 import { drawCloseUp, drawGauge, drawHud, drawScore } from './hud.js';
@@ -23,6 +24,7 @@ const FAULT_TIME = 1.6;
 const WON_TIME = BACK.to + 0.1;  // s until the next round
 const FINALE = 2.8;             // s until the card, after the last one
 const STRAIN = 0.55;            // s between two creaks
+const TIPS = 2;                 // jerks: until then the referee helps
 const NEAR = 0.6;               // of the way to the edge: from here on everybody can hear a heart
 
 // The march: every round starts with another part of it, and the closer somebody is to the edge, the faster it goes
@@ -87,6 +89,8 @@ export default class FingerPullRun extends DisciplineRun {
         this.pace = 1;           // of the march
         this.beat = 0;
         this.cues = [];          // sounds of the close-up: [s into the phase, play]
+        this.landed = [0, 0];    // jerks of each that have gone home
+        this.open = [false, false]; // whether each could jerk the last time
         this.newRound();
     }
 
@@ -243,6 +247,7 @@ export default class FingerPullRun extends DisciplineRun {
         this.keepPace(dt);
         const full = levelAt(bout.time);
         bout.update(dt, pressed).forEach((what, i) => { if (what) this.react(i, what); });
+        this.callChances();
         bout.takeTricks().forEach(({ side, trick }) => this.showTrick(side, trick));
         this.kilos = this.kilos.map((best, i) => Math.max(best, bout.kilos[i]));
 
@@ -262,6 +267,19 @@ export default class FingerPullRun extends DisciplineRun {
             sounds.playHeart(synth);
         }
         if (bout.winner !== null) this.win(bout.winner, bout.timedOut ? 'time' : 'edge');
+    }
+
+    /** Whoever breathes gives the other one a chance: that is to be heard, and until somebody has understood it, to be read as well. */
+    callChances() {
+        const { pullers, time } = this.bout;
+        pullers.forEach((me, i) => {
+            const chance = this.perks[1 - i] !== 'liver' && Boolean(chanceOf(me, pullers[1 - i]));
+            if (chance && !this.open[i] && time > 0.5 && !this.heads[i]) {
+                sounds.playChance(this.synth, i);
+                if (this.landed[i] < TIPS && !this.shows.some(Boolean)) this.say(`${getLook(this.players[1 - i].look).body === 'dirndl' ? 'SHE' : 'HE'} PUFFS! ${me.holding ? 'LET GO, PULL!' : 'PULL NOW!'}`, 0.9);
+            }
+            this.open[i] = chance;
+        });
     }
 
     /** Somebody's big moment. What it does has already happened in the Bout. */
@@ -289,6 +307,7 @@ export default class FingerPullRun extends DisciplineRun {
             const power = clamp((what.kilos - 50) / 50);
             sounds.playJerk(this.synth, i, power);
             if (!what.home) return;
+            this.landed[i]++;
             this.shakeTimer = 0.1 + power * 0.14;
             this.tent.pulse();
             if (power > 0.7) this.tent.react('jolt', 0.3);

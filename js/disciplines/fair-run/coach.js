@@ -4,9 +4,10 @@
  */
 export const COACH = {
     icon: [ // on its beer mat
-        '.................', '........kkk......', '.......kppk......', '.......kppk......', '....kkkkkkk......', '...kpkrrrkpk.....', '....k.krrkkpk....', '......krrk.k.....',
-        '.....kkkkk.......', '....kbbkbbk......', '...kbbk.kbbkk....', '...kbk...kbbk....', '..kkk.....kkk....', '.................', '.wwwwwwwwwwwwww..', '.................',
-        '.................'
+        '.......kk.........k..', '......kbbk.kkkkkkkk..', '.....kkkkkkkwkwkwkk..', '......kssk.kkwkwkwk..', '......kssskkwkwkwkk..',
+        '..kkk.kkkkkkkwkwkwk..', '.kwwwkkwwwwkkkkkkkk..', '.kyyykwwwwwssk....k..', '..kyykswoowkkk....k..', '...kkskoooosk.....k..',
+        '......kooook......k..', '.....koookook.....k..', '.kkkkkook.kookk...k..', 'kwwwwkkk...kwwk...k..', 'kokkk.......kwwk..k..',
+        '.k..........kook..k..', '.........kkkkkkkkkkkk'
     ],
     boast: ['IN 58 I RAN HOME.', 'I MISSED IT.'],
     mistakes: [['JUMP OVER WHAT LIES.', 'WAIT FOR WHAT WALKS.'], ['WHO TROTS DUCKS.', 'WHO RUNS DRINKS IT.'], ['BLOW FIRST, THEN BITE.', 'I HAVE NO TONGUE LEFT.'], ['STOP WHEN IT FOAMS.', 'A NOSE IS NO MOUTH.'], ['HUMMING MEANS: STOP.', 'THEN THEY LOOK.']], // for whoever has made some

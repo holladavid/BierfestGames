@@ -1,4 +1,4 @@
-/** The pictures on the beer mats of the training, 17 by 17: one for each event. */
+/** The pictures on the beer mats of the training, 17 px high and up to 21 wide: one for each event. */
 import { box } from '../../render/woodwork.js';
 
 const COLOURS = {

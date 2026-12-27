@@ -4,7 +4,7 @@ import { box, grain, grainAt } from '../../../render/woodwork.js';
 import { drawFrontFigure } from '../../../shared/athlete/front.js';
 import { getLook } from '../../../shared/athlete/looks.js';
 import { bubble } from '../../../shared/trickArt.js';
-import { dithered } from '../backdrop.js';
+import { dithered } from '../../../shared/fair/backdrop.js';
 import { drawRunner } from '../folk.js';
 import { GROUND, disc, drawBirch, drawPost, lettering } from '../stalls.js';
 import { drawAngelComes, drawThrone } from './heavenView.js';

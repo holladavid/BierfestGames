@@ -3,7 +3,7 @@ import { litStyle } from '../../render/light.js';
 import { rgb } from '../../render/palette.js';
 import { plate } from '../../render/plate.js';
 import { box, grain, grainAt } from '../../render/woodwork.js';
-import { dithered } from './backdrop.js';
+import { dithered } from '../../shared/fair/backdrop.js';
 import { COOK, GUESTS, drawFolk, idlePose } from './folk.js';
 import { bulb } from './rides.js';
 

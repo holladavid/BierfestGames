@@ -1,5 +1,6 @@
 import { rgb } from '../../render/palette.js';
 import { drawText, textWidth } from '../../render/PixelFont.js';
+import { box } from '../../render/woodwork.js';
 import { board } from '../../shared/Hud.js';
 import { LEAVES_AT } from './karl.js';
 import { LINE, beatsOf } from './sounds.js';
@@ -54,12 +55,21 @@ function drawLane(ctx, run) {
     const from = Math.max(x, Math.round(TAP_FROM - red * SPEED));
     const to = Math.min(x + w, Math.round(TAP_FROM + (run.swallowDuration - red) * SPEED));
     const bubble = run.isBubbleSwallow;
-    ctx.fillStyle = rgb([1, 1, 1]);
-    ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = rgb(bubble ? [7, 2, 0] : [6, 0, 0]);
-    ctx.fillRect(from, y, TAP_FROM - from, h);
-    ctx.fillStyle = rgb([0, 6, 1]);
-    ctx.fillRect(TAP_FROM, y, to - TAP_FROM, h);
+    // a throat from the inside: it narrows at every ring, and behind the green it is open
+    const tube = (left, right, [dark, flesh, light], every) => {
+        for (let px = left; px < right; px++) {
+            const ring = (px - TAP_FROM + 400) % every;
+            const tight = ring === 0 ? 1 : 0;
+            box(ctx, dark, px, y, 1, h);
+            box(ctx, flesh, px, y + tight, 1, h - tight * 2);
+            box(ctx, light, px, y + 1 + tight, 1, 1);
+            if (ring === 0) box(ctx, dark, px, y, 1, h);
+        }
+    };
+    box(ctx, [2, 0, 1], x, y, w, h);
+    tube(x, x + w, [[1, 0, 0], [2, 0, 1], [3, 1, 1]], 8);
+    tube(from, TAP_FROM, bubble ? [[5, 1, 0], [7, 2, 0], [7, 5, 2]] : [[4, 0, 0], [6, 0, 0], [7, 3, 3]], 8);
+    tube(TAP_FROM, to, [[0, 4, 0], [0, 6, 1], [4, 7, 3]], 99);
 
     ctx.font = 'bold 6px monospace';
     ctx.textAlign = 'center';
@@ -70,10 +80,11 @@ function drawLane(ctx, run) {
     drawText(ctx, run.expectedButton === 'BUTTON_A' ? 'A!' : 'B!', Math.round((TAP_FROM + to) / 2) + 1, y + 8);
 
     const at = Math.round(TAP_FROM - red * SPEED + (run.swallowDuration - run.swallowTimer) * SPEED);
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(Math.max(x, at - 2), y - 1, 5, h + 2);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(Math.max(x + 1, at - 1), y - 1, 3, h + 2);
+    const gx = Math.max(x + 4, at); // a gulp of gold; the white line in the middle of it is what counts
+    for (const [dx, dw, grow] of [[-4, 9, -3], [-3, 7, -1], [-2, 5, 1]]) box(ctx, '#000000', gx + dx, y - grow, dw, h + grow * 2);
+    for (const [dx, dw, grow] of [[-3, 7, -3], [-2, 5, -1], [-1, 3, 0]]) box(ctx, [7, 5, 0], gx + dx, y - grow, dw, h + grow * 2);
+    box(ctx, '#FFFFFF', gx, y - 1, 1, h + 2);
+    box(ctx, [7, 7, 4], gx - 1, y + 2, 1, 4);
 }
 
 /** The line of the song: long notes and short ones. What has been drunk is gold, what is next blinks. */

@@ -58,7 +58,7 @@ const AT = {
         phase === 'ANGEL' ? 'LOOK UP!' : phase === 'THRONE' ? 'AAAH!' : phase === 'SPRINT' ? 'HAMMER!' : phase === 'DOOR' ? (age < 0.42 ? 'KNOCK!' : 'OH NO!') : ends !== null ? 'AAAH!' : stunned > 0 ? 'SORRY!' : { away: 'HOLD', comes: 'STOP!', looks: 'WAIT!' }[guard.does], '...'
     ],
     carousel: ({ spits, tower, age, surge, bar, gulped, asleep }) => (asleep ? ['ZZZ...', 'SHHH!'] : [
-        spits > 0 ? 'UMBRELLA!' : tower >= 0 && Math.abs(TOWERS[tower] * BAR - age) < LOOK.good ? 'NOW!' : bar < STOPS ? 'TOWER?' : '...',
+        spits > 0 ? 'UMBRELLA!' : tower >= 0 && Math.abs(TOWERS[tower] * BAR - age) < LOOK.good ? 'LOOK!' : bar < STOPS ? 'CHURCH?' : '...',
         surge === null ? '...' : Math.abs(SURGES[gulped.indexOf(null)] * BAR - age) < GULP ? 'SWALLOW!' : 'WAIT...'
     ]),
     lukas: ({ does, ends, iron }) => [ends !== null ? 'DING!' : iron ? 'HEAD ON!' : { READY: 'HOLD', RAISES: 'LET GO' }[does] ?? 'HIT!', '...']
@@ -74,7 +74,7 @@ export function wordsFor(run) {
     if (runner.does === DOES.ROCKET) return ['WHEEE!', '...'];
     if (runner.does === DOES.DREAMS) return ['ZZZ...', 'SHHH!'];
     if (runner.fuse !== null) return ['UH-OH!', '...'];
-    const a = { [DOES.STITCH]: 'STITCH!', [DOES.DOWN]: 'OUCH!', [DOES.WAITS]: 'AFTER YOU', [DOES.REELS]: 'WHOA!', [DOES.DONE]: 'MADE IT!' }[runner.does] ?? (runner.pulse > 0.8 ? 'LET GO!' : runner.speed > 84 ? 'RUN' : 'HOLD=RUN');
+    const a = { [DOES.STITCH]: 'STITCH!', [DOES.DOWN]: 'OUCH!', [DOES.WAITS]: 'AFTER YOU', [DOES.REELS]: 'WHOA!', [DOES.DONE]: 'MADE IT!' }[runner.does] ?? (runner.pulse > 0.8 ? 'LET GO!' : runner.trouble !== null && runner.speed > 70 ? 'LET GO!' : runner.speed > 84 ? 'RUN' : 'HOLD=RUN');
     return [a, runner.sign ? 'TO THE WC' : runner.bladder >= CROSSED ? 'NO JUMP!' : 'JUMP'];
 }
 
@@ -89,17 +89,23 @@ function litAt({ id, rules }) {
     return rules.does === 'READY' || (rules.does === 'RAISES' && rules.charge < 0.94);
 }
 
+/** Now or never, on the chairoplane: a word for each barrel, or null. */
+function callsFor(station) {
+    if (station?.id !== 'carousel' || station.rules.asleep || station.rules.spits > 0) return [null, null];
+    const { tower, age, gulped, surge } = station.rules;
+    return [tower >= 0 && Math.abs(TOWERS[tower] * BAR - age) < LOOK.good ? 'NOW!' : null, surge !== null && Math.abs(SURGES[gulped.indexOf(null)] * BAR - age) < GULP ? 'GULP!' : null];
+}
+
 /** The rim of the left barrel is the pulse, that of the right one is the bladder. On a narrow screen both hang in the sky, so that nothing hides behind them. */
 export function drawHud(ctx, run) {
     drawMap(ctx, run);
     const { runner } = run;
     const words = wordsFor(run);
-    const low = runner.does === DOES.RUNS && !runner.flies && runner.nearest('low', 62) !== null;
     const rules = runner.station?.rules;
     const swallows = runner.station?.id === 'carousel' && rules.surge !== null && Math.abs(SURGES[rules.gulped.indexOf(null)] * BAR - rules.age) < GULP;
-    const lit = rules ? { a: litAt(runner.station), b: swallows || Boolean(rules.kind && rules.hot && !rules.turbo) || rules.kind === null } : { a: run.started && [DOES.RUNS, DOES.LAPS].includes(runner.does) && runner.pulse < 0.8, b: low || Boolean(runner.sign) };
+    const lit = rules ? { a: litAt(runner.station), b: swallows || Boolean(rules.kind && rules.hot && !rules.turbo) || rules.kind === null } : { a: run.started && [DOES.RUNS, DOES.LAPS].includes(runner.does) && runner.pulse < 0.8 && runner.trouble === null, b: Boolean(runner.hop?.now || runner.sign) };
     drawActionButtons(ctx, {
         locked: false, flashA: 0, flashB: runner.flies && runner.does !== DOES.ROCKET ? 0.2 : 0, mobile: run.isMobile(), lit,
-        subs: words, waiting: { a: Math.min(1, runner.pulse), b: runner.station?.id === 'loo' ? runner.station.rules.left : runner.bladder }, ...(view.wing > 40 ? {} : { y: 68, places: { a: view.left + 24, b: view.right - 24 } })
+        calls: callsFor(runner.station), subs: words, waiting: { a: Math.min(1, runner.pulse), b: runner.station?.id === 'loo' ? runner.station.rules.left : runner.bladder }, ...(view.wing > 40 ? {} : { y: 68, places: { a: view.left + 24, b: view.right - 24 } })
     });
 }

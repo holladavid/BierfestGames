@@ -4,7 +4,7 @@
 export const TRICKS = {
     regular: { slot: 0.2 },                     // for each of those one is let past: Dieter has kept the place
     turbo: { waits: 0.3, takes: 0.45, heavier: 0.35, hiccups: [0.9, 2.3, 3.6, 5.1], hic: 0.5 },   // the sausage in one go, and what it weighs later
-    charmer: { from: 0.42, speed: 134, lasts: 4.4, kiss: 0.7, calms: 0.1 }, // Miss Milk comes off her podium; `from`: where on it one catches her eye
+    charmer: { from: 0.42, speed: 134, lasts: 4.1, kiss: 0.7, calms: 0.1 }, // Miss Milk comes off her podium; `from`: where on it one catches her eye
     fart: { fuse: 0.35, speed: 205, lasts: 2.6, high: 46 },     // sausage on top of cabbage
     sleeper: { calms: 0.05, walks: 96 },        // from the reverse gear on, and all the way to the line
     yodel: { times: 2, hears: 130, clears: 380, sings: 0.9 },   // whatever is in the way goes out of it

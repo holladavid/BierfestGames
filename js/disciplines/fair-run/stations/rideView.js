@@ -1,14 +1,15 @@
 import { inLight, litStyle } from '../../../render/light.js';
 import { plate } from '../../../render/plate.js';
+import { drawText, textWidth } from '../../../render/PixelFont.js';
 import { rgb } from '../../../render/palette.js';
 import { box, grainAt } from '../../../render/woodwork.js';
 import { drawFrontFigure } from '../../../shared/athlete/front.js';
 import { getLook } from '../../../shared/athlete/looks.js';
 import { bubble, nightcap, note, snoreBubble } from '../../../shared/trickArt.js';
-import { dithered } from '../backdrop.js';
+import { dithered } from '../../../shared/fair/backdrop.js';
 import { GUESTS } from '../folk.js';
 import { disc, lettering, line } from '../stalls.js';
-import { BAR, GULP, STOPS, TOWERS, SURGES } from './Ride.js';
+import { BAR, GULP, LOOK, SHOWN, STOPS, TOWERS, SURGES } from './Ride.js';
 import { PANEL, ball, drawPanel } from './panel.js';
 
 // The chairoplane from the seat opposite: somebody hangs on four chains, and the whole village goes past behind them,
@@ -19,7 +20,7 @@ const flip = (time, pace) => Math.floor(time * pace) % 2;
 const mod = (a, b) => ((a % b) + b) % b;
 const ROUND = 640;              // px once round
 const TOWER = 320;              // where it stands in that
-const RING = { x: 142, y: 50, r: 17 };
+const RING = { x: 128, y: 52, r: 17 };
 const RIDER = 66;
 const MEADOW = 82, PEOPLE = 106;        // px below the top of the frame
 const COWS = [96, 486], SIGNS = [30, 214, 440];
@@ -82,7 +83,7 @@ function drawPeople(ctx, at, time, wet) {
 }
 
 /** What the ring round the tower says: now. */
-function drawRing(ctx, rules) {
+function drawRing(ctx, rules, time) {
     if (rules.asleep) return; // somebody else can look
     const [x, y] = [X + RING.x, Y + RING.y];
     const { last, age, tower } = rules;
@@ -91,11 +92,23 @@ function drawRing(ctx, rules) {
     const hit = since < 0.45 && ['great', 'good'].includes(last.what);
     const colour = hit ? [2, 7, 2] : since < 0.4 && last.what === 'cow' ? [7, 1, 0] : Math.abs(next) < 0.21 ? '#FFFFFF' : [7, 6, 1];
     const r = RING.r + (hit ? 2 : 0) - (Math.abs(next) < 0.12 ? 1 : 0);
+    if (rules.bar < SHOWN + 0.6) { // the first time somebody points at it
+        const near = Math.abs(rules.bar - SHOWN) < 0.35;
+        for (let i = 0; i < 6; i++) box(ctx, near ? '#FFFFFF' : [7, 6, 1], x - 5 + i, y - RING.r - 13 + i - flip(time, 5) * 2, 11 - i * 2, 1);
+    } else if (next > 0 && next < BAR) { // it closes in, and is there on the beat
+        const far = r + 1 + Math.round((Math.ceil((next / BAR) * 10) / 10) * 22);
+        for (let i = 0; i < 36; i++) { const a = (i / 36) * Math.PI * 2 + 0.05; const [dx, dy] = [Math.round(x + Math.cos(a) * far), Math.round(y + Math.sin(a) * far)]; if (dx > X + 2 && dx < X + W - 24 && dy > Y + 12) { box(ctx, '#000000', dx, dy, 3, 3); box(ctx, '#FFFFFF', dx, dy, 2, 2); } }
+    }
     for (const [grow, c] of [[1, '#000000'], [0, colour]]) for (let i = 0; i < 40; i++) {
         if (i % 10 === 0 || i % 10 === 9) continue; // four gaps
         const a = (i / 40) * Math.PI * 2;
         box(ctx, c, Math.round(x + Math.cos(a) * r) - 1 - grow, Math.round(y + Math.sin(a) * r) - 1 - grow, 3 + grow * 2, 3 + grow * 2);
     }
+    const now = Math.abs(next) < LOOK.good;
+    ball(ctx, now ? [7, 6, 1] : [6, 0, 0], x - r - 6, y - r + 3, now ? 7 : 6);
+    lettering(ctx, 'A', x - r - 5, y - r + 6, now ? '#000000' : '#FFFFFF');
+    if (rules.bar < SHOWN + 0.6) plaque(ctx, Math.abs(rules.bar - SHOWN) < 0.35 ? 'THERE IT IS!' : 'FIND THE CHURCH', x + 4, y + 36, Math.abs(rules.bar - SHOWN) < 0.35);
+    else if (rules.bar < STOPS) plaque(ctx, 'CHURCH HERE = A', x + 4, y + 36, now);
     if (rules.bar < STOPS) for (let i = 0; i < 3; i++) { // one, two, three
         const on = Math.floor((age / BAR) * 3) % 3 === i;
         box(ctx, '#000000', x - 13 + i * 10, y + 24, 7, 7);
@@ -103,6 +116,20 @@ function drawRing(ctx, rules) {
     }
     if (hit) for (let i = 0; i < (last.what === 'great' ? 4 : 2); i++) note(ctx, Math.round(x - 16 + i * 10 + Math.sin(since * 9 + i) * 2), Math.round(y - 14 - since * 34 + (i % 2) * 6), [[7, 6, 1], [2, 7, 2], [5, 6, 7], [7, 4, 6]].map(rgb)[i]);
     if (since < 0.7 && last.what === 'cow') bubble(ctx, 'MUH?', x - 16, y - 34, 32, '#000000');
+}
+
+/** What is meant by that, on a little board of its own. */
+function plaque(ctx, text, x, y, hot = false) {
+    ctx.font = '6px monospace';
+    const wide = textWidth(text, ctx.font) + 6;
+    const left = Math.min(X + W - 24 - wide, x - (wide >> 1));
+    box(ctx, '#000000', left - 1, y - 1, wide + 2, 11);
+    box(ctx, hot ? [7, 6, 1] : [5, 3, 1], left, y, wide, 9);
+    box(ctx, hot ? '#FFFFFF' : [6, 4, 2], left, y, wide, 1);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = hot ? '#000000' : '#FFFFFF';
+    drawText(ctx, text, left + (wide >> 1), y + 7);
+    ctx.textAlign = 'left';
 }
 
 /** From the stomach to the teeth: how one feels, and what is on its way up. */
@@ -123,7 +150,8 @@ function drawGullet(ctx, rules, time) {
     box(ctx, near ? '#FFFFFF' : [7, 6, 1], x - 5, zone - 1, 17, 1); box(ctx, near ? '#FFFFFF' : [7, 6, 1], x - 5, zone + 11, 17, 1);
     const at = Math.round(y + h - full + (zone + 5 - (y + h - full)) * Math.min(1.12, surge));
     ball(ctx, near ? [7, 3, 1] : [6, 2, 1], x + 3, at, 4); box(ctx, [7, 5, 3], x + 1, at - 2, 2, 1); // half a metre, or a part of it
-    ball(ctx, near ? [0, 6, 2] : [0, 3, 1], x - 13, zone + 5, 6); lettering(ctx, 'B', x - 12, zone + 8, '#FFFFFF');
+    ball(ctx, near ? [7, 6, 1] : [0, 3, 1], x - 13, zone + 5, near ? 7 : 6); lettering(ctx, 'B', x - 12, zone + 8, near ? '#000000' : '#FFFFFF');
+    plaque(ctx, near ? 'SWALLOW = B!' : 'IT COMES UP...', x - 38, Y + 17, near);
 }
 
 /** `run` is a FairRun at this station. */
@@ -144,7 +172,7 @@ export function drawRide(ctx, run, { time, lamps, light }) {
             const x = mod(Math.round(grainAt(i, 8) * 230 - time * 420 * Math.sign(speed) * (0.7 + grainAt(i, 5) * 0.6)), 230) - 24;
             box(ctx, i % 3 ? [7, 7, 7] : [5, 6, 7], X + x, y, 10 + Math.round(Math.abs(speed) * 14), 1);
         }
-        drawRing(ctx, rules);
+        drawRing(ctx, rules, time);
         // whoever it is, on four chains
         const beat = (age / BAR) * Math.PI * 2;
         const [sx, sy] = [X + RIDER + Math.round(swing * -9 + Math.sin(beat) * 2), Y + 122 - Math.round(Math.abs(swing) * 7 + Math.cos(beat) * 1.5)];

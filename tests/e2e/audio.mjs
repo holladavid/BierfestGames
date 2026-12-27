@@ -213,6 +213,7 @@ async function measure([files, fading]) {
         "pull: ziagt's": (s) => pull.playCall(s, 1),
         'pull: jerk, weak': (s) => pull.playJerk(s, 0, 0),
         'pull: jerk, strong': (s) => pull.playJerk(s, 1, 1),
+        'pull: now!': (s) => pull.playChance(s, 0),
         'pull: strap at the edge': (s) => pull.playStrain(s, 1),
         ...Object.fromEntries(['Step', 'Touch', 'Slip', 'Clack', 'Bite', 'Spit', 'Snort', 'Cackle', 'Pling', 'Drop'].map((name) => [`caps ${name.toLowerCase()}`, (s) => caps[`play${name}`](s)])),
         ...Object.fromEntries(['puddle', 'arm', 'teeth', 'hen'].map((id) => [`caps: a ${id} comes`, (s) => caps.playPutDown(s, id)])),

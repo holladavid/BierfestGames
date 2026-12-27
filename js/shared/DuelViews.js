@@ -60,8 +60,9 @@ export function drawDuelCard(ctx, { players, ready, heading, title, rules, perks
 
         const lit = ready[i] || blink;
         box(ctx, '#000000', x + 3, 158, 54, 13);
-        box(ctx, ready[i] ? [0, 5, 1] : [2, 2, 2], x + 4, 159, 52, 11);
-        ctx.fillStyle = ready[i] ? '#FFFFFF' : lit ? '#00FF00' : rgb([0, 4, 1]);
+        box(ctx, ready[i] ? [0, 5, 1] : lit ? [5, 3, 1] : [4, 2, 0], x + 4, 159, 52, 11);
+        box(ctx, ready[i] ? [2, 7, 2] : [6, 4, 2], x + 4, 159, 52, 1);
+        ctx.fillStyle = ready[i] ? '#FFFFFF' : lit ? '#FFFFFF' : rgb([7, 6, 1]);
         drawText(ctx, ready[i] ? 'READY!' : 'READY?', middle, 168, 50);
     });
     ctx.textAlign = 'center';

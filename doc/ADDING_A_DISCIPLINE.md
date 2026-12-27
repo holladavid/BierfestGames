@@ -423,7 +423,7 @@ about it. It is the same run in the same tent, only in the morning, before it op
 
 ```js
 export const COACH = {
-    icon: ['.....kkk.....', ...],                   // 17 x 17 pixels on the beer mat, colours in shared/training/icons.js
+    icon: ['.....kkk.....', ...],                   // 17 rows of 17 to 21 pixels on the beer mat, colours in shared/training/icons.js
     boast: ['IN 58 I HELD IT', 'UNTIL 59.'],       // on the training screen, two lines up to 92 px
     mistakes: [['SHORT PRESSES.', 'QUICK BEER IS WET BEER.']], // after a go with mistakes, up to 104 px
     low: [['STAY AT THE CORD.', 'THERE IT WEIGHS LESS.']],     // below a score of 7

@@ -263,7 +263,7 @@ export default class FairRun extends DisciplineRun {
             good: () => noises.playBim(synth, false),
             missed: () => this.say('WHERE IS THE CHURCH?', 1),
             cow: () => { sounds.playMoo(synth, 0); this.say('THAT WAS A COW.', 1); },
-            rises: () => noises.playRising(synth),
+            rises: () => { noises.playRising(synth); if (!this.risen) this.say('IT COMES UP! SWALLOW: [B]', 1.4); this.risen = true; },
             gulp: () => { noises.playSwallowed(synth); this.say('DOWN AGAIN!', 0.9); },
             dry: () => noises.playSwallowed(synth),
             up: () => { noises.playHick(synth); this.shakeTimer = 0.12; },
@@ -302,6 +302,7 @@ export default class FairRun extends DisciplineRun {
         if (this.runner.station?.id === 'carousel') this.strikeUp(WALTZ);
         const by = ghost ? splits[n] - ghost.splits[n] : null;
         this.split = { at: this.time, by };
+        this.risen = false;
         sounds.playSplit(synth, by === null || by <= 0);
         playOvation(synth, 0.3, 0.1);
         const gap = by === null ? '' : Math.abs(by) < 0.05 ? ' (LEVEL!)' : ` (${by > 0 ? '+' : '-'}${Math.abs(by).toFixed(1)})`;
@@ -340,8 +341,19 @@ export default class FairRun extends DisciplineRun {
         if (passes(FALLS.knees)) sounds.playFall(synth);
         if (passes(FALLS.flat)) sounds.playPant(synth);
         if (passes(FALLS.comes)) sounds.playBarrow(synth);
-        if (passes(FALLS.covers)) sounds.playCloth(synth);
-        if (passes(FALLS.toasts)) playClink(synth, 0);
+        if (passes(FALLS.hose)) this.say('FIRST AID: ONE MASS.', 1.7);
+        for (let at = FALLS.pours; at < FALLS.wakes - 0.1; at += GULPS) if (passes(at)) noises.playGulp(synth, 1 - (at - FALLS.pours) / (FALLS.wakes - FALLS.pours));
+        if (passes(FALLS.wakes)) {
+            sounds.playBoing(synth);
+            sounds.playCloth(synth);
+            this.particles.confetti(30);
+        }
+        if (passes(FALLS.stands)) {
+            noises.playAah(synth);
+            playOvation(synth, 0.8, 0.05);
+            this.say('AND UP AGAIN!', 1.6);
+        }
+        if (passes(FALLS.stands + 0.9)) playClink(synth, 0);
     }
 
     get alarmed() { const { does, station } = this.runner; return [DOES.DOWN, DOES.STITCH].includes(does) || station?.rules.stunned > 0 || station?.rules.spits > 0 || Boolean(station?.rules.busy); }

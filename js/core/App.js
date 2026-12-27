@@ -961,9 +961,9 @@ render: () => {
             set(...this.scoringScreen.controls());
         } else if (s === STATES.SUMMARY) {
             const next = this.afterStandings === 'NEXT EVENT' ? 'NEXT' : this.afterStandings;
-            set('start', { a: 'REMATCH', start: next, b: 'LOBBY' }); // canvas tap = continue
+            set('start', { a: 'REMATCH', start: next, b: 'SIGN-UP' }); // canvas tap = continue
         } else if (s === STATES.PODIUM) {
-            set('start', { a: 'REMATCH', start: 'LOBBY', b: '—', bDim: true });
+            set('start', { a: 'REMATCH', start: 'SIGN-UP', b: '—', bDim: true });
         } else if (s === STATES.JUKEBOX) {
             set('split', { a: 'PREV', start: '+0.8 BAC', b: 'NEXT' }); 
         }   

@@ -1,7 +1,12 @@
 import { drawWavingFlag } from '../shared/Flags.js';
 import { drawText } from '../render/PixelFont.js';
-import { drawShelf, drawShelfHint, drawSign, drawWall } from '../render/woodwork.js';
+import { rgb } from '../render/palette.js';
+import { box, drawShelf, drawShelfHint, drawSign, drawWall } from '../render/woodwork.js';
 import { board } from '../shared/Hud.js';
+import { drawMug } from '../shared/Mug.js';
+import { drawNote, writeNote } from '../shared/inn/paper.js';
+import { drawTheHen } from '../shared/tent/tableLife.js';
+import { note } from '../shared/trickArt.js';
 import { drawSpeakers } from './wings.js';
 
 /**
@@ -351,13 +356,7 @@ export default class JukeboxScreen {
         if (entry.kind === 'sponsor') {
             drawWavingFlag(ctx, entry.sponsor, 28, 96, this.timer);
         } else {
-            ctx.fillStyle = this.rgb([7, 6, 1]);
-            ctx.fillRect(42, 99, 18, 17);
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(40, 95, 22, 5);
-            ctx.fillStyle = this.rgb([5, 5, 5]);
-            ctx.fillRect(60, 102, 4, 9);
-            ctx.fillRect(42, 115, 18, 2);
+            drawMug(ctx, 44, 100 - (this.musicPlayer?.isPlaying && this.musicPlayer.getCurrentBeat() % 1 < 0.4 ? 1 : 0), true);
         }
 
         // Metadata
@@ -376,6 +375,28 @@ export default class JukeboxScreen {
 
         ctx.fillStyle = isChorus ? '#FFDB24' : '#00FF00';
         drawText(ctx, `BEAT ${beat}/${entry.totalBeats}  [${section}]`, 84, 125);
+        this.renderListener(ctx);
+    }
+
+    /** She has been sitting on it since the festival began. Nobody knows what she has paid with. */
+    renderListener(ctx) {
+        const playing = Boolean(this.musicPlayer?.isPlaying);
+        const beat = playing ? this.musicPlayer.getCurrentBeat() : 0;
+        const nod = playing && beat % 1 < 0.35 ? 1 : 0;
+        const [x, floor] = [251, 123];
+        // a slot for coins, and what has to be said about it
+        drawNote(ctx, 207, 97, 29, 25);
+        writeNote(ctx, ['1 MARK', 'OR ONE', 'KICK'], 222, 107, { font: '6px monospace', step: 6 });
+        box(ctx, '#000000', 270, 96, 19, 27); box(ctx, [5, 5, 6], 271, 97, 17, 25); box(ctx, [7, 7, 7], 271, 97, 17, 1); box(ctx, [3, 3, 4], 271, 121, 17, 1);
+        box(ctx, '#000000', 278, 101, 3, 10);
+        const coin = (this.timer * 0.35) % 1; // in it goes, now and then
+        if (coin < 0.16) box(ctx, [7, 6, 1], 278 - Math.round((1 - coin / 0.16) * 9), 104, 3, 5);
+        box(ctx, [6, 1, 0], 274, 114, 11, 5); box(ctx, this.musicPlayer?.isPlaying && nod ? '#FFFFFF' : [7, 4, 2], 275, 115, 9, 3);
+        drawTheHen(ctx, x, floor + 1, { kind: playing && Math.floor(beat / 8) % 4 === 3 ? 'flutters' : 'stands', step: nod, up: nod });
+        const [hx, hy] = [x - 6, floor - 11 - nod]; // with headphones, so as not to disturb anybody
+        for (const [colour, dx, dy, w, high] of [['#FFFFFF', 7, -2, 4, 1], ['#FFFFFF', 6, -1, 1, 3], ['#000000', 5, 2, 4, 4], [[1, 5, 7], 6, 2, 2, 3]]) box(ctx, colour, hx + dx, hy + dy, w, high);
+        if (!playing) return;
+        for (let i = 0; i < 2; i++) { const t = (beat * 0.25 + i / 2) % 1; note(ctx, Math.round(x - 8 - t * 6 + Math.sin(t * 7) * 2), Math.round(floor - 16 - t * 16), rgb(i ? [7, 6, 1] : [7, 7, 7])); }
     }
 
     renderSfxPads(ctx) {

@@ -11,20 +11,20 @@ export const PER_METRE = 5;     // px
 /**
  * What is in the way. `low`: jump over it. `high`: whoever trots ducks in time, whoever runs does not. `moves`:
  * it is in the way only now and then; whoever trots waits until it is gone, whoever runs into it has himself to
- * blame. `wide`: px, `costs`: what happens then (Runner.js), `comes`: px a second towards the runner.
+ * blame. `wide`: px that cost something, which is less than one sees of it, `costs`: what happens then (Runner.js), `comes`: px a second towards the runner.
  * moves: [s for one round, how much of it (0..1) it is in the way].
  */
 export const KINDS = {
-    puddle: { low: true, wide: 28, costs: 'slide', says: 'SLIPPERY WHEN GOLDEN!' },
-    hen: { low: true, wide: 12, costs: 'fall', says: 'THE HEN IS FINE.' },
-    crate: { low: true, wide: 18, costs: 'fall', says: 'EMPTIES!' },
-    leash: { low: true, wide: 32, costs: 'fall', says: 'WALDI! HEEL!' },
-    floss: { low: true, wide: 16, costs: 'sticks', says: 'STICKY!' },
-    bale: { low: true, wide: 26, costs: 'fall', says: 'SOFT, AT LEAST.' },
-    goose: { low: true, wide: 14, costs: 'fall', comes: 34, says: 'THE GOOSE IS NOT SORRY.' },
+    puddle: { low: true, wide: 18, costs: 'slide', says: 'SLIPPERY WHEN GOLDEN!' },
+    hen: { low: true, wide: 10, costs: 'fall', says: 'THE HEN IS FINE.' },
+    crate: { low: true, wide: 16, costs: 'fall', says: 'EMPTIES!' },
+    leash: { low: true, wide: 18, costs: 'fall', says: 'WALDI! HEEL!' },
+    floss: { low: true, wide: 12, costs: 'sticks', says: 'STICKY!' },
+    bale: { low: true, wide: 18, costs: 'fall', says: 'SOFT, AT LEAST.' },
+    goose: { low: true, wide: 12, costs: 'fall', comes: 34, says: 'THE GOOSE IS NOT SORRY.' },
     rope: { low: true, wide: 10, costs: 'fall', says: 'LET GO, LOWER VILLAGE!' },
-    hose: { low: true, wide: 12, costs: 'slide', says: 'THERE IS THE HOSE!' },
-    sleeper: { low: true, wide: 30, costs: 'fall', says: 'SHHH! HE SLEEPS.' },
+    hose: { low: true, wide: 10, costs: 'slide', says: 'THERE IS THE HOSE!' },
+    sleeper: { low: true, wide: 18, costs: 'fall', says: 'SHHH! HE SLEEPS.' },
     tray: { high: true, wide: 14, costs: 'foam', comes: 26, says: 'FIVE MASS, ON THE HOUSE.' },
     drunks: { moves: [2.6, 0.42], wide: 34, costs: 'hug', says: 'ONE MORE SONG!' },
     band: { moves: [4.4, 0.45], wide: 40, costs: 'bounce', says: 'BOING! A TUBA.' },
