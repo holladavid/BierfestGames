@@ -12,8 +12,10 @@
  * 5. Every shape of screen: how much of the tent it shows, and whether the barrels work.
  * 6. Full screen: the button on Android, the card on an iPhone, the key on a computer.
  * 7. Training, by touch and by keyboard: choose, play, again, start over, enough; no record is broken.
+ * 8. The front door: no network when the beer is ordered, and every way to open a sign of the title screen.
  *
- * Env: PLAYERS=2 for a quick run, ONLY=screens for parts 5 and 6 alone, ONLY=training for part 7, SHOTS=<dir> to keep screenshots,
+ * --only=screens for parts 5, 6 and 8 alone, --only=training for part 7, --only=evening for the rest; more than one with commas.
+ * Env: PLAYERS=2 for a shorter evening, ONLY=... the same as --only, SHOTS=<dir> to keep screenshots,
  *      ALLOW_MISSING_IMAGES=1 if the binary art is not checked out.
  */
 import assert from 'node:assert/strict';
@@ -24,6 +26,8 @@ import { serve } from './serve.mjs';
 
 const PLAYERS = Number(process.env.PLAYERS || 8);
 const SHOTS = process.env.SHOTS;
+const ONLY = (process.argv.find((arg) => arg.startsWith('--only='))?.slice(7) ?? process.env.ONLY ?? '').split(',').filter(Boolean);
+const wanted = (part) => !ONLY.length || ONLY.includes(part);
 // Art with a drawn fallback in the code: nice to have, not needed to play
 const OPTIONAL_ART = [
     '/assets/gfx/background/stadium_intro.png'
@@ -1692,23 +1696,75 @@ async function fullScreen(browser, base) {
     log('computer: [F] and the button');
 }
 
+// --- 8. the front door ------------------------------------------------------------
+async function frontDoor(browser, base) {
+    console.log('The front door');
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await context.newPage();
+    page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
+    let calls = 0;
+    await page.route('**/data/sponsors.json', (route) => (++calls <= 3 ? route.abort() : route.continue())); // in a dead spot
+    await page.goto(`${base}/index.html`);
+    await page.waitForFunction(() => window.app?.sendAgain, null, { timeout: 15000 });
+    await shot(page, '80_no_beer');
+    assert.deepEqual([calls, await page.evaluate(() => window.app.isLoaded)], [3, false], 'a feast that nobody pays for');
+    await page.keyboard.press('Space', { delay: 50 });
+    await page.waitForFunction(() => window.app.isLoaded, null, { timeout: 15000 });
+    assert.deepEqual([await state(page), await page.evaluate(() => window.app.sponsors.length)], ['BOOT', 8]);
+    log('no network: it says so, and asks again');
+
+    const title = async () => {
+        await page.evaluate(() => { window.app.stateMachine.transitionTo('START_SCREEN'); });
+        await sleep(200);
+    };
+    const click = async (vx, vy) => {
+        const { box, left, width } = await pictureOf(page);
+        await page.mouse.click(box.x + ((vx - left) / width) * box.width, box.y + (vy / 200) * box.height);
+        await sleep(200);
+    };
+    for (const [vx, vy, goal] of [[160, 152, 'LOBBY'], [160, 90, 'LOBBY'], [96, 171, 'TRAINING'], [224, 171, 'INTRO']]) {
+        await title();
+        for (let i = 0; i < 2; i++) {
+            await page.keyboard.press('ArrowRight', { delay: 50 });
+            await sleep(100);
+        }
+        assert.equal(await page.evaluate(() => window.app.title.choice), 'jukebox');
+        await click(vx, vy);
+        assert.equal(await state(page), goal, `a click at ${vx}, ${vy} while the arrow keys point at the music box`);
+    }
+    await title();
+    await page.keyboard.press('Control+KeyJ');
+    await sleep(150);
+    assert.equal(await state(page), 'START_SCREEN', 'Ctrl+J belongs to the browser');
+    await page.evaluate(() => window.app.menu.open({ title: 'A CARD', options: [{ label: 'OK', run() {} }] }));
+    await page.keyboard.press('KeyJ');
+    await sleep(150);
+    assert.equal(await state(page), 'START_SCREEN', 'behind a card nothing happens');
+    await page.evaluate(() => window.app.menu.close());
+    await page.keyboard.press('KeyJ');
+    await inState(page, 'JUKEBOX');
+    await context.close();
+    log('title screen: a click is a click, whatever the arrow keys say');
+}
+
 const server = await serve();
 const { base } = server;
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 try {
-    if (!process.env.ONLY) {
+    if (wanted('evening')) {
         await landscapeTournament(browser, base);
         await portraitNotice(browser, base);
         await desktopKeyboard(browser, base);
         await twoEvents(browser, base);
         await allHands(browser, base);
     }
-    if (process.env.ONLY !== 'training') {
+    if (wanted('screens')) {
         await everyScreen(browser, base);
         await fullScreen(browser, base);
+        await frontDoor(browser, base);
     }
-    if (process.env.ONLY !== 'screens') await training(browser, base);
+    if (wanted('training')) await training(browser, base);
 } catch (error) {
     problems.push(error.stack || String(error));
 } finally {

@@ -7,6 +7,33 @@ const RIGHT_HALF = /^(Digit[67890]|Key[YUIOHJKLBNM]|Arrow(Right|Up|Down)|ShiftRi
 const AFTERMATH = 1500; // ms: so long do some go on hammering
 const TABLE = ['many', 'two']; // the modes in which more than one of them is at the keys
 
+const IDLE = { a: false, b: false, start: false, pause: false, up: false, down: false };
+
+/** What is held on one gamepad. */
+function readPad({ buttons = [], axes = [] }) {
+    const down = (...which) => which.some((i) => Boolean(buttons[i]?.pressed));
+    return {
+        a: down(14, 0) || axes[0] < -0.5,
+        b: down(15, 1) || axes[0] > 0.5,
+        start: down(9, 2),
+        pause: down(8), // Select / Back
+        up: down(12) || axes[1] < -0.5,
+        down: down(13) || axes[1] > 0.5
+    };
+}
+
+/**
+ * All of the gamepads as one, in whichever slot they are: after it has been unplugged, a pad often comes back in another one.
+ * `two`: a duel, and there are at least two pads: the first belongs to whoever sits on the left, whatever is pressed on it.
+ */
+export function readPads(pads, two = false) {
+    const each = [...(pads ?? [])].filter((pad) => pad && pad.connected !== false).map(readPad);
+    const all = each.reduce((sum, pad) => Object.fromEntries(Object.keys(IDLE).map((key) => [key, sum[key] || pad[key]])), IDLE);
+    if (!two || each.length < 2) return { ...all, each };
+    const [left, right] = each;
+    return { ...all, a: left.a || left.b, b: right.a || right.b, each };
+}
+
 /** Which half of the keyboard a key is on: 'left', 'right', or null for keys with another job. */
 export const halfOfKeyboard = (code) => (LEFT_HALF.test(code) ? 'left' : RIGHT_HALF.test(code) ? 'right' : null);
 
@@ -46,6 +73,7 @@ export default class UnifiedInput {
         this.canvasMode = 'split'; // 'split' | 'start' | 'many' | 'two'
         this.manyUntil = 0;
         this.taps = { left: 0, right: 0 }; // 'many': every single finger and key since takeTaps()
+        this.padsWere = [];      // one frame ago
         this.onUserGesture = null;
 
         this.isTouchDevice = this.detectTouchDevice();
@@ -175,6 +203,7 @@ export default class UnifiedInput {
     initKeyboardListeners() {
         window.addEventListener('keydown', (e) => {
             if (e.target && e.target.tagName === 'INPUT') return;
+            if (e.metaKey) return; // Cmd+R and the like: on a Mac nobody would ever hear of the key coming up again
             this.keysDown[e.code] = true;
             if (!e.repeat) {
                 this.keyPulse[e.code] = true;
@@ -310,19 +339,7 @@ export default class UnifiedInput {
     }
 
     pollGamepad() {
-        const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
-        const gp = gamepads[0];
-
-        if (!gp) return { a: false, b: false, start: false, pause: false, up: false, down: false };
-
-        return {
-            a: gp.buttons[14]?.pressed || gp.buttons[0]?.pressed || gp.axes[0] < -0.5,
-            b: gp.buttons[15]?.pressed || gp.buttons[1]?.pressed || gp.axes[0] > 0.5,
-            start: gp.buttons[9]?.pressed || gp.buttons[2]?.pressed,
-            pause: gp.buttons[8]?.pressed, // Select / Back
-            up: gp.buttons[12]?.pressed || gp.axes[1] < -0.5,
-            down: gp.buttons[13]?.pressed || gp.axes[1] > 0.5
-        };
+        return readPads(navigator.getGamepads?.(), this.canvasMode === 'two');
     }
 
     update() {
@@ -331,10 +348,12 @@ export default class UnifiedInput {
         const gp = this.pollGamepad();
         const many = this.canvasMode === 'many';
         if (many) {
-            if (gp.a && !this.padWas?.a) this.taps.left++;
-            if (gp.b && !this.padWas?.b) this.taps.right++;
+            gp.each.forEach((pad, i) => { // every one of them counts
+                if (pad.a && !this.padsWere[i]?.a) this.taps.left++;
+                if (pad.b && !this.padsWere[i]?.b) this.taps.right++;
+            });
         }
-        this.padWas = gp;
+        this.padsWere = gp.each;
         const allowKeyActions = !this.textEntryMode;
         const key = (code) => allowKeyActions && Boolean(this.keysDown[code] || this.keyPulse[code]);
         const pulse = this.pendingPulse;

@@ -9,6 +9,7 @@ import chugSiphon from '../js/disciplines/chug-siphon/index.js';
 import ScoringScreen from '../js/ui/ScoringScreen.js';
 import { MEN } from '../js/shared/athlete/looks.js';
 import { seeded, throat } from './bots.mjs';
+import { SLOW } from './slow.mjs';
 
 const synth = new Proxy({}, { get: (_, key) => (key === 'ctx' ? null : () => {}) });
 const RUNS = 200;
@@ -45,7 +46,7 @@ function average(look, level) {
 const LIMITS = { champion: [-0.35, 0.2], regular: [-0.25, 0.6], guest: [0, 0.6], first: [-0.1, 1.1] };
 
 for (const [level, [worst, best]] of Object.entries(LIMITS)) {
-    test(`${level} players: every trick stays within ${worst} and +${best} points`, () => {
+    test(`${level} players: every trick stays within ${worst} and +${best} points`, SLOW, () => {
         const plain = average(undefined, level);
         for (const { perk, id } of MEN) {
             const gain = average(id, level) - plain;

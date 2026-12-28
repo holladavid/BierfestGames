@@ -5,12 +5,14 @@ module.exports = {
     extends: 'eslint:recommended',
     rules: {
         'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
-        'no-empty': ['error', { allowEmptyCatch: true }]
+        'no-empty': ['error', { allowEmptyCatch: true }],
+        'no-console': ['error', { allow: ['warn', 'error'] }] // the players' browsers do not need a diary
     },
     overrides: [
         {
             files: ['tools/**/*.mjs', 'tests/**/*.mjs', '.eslintrc.cjs'],
-            env: { node: true }
+            env: { node: true },
+            rules: { 'no-console': 'off' }
         }
     ]
 };

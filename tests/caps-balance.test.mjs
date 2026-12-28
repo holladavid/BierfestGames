@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scoreOf } from '../js/disciplines/bottle-caps/BottleCapsRun.js';
 import { evening } from './caps-bots.mjs';
+import { SLOW } from './slow.mjs';
 
 const EVENINGS = 36;
 const FIGURES = { regular: 'sepp', turbo: 'xaver', charmer: 'flori', fart: 'hias', sleeper: 'wastl', yodel: 'korbi', lucky: 'girgl', liver: 'alois' };
@@ -18,7 +19,7 @@ const scores = (look) => Array.from({ length: EVENINGS }, (_, n) => {
     return scoreOf(evening(looks, { seed: n + 1 }).outcomes[n % 3].value);
 });
 
-test('no trick is a burden, and none wins the evening alone', () => {
+test('no trick is a burden, and none wins the evening alone', SLOW, () => {
     const without = mean(scores(null));
     for (const [id, look] of Object.entries(FIGURES)) {
         const more = mean(scores(look)) - without;

@@ -1,0 +1,31 @@
+name: The whole evening
+
+# Seven events with eight players in real time: about 50 minutes. Before a release, and whenever somebody asks for it
+# (Actions > The whole evening > Run workflow).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      players:
+        description: How many sit at the table (2 to 8)
+        default: '8'
+
+permissions:
+  contents: read
+
+jobs:
+  evening:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+        env:
+          PLAYERS: ${{ inputs.players || '8' }}

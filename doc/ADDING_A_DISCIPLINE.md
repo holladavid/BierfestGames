@@ -339,8 +339,8 @@ The synth has ready-made `playSelectSFX()`, `playConfirmSFX()` and `playErrorSFX
 
 A phone speaker plays little below about 400 Hz: a signal the player has to react to needs
 a high tone. When a barrel turns gold, `playGold(synth, pan)` from `js/shared/trickSounds.js` rings
-on that side: it is the same in every event, so nobody has to learn it twice. Add new feedback sounds to the list in `tests/e2e/audio.mjs`, which measures
-how loud they are.
+on that side: it is the same in every event, so nobody has to learn it twice. Add new feedback
+sounds to the list in `tests/e2e/audio.mjs`, which measures how loud they are.
 
 ## 9. Tests
 
@@ -349,6 +349,8 @@ how loud they are.
     clock. See `tests/chug.test.mjs`: it checks the score curve, a perfect run, a poor run
     and that the frame rate makes no difference.
 *   `tests/runner.test.mjs` checks every registered description for completeness.
+*   `npm test` should be over in less than half a minute. A test that plays hundreds of evenings or paints every
+    picture gets `SLOW` from `tests/slow.mjs` as its second argument; then only `npm run test:all` and CI run it.
 *   Last of all comes the round of the [Scout Rule](./bierfest-games-programming-conventions.md#1-the-scout-rule-pfadfinder-regel): look about where you have been working, and leave one thing prettier than it was.
 *   `npm run test:e2e` clicks through the whole game in a browser. It plays each turn with
     the steps written for Chug Siphon, so a new event needs its own steps in

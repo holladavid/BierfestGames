@@ -4,6 +4,7 @@ import UnifiedInput from '../input/UnifiedInput.js';
 import ChiptuneSynth from '../audio/ChiptuneSynth.js';
 import MusicPlayer from '../audio/MusicPlayer.js';
 import AssetLoader from './AssetLoader.js';
+import { fetchJson } from './fetchJson.js';
 import StateMachine, { STATES } from './StateMachine.js';
 import IntroAnimation from '../ui/IntroAnimation.js';
 import LobbyManager from '../ui/LobbyManager.js';
@@ -36,6 +37,9 @@ import { drawFullScreenTip, homeScreenCard } from '../ui/fullScreenHelp.js';
 
 /** What is to be heard from the little house while the game is paused. */
 const FROM_THE_HOUSE = ['OCCUPIED!', 'NO PAPER!!', 'WHO TOOK THE LIGHT?', 'IS IT MY TURN?', 'THERE IS A GOOSE IN HERE!'];
+
+/** A letter on its own: with Ctrl or Cmd it belongs to the browser. */
+const isPlain = (e) => !e.ctrlKey && !e.metaKey && !e.altKey;
 
 /** localStorage, or null where the browser refuses it (private mode, blocked site data). */
 function browserStorage() {
@@ -77,6 +81,7 @@ class App {
 
         // Boot & Loading State Variables
         this.isLoaded = false;
+        this.sendAgain = null;   // while nobody is there who pays for it: the way to try once more
         this.blinkTimer = 0;
 
         this.title = new TitleScreen({
@@ -88,6 +93,7 @@ class App {
 
         this.btnMute = document.getElementById('btn-mute');
         this.initMuteControl();
+        this.initTitleShortcuts();
         this.btnPause = document.getElementById('btn-pause');
         this.initPauseControls();
         this.fullScreen = new FullScreen();
@@ -113,27 +119,27 @@ class App {
                 this.runner.choose('enough');
                 return true;
             }
-            // Click/Tap directly on one of the small signs in START_SCREEN!
-            const sign = this.stateMachine.currentState === STATES.START_SCREEN && this.title.signAt(vx, vy);
-            if (sign) this.openFromTitle(sign);
-            return Boolean(sign);
+            if (this.stateMachine.currentState !== STATES.START_SCREEN) return false;
+            // one of the small signs, or anywhere else: the big one, whatever the arrow keys have chosen
+            this.openFromTitle(this.title.signAt(vx, vy) ?? 'signup');
+            return true;
         };
 
         // Register BOOT State (Shows System Info, Revision Number, Progress & Keypress Prompt)
         this.stateMachine.registerState(STATES.BOOT, {
             update: (dt, input) => {
                 this.blinkTimer += dt;
-
-                // Wait for explicit user input once loading hits 100%
-                if (this.isLoaded) {
-                    if (input.isJustPressed('START') || input.isJustPressed('BUTTON_A') || input.isJustPressed('BUTTON_B')) {
-                        this.synth.resume();
-                        this.synth.playConfirmSFX();
-                        this.stateMachine.transitionTo(STATES.INTRO);
-                    }
+                if (!['START', 'BUTTON_A', 'BUTTON_B'].some((button) => input.isJustPressed(button))) return;
+                if (this.sendAgain) {
+                    this.synth.playSelectSFX();
+                    this.sendAgain();
+                } else if (this.isLoaded) { // wait for explicit user input once loading hits 100%
+                    this.synth.resume();
+                    this.synth.playConfirmSFX();
+                    this.stateMachine.transitionTo(STATES.INTRO);
                 }
             },
-render: () => {
+            render: () => {
                 this.renderer.clear('#000000');
                 const ctx = this.renderer.ctx;
                 const progress = this.assetLoader.getProgress();
@@ -141,6 +147,7 @@ render: () => {
                 const amber = this.renderer.atari9BitToRgb([7, 5, 0]);
                 const green = this.renderer.atari9BitToRgb([0, 7, 1]);
                 const dimGreen = this.renderer.atari9BitToRgb([0, 4, 1]);
+                const red = this.renderer.atari9BitToRgb([7, 2, 1]);
 
                 // Subtle top & bottom Atari ST bezel rules
                 ctx.fillStyle = amber;
@@ -164,17 +171,18 @@ render: () => {
                 ctx.textAlign = 'left';
                 const checks = [
                     { label: 'TENT POLES', state: 'STANDING', done: true },
-                    { label: 'BEER', state: 'COLD', done: progress >= 0.5 },
+                    { label: 'BEER', state: 'COLD', done: progress >= 0.5 && !this.sendAgain, not: 'STILL IN TOWN' },
                     { label: 'BRASS BAND', state: 'NEARLY IN TUNE', done: progress >= 1 },
-                    { label: '3 JUDGES', state: 'BRIBED', done: this.sponsors.length > 0 }
+                    { label: '3 JUDGES', state: 'BRIBED', done: this.sponsors.length > 0, not: 'NOBODY PAYS THEM' }
                 ];
                 checks.forEach((chk, i) => {
                     const y = 70 + i * 9;
                     ctx.fillStyle = '#AAAAAA';
                     drawText(ctx, chk.label, 52, y);
-                    ctx.fillStyle = chk.done ? green : amber;
+                    const missing = !chk.done && this.sendAgain;
+                    ctx.fillStyle = chk.done ? green : missing ? red : amber;
                     ctx.textAlign = 'right';
-                    drawText(ctx, chk.done ? chk.state : '...', 268, y);
+                    drawText(ctx, chk.done ? chk.state : missing ? chk.not : '...', 268, y);
                     ctx.textAlign = 'left';
                 });
 
@@ -187,7 +195,7 @@ render: () => {
                 ctx.strokeRect(bx, by, bw, bh);
 
                 const totalBlocks = 20;
-                const filledBlocks = Math.floor(progress * totalBlocks);
+                const filledBlocks = this.sendAgain ? 0 : Math.floor(progress * totalBlocks);
                 for (let i = 0; i < filledBlocks; i++) {
                     ctx.fillStyle = i >= 17 ? '#FFFFFF' : gold;
                     ctx.fillRect(bx + 3 + i * 12, by + 3, 10, bh - 6);
@@ -195,7 +203,13 @@ render: () => {
 
                 // Centered status / always-readable prompt
                 ctx.textAlign = 'center';
-                if (!this.isLoaded) {
+                if (this.sendAgain) {
+                    ctx.font = 'bold 8px monospace';
+                    ctx.fillStyle = red;
+                    drawText(ctx, 'THE BREWERY CART HAS NOT COME.', 160, 143);
+                    ctx.fillStyle = Math.floor(this.blinkTimer * 3) % 2 ? gold : '#FFFFFF';
+                    drawText(ctx, this.input.isMobileMode() ? 'TAP TO SEND FOR IT AGAIN' : 'PRESS SPACE TO SEND FOR IT AGAIN', 160, 156);
+                } else if (!this.isLoaded) {
                     ctx.fillStyle = '#CCCCCC';
                     ctx.font = 'bold 8px monospace';
                     drawText(ctx, `LOADING... ${Math.floor(progress * 100)}%`, 160, 146);
@@ -251,6 +265,11 @@ render: () => {
             this.loadSponsorsData(),
             this.loadMusicAssets()
         ]);
+        while (!this.sponsors.length) { // no beer, no feast: nobody could choose who pays
+            await new Promise((again) => { this.sendAgain = again; });
+            this.sendAgain = null;
+            await this.loadSponsorsData();
+        }
 
         // Instantiate Components
         this.intro = new IntroAnimation(this.renderer, this.synth, this.musicPlayer, this.assetLoader);
@@ -463,29 +482,23 @@ render: () => {
 
     async loadSponsorsData() {
         try {
-            const res = await fetch('./data/sponsors.json');
-            if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-            const data = await res.json();
-            this.sponsors = data.sponsors || [];
+            const { sponsors = [] } = await fetchJson('./data/sponsors.json');
 
             // Preload the full looping anthems (falls back gracefully to inline chiptune_anthem)
             await Promise.all(
-                this.sponsors.map(async (sponsor) => {
+                sponsors.map(async (sponsor) => {
                     if (!sponsor.anthem_file) return;
                     try {
-                        const aRes = await fetch(sponsor.anthem_file);
-                        if (!aRes.ok) throw new Error(`HTTP ${aRes.status}`);
-                        const anthemData = await aRes.json();
-                        sponsor.anthemData = anthemData;
-                        this.musicPlayer.registerTrack(sponsor.id, anthemData);
-                        console.log(`Loaded Anthem: ${sponsor.id} (${anthemData.title})`);
+                        sponsor.anthemData = await fetchJson(sponsor.anthem_file);
+                        this.musicPlayer.registerTrack(sponsor.id, sponsor.anthemData);
                     } catch (err) {
                         console.warn(`Could not load anthem for ${sponsor.id}:`, err);
                     }
                 })
             );
+            this.sponsors = sponsors;
         } catch (err) {
-            console.error("Error loading sponsors.json", err);
+            console.warn('Could not load the sponsors:', err);
         }
     }
 
@@ -509,23 +522,25 @@ render: () => {
 
         // Keyboard shortcut 'M' (ignored while typing a player name in Lobby!)
         window.addEventListener('keydown', (e) => {
-            if (e.code === 'KeyM' && !this.input.lettersTaken && e.target?.tagName !== 'INPUT') {
+            if (e.code === 'KeyM' && isPlain(e) && !this.input.lettersTaken && e.target?.tagName !== 'INPUT') {
                 this.synth.resume();
                 this.synth.toggleMute();
                 updateLabel();
             }
         });
 
+        updateLabel();
+    }
+
+    /** The letters on the small signs of the title screen. */
+    initTitleShortcuts() {
         window.addEventListener('keydown', (e) => {
             const sign = { KeyI: 'intro', KeyJ: 'jukebox', KeyT: 'training' }[e.code];
-            if (sign && this.stateMachine.currentState === STATES.START_SCREEN) {
-                e.preventDefault();
-                this.synth.resume();
-                this.openFromTitle(sign);
-            }
+            if (!sign || !isPlain(e) || this.menu.isOpen || this.stateMachine.currentState !== STATES.START_SCREEN) return;
+            e.preventDefault();
+            this.synth.resume();
+            this.openFromTitle(sign);
         });
-
-        updateLabel();
     }
 
     /** SIGN UP, or one of the small signs below it. */
@@ -573,11 +588,8 @@ render: () => {
         await Promise.all(
             Object.entries(tracks).map(async ([key, url]) => {
                 try {
-                    const res = await fetch(url);
-                    if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-                    this.musicAssets[key] = await res.json();
+                    this.musicAssets[key] = await fetchJson(url);
                     this.musicPlayer.registerTrack(key, this.musicAssets[key]);
-                    console.log(`Loaded Music Asset: ${key}`);
                 } catch (err) {
                     console.warn(`Could not load ${url}`, err);
                 }

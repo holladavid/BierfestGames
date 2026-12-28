@@ -1,6 +1,9 @@
+const LONGEST = 0.1; // s
+
 /**
- * Game Loop Engine
- * Provides deterministic 50Hz/60Hz frame timing for turn-based sports updates and rendering.
+ * One update and one picture for every frame of the screen, however many of them it has in a second: everything that
+ * moves is told how much time has passed (`dt`), and the tests of the events make sure that 30, 60 and 144 Hz play alike.
+ * No frame counts for more than LONGEST: after a hitch the game goes on where it was, instead of jumping ahead.
  */
 export default class GameLoop {
     constructor(updateCallback, renderCallback, errorCallback = null) {
@@ -34,7 +37,7 @@ export default class GameLoop {
         this.requestId = requestAnimationFrame((time) => this.loop(time));
 
         // Calculate delta time in seconds
-        const deltaTime = Math.min((currentTime - this.lastTime) / 1000, 0.1);
+        const deltaTime = Math.min((currentTime - this.lastTime) / 1000, LONGEST);
         this.lastTime = currentTime;
 
         // Game State Update & Render Cycle

@@ -12,6 +12,7 @@ import { textWidth } from '../js/render/PixelFont.js';
 import { LOOKS } from '../js/shared/athlete/looks.js';
 import { PERKS } from '../js/shared/athlete/perks.js';
 import { seeded } from './bots.mjs';
+import { SLOW } from './slow.mjs';
 import { evening } from './toast-bots.mjs';
 
 const DT = 1 / 60;
@@ -213,7 +214,7 @@ test('all of it can be heard: no sound is asked for at a time that does not exis
     assert.ok(played.tones > 1000 && played.noises > 1000, `${played.tones} ${played.noises}`);
 });
 
-test('all of it can be painted, in whole pixels, and everybody has something to say about it', () => {
+test('all of it can be painted, in whole pixels, and everybody has something to say about it', SLOW, () => {
     const paint = {
         font: '', textAlign: '', globalAlpha: 1, save() {}, restore() {}, translate(x, y) { assert.ok(Number.isInteger(x) && Number.isInteger(y)); },
         scale() {}, rotate() {}, beginPath() {}, moveTo() {}, lineTo() {}, arc() {}, fill() {}, rect() {}, clip() {}, clearRect() {}, fillText() {},

@@ -13,7 +13,8 @@ bierfest-games/
 ├── .git/                        # Git-Versionsverwaltung
 ├── .github/                     # GitHub-spezifische Konfigurationen
 │   └── workflows/
-│       └── ci.yml               # Einfache CI/CD Pipeline (z.B. GitHub Pages Deployment)
+│       ├── ci.yml               # Bei jedem Push: Lint, alle Unit-Tests, Bildschirme und Lautstärke (wenige Minuten)
+│       └── evening.yml          # Vor einem Release oder auf Wunsch: der ganze Abend mit acht Spielern (50 Minuten)
 ├── .husky/                      # Git-Hooks (z.B. pre-commit zur Prüfung von Commit-Messages)
 │   ├── _/
 │   └── commit-msg               # Hook-Skript zur Validierung der Conventional Commits
@@ -127,7 +128,6 @@ Diese Datei verhindert das Committen von unnötigen VS Code Workspace-Caches, No
 
 # Dependencies
 node_modules/
-package-lock.json
 
 # IDEs and Editors
 .vscode/
@@ -150,37 +150,7 @@ build/
 ### 2.2 `package.json`
 Verwendet ausschließlich moderne, ressourcenschonende Tools für die lokale Entwicklung. Als lokaler Web-Server wird **Vite** empfohlen, da er native ES6-Module direkt unterstützt, ohne das Projekt in eine unlesbare Bundle-Datei (wie Webpack) umzuwandeln.
 
-```json
-{
-  "name": "bierfest-games",
-  "version": "1.0.0",
-  "description": "Rundenbasiertes Bierzelt-Partyspiel mit Pixelgrafik und Sound auf dem Niveau des Atari ST",
-  "main": "index.html",
-  "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
-    "lint": "eslint js/**/*.js",
-    "prepare": "husky install"
-  },
-  "keywords": [
-    "atari-st",
-    "chiptune",
-    "web-audio-api",
-    "pixel-art",
-    "retro-game",
-    "party-game"
-  ],
-  "author": "Albhörnchen",
-  "license": "MIT",
-  "devDependencies": {
-    "vite": "^5.0.0",
-    "eslint": "^8.50.0",
-    "husky": "^8.0.3"
-  }
-}
-```
+Es gilt die Datei im Repo, hier steht keine Kopie, die veralten kann. Was die Skripte tun, steht in der [README](../README.md#checks). Die `package-lock.json` gehört ins Repo: Mit `npm ci` bekommt jeder dieselben Versionen, auch die CI.
 
 ### 2.3 Husky Commit-Msg Hook (`.husky/commit-msg`)
 Dieser Git-Hook erzwingt, dass jedes Teammitglied die *Conventional Commit*-Konventionen einhält. Falls eine Commit-Nachricht nicht den Regeln entspricht, bricht der Commit mit einer Fehlermeldung ab.

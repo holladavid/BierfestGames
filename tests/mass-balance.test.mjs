@@ -8,6 +8,7 @@ import MassLiftRun from '../js/disciplines/mass-lift/MassLiftRun.js';
 import ScoringScreen from '../js/ui/ScoringScreen.js';
 import { MEN } from '../js/shared/athlete/looks.js';
 import { hands, seeded } from './bots.mjs';
+import { SLOW } from './slow.mjs';
 
 const synth = new Proxy({}, { get: (_, key) => (key === 'ctx' ? null : () => {}) });
 const RUNS = 120;
@@ -31,7 +32,7 @@ function average(look, perk, level) {
 const LIMITS = { champion: [-0.45, 0.5], regular: [-0.25, 0.75], guest: [-0.1, 0.9], first: [-0.1, 1.2] };
 
 for (const [level, [worst, best]] of Object.entries(LIMITS)) {
-    test(`${level}: every trick stays within ${worst} and +${best} points`, () => {
+    test(`${level}: every trick stays within ${worst} and +${best} points`, SLOW, () => {
         const plain = average(undefined, undefined, level);
         const gains = MEN.map(({ id, perk }) => [perk, average(id, perk, level) - plain]);
         for (const [perk, gain] of gains) {

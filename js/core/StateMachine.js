@@ -30,7 +30,6 @@ export default class StateMachine {
     }
 
     transitionTo(newState) {
-        console.log(` State Machine Transition: ${this.currentState} -> ${newState}`);
         this.onChange?.(newState, this.currentState);
         this.currentState = newState;
         

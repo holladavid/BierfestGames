@@ -10,6 +10,7 @@ import { TRICKS, dueFor } from '../js/disciplines/can-stab/tricks.js';
 import ScoringScreen from '../js/ui/ScoringScreen.js';
 import { seeded } from './bots.mjs';
 import { LEVELS, gullet } from './can-bots.mjs';
+import { SLOW } from './slow.mjs';
 
 const EVENINGS = 100;
 const DT = 1 / 60;
@@ -35,7 +36,7 @@ function evening(skill, perk, seed) {
 }
 const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
 
-test('no trick is a burden, and none wins the evening alone', () => {
+test('no trick is a burden, and none wins the evening alone', SLOW, () => {
     const found = [];
     for (const skill of LEVELS) {
         const all = (perk) => Array.from({ length: EVENINGS }, (_, n) => evening(skill, perk, 4711 + n * 13));

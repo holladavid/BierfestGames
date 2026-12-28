@@ -33,6 +33,9 @@ All physical input devices map onto four virtual actions with edge detection (`i
   * Mouse clicks MUST **never** call `markTouchActive()`, keeping `#mobile-controls` and `#mobile-name-bar` hidden on desktop.
 * **1-Frame Tap Latch (`pendingPulse`, `keyPulse`):** Fast taps and key presses that start and end between two `requestAnimationFrame` ticks are latched for one `update()` cycle so rapid alternating taps (e.g., *Chug Siphon*) are never dropped.
 * **No Stuck Buttons (`releaseAll`):** When the window loses focus or the tab is hidden, every held key and pointer is released, because the matching "up" event may never arrive.
+* **Gamepads (`readPads`):** all connected ones count, in whichever slot they are; one that was unplugged often comes back in another. In a duel (`canvasMode: 'two'`) with two pads the first plays on the left and the second on the right, whatever is pressed on them. With one pad for two it is left and right on that pad.
+* **Keys with Ctrl, Cmd or Alt** belong to the browser: no shortcut listens to them. Behind an open card (`menu.isOpen`) no shortcut works at all.
+* **Title Screen:** a click or a tap is where it is. One of the small signs opens that one, anywhere else is `SIGN UP`, whatever the arrow keys have chosen.
 * **Multi-Touch Pointer Tracking:** Touch buttons track active `pointerId`s in a `Set` with `setPointerCapture()`, enabling true simultaneous two-thumb input without stuck buttons or 300ms click delays.
 * **Text Entry Protection (`textEntryMode`):** While renaming a player in the Lobby, physical keyboard action bindings (`A`, `D`, `B`, `Space`, `Enter`, arrows) are suppressed so names like `ANNA`, `BOB`, or `DAVE` never trigger navigation. Listeners also ignore events whose target is an `<input>` element to avoid double entry.
 * **Direct Canvas Hitboxes (`onCanvasTap(vx, vy)`):** Coordinates are normalized into the `320x200` space of the stage; in the wings x is below `0` or above `319`. If a screen handles the hit directly and returns `true`, `UnifiedInput` suppresses the fallback `BUTTON_A` / `BUTTON_B` / `START` pulse.
@@ -183,5 +186,5 @@ Before merging a new discipline:
 - [ ] Full canvas buffer cleared every frame (no ghost pixels at boundaries or animated crowds).
 - [ ] Short `actionLock` (`0.3s–0.45s`) after `INTRO` and `FINISHED` phases so frantic taps never skip results.
 - [ ] The clock stops while paused, nothing runs on `setTimeout` that pausing would miss, and `destroy()` stops any loop or timer the run started.
-- [ ] `npm run lint`, `npm test` and `npm run test:e2e` pass.
+- [ ] `npm run lint`, `npm run test:all` and `npm run test:e2e` pass.
 - [ ] Smoke-tested on Desktop (keyboard + mouse) and Mobile (portrait + landscape, iOS Safari / Android Chrome).

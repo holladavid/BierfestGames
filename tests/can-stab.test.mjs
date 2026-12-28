@@ -21,6 +21,7 @@ import { BURGL_LOOK, LOOKS, getLook } from '../js/shared/athlete/looks.js';
 import { ritualOf } from '../js/shared/athlete/rituals/index.js';
 import { seeded } from './bots.mjs';
 import { LEVELS, gullet } from './can-bots.mjs';
+import { SLOW } from './slow.mjs';
 
 const DT = 1 / 60;
 Math.random = seeded(1958); // the same evening every time
@@ -345,7 +346,7 @@ function series(make, other, { players, runs = 120, dt } = {}) {
 }
 const level = (skill, side) => (dice) => gullet(skill, dice, side);
 
-test('practice helps: every level beats the one below it', () => {
+test('practice helps: every level beats the one below it', SLOW, () => {
     LEVELS.slice(1).forEach((skill, i) => {
         const { wins } = series(level(skill, 0), level(LEVELS[i], 1));
         assert.ok(wins > 0.7, `${skill}: ${wins}`);
@@ -377,7 +378,7 @@ test('whoever never looks at the canvas loses against somebody who does', () => 
     assert.ok(series(blind, level('regular', 1)).wins < 0.3);
 });
 
-test('a drink or two help a little; too many ruin it', () => {
+test('a drink or two help a little; too many ruin it', SLOW, () => {
     const with_ = (promille) => series(level('guest', 0), level('guest', 1), { players: [{ promille }, {}], runs: 200 }).wins;
     const [sober, one, two, many] = [0, 0.4, 0.8, 2].map(with_);
     assert.ok(Math.max(one, two) > sober - 0.03 && Math.max(one, two) < sober + 0.15, `${sober} ${one} ${two}`);
@@ -389,7 +390,7 @@ test('the world record takes a good evening', () => {
     assert.ok(guest < 0.05 && champion > 0.1 && champion < 0.7, `${guest} ${champion}`);
 });
 
-test('Burgl can be beaten, but not by sleeping', () => {
+test('Burgl can be beaten, but not by sleeping', SLOW, () => {
     const hers = (dice) => { const head = new Head(dice); return (round, dt) => head.decide(dt, round, 1); };
     const chances = LEVELS.map((skill) => series(level(skill, 0), hers, { players: [{}, BURGL] }).wins);
     assert.ok(chances[0] > 0.12 && chances[0] < 0.45, `${chances}`);
@@ -547,7 +548,7 @@ const paint = {
 };
 globalThis.document ??= { createElement: () => ({ getContext: () => paint }) };
 
-test('every moment can be painted, for every figure on either side, in whole pixels', () => {
+test('every moment can be painted, for every figure on either side, in whole pixels', SLOW, () => {
     const all = [...LOOKS, BURGL_LOOK];
     const evening = new Set();
     all.forEach(({ id }, i) => {

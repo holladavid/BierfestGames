@@ -145,7 +145,6 @@ export default class ChiptuneSynth {
 
         this.noiseBuffer = this.createNoiseBuffer();
         this.isInitialized = true;
-        console.log('YM2149 Audio Context Activated (v0.3 Tier-1 Pulse/Echo/Stereo)!');
     }
 
     createPulseWave(dutyCycle, harmonics = 32) {

@@ -129,7 +129,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 | Flick and blow (Bottle Caps) | Hold `A`, let go; `D` / `B` while it slides | Left half held; right half | Left half held; right half | The same |
 | Run and jump (The Fair Run) | Hold `A`; `D` / `B` | Left half held; right half | Left half held; right half | The same |
 | At its stops | `A`: push in, tip (hold), throw, bite, mallet (hold and let go); `B`: blow, half a metre, swallow. At a WC sign `B` turns off: hammer `A` to run, hold it while nobody looks. The barrels say which | Left half; right half | Left half; right half | The same |
-| Two at once (Finger Pull and Can Stab: hold; tug of war: hammer) | Any key on your half of the keyboard | Halves of the picture | Halves of the picture, or `A` and `B` | D-Pad Left / Right |
+| Two at once (Finger Pull and Can Stab: hold; tug of war: hammer) | Any key on your half of the keyboard | Halves of the picture | Halves of the picture, or `A` and `B` | D-Pad Left / Right; with two gamepads each has a side, whatever is pressed on it |
 | Pause (game & judges) | `Esc` or `P` | `PAUSE` | `PAUSE` | Select / Back |
 | Rename (Lobby, sponsor screen) | `Up Arrow` | `RENAME` | `RENAME` | D-Pad Up |
 | Back (Lobby / Training / Jukebox) | `Esc` | `< TITLE`, `< BACK` / `EXIT` | `< TITLE`, `< BACK` / `EXIT` | — |
@@ -163,23 +163,25 @@ npm run dev
 ```
 
 ### Deploying
-There is nothing to build: copy the repository folder to any static web host. It needs to be served over `http(s)://` (opening `index.html` as a file does not work).
+There is nothing to build: copy `index.html`, `manifest.webmanifest`, `assets/`, `css/`, `data/` and `js/` to any static web host. Nobody needs the rest to play. It needs to be served over `http(s)://` (opening `index.html` as a file does not work).
 
 ---
 
 ## Checks
 
 ```bash
-npm run lint       # ESLint
-npm test           # wide and full screen, judges, lobby and keyboard, simulated runs, the tent and its band, discipline runner, tournament rules, duels and tables, training, world records, sound chip and music data, figures, flags, trick balance
-npm run test:e2e   # plays a whole tournament in Chromium and checks audio levels (once before: npx playwright install chromium)
+npm run lint           # ESLint
+npm test               # all rules, screens and figures without what takes long: less than half a minute
+npm run test:all       # the same with hundreds of simulated evenings (trick balance) and every picture painted: a few minutes
+npm run test:screens   # in Chromium: every shape of screen, full screen, training, the title screen, and how loud everything is
+npm run test:e2e       # in Chromium: a whole tournament and everything above
 ```
 
-The browser test plays with 8 players on a phone screen in landscape, then looks at eight shapes of screen from tablet to 21:9 and tries the full screen. That takes about 40 minutes, because it is played in real time. `PLAYERS=2` shortens it, `ONLY=screens` does the last part alone, `SHOTS=<folder>` keeps screenshots.
+The last two need a browser once: `npx playwright install chromium`. The whole tournament has 8 players on a phone in landscape and takes about 50 minutes, because it is played in real time. `PLAYERS=2` shortens it, `node tests/e2e/smoke.mjs --only=evening` leaves out the rest, `SHOTS=<folder>` keeps screenshots.
 
 `node tests/e2e/audio.mjs` renders every track and feedback sound and prints how loud it is. After adding or changing music, run it: if a track is off, it suggests the `"gain"` to set for that track in `tools/generate_music.mjs`.
 
-CI (`.github/workflows/ci.yml`) runs all three on every push.
+CI plays `lint`, `test:all` and `test:screens` for every push (`.github/workflows/ci.yml`), and the whole evening for every version tag or on request (`evening.yml`).
 
 ---
 
@@ -195,7 +197,7 @@ How a song sounds on the chip is decided in `js/audio/YmReplayer.js` (who plays 
 
 ---
 
-## Regenerating Pixel-Art Spritesheets (Zero Dependencies)
+## Regenerating the Icons (Zero Dependencies)
 
 ```bash
 node tools/generate_app_icons.mjs       # home-screen icons
@@ -227,17 +229,18 @@ bierfest-games/
 │       ├── cancan.json               # The Fair Run
 │       ├── wellen.json, wellen_retour.json # Its chairoplane, forwards and backwards
 │       └── anthems/                  # 8 sponsor anthems, verse and chorus
-├── assets/gfx/                       # Backgrounds & I8 spritesheets + Aseprite JSONs
-├── tools/                            # Zero-dependency Node generators: music, spritesheets, icons
+├── assets/                           # The one painting that is an image file, and the icons
+├── aseprite/                         # ...and what it was made from
+├── tools/                            # Zero-dependency Node generators: music, icons
 ├── js/
 │   ├── audio/                        # Ym2149, YmReplayer + instruments (music), MusicPlayer, ChiptuneSynth (effects)
-│   ├── core/                         # App, Tournament, Training, Records, StateMachine, GameLoop, AssetLoader, FullScreen, ErrorBanner
+│   ├── core/                         # App, Tournament, Training, Records, StateMachine, GameLoop, AssetLoader, fetchJson, FullScreen, ErrorBanner
 │   ├── disciplines/                  # registry, DisciplineRunner, DisciplineRun, one folder per event
 │   ├── input/                        # UnifiedInput.js
 │   ├── render/                       # AtariRenderer, view (wide screens), PixelFont + glyphs, Picture + painted, Transition, palette, light (the same things by night), raster (shadows and glow made of dots)
 │   ├── shared/                       # what every event draws and plays: athletes, judges, the tent (guests, band, voices, the morning before), training, HUD, cards, flags, particles
 │   └── ui/                           # Intro, TitleScreen, Lobby, TrainingScreen, Jukebox, Scoring, Standings, VictoryPodium, menus & buttons
-├── tests/                            # node --test unit tests, e2e/ browser run
+├── tests/                            # node --test unit tests (slow.mjs marks the long ones), e2e/ browser run
 └── doc/
     ├── bierfest-games-*.md           # Specs incl. judges & UI/UX guidelines
     └── releases/                     # Release notes, PR docs & HOWTO-release.md
@@ -263,13 +266,14 @@ bierfest-games/
 
 ## What's Next (Roadmap)
 
-* **One or two more disciplines** before the finale
+* **A short feast:** choose three events, all of them, or your own; until then `?event=` in the address does it
+* **A tournament that survives an empty battery:** saved after every turn
 * Whatever real evenings on real phones turn up, and what [does not quite fit in yet](./doc/bierfest-games-dorfkolorit.md#12-noch-nicht-aus-einem-guss) (the list is empty just now)
-* Event selector (`DISCIPLINE_SELECT`); until then `?event=` in the address does it
-* GitHub Pages deploy
+* GitHub Pages, and playable without a network
+* Another discipline, but only after an evening with real people
 
 ---
 
 ## License & Parody Note
 
-All sponsor names, logos, and flags are tongue-in-cheek parodies, and all melodies are in the public domain or our own (see the rights table in the audio spec). Licensed under the team's repository terms (see `package.json`).
+All sponsor names, logos, and flags are tongue-in-cheek parodies, and all melodies are in the public domain or our own (see the rights table in the audio spec). Licensed under the [MIT License](./LICENSE).

@@ -25,6 +25,7 @@ const SORRY = 0.6;              // s in which nobody can make a fool of himself 
 const CLINKS = 0.3;             // s
 const ONE_HAND = 0.25;          // so much of it runs if there should be two
 const LIMIT = 18;               // s: then the hen has it
+const FINE = 1 / 120;           // s: a slow phone draws fewer pictures, but its clock goes just as well
 
 export default class Toast {
     /**
@@ -90,6 +91,13 @@ export default class Toast {
      *          'custom', 'missed', 'fumble', 'lifts', 'rests', 'look', 'empty', 'trick' (see `used`), 'hic'
      */
     update(dt, pressed) {
+        const steps = Math.max(1, Math.ceil(dt / FINE - 1e-6));
+        const news = [];
+        for (let i = 0; i < steps; i++) news.push(...this.step(dt / steps, pressed));
+        return news;
+    }
+
+    step(dt, pressed) {
         const fresh = pressed.map((down, i) => down && !this.was[i]);
         this.was = [...pressed];
         this.age += dt;

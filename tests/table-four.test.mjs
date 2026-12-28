@@ -18,6 +18,7 @@ import { CUSTOMS, patience } from '../js/disciplines/table-four/customs.js';
 import Toast, { DOES, EARLY, FUMBLE, LOST, PATIENCE } from '../js/disciplines/table-four/Toast.js';
 import { bodyAt } from '../js/shared/promille.js';
 import { seeded } from './bots.mjs';
+import { SLOW } from './slow.mjs';
 import { evening } from './toast-bots.mjs';
 
 const DT = 1 / 60;
@@ -155,6 +156,13 @@ test('the clock runs from the call to the empty glass, and not a moment longer',
     assert.ok(Math.abs(later.toast.clock - toast.clock) < 0.04, 'waiting costs nothing');
     const slower = drink(planOf('hinnerk'), knows(), { dt: 1 / 30 });
     assert.ok(Math.abs(slower.toast.clock - toast.clock) < 0.12, 'at any frame rate');
+});
+
+test('the frame rate makes no difference', () => {
+    for (const { id } of GUESTS) {
+        const times = [30, 60, 144].map((fps) => drink(planOf(id), knows(0.5, 0.2), { dt: 1 / fps }).toast.clock);
+        assert.ok(Math.max(...times) - Math.min(...times) < 0.12, `${id}: ${times}`);
+    }
 });
 
 test('whoever answers with A and keeps it down drinks at once, whoever answers with B has to change thumbs', () => {
@@ -405,7 +413,7 @@ test('everything they say fits: on the mats, in the bubbles, and on the sign', (
     for (const { text } of tableFour.rules) assert.ok(wide(text, '7px monospace') <= 124, text);
 });
 
-test('every moment can be painted, for every figure, in whole pixels', () => {
+test('every moment can be painted, for every figure, in whole pixels', SLOW, () => {
     const paint = {
         font: '', textAlign: '', globalAlpha: 1, save() {}, restore() {}, translate(x, y) { assert.ok(Number.isInteger(x) && Number.isInteger(y)); },
         scale() {}, rotate() {}, beginPath() {}, moveTo() {}, lineTo() {}, arc() {}, fill() {}, rect() {}, clip() {}, clearRect() {}, fillText() {},

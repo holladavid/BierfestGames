@@ -23,6 +23,7 @@ import { RITUALS, ritualOf } from '../js/shared/athlete/rituals/index.js';
 import { leanAt } from '../js/render/leaning.js';
 import { textWidth } from '../js/render/PixelFont.js';
 import ScoringScreen from '../js/ui/ScoringScreen.js';
+import { SLOW } from './slow.mjs';
 
 const DT = 1 / 60;
 const synth = new Proxy({}, { get: (_, key) => (key === 'ctx' ? null : () => {}) });
@@ -47,6 +48,16 @@ function afterOne(n) {
     return t;
 }
 const outcomeOf = (player, score = 5) => ({ player_id: player.id, player_name: player.name, raw_value: 80, calculated_score: score, promille_added: -0.1 });
+
+test('the frame rate makes no difference', () => {
+    const times = [30, 60, 144].map((fps) => {
+        const bout = new Bout([{}, {}]);
+        while (bout.winner === null) bout.update(1 / fps, [bout.time % 2.2 < 1.6, (bout.time + 0.9) % 2.6 < 1.5]);
+        assert.equal(bout.winner, 1);
+        return bout.time;
+    });
+    assert.ok(Math.max(...times) - Math.min(...times) < 0.15, `${times}`);
+});
 
 test('neighbours in the table meet, the best two last; whoever is left over gets the Smith', () => {
     assert.deepEqual(names(afterOne(4)), [['P2', 'P3'], ['P0', 'P1']]);
@@ -461,7 +472,7 @@ test('a button that is still down from before is neither a false start nor a pul
     assert.equal(run.bout.pullers[0].holding, true);
 });
 
-test('every phase can be painted, for every figure on either side, in whole pixels', () => {
+test('every phase can be painted, for every figure on either side, in whole pixels', SLOW, () => {
     const paint = {
         font: '', textAlign: '', globalAlpha: 1, save() {}, restore() {}, translate(x, y) { assert.ok(Number.isInteger(x) && Number.isInteger(y)); },
         scale() {}, rotate() {}, beginPath() {}, moveTo() {}, lineTo() {}, arc() {}, fill() {}, rect() {}, clip() {}, clearRect() {}, drawImage() {}, fillText() {},

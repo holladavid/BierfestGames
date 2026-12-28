@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { TRICKS } from '../js/disciplines/table-four/tricks.js';
 import { LOOKS } from '../js/shared/athlete/looks.js';
 import ScoringScreen from '../js/ui/ScoringScreen.js';
+import { SLOW } from './slow.mjs';
 import { LEVELS, evening } from './toast-bots.mjs';
 
 const EVENINGS = 40; // with four of them at the table
@@ -22,7 +23,7 @@ function played(level, perk) {
     };
 }
 
-test('no trick is a burden, and none is worth more than all the practice', () => {
+test('no trick is a burden, and none is worth more than all the practice', SLOW, () => {
     const found = [];
     const steps = LEVELS.map((level) => played(level, null));
     LEVELS.forEach((level, i) => {

@@ -29,6 +29,7 @@ import { view } from '../js/render/view.js';
 import { LOOKS } from '../js/shared/athlete/looks.js';
 import { seeded } from './bots.mjs';
 import { LEVELS, legs } from './run-bots.mjs';
+import { SLOW } from './slow.mjs';
 
 const { props: PROPS, stations: STATIONS, signs: SIGNS, length: LENGTH } = LONG;
 const obstacles = (random) => LONG.obstacles(random);
@@ -423,7 +424,7 @@ test('the pit stop: hammer, knock, hide; stop when somebody hums, and nobody is 
 
 // --- Who gets how far -------------------------------------------------------------------------------------------------
 
-test('practice helps: every level is faster than the one below it, and thinking beats holding', () => {
+test('practice helps: every level is faster than the one below it, and thinking beats holding', SLOW, () => {
     const times = (level, promille) => Array.from({ length: 50 }, (_, i) => evening(typeof level === 'string' ? level : level(), i * 3 + 1, promille).time);
     const [first, guest, regular, champion] = LEVELS.map((level) => median(times(level)));
     assert.ok(first > guest + 7 && guest > regular + 1.5 && regular > champion + 0.8, `${[first, guest, regular, champion]}`);
@@ -625,7 +626,7 @@ test('everything that gets in the way can be painted in every moment, and stands
     }
 });
 
-test('a run from the rules to the card, painted all the way, for every figure', () => {
+test('a run from the rules to the card, painted all the way, for every figure', SLOW, () => {
     LOOKS.forEach(({ id }, i) => {
         const { runner, run, until, go, step } = turn(id, { level: LEVELS[i % 4], seed: i + 1, best: i % 3 ? { value: 60, name: 'X' } : null });
         run.render(paint);

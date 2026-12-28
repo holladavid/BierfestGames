@@ -53,11 +53,12 @@ Update the version in **all 3 places**:
 
 ## 5. Smoke-Test Checklist (Before Committing)
 
-First the automatic checks (CI runs the same ones):
+First the automatic checks (CI runs all but the last one for every push, and the last one for the version tag):
 
 ```bash
 npm run lint
-npm test
+npm run test:all
+npm run test:screens
 npm run test:e2e   # about 50 minutes; once before: npx playwright install chromium
 ```
 
