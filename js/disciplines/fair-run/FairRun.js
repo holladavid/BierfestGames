@@ -27,7 +27,7 @@ const numbers = ['NONE', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX'];
 const clamp = (v, from, to) => Math.max(from, Math.min(to, v));
 
 /** What so many seconds are worth, 1.0 to 10.0, on the long course and on the short one. */
-const PAR = { long: [86, 21.5], short: [66, 16.5] };
+const PAR = { long: [87.7, 21.5], short: [67.7, 16.5] };
 export const scoreOf = (seconds, { short } = LONG) => {
     const [from, falls] = PAR[short ? 'short' : 'long'];
     return clamp(Math.round((1 + 8.8 * Math.exp(-(seconds - from) / falls)) * 10) / 10, 1, 10);

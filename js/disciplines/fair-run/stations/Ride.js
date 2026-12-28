@@ -4,7 +4,7 @@
 // what one makes of it is different.
 import { TRICKS } from '../tricks.js';
 
-export const BAR = 0.9;         // s, three beats
+export const BAR = 1;           // s, three beats: so slowly that a whole tent can sway to it. The waltz has as long a breath (`wellen`)
 /** The bars on whose first beat the tower is there. The first time it comes past, at SHOWN, it is only pointed out. */
 export const SHOWN = 2;
 export const TOWERS = [4, 6, 8, 11, 13, 14, 15];
@@ -20,7 +20,7 @@ const MISSED = 0.09;            // the tower
 const DIZZY = 0.045;            // looked, but at a cow
 const COMES_UP = 0.3;           // not swallowed
 const DRY = 0.05;               // swallowed, but there was nothing
-const STARTS = 0.06, GROWS = 0.046;     // and more a second
+const STARTS = 0.06, GROWS = 0.041;     // and more a second
 const HEAVY = 0.4;              // times what the sausage weighs
 const FULL = 0.12;              // with a bladder that presses
 const AFTER = 0.3;              // afterwards one feels a lot better

@@ -14,6 +14,7 @@ export const GRIP = { comes: 0.3, plays: 0.35, closes: 1.25, every: 0.13, squeez
 const PHASES = 12;          // a second, as everything drawn by hand here
 const BAR = 57;             // left edge of what is taken hold of
 const KNUCKLES = 40;        // where the fingers begin
+const WEB = 43;             // and where one can see between them
 const FINGERS = [           // from the index down: row, length
     { y: 21, long: 34 }, { y: 30, long: 38 }, { y: 39, long: 35 }, { y: 47, long: 28 }
 ];
@@ -139,8 +140,12 @@ const things = {
 
 // --- The hand -------------------------------------------------------------------------------
 
-/** A round limb from point to point, from left to right: black rim, skin, light above and shade below. */
-export function limb(ctx, points, r, [base, light, dark]) {
+/**
+ * A round limb from point to point, from left to right: black rim, skin, light above and shade below. With `grows` it
+ * grows out of something else that has the same skin: left of that x there is no rim and no round end, only skin.
+ * `until`: the last column that is drawn, to join two that have been drawn already.
+ */
+export function limb(ctx, points, r, [base, light, dark], { grows = null, until = Infinity } = {}) {
     const [[first]] = points;
     const last = points.at(-1)[0];
     const middle = (x) => {
@@ -152,12 +157,16 @@ export function limb(ctx, points, r, [base, light, dark]) {
         const beyond = Math.max(first - x, x - last, 0);
         return Math.floor(Math.sqrt(Math.max(0, (radius + 0.4) ** 2 - beyond * beyond)));
     };
-    for (let x = first - r - 1; x <= last + r + 1; x++) {
-        const h = half(x, r + 1);
+    for (let x = grows ?? first - r - 1; x <= Math.min(until, last + r + 1); x++) {
+        const h = half(Math.max(x, grows === null ? x : first), r + 1);
         rect(ctx, BLACK, x, middle(Math.min(x, last)) - h, 1, h * 2 + 1);
     }
-    for (let x = first - r; x <= last + r; x++) {
+    for (let x = first - r; x <= Math.min(until, last + r); x++) {
         const [y, h] = [middle(Math.min(x, last)), half(x, r)];
+        if (grows !== null && x < grows) {
+            rect(ctx, base, x, y - h, 1, Math.max(1, h * 2 - 1));
+            continue;
+        }
         rect(ctx, dark, x, y - h, 1, h * 2 + 1);
         rect(ctx, base, x, y - h, 1, Math.max(1, h * 2 - 1));
         if (h > 1 && x < last) rect(ctx, light, x, y - h + 1, 1, 1);
@@ -171,7 +180,7 @@ function drawFinger(ctx, { y, long }, { lift = 0, curl = 0 }, look, hand, colour
     const reach = Math.round(long * (1 - curl) + (BAR + 13 - KNUCKLES) * curl);
     const middle = Math.round(reach * (0.5 + curl * 0.2));
     const arch = Math.round(curl > 0.05 && curl < 0.95 ? -3 : curl ? -1 : 0);
-    limb(ctx, [[KNUCKLES, y], [KNUCKLES + middle, y - Math.round(rise * 0.35) + arch], [KNUCKLES + reach, y - rise + Math.round(curl)]], r, colours);
+    limb(ctx, [[KNUCKLES, y], [KNUCKLES + middle, y - Math.round(rise * 0.35) + arch], [KNUCKLES + reach, y - rise + Math.round(curl)]], r, colours, { grows: WEB });
     const crease = colours[2];
     for (const at of curl > 0.6 ? [0.42, 0.86] : [0.4, 0.7]) {
         const x = KNUCKLES + Math.round(reach * at);
@@ -228,15 +237,16 @@ function drawHook(ctx, look, t, pulls) {
     const bent = clamp((t - HOOKS.comes) / (HOOKS.bends - HOOKS.comes + 0.12));
     ctx.save();
     ctx.translate(RING.left - BAR - 1 - pulls - Math.round(come * come * 50), 0);
-    drawPalm(ctx, look, hand, colours);
+    drawPalm(ctx, look, hand, colours, hand.wide ? 5 : 4);
     drawCuff(ctx, look, hand);
     [3, 2, 0].forEach((i) => { // these three stay at home
         const { y } = FINGERS[i];
-        limb(ctx, [[KNUCKLES - 1, y], [KNUCKLES + 5, y], [KNUCKLES + 9, y + 1]], hand.wide ? 5 : 4, colours);
+        limb(ctx, [[KNUCKLES - 1, y], [KNUCKLES + 5, y], [KNUCKLES + 9, y + 1]], hand.wide ? 5 : 4, colours, { grows: WEB });
         rect(ctx, colours[2], KNUCKLES + 6, y - 3, 1, 6);
     });
     drawFinger(ctx, FINGERS[1], { lift: 0, curl: 0.35 + bent * 0.65 }, look, hand, colours);
-    limb(ctx, [[24, 20], [36, 15], [KNUCKLES + 11, 22]], hand.wide ? 5 : 4, colours); // the thumb lies on top
+    limb(ctx, [[20, 21], [34, 17], [KNUCKLES + 11, 22]], hand.wide ? 5 : 4, colours, { grows: 33 }); // the thumb lies on top
+    for (const [x, y] of [[32, 23], [30, 24], [28, 24]]) rect(ctx, colours[2], x, y, 2, 1); // and that is where it comes from
     if (hand.ring) rect(ctx, rgb([7, 6, 1]), KNUCKLES + 2, FINGERS[2].y - 4, 3, 8);
     ctx.restore();
 }
@@ -276,7 +286,11 @@ export function drawHookUp(ctx, looks, t) {
 /** What is heard: [second, sound(synth)]. */
 export const HOOK_CUES = [[HOOKS.comes, snd.pat], [HOOKS.bends, snd.clasp(1)], [HOOKS.bends + 0.08, snd.clasp(2)], [HOOKS.tight, snd.squeeze], [HOOKS.tight + 0.3, snd.creak]];
 
-export function drawPalm(ctx, look, hand, [base, light, dark]) {
+/** `thick`: the radius of the fingers that will grow out of it. */
+export function drawPalm(ctx, look, hand, [base, light, dark], thick = hand.wide ? 4 : 3) {
+    const little = FINGERS.at(-1).y;
+    rect(ctx, BLACK, KNUCKLES - 5, little, 9, thick + 2); // its root is a little lower than the edge of the hand
+    rect(ctx, dark, KNUCKLES - 4, little, 8, thick + 1);
     const back = [ // left edge, right edge of each row from y = 14
         [20, 34], [17, 38], [14, 41], [11, 42], [9, 43], ...Array(26).fill([-14, 43]), [9, 43], [11, 42], [14, 41], [17, 39], [21, 36]
     ];
@@ -287,7 +301,7 @@ export function drawPalm(ctx, look, hand, [base, light, dark]) {
         if (i > 27) rect(ctx, dark, from, 14 + i, to - from + 1, 1);
     });
     FINGERS.forEach(({ y }, i) => { // knuckles and the sinews behind them
-        rect(ctx, light, KNUCKLES - 3, y - 2, 3, 2);
+        if (i < 3) rect(ctx, light, KNUCKLES - 3, y - 2, 3, 2);
         for (let k = 0; k < 11; k += 2) rect(ctx, dark, KNUCKLES - 6 - k, Math.round(y + 1 - (y - 34) * k * 0.03), 1, 1);
         if (i < 3) rect(ctx, dark, KNUCKLES - 1, y + 4, 4, 1);
     });
@@ -357,8 +371,11 @@ export function drawCloseUp(ctx, look, kind, t) {
     const thumb = clamp((t - GRIP.closes - 4 * GRIP.every) / 0.16); // closes last
     const om = hand.plays === 'ring' && t > GRIP.plays + 0.1 && t < GRIP.closes;
     const tip = om ? [66, 11] : [Math.round(50 + thumb * 17), Math.round(4 + thumb * 8)];
-    limb(ctx, [[22, 21], [38, 13 - Math.round((1 - thumb) * 3)], tip], hand.wide ? 5 : 4, colours);
+    const thumbs = [[22, 21], [38, 13 - Math.round((1 - thumb) * 3)], tip];
+    limb(ctx, thumbs, hand.wide ? 5 : 4, colours);
     drawPalm(ctx, look, hand, colours);
+    limb(ctx, thumbs, hand.wide ? 5 : 4, colours, { grows: 39, until: 38 }); // one skin, from the wrist to the nail
+    for (const [x, y] of [[36, 19], [38, 18], [40, 17]]) rect(ctx, colours[2], x, y, 2, 1);
     drawCuff(ctx, look, hand);
     for (let i = 3; i >= 0; i--) drawFinger(ctx, FINGERS[i], fingerAt(look.id, t, i), look, hand, colours);
     if (hand.ring) {

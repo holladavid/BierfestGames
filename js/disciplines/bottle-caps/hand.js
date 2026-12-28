@@ -44,25 +44,31 @@ function paint(ctx, { look, bent, strain, flicked, colours, time, steel, asleep,
 
     ctx.save();
     ctx.translate(-10 - Math.round(bent * 6) + shakes, -2);
-    drawPalm(ctx, look, hand, tones);
+    drawPalm(ctx, look, hand, tones, hand.wide ? 5 : 4);
     drawCuff(ctx, look, hand);
-    [47, 39].forEach((y) => limb(ctx, [[39, y], [46, y], [50, y + 1]], hand.wide ? 5 : 4, tones)); // two that stay at home
+    [47, 39].forEach((y) => limb(ctx, [[39, y], [46, y], [50, y + 1]], hand.wide ? 5 : 4, tones, { grows: 43 })); // two that stay at home
     ctx.restore();
 
     // the finger: from the knuckle up in an arch, and down behind the thumb; let go, it is straight
     const [kx, ky] = [30 - Math.round(bent * 6) + shakes, 28];
+    const edge = 34 - Math.round(bent * 6) + shakes; // of the hand it grows out of
     if (flicked) {
-        limb(ctx, [[kx, ky], [kx + 20, ky + 1], [NAIL.x + 6, NAIL.y]], 4, tones);
+        limb(ctx, [[kx, ky], [kx + 20, ky + 1], [NAIL.x + 6, NAIL.y]], 4, tones, { grows: edge });
         rect(ctx, rgb(hand.nails ?? shift(skin, 1)), NAIL.x + 3, NAIL.y - 3, 5, 3);
         for (const [x, y, long] of [[NAIL.x + 12, NAIL.y - 9, 8], [NAIL.x + 14, NAIL.y - 1, 8], [NAIL.x + 12, NAIL.y + 7, 8]]) rect(ctx, rgb([7, 7, 3]), x, y, long, 1);
     } else {
         const arch = Math.round(8 + bent * 11);
         const tip = [Math.round(NAIL.x - 8 - bent * 13) + shakes, NAIL.y + 2];
-        limb(ctx, [[kx, ky], [Math.round((kx + tip[0]) / 2) + 3, ky - arch], [tip[0] + 2, ky - Math.round(arch * 0.4)]], 4, tones);
-        for (let i = 0; i <= 9; i++) rect(ctx, '#000000', tip[0] - 2, ky - Math.round(arch * 0.4) + i, 10, 2);
-        for (let i = 0; i <= 8; i++) rect(ctx, i > 6 ? tones[2] : tones[0], tip[0] - 1, ky - Math.round(arch * 0.4) + i, 8, 2);
-        rect(ctx, rgb(hand.nails ?? shift(skin, 1)), tip[0] + 4, NAIL.y - 1, 3, 4);
-        limb(ctx, [[24, 44], [38, 46], [tip[0] + 1, NAIL.y + 9]], 5, tones); // the thumb, in front of it
+        limb(ctx, [[kx, ky], [Math.round((kx + tip[0]) / 2) + 3, ky - arch], [tip[0] + 2, ky - Math.round(arch * 0.4)]], 4, tones, { grows: edge - 2 });
+        const [top, end] = [ky - Math.round(arch * 0.4), NAIL.y + 2]; // the last joint hangs down, all the way to the thumb
+        rect(ctx, '#000000', tip[0] - 2, top, 10, end - top + 1);
+        rect(ctx, '#000000', tip[0], end + 1, 6, 1);
+        rect(ctx, tones[0], tip[0] - 1, top, 8, end - top);
+        rect(ctx, tones[0], tip[0], end, 6, 1);
+        rect(ctx, tones[2], tip[0] - 1, top + 2, 2, end - top - 3);
+        rect(ctx, tones[2], tip[0] + 5, end - 7, 2, 1);
+        rect(ctx, rgb(hand.nails ?? shift(skin, 1)), tip[0] + 4, end - 5, 3, 4);
+        limb(ctx, [[24, 44], [38, 46], [tip[0] + 1, NAIL.y + 9]], 5, tones, { grows: edge - 5 }); // the thumb, in front of it
         rect(ctx, tones[2], tip[0] - 3, NAIL.y + 6, 5, 1);
         if (steel) for (const [x, y] of [[kx + 4, ky - 3], [Math.round((kx + tip[0]) / 2) + 3, ky - arch + 1], [34, 45]]) { // riveted
             rect(ctx, '#000000', x - 1, y - 1, 4, 4);

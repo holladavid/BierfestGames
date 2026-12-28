@@ -172,6 +172,8 @@ A snare roll leads into each chorus, and songs in 4/4 get offbeat hi-hats there.
 
 A part may have a `second` voice written out bar by bar. With `later(bars, beats)` it is the melody itself, only later: a canon costs the chip nothing.
 
+**Many balalaikas on two voices** (`wellen`): a tremolo is a list of volumes that repeats 12.5 times a second. `balalaikas` (melody) and `domra` (second voice) have it the other way round: whenever the one is plucked the other one rests, so together they never stop. On long notes the tremolo sinks and swells again, `strings` slide a tenth of a second into every note, `waves()` lets a zither run up and down the chord of each bar, and in `lilt3` and `sway3` the second beat comes a little too early, as it does in Vienna. Backwards, `retour` swells into each note like a tape that is played from the wrong end.
+
 **Jazz chords** have more notes than the chip has voices. The bass has the root anyway, so the arpeggio only gets third, seventh and ninth, each as close as possible to where the last chord had them (`CHORDS` in `tools/generate_music.mjs`). `tests/ym.test.mjs` checks that none of them rubs against the melody.
 
 ---
@@ -205,7 +207,7 @@ The tracks in `data/music/` are written by `tools/generate_music.mjs`. They are 
 | Bottle Caps, its result card, jukebox | *O du lieber Augustin* (`augustin`) | Viennese folk song, author unknown, in print since about 1800; the melody was known before that as a Bohemian waltz | a MIDI file supplied with the project (melody only; chords and variations are ours); origin: English Wikipedia, austria-forum.org |
 | Can Stab, its result card, jukebox | *Fröhlicher Landmann, von der Arbeit zurückkehrend*, op. 68 no. 10 (`landmann`) | Robert Schumann (1810-1856), *Album für die Jugend*, 1848, no words; free everywhere | a MIDI file supplied with the project (melody and chords only; the file itself carries a notice by its maker, Bernd Krueger, 2008, so nothing of his tempo and dynamics was taken from it; the last two variations are ours) |
 | The Fair Run, its result card, jukebox | *Galop infernal* from *Orphée aux enfers* (`cancan`), known as the can-can | Jacques Offenbach (1819-1880), 1858, no words used; free everywhere | a MIDI file supplied with the project (melody and chords only); order, voices, build-up and arrangement are ours |
-| The chairoplane of the Fair Run, jukebox | *Über den Wellen* (*Sobre las olas*), waltz (`wellen`; `wellen_retour` is the same from the last note to the first) | Juventino Rosas (1868-1894), 1888, no words used; free everywhere | a MIDI file supplied with the project (melody and chords only); barrel organ, drums and the way back are ours |
+| The chairoplane of the Fair Run, jukebox | *Über den Wellen* (*Sobre las olas*), waltz (`wellen`; `wellen_retour` is the same from the last note to the first) | Juventino Rosas (1868-1894), 1888, no words used; free everywhere | a MIDI file supplied with the project (melody and chords only); second voices, the flute's variation, the waves, balalaikas and the way back are ours |
 | Grinness | *The Wild Rover* | traditional folk song | thesession.org |
 | Heineklon | *Al die willen te kap'ren varen* | Flemish sea song, printed 1856 | folktunefinder.com, German Wikipedia |
 | Jagerkleister | *Ein Jäger aus Kurpfalz* | German hunting song, traditional | Essen Folksong Collection |
@@ -221,6 +223,6 @@ The tracks in `data/music/` are written by `tools/generate_music.mjs`. They are 
 
 *Funiculì, Funiculà* has been taken for a folk song before: Richard Strauss put it into *Aus Italien*, and Denza sued him and won. That was in his lifetime. What else was looked at for the lobby: *Meine Oma fährt im Hühnerstall Motorrad* (Robert Steidl, died 1927; free, but only eight bars long) and *Berliner Luft* (Paul Lincke, died 1946; free, but it belongs to Berlin). *'O sole mio* is **not** free: a court has recognised Alfredo Mazzucchi (died 1972) as one of its composers.
 
-*Über den Wellen* is not to be mixed up with *Über den Wolken* by Reinhard Mey, which is not free.
+*Über den Wellen* is not to be mixed up with *Über den Wolken* by Reinhard Mey, which is not free. Its balalaikas, its zither and its sliding violins sound like a Russian winter in the cinema, and that is on purpose; the famous waltz from *Doctor Zhivago* (*Lara's Theme*, Maurice Jarre, died 2009) is **not** free, and nothing of it is quoted: a colour belongs to nobody, a melody does.
 
 **Before adding a tune:** every composer and lyricist must have been dead for more than 70 years (EU rule; for a joint work the last survivor counts), and nobody else's arrangement may be copied. *Böhmischer Traum*, for example, is **not** free: Norbert Gälle (born 1964) wrote it in 1997. Nor are the famous bossa novas: the style began in the late 1950s, and its composers died too recently or are still alive.

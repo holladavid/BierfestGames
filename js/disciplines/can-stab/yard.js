@@ -1,6 +1,7 @@
 import { drawText } from '../../render/PixelFont.js';
 import { inLight, litPainted } from '../../render/light.js';
 import { painted, paintedWide } from '../../render/painted.js';
+import { view } from '../../render/view.js';
 import { halo, raster } from '../../render/raster.js';
 import { box, grain, grainAt } from '../../render/woodwork.js';
 import { GRASS, mod, paintCanvas, paintHills, paintMeadow, paintSky } from '../../shared/tent/outside.js';
@@ -87,6 +88,34 @@ function drawRope(ctx) {
     for (let i = 0; i <= 96; i++) {
         const [x, y] = [Math.round(TENT.left + 2 - i * 0.12), 56 + i];
         box(ctx, i % 4 < 2 ? [6, 5, 3] : [4, 3, 1], x, y, 1, 1);
+    }
+}
+
+/** In the grass somebody is looking for somebody. When the innkeeper looks out they have never had a light, either. */
+export function drawFireflies(ctx, time, hides = false) {
+    if (hides) return;
+    for (let i = 0; i < 46; i++) {
+        const place = -150 + i * 14 + (i * 7) % 11;
+        const x = Math.round(place + Math.sin(time * 0.7 + i * 1.9) * 8);
+        if (x < view.left || x > view.right || (x > TRAILER.left - 6 && x < TRAILER.right + 4)) continue;
+        const y = Math.round(124 + (i * 17) % 53 + Math.sin(time * 1.1 + i * 2.7) * 5);
+        const glow = (time * (0.32 + (i % 4) * 0.05) + i * 0.37) % 1;
+        if (glow > 0.5) continue;
+        const bright = glow > 0.08 && glow < 0.4;
+        if (bright) for (const [dx, dy] of [[-1, 0], [2, 0], [0, -1], [1, 2]]) box(ctx, [3, 5, 1], x + dx, y + dy, 1, 1);
+        box(ctx, bright ? [7, 7, 3] : [4, 6, 1], x, y, bright ? 2 : 1, bright ? 2 : 1);
+    }
+}
+
+/** For somebody whose gullet stands wide open. `age`: s; nobody has time for a wish. */
+export function drawShootingStar(ctx, age) {
+    const t = age / 0.8;
+    if (t < 0 || t >= 1) return;
+    const [x, y] = [view.left + 4 + t * 92, 26 + t * 34];
+    for (let i = 9; i >= 0; i--) {
+        const s = t - i * 0.028;
+        if (s < 0) continue;
+        box(ctx, i > 6 ? [2, 2, 5] : i > 3 ? [4, 5, 7] : '#FFFFFF', Math.round(x - i * 2.6), Math.round(y - i * 0.95), i ? 2 : 3, i ? 1 : 2);
     }
 }
 

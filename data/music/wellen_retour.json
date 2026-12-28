@@ -1,7 +1,7 @@
 {
   "id": "wellen_retour",
   "title": "nelleW ned rebÜ",
-  "tempo_bpm": 200,
+  "tempo_bpm": 180,
   "meter": "3/4",
   "swing": 0,
   "loop": true,
@@ -9,11 +9,11 @@
   "total_beats": 96,
   "gain": 0.69,
   "chorus_start_beat": 0,
-  "ym": {"bass":"tri"},
+  "ym": {"bass":"tri","fills":false,"delay":1,"echo":0.3,"arp":1,"mix":[1,1.35,1.1]},
   "sections": [{"name":"CHORUS","startBeat":0}],
   "ym2149_channels": {
     "channel_A": {
-      "instrument": "organ",
+      "instrument": "retour",
       "volume": 0.22,
       "track": [
         { "note": "REST", "duration": 1 }, { "note": "E4", "duration": 5 },
@@ -119,21 +119,20 @@
       ]
     },
     "channel_D": {
-      "instrument": "flute",
+      "instrument": "domra",
       "volume": 0.1,
       "track": [
         { "note": "REST", "duration": 1 }, { "note": "C4", "duration": 5 },
-        { "note": "G4", "duration": 1 }, { "note": "D4", "duration": 1 }, { "note": "G4", "duration": 1 },
-        { "note": "G4", "duration": 1 }, { "note": "G4", "duration": 1 }, { "note": "A4", "duration": 1 },
-        { "note": "G4", "duration": 1 }, { "note": "G4", "duration": 1 }, { "note": "G4", "duration": 4 },
+        { "note": "F4", "duration": 1 }, { "note": "D4", "duration": 1 }, { "note": "F4", "duration": 1 },
+        { "note": "E4", "duration": 1 }, { "note": "F4", "duration": 1 }, { "note": "F4", "duration": 1 },
+        { "note": "F4", "duration": 1 }, { "note": "E4", "duration": 1 }, { "note": "F4", "duration": 4 },
         { "note": "D4", "duration": 1 }, { "note": "D4", "duration": 1 }, { "note": "C4", "duration": 1 },
         { "note": "D4", "duration": 3 },
-        { "note": "REST", "duration": 1 }, { "note": "G4", "duration": 5 },
-        { "note": "E4", "duration": 1 }, { "note": "C4", "duration": 1 }, { "note": "G4", "duration": 1 },
-        { "note": "G4", "duration": 1 }, { "note": "G4", "duration": 1 }, { "note": "B4", "duration": 1 },
-        { "note": "G4", "duration": 1 }, { "note": "G4", "duration": 1 }, { "note": "G4", "duration": 4 },
-        { "note": "E4", "duration": 1 }, { "note": "C4", "duration": 1 }, { "note": "C4", "duration": 1 },
-        { "note": "C4", "duration": 3 },
+        { "note": "REST", "duration": 1 }, { "note": "F4", "duration": 5 },
+        { "note": "E4", "duration": 1 }, { "note": "C4", "duration": 1 }, { "note": "E4", "duration": 1 },
+        { "note": "D4", "duration": 1 }, { "note": "E4", "duration": 1 }, { "note": "F4", "duration": 1 },
+        { "note": "E4", "duration": 1 }, { "note": "D4", "duration": 1 }, { "note": "E4", "duration": 4 },
+        { "note": "E4", "duration": 1 }, { "note": "C4", "duration": 1 }, { "note": "C4", "duration": 4 },
         { "note": "REST", "duration": 1 }, { "note": "G4", "duration": 5 },
         { "note": "B4", "duration": 1 }, { "note": "G4", "duration": 1 }, { "note": "F4", "duration": 1 },
         { "note": "G4", "duration": 1 }, { "note": "A4", "duration": 1 }, { "note": "B4", "duration": 1 },

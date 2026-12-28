@@ -113,7 +113,7 @@ class App {
                 this.runner.choose('enough');
                 return true;
             }
-            // Click/Tap directly on one of the two small signs in START_SCREEN!
+            // Click/Tap directly on one of the small signs in START_SCREEN!
             const sign = this.stateMachine.currentState === STATES.START_SCREEN && this.title.signAt(vx, vy);
             if (sign) this.openFromTitle(sign);
             return Boolean(sign);
@@ -328,14 +328,17 @@ render: () => {
         });
 
         this.stateMachine.registerState(STATES.START_SCREEN, {
-            onEnter: () => this.playTitleMusic(),
+            onEnter: () => {
+                this.title.enter();
+                this.playTitleMusic();
+            },
             update: (dt, input) => {
                 this.title.update(dt);
-                const trigger = input.isJustPressed('START') ||
-                    (input.isMobileMode() && (input.isJustPressed('BUTTON_A') || input.isJustPressed('BUTTON_B')));
-                if (trigger) {
-                    this.synth.playConfirmSFX();
-                    this.stateMachine.transitionTo(STATES.LOBBY);
+                const [left, right] = ['BUTTON_A', 'BUTTON_B'].map((button) => input.isJustPressed(button));
+                if (input.isJustPressed('START') || (input.isMobileMode() && (left || right))) this.openFromTitle(this.title.choice);
+                else if (left !== right) { // a keyboard or a gamepad
+                    this.title.choose(right ? 1 : -1);
+                    this.synth.playSelectSFX();
                 }
             },
             render: () => this.title.render()
@@ -514,7 +517,7 @@ render: () => {
         });
 
         window.addEventListener('keydown', (e) => {
-            const sign = { KeyJ: 'jukebox', KeyT: 'training' }[e.code];
+            const sign = { KeyI: 'intro', KeyJ: 'jukebox', KeyT: 'training' }[e.code];
             if (sign && this.stateMachine.currentState === STATES.START_SCREEN) {
                 e.preventDefault();
                 this.synth.resume();
@@ -525,10 +528,10 @@ render: () => {
         updateLabel();
     }
 
-    /** One of the two small signs below SIGN UP. */
+    /** SIGN UP, or one of the small signs below it. */
     openFromTitle(sign) {
         this.synth.playConfirmSFX();
-        this.stateMachine.transitionTo(sign === 'training' ? STATES.TRAINING : STATES.JUKEBOX);
+        this.stateMachine.transitionTo({ signup: STATES.LOBBY, training: STATES.TRAINING, jukebox: STATES.JUKEBOX, intro: STATES.INTRO }[sign]);
     }
 
     /** Training: another go at once, or back to the slate. */

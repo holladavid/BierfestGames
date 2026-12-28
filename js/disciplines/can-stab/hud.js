@@ -1,12 +1,14 @@
 import { rgb } from '../../render/palette.js';
 import { drawText } from '../../render/PixelFont.js';
 import { drawActionButtons } from '../../shared/Hud.js';
+import { box } from '../../render/woodwork.js';
 import { drawMiniFlag } from '../../shared/Flags.js';
 import { BIG, drawBigCan, drawKey } from './can.js';
-import { DOES, FULL } from './Drinker.js';
+import { DOES, FULL, LAST, STROKES } from './Drinker.js';
 import { CANS } from './Round.js';
-import { STABS } from './drinkers.js';
-import { BOARD } from './yard.js';
+import { AAH, STABS } from './drinkers.js';
+import { WASP, drawWasp } from './wasp.js';
+import { BOARD, FLOOR } from './yard.js';
 
 const PLACES = [BOARD.x + 1, BOARD.x + BOARD.w - BIG.w - 1];
 const MIDDLE = 160;
@@ -24,7 +26,7 @@ export function drawBoard(ctx, run) {
         return;
     }
     ctx.fillStyle = rgb([5, 5, 5]);
-    drawText(ctx, run.over ? 'ALL DRY' : `CAN ${run.number + 1} OF ${CANS}`, MIDDLE + 1, base - 1);
+    drawText(ctx, run.over ? 'ALL DRY' : `CAN ${run.number + 1}/${CANS}`, MIDDLE + 1, base - 1);
     const totals = run.totals;
     const ahead = Math.abs(totals[0] - totals[1]) < 0.05 ? -1 : totals[0] < totals[1] ? 0 : 1;
     run.players.forEach((player, side) => {
@@ -34,8 +36,16 @@ export function drawBoard(ctx, run) {
         ctx.textAlign = side ? 'right' : 'left';
         ctx.fillStyle = side === ahead ? rgb([7, 6, 1]) : '#FFFFFF';
         drawText(ctx, totals[side].toFixed(1), side ? x + w - 17 : x + 18, base);
+        if (!run.over) drawStrokes(ctx, side ? x + w - 58 : x + 45, y + 2, run.round.drinkers[side].strokes, run.time - (run.chalkedAt[side] ?? -9));
     });
     ctx.textAlign = 'left';
+}
+
+/** One for every gulp in one go, four in a row and the fifth across them, like on a beer mat. The last one is gold for a moment. */
+function drawStrokes(ctx, x, y, strokes, age) {
+    const fresh = age < 0.35 ? [7, 6, 1] : [7, 7, 7];
+    for (let i = 0; i < Math.min(4, strokes); i++) box(ctx, i === strokes - 1 ? fresh : [6, 6, 6], x + 1 + i * 3, y + (i % 2), 1, 7);
+    if (strokes >= STROKES) for (let i = 0; i < 13; i++) box(ctx, fresh, x + i, y + 6 - (i >> 1), 1, 1);
 }
 
 /** The two cans, as big as they feel. */
@@ -47,12 +57,30 @@ export function drawCans(ctx, run) {
         const looks = does === DOES.STAB && run.phase === 'CAN';
         drawBigCan(ctx, run.players[side], x, BIG.y, {
             left, time: run.time, hole, at: run.stabbedAt[side], bubble: looks ? bubble : null, flat: does === DOES.DONE,
+            pool: looks ? null : run.pools[side], runs: does === DOES.DRINK && drinker.up >= 1,
             shakes: drinker.drinks && drinker.mouth >= FULL ? Math.floor(run.time * 14) % 2 : 0,
             hidden: does === DOES.DRINK && !drinker.drinks && round.patrol.open > 0
         });
         if (does !== DOES.STAB && !(does === DOES.WAIT && age < STABS)) return;
-        const tip = does === DOES.WAIT ? BIG.y + 11 : BIG.y - 1 + (Math.floor(run.time * 3) % 2);
-        drawKey(ctx, x + (BIG.w >> 1) + (does === DOES.WAIT ? Math.round(run.stabbedAt[side] * 15) : 0) - 1, tip, true);
+        const tip = does === DOES.WAIT ? BIG.y + 9 : BIG.y - 1 + (Math.floor(run.time * 3) % 2);
+        drawKey(ctx, x + (BIG.w >> 1) + (does === DOES.WAIT ? Math.round(run.stabbedAt[side] * 21) : 0) - 1, tip, true);
+    });
+}
+
+const FLIGHT = 1.3;     // s from the flat can to the next one
+const SEAT = { x: 160, y: FLOOR - 17 };
+
+/** Whoever has been swimming in it does not wait for the KLONK. */
+export function drawWasps(ctx, run) {
+    run.round.drinkers.forEach((drinker, side) => {
+        if (drinker.does !== DOES.DONE) return;
+        const t = Math.min(1, drinker.age / FLIGHT);
+        const from = { x: PLACES[side] + (BIG.w >> 1), y: BIG.y + 4 };
+        const to = { x: SEAT.x + (side ? 9 : -9), y: SEAT.y + (run.pallet ? 0 : 9) };
+        const loops = Math.sin(t * Math.PI);
+        const x = Math.round(from.x + (to.x - from.x) * t + Math.sin(t * 17) * 7 * loops);
+        const y = Math.round(from.y + (to.y - from.y) * t - loops * 34 + Math.cos(t * 13) * 4 * loops);
+        drawWasp(ctx, x - (WASP.w >> 1), y - WASP.h, { how: t < 1 ? 'flies' : 'sits', time: run.time + side * 0.8, looks: side ? -1 : 1 });
     });
 }
 
@@ -78,11 +106,12 @@ export function wordFor(run, side) {
     if (drinker.safe && patrol.open > 0 && !drinker.drinks && drinker.does === DOES.DRINK) return ['DRINK ON!', true];
     if (!drinker.safe && patrol.who === 'host' && patrol.open > 0 && patrol.does !== 'scolds') return ['HANDS OFF', false];
     if (drinker.does === DOES.EMPTY) return ['CRUSH IT!', true];
-    if (drinker.drinks) return [drinker.mouth >= FULL ? 'LET GO!' : 'GLUG GLUG', drinker.mouth < FULL];
+    if (drinker.drinks) return drinker.mouth >= FULL ? ['LET GO!', false] : [drinker.left < LAST ? 'LAST SIP!' : 'GLUG GLUG', true];
+    if (run.time - (run.sighedAt?.[side] ?? -9) < AAH) return ['AAAH!', true];
     return [drinker.mouth > 0.1 ? 'SWALLOW' : 'HOLD=DRINK', drinker.mouth <= 0.1];
 }
 
-/** The two barrels; the rim is what still fits between the cheeks. */
+/** The two barrels; the rim is what still fits between the cheeks, and gold means now. */
 export function drawHud(ctx, run) {
     drawCans(ctx, run);
     const { drinkers } = run.round;
@@ -95,6 +124,7 @@ export function drawHud(ctx, run) {
         flashB: 0,
         mobile: run.isMobile(),
         lit: { a: playing && words[0][1], b: playing && words[1][1] },
+        calls: drinkers.map((drinker) => (playing && drinker.golden ? 'NOW!' : null)),
         subs: words.map(([word], side) => word || run.players[side].name.slice(0, 11)),
         waiting: { a: playing ? drinkers[0].mouth : 0, b: playing ? drinkers[1].mouth : 0 }
     });

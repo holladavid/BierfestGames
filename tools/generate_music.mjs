@@ -93,6 +93,9 @@ const COMPING = {
     tiptoe: [[0, 0.25, 'root'], [1, 0.25, 'fifth']],
     pulse: [[0, 0.25, 'root'], [0.5, 0.25, 'root']],
     tiptoe3: [[0, 0.5, 'root'], [2, 0.25, 'chord']],
+    // as they do it in Vienna: the second beat cannot wait, the third one can
+    lilt3: [[0, 0.85, 'root'], [0.88, 0.6, 'chord'], [2.04, 0.45, 'chord']],
+    held3: [[0, 3, 'under']],
     // pah, pah, oom
     retour3: [[0, 0.5, 'chord'], [1, 0.5, 'chord'], [2, 1, 'root']]
 };
@@ -126,6 +129,10 @@ const DRUMS = {
     capsQuick: [[0, 'kick'], [1, 'cap'], [1.5, 'rim'], [2, 'cap'], [2.5, 'cap']],
     capsClap: [[0, 'kick'], [1, 'clap'], [1.5, 'cap'], [2, 'clap'], [2.5, 'cap']],
     capsAlone: [[0, 'stick'], [2, 'cap'], [2.5, 'cap']],
+    sway3: [[0, 'surdo'], [0.88, 'hat'], [2.04, 'cap']],
+    sway3b: [[0, 'surdo'], [0.88, 'hat'], [2.04, 'cap'], [2.5, 'hat']],
+    swayClap: [[0, 'kick'], [0.88, 'clap'], [1.5, 'cap'], [2.04, 'clap']],
+    swayClapB: [[0, 'kick'], [0.88, 'clap'], [1.5, 'cap'], [2.04, 'clap'], [2.5, 'cap']],
     toms3: [[0, 'kick'], [1, 'tomHigh'], [1.5, 'tomHigh'], [2, 'tomMid'], [2.5, 'tomLow']],
     retour: [[0, 'cap'], [1, 'cap'], [2, 'kick']],
     hemiola: [[0, 'kick'], [2, 'kick']],
@@ -365,6 +372,10 @@ const WELLEN = [ // starts on the first beat
     ['G7', 'F4:3'], ['G7', 'E4:1 F4 G4'], ['G7', 'B4:3'], ['G7', '~:1 Bb4 B4'],
     ['G7', 'C5:1 B4 Bb4'], ['G7', 'B4:1 F4 B4'], ['C', 'E4:3'], ['C', '~:2 R:1']
 ];
+const WELLEN_ZWEITE = [ // whoever sits next to them, a third or a sixth below
+    'C4:3', '~:1 C4 E4', 'E4:3', '~:1 D4 E4', 'F4:1 E4 D4', 'E4:1 C4 E4', 'F4:3', '~:2 R:1',
+    'D4:3', 'C4:1 D4 D4', 'F4:3', '~:1 E4 F4', 'F4:1 F4 E4', 'F4:1 D4 F4', 'C4:3', '~:2 R:1'
+];
 const WELLEN_HOCH = [ // the second time it is worth the money
     ['C', 'E4:3'], ['C', 'Eb4:1 E4 G4'], ['C', 'C5:3'], ['C', '~:1 B4 C5'],
     ['C', 'D5:1 C5 B4'], ['C', 'C5:1 E4 A4'], ['Dm', 'A4:3'], ['Dm', '~:2 R:1'],
@@ -377,6 +388,23 @@ const WELLEN_TANZT = [
     ['G7', 'B4:1 Bb4 B4'], ['G7', 'A5:1 G5 F#5'], ['G7', 'A5:3'], ['G7', '~:1 G5 F5'],
     ['G7', 'B4:1 Bb4 B4'], ['G7', 'F5:1 E5 D5'], ['C', 'C5:3'], ['C', '~:2 R:1']
 ];
+const WELLEN_FLINK = [ // what a flute has to say about the first tune, while somebody else plays it
+    'E5:.5 G5 C6 G5 E5 G5', 'C6:.5 A5 C6 G5 E5 C5', 'E5:.5 G5 C6 E6 C6 G5', 'E6:.5 C6 B5 G5 C6 E6',
+    'F5:.5 A5 E5 G5 D5 F5', 'E5:.5 G5 C6 B5 A5 G5', 'B5:.25 C6 B5 A5 B5:.5 G5 F5 D5', 'B4:.5 D5 F5 G5 B5 D6',
+    'D6:.5 B5 G5 F5 G5 B5', 'C6:.5 B5 A5 B5 G5 A5', 'G5:.5 F5 D5 F5 G5 B5', 'G5:.5 B5 C#6 E6 D6 F6',
+    'E6:.5 C6 D6 B5 C#6 E6', 'D6:.5 B5 G5 F5 G5 B5', 'C6:.5 G5 E5 G5 C6 E6', 'G6:1 E6:.5 C6 G5 E5'
+];
+// the chains creak, a zither runs up the mast, and thirty balalaikas take a breath: the two bars until the church tower
+const WELLEN_START = [['G7', 'G3:.5 B3 D4 F4 G4 B4', 'none'], ['G7', 'D5:2.5 R:.5', 'thump']];
+/** Up and down again in every bar, over the notes of its chord: the waves that the song is about. */
+const waves = (bars) => bars.map(([symbols]) => {
+    const [root, quality] = CHORDS[symbols.split(' ')[0]];
+    const [, third, fifth, seventh = 12] = CHORD_TONES[quality];
+    const from = 48 + root + (root < 5 ? 12 : 0);
+    return `${[0, third, fifth, seventh, fifth, third].map((step, i) => nameOf(from + step, false) + (i ? '' : ':.5')).join(' ')}`;
+});
+/** Where a line holds its breath somebody else says something: withRuns(bars, { 7: 'the whole bar' }) */
+const withRuns = (bars, runs) => bars.map((bar, i) => (runs[i] ? [bar[0], runs[i], ...bar.slice(2)] : bar));
 /** The same paper through the organ from the other end: the last note first, and every note begins where it used to stop. */
 function backwards(bars, beats = 3) {
     const notes = [];
@@ -632,9 +660,11 @@ const FUNI_START = [ // the wheel is turned, and then the car jerks
 ];
 
 /** Every note of a line up by so many semitones; with the chords, if there are any. */
+const WELLEN_UP = { C: 'D', G7: 'A7', Dm: 'Em', F: 'G' };
 const UP_A_TONE = { F: 'G', C7: 'D7', A7: 'B7', Dm: 'Em', Bb: 'C' };
 const lineUp = (line, semitones) => line.replace(/[A-G][#b]?\d/g, (name) => nameOf(midiOf(name) + semitones, false));
 const barsUp = (bars, semitones, chords = {}) => bars.map(([symbols, line, ...more]) => [symbols.split(' ').map((one) => chords[one] ?? one).join(' '), lineUp(line, semitones), ...more]);
+const WELLEN_ENDE = [...barsUp(WELLEN_HOCH, 2, WELLEN_UP).slice(0, 15), ['G7', '~:1 G4:.5 B4 D5 F5', 'roll3']]; // and down again, to where it began
 /** The melody of somebody who sings the same, `beats` later: the voice of the chip that has nothing else to do. */
 function later(bars, beats, barBeats) {
     const notes = [{ name: 'R', beats }];
@@ -820,24 +850,44 @@ const SONGS = [
         ]
     },
     {
-        // the chairoplane of the Fair Run: the barrel organ in the middle of it
+        // the chairoplane of the Fair Run: a second is a bar, and the first two are until the church tower comes past (stations/Ride.js)
         file: 'data/music/wellen.json', id: 'wellen', title: 'Über den Wellen',
-        meter: '3/4', bpm: 200, gain: 0.65, scale: 'C', chords: 'accordion', harmony: 'flute',
-        ym: { bass: 'tri' },
+        meter: '3/4', bpm: 180, gain: 0.69, scale: 'C', chords: 'accordion', harmony: 'domra',
+        ym: { bass: 'tri', fills: false, delay: 1, echo: 0.3, arp: 1, mix: [1, 1.35, 1.1] },
         parts: [
-            { section: 'CHORUS', lead: 'organ', drums: 'caps', harmony: true, bars: WELLEN },
-            { section: 'CHORUS', lead: 'organ', drums: 'capsQuick', harmony: true, bars: WELLEN_HOCH },
-            { section: 'VERSE', lead: 'organ', drums: ['caps', 'capsClap'], harmony: true, bars: WELLEN_TANZT }
+            { once: true, lead: 'zither', comping: 'held3', drums: 'none', bars: WELLEN_START.slice(0, 1) },
+            { once: true, lead: 'balalaikas', comping: 'held3', drums: 'thump', second: ['F4:2.5 R:.5'], bars: WELLEN_START.slice(1) },
+            { // balalaikas, two by two
+                section: 'CHORUS', lead: 'balalaikas', answer: 'zither', comping: 'lilt3', drums: ['sway3', 'sway3b'], second: WELLEN_ZWEITE,
+                bars: withRuns(WELLEN, { 7: '~:1.5 *B4:.5 *D5 *F5', 15: '~:1.5 *C5:.5 *E5 *G5' })
+            },
+            { // the violins stand up, and below them the waves
+                section: 'CHORUS', lead: 'strings', comping: 'lilt3', drums: ['sway3', 'sway3b'], second: waves(WELLEN_HOCH), secondInst: 'zither', bars: WELLEN_HOCH
+            },
+            { // a horn remembers it, and a flute knows better
+                section: 'VERSE', lead: 'horn', comping: 'lilt3', drums: ['sway3', 'sway3b'], second: WELLEN_FLINK, secondInst: 'flute', bars: WELLEN
+            },
+            { // now the benches as well
+                section: 'CHORUS', lead: 'balalaikas', answer: 'whistle', comping: 'lilt3', drums: ['swayClap', 'swayClapB'], harmony: true,
+                bars: withRuns(WELLEN_TANZT, { 7: '~:1.5 *D5:.5 *F5 *G5', 15: '~:1 *A4:.5 *C#5 *E5 *G5' }).map((bar, i) => (i === 15 ? ['A7', bar[1], 'roll3'] : bar))
+            },
+            { // and everybody, a tone higher
+                section: 'CHORUS', lead: 'strings', answer: 'whistle', comping: 'lilt3', drums: ['swayClap', 'swayClapB'], second: WELLEN_ZWEITE.map((line) => lineUp(line, 2)), secondInst: 'balalaikas',
+                bars: withRuns(barsUp(WELLEN, 2, WELLEN_UP), { 7: '~:1.5 *E5:.5 *G5 *A5', 15: '~:1.5 *D5:.5 *F#5 *A5' })
+            },
+            {
+                section: 'CHORUS', lead: 'strings', comping: 'lilt3', drums: ['swayClap', 'swayClapB'], second: waves(WELLEN_ENDE), secondInst: 'zither', bars: WELLEN_ENDE
+            }
         ]
     },
     {
         // ...and in reverse gear
         file: 'data/music/wellen_retour.json', id: 'wellen_retour', title: 'nelleW ned rebÜ',
-        meter: '3/4', bpm: 200, gain: 0.69, scale: 'C', chords: 'accordion', harmony: 'flute',
-        ym: { bass: 'tri' },
+        meter: '3/4', bpm: 180, gain: 0.69, scale: 'C', chords: 'accordion', harmony: 'domra',
+        ym: { bass: 'tri', fills: false, delay: 1, echo: 0.3, arp: 1, mix: [1, 1.35, 1.1] },
         parts: [
-            { section: 'CHORUS', lead: 'organ', drums: 'retour', comping: 'retour3', harmony: true, bars: backwards(WELLEN) },
-            { section: 'CHORUS', lead: 'organ', drums: 'retour', comping: 'retour3', harmony: true, bars: backwards(WELLEN_HOCH) }
+            { section: 'CHORUS', lead: 'retour', drums: 'retour', comping: 'retour3', second: backwards(WELLEN_ZWEITE.map((line) => ['C', line])).map(([, line]) => line), bars: backwards(WELLEN) },
+            { section: 'CHORUS', lead: 'retour', drums: 'retour', comping: 'retour3', harmony: true, bars: backwards(WELLEN_HOCH) }
         ]
     },
     {

@@ -134,23 +134,23 @@ The winner starts at `7.3` (`+0.9` for 2:0), the loser at `3.0` (`+1.6` for a ro
 
 ### Base Score for *Can Stab* (`scoreOf` in `CanStabRun.js`)
 
-`1.4 + 7.4 * e^(-(t - 25) / 17)` for the time of all three cans, `+0.9` for whoever was faster than the other one.
+`1.4 + 7.4 * e^(-(t - 23.5) / 17)` for the time of all three cans, `+0.9` for whoever was faster than the other one.
 
 | Three cans | `23 s` | `25 s` | `30 s` | `36 s` | `45 s` | `72 s` |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Base** (lost) | `9.7` | `8.8` | `6.9` | `5.3` | `3.7` | `1.9` |
+| **Base** (lost) | `9.0` | `8.2` | `6.4` | `4.9` | `3.5` | `1.8` |
 
 ### Base Score for *The Fair Run* (`scoreOf` in `FairRun.js`)
 
-`1.0 + 8.8 * e^(-(t - 91) / 21.5)` for the time from the start to the finish, on the short course (five players and more) `1.0 + 8.8 * e^(-(t - 70.5) / 16.5)`. One point less, but never below 1.0, for whoever has not kept everything down on the chairoplane. In the overall table the final score counts double (`counts: 2`).
+`1.0 + 8.8 * e^(-(t - 87.7) / 21.5)` for the time from the start to the finish, on the short course (five players and more) `1.0 + 8.8 * e^(-(t - 67.7) / 16.5)`. One point less, but never below 1.0, for whoever has not kept everything down on the chairoplane. In the overall table the final score counts double (`counts: 2`).
 
-| Time | `91 s` | `97 s` | `103 s` | `110 s` | `117 s` | `130 s` |
+| Time | `88 s` | `94 s` | `100 s` | `107 s` | `114 s` | `127 s` |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Base** | `9.8` | `7.7` | `6.0` | `4.6` | `3.6` | `2.4` |
+| **Base** | `9.7` | `7.6` | `6.0` | `4.6` | `3.6` | `2.4` |
 
-| Time, short course | `70 s` | `77 s` | `81 s` | `85 s` | `90 s` | `100 s` |
+| Time, short course | `68 s` | `74 s` | `78 s` | `82 s` | `87 s` | `97 s` |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Base** | `9.8` | `7.1` | `5.9` | `5.0` | `4.1` | `2.8` |
+| **Base** | `9.6` | `7.0` | `5.7` | `4.7` | `3.7` | `2.5` |
 
 ### Two at Once
 

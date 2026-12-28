@@ -47,24 +47,59 @@ export function playHorn(synth) {
     synth.playNoise(now, 0.08, 0.2, null, 700, 'bandpass', 1.2);
 }
 
-/** Glug, `left` 1..0: the emptier the can, the higher; `full` 0..1: the cheeks squeak. */
+const LADDER = [294, 330, 392, 440, 523, 587, 659, 784]; // five notes and up again: nobody can sing out of tune on that
+
+/** Glug, `full` 0..1: up the ladder as the cheeks fill, so that one can hear when it is time; `left` 1..0: the can sounds hollow. */
 export function playGlug(synth, side, left = 1, full = 0) {
     const now = at(synth, 0);
     if (now === null) return;
-    const from = 430 + (1 - left) * 420;
-    synth.playTone(from, now, 0.045, 0.14, 0, 'whistle', null, 0, panned(side));
-    synth.playTone(from * 1.45, now + 0.04, 0.035, 0.1, 0, 'whistle', null, 0, panned(side));
+    const from = LADDER[Math.min(LADDER.length - 1, Math.floor(full * LADDER.length))] * (left < 0.5 ? 1.498 : 1);
+    synth.playTone(from, now, 0.045, 0.15, 0, 'whistle', null, 0, panned(side));
+    synth.playTone(from * 1.498, now + 0.04, 0.035, 0.11, 0, 'whistle', null, 0, panned(side));
     synth.playNoise(now, 0.07, 0.08, null, 900 + (1 - left) * 700, 'bandpass', 4, panOf(side));
     if (full > 0.7) synth.playTone(1500 + full * 900, now + 0.05, 0.03, 0.07, 0, 'lead', null, 0, panned(side));
 }
 
-/** It goes down: in one ('quick'), or bit by bit. */
-export function playSwallow(synth, side, quick) {
+/** Gold: now. */
+export function playNow(synth, side) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    [1568, 2093].forEach((freq, i) => synth.playTone(freq, now + i * 0.03, 0.11, 0.13, 0, 'marimba', null, 0, panned(side)));
+}
+
+/** Through the nose, and quickly: the can is on its way up again. */
+export function playBreath(synth, side) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    for (let i = 0; i < 3; i++) synth.playNoise(now + i * 0.03, 0.045, 0.1 + i * 0.03, null, 1500 + i * 700, 'bandpass', 1.4, panOf(side));
+}
+
+/** Everything that has been held in for so long. `strokes`: the better it goes, the prouder. */
+export function playAah(synth, side, strokes = 0) {
+    const pitch = [262, 233][side] * (1 + strokes * 0.05);
+    shout(synth, 0, { pitch, to: pitch * 0.74, length: 0.32, volume: 0.17, vowel: 'a', pan: panOf(side) });
+    const now = at(synth, 0);
+    if (now === null) return;
+    synth.playNoise(now, 0.34, 0.12, null, 1900, 'bandpass', 0.7, panOf(side));
+}
+
+/** The one who has been swimming in it is off. */
+export function playBuzz(synth, side) {
+    const now = at(synth, 0.12);
+    if (now === null) return;
+    for (let i = 0; i < 20; i++) synth.playTone(233 + Math.sin(i * 0.8) * 34 + (i % 2) * 12, now + i * 0.05, 0.05, 0.12 - i * 0.004, 0, 'lead', null, 0, { echo: 0, pan: panOf(side) * (1 - i / 20) });
+}
+
+/** It goes down: in one ('quick', and `strokes`: chalk for it, higher every time), or bit by bit. */
+export function playSwallow(synth, side, quick, strokes = 0) {
     const now = at(synth, 0);
     if (now === null) return;
     if (quick) {
         [620, 470, 880].forEach((freq, i) => synth.playTone(freq, now + i * 0.045, 0.05, 0.19, 0, 'whistle', null, 0, panned(side)));
         synth.playNoise(now, 0.1, 0.16, null, 640, 'bandpass', 3, panOf(side));
+        if (!strokes) return;
+        synth.playNoise(now + 0.12, 0.05, 0.14, null, 4200, 'bandpass', 3, panOf(side)); // chalk
+        synth.playTone([784, 880, 1047, 1175, 1568][strokes - 1], now + 0.13, 0.09, 0.12, 0, 'marimba', null, 0, panned(side));
         return;
     }
     for (let i = 0; i < 3; i++) synth.playTone(520 + i * 40, now + i * 0.13, 0.04, 0.1, 0, 'whistle', null, 0, panned(side));

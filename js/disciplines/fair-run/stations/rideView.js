@@ -9,7 +9,7 @@ import { bubble, nightcap, note, snoreBubble } from '../../../shared/trickArt.js
 import { dithered } from '../../../shared/fair/backdrop.js';
 import { GUESTS } from '../folk.js';
 import { disc, lettering, line } from '../stalls.js';
-import { BAR, GULP, LOOK, SHOWN, STOPS, TOWERS, SURGES } from './Ride.js';
+import { BACK, BAR, GULP, LOOK, SHOWN, STOPS, TOWERS, SURGES } from './Ride.js';
 import { PANEL, ball, drawPanel } from './panel.js';
 
 // The chairoplane from the seat opposite: somebody hangs on four chains, and the whole village goes past behind them,
@@ -23,7 +23,8 @@ const TOWER = 320;              // where it stands in that
 const RING = { x: 128, y: 52, r: 17 };
 const RIDER = 66;
 const MEADOW = 82, PEOPLE = 106;        // px below the top of the frame
-const COWS = [96, 486], SIGNS = [30, 214, 440];
+const BAND = 558;               // the string trio: left of whoever rides, when it comes to a stop and when it is all over
+const COWS = [96, 208], SIGNS = [30, 214, 440];
 
 const hill = (x) => 62 + Math.round(Math.sin((x / ROUND) * Math.PI * 4 + 1) * 5 + Math.sin((x / ROUND) * Math.PI * 10) * 2);
 const alp = (x) => { const a = (x / ROUND) * Math.PI * 2; return 38 + Math.round(Math.abs(Math.sin(a * 4 + 0.6)) * -15 + Math.abs(Math.sin(a * 7)) * -7 + Math.sin(a * 23) * 2); };
@@ -64,13 +65,43 @@ const panorama = plate(ROUND, H, (ctx) => {
     for (const x of SIGNS) { box(ctx, '#000000', x - 26, PEOPLE + 4, 53, 13); box(ctx, [7, 6, 1], x - 25, PEOPLE + 5, 51, 11); lettering(ctx, 'SPLASH ZONE', x + 1, PEOPLE + 13, '#000000', { font: '6px monospace' }); }
 });
 
-/** Those below; as soon as it is necessary all of them have an umbrella. */
-function drawPeople(ctx, at, time, wet) {
+/**
+ * Where the balalaikas come from: three from the string quartet of the dairy, on what they could get. A wedge of cheese has
+ * three corners as well, and the holes are there already. When it goes backwards so do they, and nobody has told them why.
+ */
+function drawBand(ctx, at, time, beat, backwards) {
+    const x = mod(BAND - at, ROUND) + X - 40;
+    if (x > X + W + 40 || x < X - 40) return;
+    const base = Y + PEOPLE - 18;
+    box(ctx, '#000000', x - 28, base - 1, 57, 13); box(ctx, [4, 2, 1], x - 27, base, 55, 11); box(ctx, [6, 4, 2], x - 27, base, 55, 1); // a wagon
+    lettering(ctx, '3 CHEESES', x + 1, base + 8, [7, 6, 2], { font: '6px monospace' });
+    const sway = Math.round(Math.sin(beat / 2) * 2);
+    [[[1, 4, 2], [0, 2, 1]], [[3, 2, 1], [5, 1, 1]], [[7, 1, 1], [1, 2, 4]]].forEach(([hat, coat], k) => {
+        const fx = x - 18 + k * 18 + sway;
+        const y = base - 24 + (backwards ? flip(time + k * 0.1, 6) : 0);
+        box(ctx, '#000000', fx - 5, y + 9, 11, 15); box(ctx, coat, fx - 4, y + 10, 9, 13); box(ctx, '#FFFFFF', fx - 1, y + 10, 3, 4);
+        box(ctx, '#000000', fx - 4, y + 1, 9, 10); box(ctx, [7, 5, 3], fx - 3, y + 2, 7, 8); box(ctx, [7, 3, 2], fx - 3, y + 6, 1, 1); box(ctx, [7, 3, 2], fx + 3, y + 6, 1, 1);
+        const lifts = backwards ? 3 : 0; // hats that have not expected that
+        if (k === 1) { box(ctx, '#000000', fx - 5, y - 3 - lifts, 11, 6); box(ctx, hat, fx - 4, y - 2 - lifts, 9, 4); } // fur, in July
+        else { box(ctx, '#000000', fx - 5, y - lifts, 11, 3); box(ctx, '#000000', fx - 3, y - 3 - lifts, 7, 4); box(ctx, hat, fx - 4, y + 1 - lifts, 9, 1); box(ctx, hat, fx - 2, y - 2 - lifts, 5, 3); }
+        if (backwards) { for (const dx of [-2, 1]) { box(ctx, '#FFFFFF', fx + dx, y + 3, 2, 3); box(ctx, '#000000', fx + dx + 1, y + 4, 1, 1); } box(ctx, '#000000', fx - 1, y + 7, 3, 2); }
+        else { box(ctx, '#000000', fx - 2, y + 4, 2, 1); box(ctx, '#000000', fx + 1, y + 4, 2, 1); box(ctx, k === 1 ? [6, 6, 6] : [3, 2, 1], fx - 2, y + 6, 5, 2); } // they play it with their eyes shut, and with moustaches
+        for (let i = 0; i < 9; i++) { box(ctx, '#000000', fx - 7 + i, y + 10 - Math.round((8 - i) * 0.5), 2, 3); } // the neck
+        for (let i = 0; i < 8; i++) { box(ctx, '#000000', fx - 1 - i, y + 10 + i, i * 2 + 3, 1); if (i) box(ctx, i === 7 ? [6, 4, 0] : [7, 6, 1], fx - i, y + 10 + i, i * 2 + 1, 1); }
+        box(ctx, '#000000', fx - 8, y + 18, 17, 1); box(ctx, [5, 3, 0], fx - 3, y + 15, 2, 1); box(ctx, [5, 3, 0], fx + 2, y + 13, 1, 1); box(ctx, [5, 3, 0], fx + 2, y + 16, 2, 1);
+        box(ctx, '#000000', fx - 1, y + 13 + flip(time + k * 0.02, 12) * 2, 5, 4); box(ctx, [7, 5, 3], fx, y + 14 + flip(time + k * 0.02, 12) * 2, 3, 2); // twelve times a second
+    });
+    for (let i = 0; i < 2; i++) { const t = mod(time * 0.8 + i * 0.5, 1); note(ctx, x + 8 - i * 26 + Math.round(Math.sin(t * 8) * 2), Math.round(base - 28 - (backwards ? 1 - t : t) * 16), i ? '#FFFFFF' : '#000000'); }
+}
+
+/** Those below, arm in arm, and all of them to the same side; as soon as it is necessary everybody has an umbrella. */
+function drawPeople(ctx, at, time, wet, beat) {
     for (let i = 0; i < ROUND / 20; i++) {
-        const x = mod(i * 20 + 9 - at, ROUND) + X - 40;
+        const x = mod(i * 20 + 9 - at, ROUND) + X - 40 + Math.round(Math.sin(beat / 2) * 2);
         if (x > X + W + 14 || x < X - 14) continue;
         const guest = GUESTS[(i * 5) % GUESTS.length];
-        const y = Y + PEOPLE - 6 + (i % 3) - flip(time + i * 0.4, 3);
+        const y = Y + PEOPLE - 6 + (i % 3) - (Math.cos(beat) > 0.6 ? 1 : 0);
+        box(ctx, '#000000', x + 4, y + 9, 12, 4); box(ctx, guest.top[0], x + 5, y + 10, 10, 2); // an arm round whoever is next
         box(ctx, '#000000', x - 5, y - 2, 11, 14); box(ctx, guest.skin.base, x - 4, y + 1, 9, 8); box(ctx, guest.hair[0], x - 4, y - 1, 9, 3); box(ctx, guest.top[0], x - 4, y + 8, 9, 4);
         box(ctx, '#000000', x - 2, y + 3, 1, 2); box(ctx, '#000000', x + 2, y + 3, 1, 2); box(ctx, '#000000', x - 1, y + 6, 3, 1 + flip(time + i, 2));
         const open = wet < 0 ? 0 : Math.min(1, wet * 5 - (i % 4) * 0.25);
@@ -158,7 +189,7 @@ function drawGullet(ctx, rules, time) {
 export function drawRide(ctx, run, { time, lamps, light }) {
     const { rules } = run.runner.station;
     const look = getLook(run.player.look);
-    const { rounds, speed, queasy, surge, spits, last, age } = rules;
+    const { rounds, speed, queasy, surge, spits, last, age, bar } = rules;
     const at = mod(Math.round(rounds * ROUND) + TOWER, ROUND);     // px of the village that are in the ring
     const swing = Math.max(-1, Math.min(1, speed));
     drawPanel(ctx, { picture: () => panorama(light), age, time, lamps, clipped: () => {
@@ -166,7 +197,9 @@ export function drawRide(ctx, run, { time, lamps, light }) {
         const picture = panorama(light);
         for (const k of [-1, 0, 1]) if (from + k * ROUND < X + W && from + (k + 1) * ROUND > X) ctx.drawImage(picture, from + k * ROUND, Y);
         const since = last ? age - last.at : 9;
-        drawPeople(ctx, mod(at - RING.x + 40, ROUND), time, rules.spat ? age - rules.spatAt : -1);
+        const beat = (age / BAR) * Math.PI * 2;
+        drawBand(ctx, mod(at - RING.x + 40, ROUND), time, beat, bar >= BACK && bar < STOPS);
+        drawPeople(ctx, mod(at - RING.x + 40, ROUND), time, rules.spat ? age - rules.spatAt : -1, beat);
         if (Math.abs(speed) > 0.35) for (let i = 0; i < 9; i++) { // wind
             const y = Y + 18 + Math.floor(grainAt(i, 3) * 78);
             const x = mod(Math.round(grainAt(i, 8) * 230 - time * 420 * Math.sign(speed) * (0.7 + grainAt(i, 5) * 0.6)), 230) - 24;
@@ -174,7 +207,6 @@ export function drawRide(ctx, run, { time, lamps, light }) {
         }
         drawRing(ctx, rules, time);
         // whoever it is, on four chains
-        const beat = (age / BAR) * Math.PI * 2;
         const [sx, sy] = [X + RIDER + Math.round(swing * -9 + Math.sin(beat) * 2), Y + 122 - Math.round(Math.abs(swing) * 7 + Math.cos(beat) * 1.5)];
         const seat = sy - 29;
         const steel = litStyle(rgb([4, 4, 5]), light);

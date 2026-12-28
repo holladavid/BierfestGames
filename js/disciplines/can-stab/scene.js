@@ -9,7 +9,7 @@ import { drawCow, drawDieter, cowIsOut, trickSays } from './trickViews.js';
 import { BURP, drawDrinker, drawPile, excuseOf } from './drinkers.js';
 import { drawSays } from './hud.js';
 import { SAYS, doorOf, drawDoorway, drawGiant, drawLight, drawVisitor, drawn } from './visitors.js';
-import { DOOR, FLOOR, SPOTS, drawBulbs, drawFire, drawForbidden, drawGlow, drawPoles, drawTractor, drawTrailer, drawYard, inTheDark } from './yard.js';
+import { DOOR, FLOOR, SPOTS, drawBulbs, drawFire, drawFireflies, drawForbidden, drawGlow, drawPoles, drawShootingStar, drawTractor, drawTrailer, drawYard, inTheDark } from './yard.js';
 import { drawAtTheFire, drawBacks, drawBoots, drawDriver, drawNest, drawPallet } from './youth.js';
 
 const FIRE = { x: -58, y: 170, from: 80, crowd: 106 }; // px beside the stage from which on it is there, and those who warm their hands at it
@@ -27,6 +27,7 @@ export function drawScene(ctx, run) {
     const moos = run.mooed !== null && time - run.mooed < MOOS;
 
     drawYard(ctx, { day });
+    if (!day && run.starAt !== null) drawShootingStar(ctx, time - run.starAt);
     if (view.wing > 60) drawFar(ctx, time, day);
     if (!day) paintTable(ctx, { from: 78, to: 380, beat: drawn(beat, 6) });
     if (patrol.way !== null) drawGiant(ctx, patrol.who, patrol.way, time, day);
@@ -45,6 +46,7 @@ export function drawScene(ctx, run) {
         drawTractor(ctx, { time, hoots, lamp });
         if (!run.advised && !cowIsOut(run)) drawCowFront(ctx, COW.x, COW.y, drawn(time), { mood: moos ? 'moos' : 'chews', swing: moos ? Math.sin(time * 14) : 0 });
     }, light);
+    if (!day) drawFireflies(ctx, time, seen);
     const says = drawVisitor(ctx, patrol, time, run.catches, makesOf(round));
     const mine = drawDieter(ctx, run);
     inLight(ctx, onTop, () => {

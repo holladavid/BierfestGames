@@ -1,8 +1,10 @@
 // Arms and hands, shared by the three judges. An arm runs shoulder - elbow - hand; the
 // hand is a small hand drawn piece that sits on the end of it.
 
-import { capsule, part, stamp, tint } from './pixels.js';
+import { SLOT, H, W, capsule, get, part, stamp, tint } from './pixels.js';
 
+const FLESH = new Set([SLOT.skin, SLOT.shade]);
+const WRIST = 5;        // px round it in which arm and hand are one
 const SKIN = { s: 'skin', d: 'shade', p: 'deep', l: 'light', n: 'lip' };
 
 /** Hands as seen from the front. `at` is the pixel of the piece that meets the wrist. */
@@ -73,7 +75,8 @@ const HANDS = {
 };
 
 /**
- * Draws one hand with its wrist at [x, y].
+ * Draws one hand with its wrist at [x, y]. Where the arm ends there already it grows together with it: a hand has a
+ * rim, but none that cuts it off.
  * @param {Uint8Array} buf
  * @param {keyof typeof HANDS} shape
  */
@@ -82,6 +85,10 @@ export function hand(buf, shape, x, y, { mirror = false, nailColor = null } = {}
     const width = piece.rows[0].length;
     const left = Math.round(x - (mirror ? width - 1 - piece.at[0] : piece.at[0]));
     const top = Math.round(y - piece.at[1]);
+    const wrist = [];
+    for (let j = Math.max(0, Math.round(y) - WRIST); j <= Math.min(H - 1, Math.round(y) + WRIST); j++) {
+        for (let i = Math.max(0, Math.round(x) - WRIST); i <= Math.min(W - 1, Math.round(x) + WRIST); i++) if (FLESH.has(get(buf, i, j))) wrist.push([j * W + i, buf[j * W + i]]);
+    }
     part(buf, (layer) => {
         stamp(layer, piece.rows, left, top, SKIN, mirror);
         if (!nailColor) return;
@@ -89,6 +96,7 @@ export function hand(buf, shape, x, y, { mirror = false, nailColor = null } = {}
             stamp(layer, ['n'], left + (mirror ? width - 1 - nx : nx), top + ny, { n: nailColor });
         });
     }, 'ink');
+    for (const [i, slot] of wrist) if (buf[i] === SLOT.ink) buf[i] = slot;
 }
 
 /**

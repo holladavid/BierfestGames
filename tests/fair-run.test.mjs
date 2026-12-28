@@ -299,7 +299,7 @@ test('the chairoplane: the tower on the first beat, three times down again, and 
     const sick = rides(false, false);
     assert.equal(count(sick.news, 'spat'), 1, 'once is enough');
     assert.equal(sick.ride.slips, TOWERS.length + SURGES.length);
-    assert.ok(Math.abs(sick.ride.age - calm.ride.age) < 0.02 && calm.ride.age < 17, 'the ride takes as long as it takes');
+    assert.ok(Math.abs(sick.ride.age - calm.ride.age) < 0.02 && calm.ride.age < 18.6, 'the ride takes as long as it takes');
     assert.ok(rides(true, false, { weight: 0.6 }).ride.queasy > rides(true, true, { weight: 0.6 }).ride.queasy);
     const hammers = new Ride({ weight: 0.25 });
     assert.ok(play(hammers, (_, t) => ({ a: Math.floor(t * 14) % 2 === 0, b: Math.floor(t * 14) % 2 === 1 })).includes('spat'), 'whoever hammers looks at cows');

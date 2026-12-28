@@ -2,8 +2,11 @@ import DisciplineRun from '../DisciplineRun.js';
 import { TentHum, playOvation, playGroan } from '../../shared/tent/tentSounds.js';
 import { perkIdOf } from '../../shared/athlete/perks.js';
 import Head from './burgl.js';
+import { STROKES } from './Drinker.js';
 import { BURP, FLATTENS, OWN, TOSSES } from './drinkers.js';
-import { drawBoard, drawHud } from './hud.js';
+import { leansFor } from './can.js';
+import { drawBoard, drawHud, drawWasps } from './hud.js';
+import Pool from './pool.js';
 import Round, { CANS } from './Round.js';
 import { drawScene } from './scene.js';
 import * as sounds from './sounds.js';
@@ -39,7 +42,7 @@ const clamp = (v, from = 0, to = 1) => Math.max(from, Math.min(to, v));
 
 /** What three cans in `total` seconds are worth, 1.0 to 10.0; whoever was faster than the other one gets something on top. */
 export function scoreOf(total, won) {
-    return clamp(Math.round((1.4 + 7.4 * Math.exp(-(total - 25) / 17) + (won ? 0.9 : 0)) * 10) / 10, 1, 10);
+    return clamp(Math.round((1.4 + 7.4 * Math.exp(-(total - 23.5) / 17) + (won ? 0.9 : 0)) * 10) / 10, 1, 10);
 }
 
 /** Three cans each at the trailer of the country youth. The rules of one are in Round.js. */
@@ -56,17 +59,22 @@ export default class CanStabRun extends DisciplineRun {
         this.faults = [0, 0];
         this.catches = 0;           // ...by the innkeeper: he does not always say the same
         this.stabbedAt = [0, 0];    // where the key went in, -1..1
+        this.pools = [new Pool(), new Pool()]; // what the beer in the big cans does
+        this.sighedAt = [null, null];  // "aaah!", in this.time...
+        this.chalkedAt = [null, null]; // ...and when there was a new stroke on the board
+        this.starAt = null;         // a shooting star, for somebody with five strokes
         this.hooted = null;         // when it was, in this.time
         this.mooed = null;
         this.advised = false;       // training: the cow has come round to say what she thinks of it, and there is only one of her
         this.lamp = 1;              // what is left in the battery
         this.beat = 0;
         this.cues = [];             // [s into the phase, play]
-        this.next = { glug: [0, 0], suckle: 0, hic: [0, 0], lent: [false, false], step: 0, steps: 0, cricket: 1.5 };
+        this.next = { glug: [0, 0], gold: [false, false], suckle: 0, hic: [0, 0], lent: [false, false], step: 0, steps: 0, cricket: 1.5 };
         this.perks = this.players.map((player) => (player.house ? null : perkIdOf(player)));
         this.left = [...this.perks]; // the tricks that are still to come
         this.due = dueFor(this.perks);
         this.played = [{}, {}];     // ...and those that were: for the judges
+        this.open = [false, false]; // five strokes: it cannot get any better
         this.shows = [null, null];  // the one that can be seen: { id, how, at }
         this.cowLeft = [null, null]; // when she has turned round again
         this.heads = this.players.map((player) => (player.house ? new Head() : null));
@@ -97,6 +105,7 @@ export default class CanStabRun extends DisciplineRun {
         this.age += dt;
         while (this.cues[0]?.[0] <= this.age) this.cues.shift()[1](this.synth);
         if (this.phase !== 'CAN') this.round.patrol.goHome(dt);
+        this.round.drinkers.forEach(({ up }, side) => this.pools[side].update(dt, leansFor(side, up)));
         const song = this.musicPlayer;
         if (song && !this.over && !song.isPlaying) this.strikeUp();
         this.beat = song?.isPlaying && song.currentTrackId === SONG.id ? song.getCurrentBeat() : this.time * 1.8;
@@ -124,6 +133,9 @@ export default class CanStabRun extends DisciplineRun {
     takeOne() {
         this.round = new Round(this.players, this.number, Math.random, this.left.map((id, side) => (this.due[side] === null || this.number >= this.due[side] ? id : null)));
         this.stabbedAt = [0, 0];
+        this.pools = [new Pool(0.35), new Pool(0.65)];
+        this.sighedAt = [null, null];
+        this.chalkedAt = [null, null];
         this.enter('TAKE');
         this.cues = [[0.42, sounds.playTake]];
         const own = this.players.find(({ look }) => look === OWN); // three chords, and always a can about him
@@ -152,11 +164,14 @@ export default class CanStabRun extends DisciplineRun {
         tricks.forEach(({ side, id, how }) => this.showTrick(side, id, how));
         this.follow(dt);
         round.drinkers.forEach((drinker, side) => { // glug, glug, glug
+            if (drinker.golden && !this.next.gold[side]) sounds.playNow(synth, side);
+            this.next.gold[side] = drinker.golden;
             if (!drinker.held || drinker.up < 1) return;
             this.next.glug[side] -= dt;
             if (this.next.glug[side] > 0) return;
             this.next.glug[side] = GLUG;
             sounds.playGlug(synth, side, drinker.left, drinker.mouth);
+            this.pools[side].kick((this.stabbedAt[side] + 1) / 2, -34);
         });
         if (round.patrol.way !== null) {
             this.next.step -= dt;
@@ -206,19 +221,36 @@ export default class CanStabRun extends DisciplineRun {
         if (act === 'stab') {
             this.stabbedAt[side] = bubble;
             sounds.playStab(synth, side, drinker.hole);
+            this.pools[side].kick((bubble + 1) / 2, 60);
             this.say(round.ready ? 'WAIT FOR THE HORN...' : drinker.hole > 0.85 ? `${name}: RIGHT IN IT!` : drinker.hole > 0.4 ? `${name}: GOOD ENOUGH.` : `${name}: IT ONLY DRIPS!`, round.ready ? Infinity : 1.2);
         } else if (act === 'early') {
             sounds.playShower(synth, side);
             this.say(`TOO SOON, ${name}!`, 1.4);
             playGroan(synth);
-        } else if (act === 'gulp') sounds.playSwallow(synth, side, true);
+        } else if (act === 'lift') sounds.playBreath(synth, side);
+        else if (act === 'gulp' || act === 'brim') {
+            this.chalkedAt[side] = this.time;
+            sounds.playSwallow(synth, side, true, drinker.strokes);
+            const wide = drinker.strokes === STROKES;
+            if (wide && !this.open[side]) this.starAt = this.time;
+            const quiet = round.patrol.way === null && !round.patrol.open; // else there is something more important to say
+            if (quiet && wide && !this.open[side]) this.say(`${name} IS WIDE OPEN!`, 1.2);
+            else if (quiet && act === 'brim' && !wide) this.say(`${name}: TO THE BRIM!`, 0.9);
+            this.open[side] = wide;
+        } else if (act === 'aah') {
+            this.sighedAt[side] = this.time;
+            sounds.playAah(synth, side, drinker.strokes);
+        }
         else if (act === 'sip') sounds.playSwallow(synth, side, false);
         else if (act === 'cough') {
             sounds.playCough(synth, side);
+            this.pools[side].kick(0.2, 90);
+            this.pools[side].kick(0.8, -90);
             this.say(`TOO MUCH, ${name}!`, 1.1);
         } else if (act === 'empty') sounds.playEmpty(synth, side);
         else if (act === 'crush') {
             sounds.playKlonk(synth, side);
+            sounds.playBuzz(synth, side);
             this.shakeTimer = 0.12;
             playOvation(synth, 0.1, 0.05); // on tiptoe
             this.cues.push([this.age + FLATTENS + TOSSES, (s) => sounds.playClatter(s, side)]);
@@ -261,6 +293,7 @@ export default class CanStabRun extends DisciplineRun {
         } else if (what === 'caught') {
             this.catches++;
             sounds.playScolding(synth, patrol.scolds);
+            patrol.scolds.forEach((it, side) => { if (it) this.pools[side].kick(side ? 0.8 : 0.2, 110); });
             const names = this.players.filter((_, side) => patrol.scolds[side]).map(({ name }) => name);
             this.say(names.length > 1 ? 'BOTH BUSTED!' : `BUSTED, ${names[0]}!`, patrol.seconds);
         }
@@ -362,6 +395,7 @@ export default class CanStabRun extends DisciplineRun {
         });
         this.particles.draw(ctx);
         if (this.started && !this.over) drawHud(ctx, this);
+        if (this.started && !this.over) drawWasps(ctx, this);
     }
 
     onPause() {

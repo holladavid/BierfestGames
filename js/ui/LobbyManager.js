@@ -997,7 +997,7 @@ export default class LobbyManager {
 
     renderNextCard(ctx) {
         const canAddMore = this.players.length < this.maxPlayers;
-        this.renderOffice(ctx, this.lastAddedSummary || `${this.players.length} PLAYER(S) READY`, { look: 1 - this.nextChoice === 1 ? 0 : 1 });
+        this.renderOffice(ctx, this.lastAddedSummary || `${this.players.length} PLAYER${this.players.length === 1 ? '' : 'S'} READY`, { look: 1 - this.nextChoice === 1 ? 0 : 1 });
         drawChoices(ctx, [
             { x: 16, w: 88, label: canAddMore ? `+ ADD P${this.players.length + 1}` : `FULL (${this.maxPlayers})`, kind: canAddMore ? 'plain' : 'off' },
             { x: 116, w: 88, label: 'CROSS OUT', kind: 'bad' },

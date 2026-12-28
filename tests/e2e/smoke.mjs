@@ -1049,6 +1049,14 @@ async function desktopKeyboard(browser, base) {
     await inState(page, 'INTRO');
     for (let i = 0; i < 20 && (await state(page)) === 'INTRO'; i++) await key('Space', 800);
     await inState(page, 'START_SCREEN');
+    for (const again of [['KeyI'], ['ArrowLeft', 'Space']]) { // the show once more: with its key, and as the sign to the left of SIGN UP
+        for (const name of again) await key(name);
+        await inState(page, 'INTRO');
+        assert.deepEqual(await page.evaluate(() => [window.app.intro.subState, window.app.intro.tapOpen, window.app.musicPlayer.currentTrackId]), ['OPENING', false, 'einzug']);
+        for (let i = 0; i < 20 && (await state(page)) === 'INTRO'; i++) await key('Space', 800);
+        await inState(page, 'START_SCREEN');
+        assert.deepEqual([await song(page), await page.evaluate(() => window.app.title.choice)], ['title_waltz', 'signup']);
+    }
     await key('Space');
     await page.waitForFunction(() => window.app.lobby.mode === 'FIGURE');
     await key('ArrowDown'); // to the women

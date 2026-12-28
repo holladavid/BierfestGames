@@ -15,6 +15,7 @@ import { drawn } from './visitors.js';
 
 export const STABS = 0.3;       // s that the key is on its way
 export { FLATTENS, TOSSES };
+export const AAH = 0.45;         // s that one can see how good that was
 export const OWN = 'korbi';      // has never had to ask anybody for a can
 export const BURP = { swells: 1, blows: 1.7, echoes: [2.35, 2.85], ends: 2.6 }; // s after the last can
 
@@ -37,6 +38,7 @@ export function poseOf(run, side) {
     const base = { ...stanceAt(run.players[side].promille, time), time, mirrored: side === 1, act: { handsFree: true } }; // Vroni has put her mugs down, for once
     const giddy = base.sway ?? 0;
     const beat = flip(run.beat, 1);
+    if (run.started) base.belly = Math.round(run.number + (run.over ? 1 : 1 - left)); // it has to go somewhere
 
     if (run.phase === 'TAKE') { // one each, from the pallet
         const reach = part(run.age, 0.15, 0.45);
@@ -67,7 +69,7 @@ export function poseOf(run, side) {
     }
     if (drinker.shower > 0) return showered(run, side, base, time);
 
-    const cheeks = Math.round(mouth * 4);
+    const cheeks = Math.round(mouth * 5);
     if (drinker.drinks) {
         const bursting = mouth >= FULL;
         return {
@@ -83,10 +85,18 @@ export function poseOf(run, side) {
         return { pose: { ...base, right: { x: 13, y: -4 - shakes * 2 }, free: HIPS, puff: cheeks, eyes: 'side', mouth: mouth > 0 ? 'flat' : 'grin', gulp: mouth > 0 ? { at: (time * 5) % 1 } : null }, can: { how: 'upright', hand: 'right', dx: 0, dy: -5 } };
     }
     const swallows = mouth > 0;
+    const relief = run.sighedAt[side] === null ? Infinity : run.time - run.sighedAt[side];
     const watched = run.round.patrol.open > 0 && !drinker.covered;
     const face = { puff: cheeks, flush: Math.max(base.flush, Math.round(mouth * 2)), gulp: swallows ? { at: (time * (drinker.gulping === 'quick' ? 6 : 3)) % 1 } : null };
     if (watched) { // never seen a can in all my life
         return { pose: { ...base, ...face, free: { x: -12, y: 20 }, eyes: 'up', mouth: 'kiss', brows: null, bob: 0, sway: giddy + (flip(time, 2) ? 1 : 0) }, can: { how: 'upright', hand: 'behind' }, whistles: !swallows };
+    }
+    if (!swallows && relief < AAH) { // aaah!
+        const stretches = relief < AAH / 2 ? 1 : 0;
+        return { pose: { ...base, bob: -stretches, neck: { x: 0, y: -1 - stretches }, right: { x: 15, y: 6 }, free: { x: -15, y: 14 }, eyes: 'shut', mouth: 'oh', flush: 2 }, can: { how: 'upright', hand: 'right', dx: 0, dy: -4 } };
+    }
+    if (swallows && drinker.sighs) { // the whole mouthful in one: it can be seen going down
+        return { pose: { ...base, ...face, crouch: 2, right: { x: 13, y: 7 }, free: HIPS, eyes: 'strain', brows: 'worried', mouth: 'flat' }, can: { how: 'upright', hand: 'right', dx: 0, dy: -4 } };
     }
     return { pose: { ...base, ...face, right: { x: 13, y: 5 }, free: HIPS, eyes: swallows ? 'shut' : null, mouth: swallows ? 'flat' : null, neck: swallows ? null : { x: 0, y: -1 } }, can: { how: 'upright', hand: 'right', dx: 0, dy: -4 }, left };
 }
@@ -176,6 +186,7 @@ function drawExtras(ctx, run, side, state, at, dir) {
             box(ctx, i % 2 ? [7, 5, 0] : [7, 7, 4], Math.round(mouth.x + dir * 2 + ((i % 3) - 1) * 3), Math.round(mouth.y + 3 + t * 30), 1, 2);
         }
     }
+    drawBreath(ctx, run, side, mouth, dir);
     if (state.coughs) for (let i = 0; i < 8; i++) {
         const t = (time * 2.2 + i / 8) % 1;
         box(ctx, i % 2 ? '#FFFFFF' : [7, 6, 1], Math.round(mouth.x + dir * (5 + t * 24)), Math.round(mouth.y - 3 + (i - 4) * t * 3 + t * t * 14), 2, 2);
@@ -200,6 +211,19 @@ function drawExtras(ctx, run, side, state, at, dir) {
         if (t < 0 || t > 1) continue;
         const [r, cx, cy] = [3 + t * 16, mouth.x + dir * (6 + t * 44), mouth.y - t * 26];
         for (let k = 0; k < 18; k++) { const a = (k / 18) * Math.PI * 2; box(ctx, t < 0.6 ? [5, 7, 3] : [3, 5, 2], Math.round(cx + Math.cos(a) * r * 0.6), Math.round(cy + Math.sin(a) * r), 2, 1); }
+    }
+}
+
+/** The nights are cool already: one can see what comes out after a gulp like that. */
+function drawBreath(ctx, run, side, mouth, dir) {
+    const at = run.sighedAt[side];
+    const t = at === null ? 1 : (run.time - at) / (AAH * 1.8);
+    if (t < 0 || t >= 1) return;
+    for (const [late, dx, dy, r] of [[0, 9, -1, 3], [0.12, 15, -5, 4], [0.24, 12, -10, 2]]) {
+        const s = t - late;
+        if (s < 0) continue;
+        const size = Math.round(r * (s < 0.3 ? 0.5 + s * 1.6 : 1 - (s - 0.3) * 0.9));
+        if (size > 0) blob(ctx, Math.round(mouth.x + dir * (3 + dx * Math.min(1, s * 2.4) + s * 6)), Math.round(mouth.y + dy * s * 2 - s * 6), size);
     }
 }
 

@@ -21,7 +21,9 @@ import { MAID, MASTER } from './opening/leads.js';
 const TOP = 24;      // below the header
 const BOTTOM = 179;  // above the scroller
 const BEER = [[7, 7, 2], [7, 6, 1], [7, 6, 0], [7, 5, 0], [7, 4, 0], [6, 3, 0]]; // bright at the top
-const SIGNS = { training: { x: 66, y: 165, w: 92, h: 12 }, jukebox: { x: 162, y: 165, w: 92, h: 12 } };
+const SIGNS = { training: { x: 66, y: 165, w: 60, h: 12 }, jukebox: { x: 130, y: 165, w: 60, h: 12 }, intro: { x: 194, y: 165, w: 60, h: 12 } };
+const LABELS = { training: ['TRAINING', 'T'], jukebox: ['MUSIC BOX', 'J'], intro: ['INTRO', 'I'] };
+const ROW = ['signup', ...Object.keys(SIGNS)];  // what one can choose, from one to the next
 const BPM = 170; // of the title waltz, should it be silent
 const IMPRINT = `BIERFEST GAMES   ***   ${COPYRIGHT}   ***   8 PARODY SPONSORS   ***   UP TO 8 PLAYERS   ***   ATTENTION, PLEASE:   `;
 
@@ -91,7 +93,17 @@ export default class TitleScreen {
         this.logos = new Map(); // each word at each angle, painted once
         this.master = new Actor(MASTER);
         this.maid = new Actor(MAID);
+        this.chosen = 0;        // of ROW: for whoever has no finger and no mouse
     }
+
+    /** Somebody is back, or here for the first time: the big board first. */
+    enter() { this.chosen = 0; }
+
+    /** The next one, or the one before. */
+    choose(step) { this.chosen = (this.chosen + step + ROW.length) % ROW.length; }
+
+    /** Where START leads: 'signup', 'training', 'jukebox' or 'intro'. */
+    get choice() { return ROW[this.chosen]; }
 
     update(dt) {
         this.time += dt;
@@ -102,9 +114,9 @@ export default class TitleScreen {
         this.maid.update(dt);
     }
 
-    /** Which of the two small signs is at (x, y): 'training', 'jukebox' or null. */
+    /** Which of the small signs is at (x, y): 'training', 'jukebox', 'intro' or null. */
     signAt(vx, vy) {
-        const hit = Object.entries(SIGNS).find(([, { x, y, w, h }]) => vx >= x - 1 && vx <= x + w + 1 && vy >= y - 2 && vy <= y + h + 1);
+        const hit = Object.entries(SIGNS).find(([, { x, y, w, h }]) => vx >= x - 1 && vx <= x + w + 1 && vy >= y - 2 && vy <= y + h + 3);
         return hit?.[0] ?? null;
     }
 
@@ -219,11 +231,12 @@ export default class TitleScreen {
         const blink = Math.floor(t * 3) % 2 === 0;
         drawSign(ctx, { x: 70, y: 118, w: 180, h: 15 }, 'THE BEER TENT TOURNAMENT', { font: 'bold 8px monospace', base: 11 });
         drawSign(ctx, { x: 62, y: 143, w: 196, h: 18 }, this.isMobile() ? 'TAP THE SCREEN TO SIGN UP' : 'PRESS SPACE / START TO SIGN UP', {
-            kind: 'go', hot: blink, font: 'bold 8px monospace', base: 13
+            kind: 'go', hot: blink && this.choice === 'signup', font: 'bold 8px monospace', base: 13
         });
-        const small = { font: 'bold 6px monospace', base: 8 };
-        drawSign(ctx, SIGNS.training, this.isMobile() ? 'TRAINING' : 'TRAINING [T]', small);
-        drawSign(ctx, SIGNS.jukebox, this.isMobile() ? 'MUSIC BOX' : 'MUSIC BOX [J]', small);
+        for (const [name, place] of Object.entries(SIGNS)) {
+            const [label, key] = LABELS[name];
+            drawSign(ctx, place, this.isMobile() ? label : `${label} [${key}]`, { hot: blink && this.choice === name, font: 'bold 6px monospace', base: 8 });
+        }
     }
 
     /** Whatever the loudspeaker has to say this evening. */

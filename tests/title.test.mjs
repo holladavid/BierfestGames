@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { LARGE as LETTERS } from '../js/render/glyphs.js';
 import { COMPANY, SQUIRREL, drawSquirrel } from '../js/ui/company.js';
-import { twosomeAt } from '../js/ui/TitleScreen.js';
+import TitleScreen, { twosomeAt } from '../js/ui/TitleScreen.js';
 import { MAID, MASTER } from '../js/ui/opening/leads.js';
 
 /** Notes every rectangle: [x, y, w, h, colour]. */
@@ -23,6 +23,19 @@ test('the two of them only do what they can, on the beat, and then again', () =>
     }
     assert.ok(seen.size >= 8, 'they have something to do');
     assert.deepEqual(twosomeAt(50), twosomeAt(2));
+});
+
+test('three small signs below the big one: a finger finds them, and so does somebody without a finger', () => {
+    const title = new TitleScreen({ isMobile: () => false });
+    assert.deepEqual([96, 160, 224].map((x) => title.signAt(x, 171)), ['training', 'jukebox', 'intro']);
+    assert.deepEqual([title.signAt(160, 152), title.signAt(128, 171), title.signAt(30, 171)], [null, null, null], 'neither beside nor between them');
+    const round = [];
+    for (let i = 0; i < 4; i++) { round.push(title.choice); title.choose(1); }
+    assert.deepEqual([...round, title.choice], ['signup', 'training', 'jukebox', 'intro', 'signup']);
+    title.choose(-1);
+    assert.equal(title.choice, 'intro', 'the show again: one step to the left');
+    title.enter();
+    assert.equal(title.choice, 'signup', 'whoever comes back finds the big one first');
 });
 
 test('the game comes from Albhörnchen, and says so', () => {

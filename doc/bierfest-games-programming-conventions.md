@@ -62,6 +62,7 @@ The game is new, the look is from 1988. The full specification is in [`bierfest-
     | A shadow on the ground | `castShadow()`, every second dot |
     | The glow round a lamp | `halo()` and `raster()`, every second or fourth dot, painted once |
 *   **Two exceptions**, both of them about the whole screen: the lines of the monitor (`AtariRenderer.js`), and the screen going dark behind a dialog (`drawNight()`), which is nothing but the whole palette being turned down.
+*   **A rim goes round a body, not through it.** Whoever draws a hand on an arm or a finger on a hand draws the joint without a line: `limb(…, { grows })` in `closeUp.js` leaves it out, and the hands of the jury grow together with their arms (`limbs.js`).
 *   **Few phases.** Two to four drawn pictures per movement, switched, not faded or turned.
 *   **Paint once, copy often:** `painted()`, `litPainted()`, `litWide()`, `piece()` and `stamp()` keep what does not change.
 *   **All sound comes out of the YM2149** (`js/audio/Ym2149.js`) or out of short Web Audio effects in its spirit (`ChiptuneSynth.js`). No audio files are loaded.

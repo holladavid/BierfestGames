@@ -106,7 +106,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 | **`INTRO` (entrance)** | `'split'` | `SKIP` | **`TAP KEG`** | `SKIP` | Anywhere jumps to keg tap |
 | **`INTRO` (`TAP_CHALLENGE`)** | `'split'` | **`SWING`** | **`HIT!`** | **`SWING`** | Anywhere swings mallet |
 | **`INTRO` (`FOUNTAIN`/`FINALE`)** | `'start'` | *(hidden)* | **`ENTER`** | *(hidden)* | Anywhere enters Start Screen |
-| **`START_SCREEN`** | `'start'` | **`PLAY`** | **`START`** | **`PLAY`** | The two small signs open the training and the Jukebox, anywhere else enters Lobby |
+| **`START_SCREEN`** | `'start'` | **`PLAY`** | **`START`** | **`PLAY`** | The three small signs open the training, the Jukebox and the intro once more, anywhere else enters Lobby |
 | **`TRAINING`** | `'split'` | **`◀`** | **`TRAIN!`** | **`▶`** | A beer mat picks the event; the arrows beside the name, the head and the friend change them; a tap on the figure does the same; `TRAIN!`, `< TITLE`. Taps elsewhere are ignored. On a keyboard up and down choose the line |
 | **`JUKEBOX`** | `'split'` | **`PREV`** | **`+0.8 BAC`** | **`NEXT`** | Track card, SFX pads, `BAC`, `EXIT` |
 | **`LOBBY` (`FIGURE`)** | `'split'` | **`<`** | **`PICK`** | **`>`** | Tap a figure, tap it again (or the big one) to take it |
