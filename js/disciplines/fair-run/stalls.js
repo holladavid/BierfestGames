@@ -80,7 +80,7 @@ function hut(w, { cloth = [[6, 0, 1], [7, 7, 7]], sign, ground = [2, 1, 0], ink 
 
 const SMALL_HEART = [[1, 2, 5, 2], [0, 8], [0, 8], [1, 6], [2, 4], [3, 2]];
 /** `r`: half as wide as it is. */
-const heart = (ctx, x, y, r, colour, rim = '#000000') => {
+export const gingerbread = (ctx, x, y, r, colour, rim = '#000000') => {
     if (r < 6) { // too small for the formula
         SMALL_HEART.forEach((cells, dy) => { for (let i = 0; i < cells.length; i += 2) box(ctx, rim, x - 5 + cells[i], y - 4 + dy, cells[i + 1] + 2, 3); });
         SMALL_HEART.forEach((cells, dy) => { for (let i = 0; i < cells.length; i += 2) box(ctx, colour, x - 4 + cells[i], y - 3 + dy, cells[i + 1], 1); });
@@ -99,13 +99,13 @@ const HUTS = {
     hearts: hut(84, {
         cloth: [[7, 2, 4], [7, 7, 7]], sign: 'SWEET HEARTS', ground: [5, 0, 1], ink: [7, 7, 5], wall: [6, 4, 2],
         goods: (ctx) => {
-            row(ctx, 10, 76, 11, 78, (x, y, i) => { box(ctx, [6, 1, 1], x, y - 10, 1, 6); heart(ctx, x, y, 5, [[5, 2, 0], [6, 3, 1]][i % 2]); box(ctx, '#FFFFFF', x - 3, y - 1, 7, 1); box(ctx, i % 3 ? [7, 2, 4] : [2, 5, 7], x - 2, y + 1, 4, 1); });
-            row(ctx, 15, 72, 11, 93, (x, y, i) => { heart(ctx, x, y, 4, [5, 2, 0]); box(ctx, '#FFFFFF', x - 2, y - 1, 5, 1); box(ctx, i % 2 ? [7, 6, 1] : [7, 2, 4], x - 1, y + 1, 2, 1); });
+            row(ctx, 10, 76, 11, 78, (x, y, i) => { box(ctx, [6, 1, 1], x, y - 10, 1, 6); gingerbread(ctx, x, y, 5, [[5, 2, 0], [6, 3, 1]][i % 2]); box(ctx, '#FFFFFF', x - 3, y - 1, 7, 1); box(ctx, i % 3 ? [7, 2, 4] : [2, 5, 7], x - 2, y + 1, 4, 1); });
+            row(ctx, 15, 72, 11, 93, (x, y, i) => { gingerbread(ctx, x, y, 4, [5, 2, 0]); box(ctx, '#FFFFFF', x - 2, y - 1, 5, 1); box(ctx, i % 2 ? [7, 6, 1] : [7, 2, 4], x - 1, y + 1, 2, 1); });
         },
-        front: (ctx, w) => row(ctx, 11, w - 9, 16, COUNTER + 14, (x) => heart(ctx, x, COUNTER + 14, 4, [7, 1, 2], [7, 7, 7])),
+        front: (ctx, w) => row(ctx, 11, w - 9, 16, COUNTER + 14, (x) => gingerbread(ctx, x, COUNTER + 14, 4, [7, 1, 2], [7, 7, 7])),
         roof: (ctx, w) => { // the biggest one says what they all say
-            heart(ctx, w >> 1, 24, 17, [5, 2, 0]);
-            heart(ctx, w >> 1, 24, 14, [6, 3, 1], '#FFFFFF');
+            gingerbread(ctx, w >> 1, 24, 17, [5, 2, 0]);
+            gingerbread(ctx, w >> 1, 24, 14, [6, 3, 1], '#FFFFFF');
             ctx.lamp(() => { lettering(ctx, 'I MOG', (w >> 1) + 1, 23, '#FFFFFF', { font: '6px monospace' }); lettering(ctx, 'DI', (w >> 1) + 1, 31, '#FFFFFF', { font: '6px monospace' }); });
         }
     }),

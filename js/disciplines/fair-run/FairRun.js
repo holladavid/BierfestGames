@@ -4,7 +4,6 @@ import { playGasp, playGroan, playOvation, playYuck } from '../../shared/tent/te
 import { perkIdOf } from '../../shared/athlete/perks.js';
 import Runner, { DOES } from './Runner.js';
 import { KINDS, LONG, MANY, SHORT, dice } from './course.js';
-import { legsNow } from './legs.js';
 import { FALLS } from './finish.js';
 import { drawHud } from './hud.js';
 import { drawRitualFrame, drawScene, poseOf, prepare } from './scene.js';
@@ -28,7 +27,7 @@ const numbers = ['NONE', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX'];
 const clamp = (v, from, to) => Math.max(from, Math.min(to, v));
 
 /** What so many seconds are worth, 1.0 to 10.0, on the long course and on the short one. */
-const PAR = { long: [91, 21.5], short: [70.5, 16.5] };
+const PAR = { long: [86, 21.5], short: [66, 16.5] };
 export const scoreOf = (seconds, { short } = LONG) => {
     const [from, falls] = PAR[short ? 'short' : 'long'];
     return clamp(Math.round((1 + 8.8 * Math.exp(-(seconds - from) / falls)) * 10) / 10, 1, 10);
@@ -54,7 +53,7 @@ export default class FairRun extends DisciplineRun {
         if (fresh) evening = newEvening();
         this.evening = evening;
         this.course = (context.field ?? 1) >= MANY ? SHORT : LONG;
-        this.runner = new Runner(this.player, this.course.obstacles(dice(evening.seed)), { course: this.course, random: dice(evening.seed + 7), perk: perkIdOf(this.player), legs: legsNow() }); // the same queue as well
+        this.runner = new Runner(this.player, this.course.obstacles(dice(evening.seed)), { course: this.course, random: dice(evening.seed + 7), perk: perkIdOf(this.player) }); // the same queue as well
         this.ghost = evening.ghost;     // { look, time, splits, track }, or null
         this.track = [];                // [x, pose, up, flip] every tenth of a second
         this.hitAt = this.runner.way.map(() => null);
@@ -65,12 +64,13 @@ export default class FairRun extends DisciplineRun {
         this.finale = FALLS.all;
         this.since = 0;                 // s that it has been over
         this.field = this.early ? [] : [...evening.field];
-        this.official = !this.course.short && !this.runner.legs.taps; // no world records on the short one
+        this.official = !this.course.short;     // no world records on the short one
         this.steps = 0;
         this.next = { heart: 0, hopp: 0, note: 0, gulp: 0, trick: 0 };
         this.drops = 0;
         this.returns = false;           // the chairoplane goes backwards
         this.pan = 0;                   // px that the picture is still behind
+        this.award = null;              // { id, at }: the last gingerbread heart
         this.split = null;              // { at, by }: at the last station, compared with the shadow
         this.prepared = 0;              // how much of the scenery has been painted already; Infinity: all of it
     }
@@ -121,12 +121,7 @@ export default class FairRun extends DisciplineRun {
         this.musicPlayer?.setPace?.(this.pace);
         this.turnRound(station);
 
-        if ([DOES.RUNS, DOES.LAPS].includes(runner.does) && !runner.flies) {
-            const { taps, pace, since } = runner.legs;
-            if (taps && pace > 1) { // the thumb is the foot
-                if (!since) sounds.playFoot(synth, this.steps++, runner.speed > 84);
-            } else if (this.footfalls() !== stepsBefore && this.steps++ % 2 === 0) sounds.playFoot(synth, this.steps >> 1, runner.speed > 84);
-        }
+        if ([DOES.RUNS, DOES.LAPS].includes(runner.does) && !runner.flies && this.footfalls() !== stepsBefore && this.steps++ % 2 === 0) sounds.playFoot(synth, this.steps >> 1, runner.speed > 84);
         this.next.heart -= dt;
         if (runner.pulse > 0.7 && this.next.heart <= 0) {
             this.next.heart = 0.62 - runner.pulse * 0.28;
@@ -166,6 +161,11 @@ export default class FairRun extends DisciplineRun {
         const { runner, synth } = this;
         if (what === 'trick') this.showTrick();
         else if (what === 'hic') jokes.playHic(synth);
+        else if (what === 'heart') {
+            this.award = { id: runner.hearts.at(-1), at: this.time };
+            noises.playHeart(synth);
+            playOvation(synth, 0.35, 0.15);
+        }
         else if (what === 'kiss') { jokes.playLick(synth); this.say('A KISS FOR THE RIDE!', 1.2); } else if (what === 'jump') sounds.playJump(synth);
         else if (what === 'land') sounds.playLand(synth);
         else if (what === 'stitch') {
@@ -197,11 +197,11 @@ export default class FairRun extends DisciplineRun {
         this.next.gulp -= dt;
         if (!station?.rules.flows || this.next.gulp > 0) return;
         if (station.id === 'loo') {
-            this.next.gulp = TRICKLES;
+            this.next.gulp = TRICKLES * (1.25 - station.rules.rush * 0.55);
             noises.playTrickle(this.synth, station.rules.place, this.drops++);
             return;
         }
-        this.next.gulp = GULPS;
+        this.next.gulp = GULPS * (station.rules.gushes ? 0.62 : 1);
         noises.playGulp(this.synth, station.rules.left);
     }
 
@@ -247,10 +247,11 @@ export default class FairRun extends DisciplineRun {
             hit: () => { noises.playCans(synth, 6 - rules.left); this.shakeTimer = 0.08; },
             thud: () => noises.playCanvasThud(synth),
             cleared: () => { playOvation(synth, 0.6, 0.1); this.say('ALL SIX! NO LAPS!', 1.4); },
+            struck: () => { noises.playCans(synth, 6); playOvation(synth, 0.9, 0.1); this.shakeTimer = 0.2; this.say('ALL OF THEM! WITH ONE!', 1.6); },
             enough: () => { playGroan(synth); this.say(`${numbers[rules.left]} LEFT: ${rules.left} ${rules.left > 1 ? 'LAPS' : 'LAP'}!`, 1.8); },
             chosen: () => { noises.playSizzle(synth); this.say(rules.kind === 'long' ? 'HALF A METRE. RESPECT.' : 'A SMALL ONE. HM.', 1.2); },
             blow: () => noises.playBlow(synth),
-            bite: () => noises.playSnap(synth, rules.eaten),
+            bite: () => noises.playSnap(synth, rules.eaten, rules.row),
             burnt: () => { noises.playHot(synth); this.shakeTimer = 0.15; this.say('HOT! HOT! HOT!', 1.2); },
             choke: () => { noises.playChoke(synth); this.say('CHEW FIRST!', 1); },
             eaten: () => { noises.playBelch(synth, rules.kind === 'long'); this.say(rules.kind === 'long' ? 'STRONG AS AN OX!' : 'LIGHT ON YOUR FEET!', 1.4); },
@@ -335,8 +336,8 @@ export default class FairRun extends DisciplineRun {
         const { runner } = this;
         const value = Math.round(runner.time * 10) / 10;
         const score = Math.max(1, Math.round((scoreOf(value, this.course) - (runner.spat ? SPAT : 0)) * 10) / 10);
-        const rating = runner.spat ? 'MINUS 1: IT CAME BACK!' : score >= 9.5 ? 'FASTER THAN CLOSING TIME!' : score >= 7.5 ? 'ONLY DUST WAS LEFT!' : score >= 5 ? 'ONE GOOD LEG!' : score >= 3 ? 'SCENIC ROUTE!' : 'THE SUN WAS FASTER!';
-        return { value, score, mistakes: stainsOf(runner), tricks: runner.tricks, rating, details: `BUMPS:${runner.hits} SLIPS:${runner.slips}` };
+        const rating = runner.spat ? 'MINUS 1: IT CAME BACK!' : runner.tried.length > 3 && runner.hearts.length === runner.tried.length ? 'ALL HEARTS ARE YOURS!' : score >= 9.5 ? 'BEFORE LAST ORDERS!' : score >= 7.5 ? 'ONLY DUST WAS LEFT!' : score >= 5 ? 'ONE GOOD LEG!' : score >= 3 ? 'SCENIC ROUTE!' : 'THE SUN WAS FASTER!';
+        return { value, score, mistakes: stainsOf(runner), tricks: runner.tricks, rating, details: `HEARTS:${runner.hearts.length}/${runner.tried.length} BUMPS:${runner.hits}` };
     }
 
     celebrate(dt, time) {

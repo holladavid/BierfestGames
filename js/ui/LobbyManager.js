@@ -46,7 +46,8 @@ const inBrown = portraits(PHOTO.w - 2, PHOTO.h - 2, 32, 'photo');
 const busts = portraits(25, 43, 31); // for the seats of the team
 const bustOf = (look) => busts.get(look)();
 
-const PHRASE = 16; // beats: after a sponsor's song the lobby's tune goes on with the phrase it was in
+const PHRASE = { '6/8': 24 }; // beats, else 16: after a sponsor's song the lobby's tune goes on with the phrase it was in
+const PULSE = { '6/8': 1.5 }; // beats, else 1: to that they nod
 
 // The name field above the on-screen keyboard, and the RENAME area next to the name
 const NAME_BOX = { x: 80, y: 32, w: 160, h: 18 };
@@ -161,7 +162,8 @@ export default class LobbyManager {
     /** Before something else plays: keeps the phrase the tune was in. */
     leaveTune() {
         if (!this.musicPlayer?.isPlaying || this.musicPlayer.currentTrackId !== this.tune?.id) return;
-        this.tuneBeat = Math.floor(this.musicPlayer.getCurrentBeat() / PHRASE) * PHRASE;
+        const phrase = PHRASE[this.tune.meter] ?? 16;
+        this.tuneBeat = Math.floor(this.musicPlayer.getCurrentBeat() / phrase) * phrase;
     }
 
     /** The phone is locked or the tab is away: silence, and the same music again afterwards. */
@@ -178,7 +180,8 @@ export default class LobbyManager {
 
     /** For everything that moves to the music. */
     get beat() {
-        return this.musicPlayer?.isPlaying ? this.musicPlayer.getCurrentBeat() : this.timer * 2;
+        const pulse = this.musicPlayer?.currentTrackId === this.tune?.id ? PULSE[this.tune?.meter] ?? 1 : 1;
+        return this.musicPlayer?.isPlaying ? this.musicPlayer.getCurrentBeat() / pulse : this.timer * 2;
     }
 
     /** A new player: first the figure, whose name they take over. */

@@ -1,6 +1,7 @@
 // Station 2, the tin can alley: six of the cans that have been flattened behind the tent, made round again with a
 // spoon, and three balls. The hand goes round and round, and the wider and faster the higher the pulse is. For every
-// can that is still there one runs once round the dung heap (Runner.js).
+// can that is still there one runs once round the dung heap (Runner.js). Two balls are enough if one knows where, and
+// one is enough for whoever hits the middle one below right in the middle.
 
 export const BALLS = 3;
 export const CAN = { w: 18, h: 20 };        // px in the close-up; (0, 0) is the middle of the shelf, y goes up
@@ -17,6 +18,9 @@ const LATE = 5;                 // s: then the ball goes off by itself
 const NEXT = 0.35;              // s until the next ball is in the hand
 const SHAKES = { calm: 13, wild: 40 };      // px to either side
 const TURNS = { calm: 1.9, wild: 2.6 };     // rad/s more
+/** The can that carries all the others, and how close to its middle a ball has to come. */
+export const KEY = 1;
+const EXACT = { x: 3.6, y: 6 };
 const MIDDLE = { x: 0, y: 20 };             // round which the hand goes
 
 export default class Alley {
@@ -32,6 +36,8 @@ export default class Alley {
         this.age = 0;
         this.fell = [];         // [number of the can, when, dx]: for the picture
         this.pulse = 0;
+        this.golden = false;    // with a ball to spare
+        this.struck = false;    // all of them with one
         this.ends = null;       // s left of the last moment
         this.over = false;
     }
@@ -40,13 +46,16 @@ export default class Alley {
     /** What the runner has to do for it. */
     get laps() { return this.over ? this.left : 0; }
 
+    /** Whether there is still a heart to be won. */
+    get hopes() { return this.left ? this.balls > (this.ball ? 0 : 1) : this.balls > 0; }
+
     /** Where the hand points. */
     get aim() {
         const wide = (SHAKES.calm + SHAKES.wild * this.pulse) * this.shaky;
         return { x: MIDDLE.x + Math.sin(this.angle + this.phases[0]) * wide, y: MIDDLE.y + Math.sin(this.angle * 1.62 + this.phases[1]) * wide * 0.62 };
     }
 
-    /** @returns {string[]} 'throw', 'hit', 'thud', 'cleared', 'enough' */
+    /** @returns {string[]} 'throw', 'hit', 'thud', 'cleared', 'struck', 'enough' */
     update(dt, { freshA, pulse }) {
         const news = [];
         this.age += dt;
@@ -80,6 +89,11 @@ export default class Alley {
         this.ball = null;
         this.waits = NEXT;
         const before = this.left;
+        const [kx, ky] = PYRAMID[KEY];
+        if (before === PYRAMID.length && Math.abs(x - kx) <= EXACT.x && Math.abs(y - ky) <= EXACT.y) {
+            this.struck = true;
+            PYRAMID.forEach(([cx], i) => this.falls(i, Math.sign(cx - x) || (i % 2 ? 1 : -1)));
+        }
         PYRAMID.forEach(([cx, cy], i) => {
             if (this.stands[i] && Math.abs(x - cx) < CAN.w / 2 + BALL * 0.5 && Math.abs(y - cy) < CAN.h / 2 + BALL * 0.5) this.falls(i, Math.sign(cx - x) || 1);
         });
@@ -87,7 +101,8 @@ export default class Alley {
         news.push(this.left < before ? 'hit' : 'thud');
         if (this.left && this.balls) return;
         this.ends = CLATTERS;
-        news.push(this.left ? 'enough' : 'cleared');
+        this.golden = !this.left && this.balls > 0;
+        news.push(this.struck ? 'struck' : this.left ? 'enough' : 'cleared');
     }
 
     falls(i, dx) {

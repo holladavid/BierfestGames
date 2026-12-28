@@ -1,7 +1,6 @@
 import { rgb } from '../../render/palette.js';
 import FairRun from './FairRun.js';
 import { COACH } from './coach.js';
-import { legsNow } from './legs.js';
 import { TRICKS, TRICK_TEXTS } from './tricks.js';
 
 /** The finale: the Fair Run ("Volksfestlauf"), one after the other, the leader last. */
@@ -12,15 +11,15 @@ export default {
     title: 'THE FAIR RUN',
     chase: true,       // the last one of the overall table starts first
     rules: [
-        { text: legsNow().taps ? 'TAP [A] FAST = RUN. STOP = REST' : 'HOLD [A] = RUN. LET GO = REST', color: '#CCCCCC' },
+        { text: 'HOLD [A] = RUN. LET GO = REST', color: '#CCCCCC' },
         { text: '[B] = JUMP. WHAT WALKS: LET IT', color: '#00FF49' },
         { text: 'HEART IN THE RED = A STITCH', color: rgb([7, 4, 0]) },
         { text: 'WHEAT WANTS OUT: [B] AT A WC SIGN', color: rgb([7, 6, 1]) }
     ],
     metric: { label: 'TIME', unit: 's', decimals: 1, better: 'lower' },
     counts: 2,         // it is the finale
-    recordId: 'volksfestlauf_2', // since there are stations; before that a minute was enough
-    record: 86,        // world record to beat, in the metric's unit, until a player does better
+    recordId: 'volksfestlauf_3', // since there are hearts to be won: whoever is good is faster
+    record: 82,        // world record to beat, in the metric's unit, until a player does better
     mistakes: 'STAINS', // what the jury sees of the bumps
     promille: 0.5,     // one wheat beer, in one go and in the middle of a run
     needs: ['strength', 'stamina', 'balance', 'technique'],

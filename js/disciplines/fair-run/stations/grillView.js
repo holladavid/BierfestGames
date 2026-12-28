@@ -167,12 +167,19 @@ export function drawGrill(ctx, run, { time, lamps }) {
         if (long > 0) {
             drawSteam(ctx, sx, sy, long, heat, time, blowing > 0);
             drawDial(ctx, sx + Math.max(18, Math.min(36, long - 12)), sy - 25, heat, time);
+            if (rules.prompt) for (const [dx, dy, w, h] of [[-2, -8, 14, 2], [-2, 7, 14, 2], [-3, -7, 2, 15], [11, -7, 2, 15]]) box(ctx, flip(time, 16) ? '#FFFFFF' : [7, 6, 1], sx + dx, sy + dy, w, h); // this piece, and now
         }
         if (blowing > 0) for (let i = 0; i < 4; i++) { const a = (1 - blowing / 0.16) * 0.7 + i * 0.12; box(ctx, i % 2 ? '#FFFFFF' : [5, 6, 7], Math.round(mx + 5 + a * 34), my - 8 + i * 4, 7, 1); }
+        if (rules.row > 1 && !rules.busy) { // getting into it
+            const [tx, ty] = [PANEL.x + 78, PANEL.y + 34];
+            box(ctx, '#000000', tx - 27, ty - 9, 55, 13);
+            box(ctx, [2, 1, 0], tx - 26, ty - 8, 53, 11);
+            lettering(ctx, `MJAM x${rules.row}`, tx + 1, ty, chewing > 0 && rules.chews - chewing < 0.06 ? '#FFFFFF' : [7, 6, 1]);
+        }
         if (burnt > 0) { // tongue out, and steam where it can get out
             box(ctx, '#000000', mx - 2, my + 1, 6, 9); box(ctx, [7, 1, 2], mx - 1, my + 1, 4, 8);
             for (const dir of [-1, 1]) for (let i = 0; i < 4; i++) { const a = (time * 3 + i / 4) % 1; ball(ctx, '#FFFFFF', mx + dir * (12 + a * 18), my - 12 - a * 5, 1 + Math.round(a * 2), [6, 6, 6]); }
         }
-        if (chewing > 0) for (let i = 0; i < 4; i++) { const a = 1 - chewing / 0.26; box(ctx, i % 2 ? MEAT.skin : [7, 5, 2], Math.round(mx + 5 + (i - 1) * 5 * a), Math.round(my + 3 + a * a * 18 - a * 6), 2, 2); }
+        if (chewing > 0) for (let i = 0; i < 4; i++) { const a = 1 - chewing / rules.chews; box(ctx, i % 2 ? MEAT.skin : [7, 5, 2], Math.round(mx + 5 + (i - 1) * 5 * a), Math.round(my + 3 + a * a * 18 - a * 6), 2, 2); }
     } });
 }

@@ -73,10 +73,11 @@ export default class YmReplayer {
         this.barBeats = BAR_BEATS[track.meter] || 4;
         // comp: the chords are a guitar on voice B. shaker: the beat from which one plays along.
         // syncopated: notes between the beats are as loud as those on it. mix: how loud the voices
-        // A, B and C are, compared with other songs
+        // A, B and C are, compared with other songs. delay: beats until the echo of the melody.
+        // arp: volume steps that the shimmering chord is louder
         this.style = {
             bass: 'saw', pad: true, sid: 'chorus', echo: 0.24, fills: true, hats: track.meter === '4/4',
-            comp: false, shaker: null, syncopated: false, mix: [1, 1, 1],
+            comp: false, shaker: null, syncopated: false, mix: [1, 1, 1], delay: 0.75, arp: 0,
             ...track.ym
         };
 
@@ -100,7 +101,7 @@ export default class YmReplayer {
         this.played = 0;   // samples of the song since this round began: as many as rendered, at pace 1
         this.rounds = [];  // where each time round starts, for whoever wants to know the beat
         this.solo = new Float32Array(0);
-        this.echoLine = new Float32Array(Math.max(1, Math.round((45 / this.bpm) * this.stretch * sampleRate)));
+        this.echoLine = new Float32Array(Math.max(1, Math.round(((60 * this.style.delay) / this.bpm) * this.stretch * sampleRate)));
         this.echoAt = 0;
         this.echoIn = 0;
         this.echoHigh = 0;
@@ -298,7 +299,7 @@ export default class YmReplayer {
             for (const [start, stop] of gaps) {
                 if (stop - start < 0.12) continue;
                 filled.push({
-                    ...pad.source, ...pipes, start, end: stop, role: 'pad', patch: PAD, step: 0, from: null
+                    ...pad.source, ...pipes, start, end: stop, role: 'pad', patch: PAD, step: this.style.arp, from: null
                 });
             }
         }

@@ -61,8 +61,8 @@ function strips(face, char) {
     if (runCache.has(key)) return runCache.get(key);
 
     let bitmap = face.glyphs[char];
-    if (bitmap === undefined && face.glyphs === SMALL) {
-        bitmap = face.glyphs[char.normalize('NFD')[0]]; // Ä -> A
+    if (bitmap === undefined) {
+        bitmap = face.glyphs[char.normalize('NFD')[0]]; // É -> E
     }
     if (bitmap === undefined) bitmap = face.glyphs['?'];
 

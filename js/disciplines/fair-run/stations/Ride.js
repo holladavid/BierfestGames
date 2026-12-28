@@ -52,6 +52,7 @@ export default class Ride {
         this.spatAt = 0;        // when, for the umbrellas
         this.last = null;       // { what, at }: for the picture
         this.slips = 0;
+        this.golden = false;    // nothing missed and nothing come up
         this.over = false;
     }
 
@@ -59,6 +60,8 @@ export default class Ride {
     /** Since it goes backwards; whoever sleeps does not know which way is up, and neither does the sausage. */
     get asleep() { return this.sleepy && this.bar >= TURNS; }
     get rounds() { return roundsAt(this.bar); }
+    /** Whether there is still a heart to be won. */
+    get hopes() { return !this.slips && !this.spat; }
     /** Which way it goes, and how fast: rounds a bar. */
     get speed() { return (roundsAt(this.bar + 0.05) - roundsAt(this.bar - 0.05)) * 10; }
     /** The number of the tower that comes next or is just passing, or -1. */
@@ -95,6 +98,7 @@ export default class Ride {
         if (passes(STOPS)) news.push('stops');
         if (bar >= ENDS) {
             this.over = true;
+            this.golden = this.sleepy ? null : !this.slips && !this.spat;
             return news;
         }
         if (this.spits > 0) this.spits = Math.max(0, this.spits - dt);

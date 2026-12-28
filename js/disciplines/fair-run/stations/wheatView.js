@@ -1,7 +1,7 @@
 import { box } from '../../../render/woodwork.js';
 import { drawFrontFigure } from '../../../shared/athlete/front.js';
 import { getLook } from '../../../shared/athlete/looks.js';
-import { ROOM } from './Wheat.js';
+import { GOLD, ROOM } from './Wheat.js';
 import { FEET, PANEL, ball, boards, drawPanel, inside, shelf, valance } from './panel.js';
 
 // The wheat beer stand from the inside: whoever drinks, and beside them what one really wants to see.
@@ -225,7 +225,9 @@ function drawGauge(ctx, rules) {
     box(ctx, '#000000', x - 2, y - 3, 9, h + 6);
     box(ctx, [1, 1, 1], x - 1, y - 2, 7, h + 4);
     box(ctx, [5, 0, 0], x, y, 5, far - y);
-    box(ctx, rules.flows ? [2, 7, 2] : [1, 5, 1], x, far, 5, near - far);
+    const gold = row(rules.need + ROOM * GOLD); // up there it runs as fast as it can
+    box(ctx, rules.flows ? [2, 7, 2] : [1, 5, 1], x, gold, 5, near - gold);
+    box(ctx, rules.gushes ? '#FFFFFF' : [7, 6, 0], x, far, 5, gold - far);
     const mark = row(rules.tilt);
     box(ctx, '#000000', x - 5, mark - 2, 14, 5);
     box(ctx, '#FFFFFF', x - 4, mark - 1, 12, 3);

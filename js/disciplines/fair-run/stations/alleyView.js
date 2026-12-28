@@ -2,8 +2,8 @@ import { box } from '../../../render/woodwork.js';
 import { drawFrontFigure } from '../../../shared/athlete/front.js';
 import { getLook } from '../../../shared/athlete/looks.js';
 import { coloursOf } from '../../can-stab/can.js';
-import { lettering } from '../stalls.js';
-import { BALLS, CAN, PYRAMID } from './Alley.js';
+import { gingerbread, lettering } from '../stalls.js';
+import { BALLS, CAN, KEY, PYRAMID } from './Alley.js';
 import { FEET, PANEL, ball, drawPanel, inside, shelf, valance } from './panel.js';
 
 // The tin can alley: canvas at the back, prizes that nobody has ever won, and the cans from behind the tent.
@@ -94,6 +94,7 @@ export function drawAlley(ctx, run, { time, lamps }) {
             if (rules.stands[i]) {
                 const shaken = rules.fell.some(([, when]) => rules.age - when < 0.25) ? flip(time, 20) : 0;
                 drawTin(ctx, colours, cx + shaken, cy, 0, i);
+                if (i === KEY && rules.left === PYRAMID.length) gingerbread(ctx, cx, cy + 1, 4, time % 0.8 < 0.4 ? [7, 1, 1] : [6, 0, 1]); // somebody has painted a heart on it
             }
         });
         for (const [i, when, dx] of rules.fell) { // tumbling, and off the shelf

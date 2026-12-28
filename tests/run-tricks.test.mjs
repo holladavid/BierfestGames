@@ -158,7 +158,7 @@ test('the jury sees the stains, not every single bump', () => {
     Object.assign(run.runner, { time: 100, hits: 9, tricks: { fart: 1 } });
     const { mistakes, tricks, details } = run.outcome();
     assert.deepEqual([mistakes, tricks], [2, { fart: 1 }]);
-    assert.ok(details.startsWith('BUMPS:9'));
+    assert.ok(details.endsWith('BUMPS:9'));
 });
 
 test('no trick is a burden, and none wins the evening alone', () => {

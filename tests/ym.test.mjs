@@ -61,6 +61,24 @@ test('a song is arranged onto three voices: melody, second voice or chords, bass
     }
 });
 
+test('the wall of photographs: Denza wrote it, the refrain comes three times, and the last time a tone higher', () => {
+    const song = songs.find(({ id }) => id === 'funiculi');
+    const { round } = new YmReplayer(song, { sampleRate: RATE });
+    const [lead, middle, low] = round.voices;
+    const bar = (event) => event.beat / 3 + 1e-6;
+    const line = (from, bars) => lead.filter((e) => bar(e) >= from && bar(e) < from + bars && e.inst !== 'whistle').map(({ midi }) => midi);
+    const refrain = ['A4', 'A4', 'A4', 'A4', 'A4', 'A4', 'A4', 'A4', 'A4', 'A4', 'A4', 'A4', 'F5', 'G5', 'F5', 'D5', 'F5', 'C5', 'A4', 'A4', 'Bb4', 'C5', 'Bb4', 'A4', 'G4', 'F4'].map(noteToMidi);
+    assert.deepEqual(line(48, 8), refrain, 'funiculi, funicula, funiculi, funiculaaa');
+    assert.deepEqual(line(64, 8), refrain.map((midi) => midi + 12), 'up in the air');
+    assert.deepEqual(line(96, 8), refrain.map((midi) => midi + 2), 'and in the wrong key, as every band does it in the end');
+    const roles = (events, from, to) => new Set(events.filter((e) => bar(e) >= from && bar(e) < to).map(({ role }) => role));
+    assert.ok(roles(middle, 40, 56).has('pad') && !roles(middle, 40, 56).has('harmony'), 'first the shimmering chord');
+    assert.ok(roles(middle, 56, 72).has('harmony'), 'and then somebody sings along');
+    const speed = (from, to) => low.filter((e) => e.role === 'bass' && bar(e) >= from && bar(e) < to).length / (to - from);
+    assert.ok(speed(8, 16) < speed(24, 32) && speed(24, 32) < speed(40, 48), 'on tiptoe, at a trot, at a gallop');
+    assert.equal(song.loop_start_beat, 24);
+});
+
 test('the bossa: a guitar and a shaker share the chord voice, the bass has its own to itself', () => {
     const bossa = songs.find((song) => song.id === 'bossa_noagerl');
     const { round } = new YmReplayer(bossa, { sampleRate: RATE });

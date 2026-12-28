@@ -94,6 +94,10 @@ function drawRest(ctx, rules) {
     const half = (i) => (i > 27 ? 5 : i > 19 ? 3 : 6 - Math.round(Math.abs(i - 8) * 0.12));
     for (let i = -1; i <= 30; i++) box(ctx, '#000000', x + 6 - half(i) - 1, y + i, half(i) * 2 + 3, 1);
     for (let i = 0; i < 30; i++) box(ctx, i >= 28 ? [6, 7, 7] : i / 28 >= 1 - rules.left * 0.95 ? [7, 6, 1] : [3, 4, 5], x + 6 - half(i), y + i, half(i) * 2 + 1, 1);
+    for (let n = 0; n < 4; n++) { // it runs, and the longer it does the better
+        const on = rules.rush * 4 > n;
+        for (let d = 0; d < 3; d++) for (const side of [0, 1]) box(ctx, on ? [7, 6, 1] : [2, 2, 3], x - 4 + n * 6 + d, y + 35 + (side ? 4 - d : d), 2, 1);
+    }
 }
 
 function drawHiding(ctx, run, rules, time, light) {

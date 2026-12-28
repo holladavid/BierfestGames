@@ -13,6 +13,7 @@ import { drawWay } from './ground.js';
 import { drawRides } from './rides.js';
 import { drawArch, drawCarousel, drawCowFence, drawCowShow, drawEngine, drawHarvester, drawHay, drawKiddyRide, drawPhotoWall, drawPool, drawStriker, drawTractorShow } from './sights.js';
 import { GROUND, WIDTHS, disc, lettering, drawBirch, drawDung, drawLamps, drawPost, drawStall, drawTable, drawVan } from './stalls.js';
+import { HOPE, drawHope } from './hearts.js';
 import { drawChase, isBehind, lapPose, queueParts, stationPose, strikerParts } from './stations/outside.js';
 import { OPENS } from './stations/panel.js';
 import { prepareLoo } from './stations/looView.js';
@@ -261,6 +262,7 @@ export function drawScene(ctx, run) {
     parts.push([LANE + 4, () => drawWarning(ctx, runner, cam)]);
     parts.sort(([a], [b]) => a - b).forEach(([, draw]) => draw());
     inside?.(ctx, run, { time, lamps, light });
+    if (covered && runner.station.rules.golden !== null) drawHope(ctx, runner.station.rules.hopes, HOPE.x, HOPE.y, time);
 }
 
 /** What has to be jumped over has a B above it, and it lights up as long as that would work. */

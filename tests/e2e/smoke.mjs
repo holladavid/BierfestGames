@@ -754,7 +754,7 @@ async function landscapeTournament(browser, base) {
         // the figure comes first, and its name with it
         await page.waitForFunction(() => window.app.lobby.mode === 'FIGURE');
         await sleep(300);
-        assert.equal(await song(page), 'bossa_noagerl', 'no lobby music');
+        assert.equal(await song(page), 'funiculi', 'no lobby music');
         if (i === 1) {
             await assertPictureFree(page, 'figure picker');
             await shot(page, '02_figure_picker');
@@ -772,7 +772,7 @@ async function landscapeTournament(browser, base) {
         }
         await page.waitForFunction(() => window.app.lobby.mode === 'SPONSOR');
         await sleep(300);
-        assert.notEqual(await song(page), 'bossa_noagerl', 'the sponsor has a song too');
+        assert.notEqual(await song(page), 'funiculi', 'the sponsor has a song too');
         if (i === 1) {
             assert.equal(await lobby(page, 'playerName'), 'ZENZI');
             await shot(page, '02b_sponsor');

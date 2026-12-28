@@ -29,6 +29,7 @@ const tracks = [
     'data/music/title_waltz.json',
     'data/music/intro_theme.json',
     'data/music/ein_prosit.json',
+    'data/music/funiculi.json',
     'data/music/bossa_noagerl.json',
     'data/music/bier_her.json',
     'data/music/holzhackerbuam.json',
@@ -281,6 +282,7 @@ async function measure([files, fading]) {
     };
     const sounds = [];
     for (const [name, play] of Object.entries(feedback)) {
+        seed = 1972;
         const channels = await render(1.2, play, 0.3);
         // second-order high-pass at 500 Hz stands in for a phone speaker
         const w = (2 * Math.PI * 500) / RATE, alpha = Math.sin(w) / Math.SQRT2, cos = Math.cos(w), a0 = 1 + alpha;

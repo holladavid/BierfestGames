@@ -217,12 +217,11 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 ### Disziplin 6, das Finale: „Der Volksfestlauf“ (*The Fair Run*)
 *Laufen, stehen bleiben, ruhige Hand beweisen, weiterlaufen: wie der Biathlon in „Winter Games“, nur mit Weißbier. Los geht es um Mitternacht, im Ziel geht die Sonne auf.*
 
-> **Stand:** Der Lauf ist spielbar, `js/disciplines/fair-run/`. Die Regeln stehen ohne Bild und Ton in `course.js` (Strecke, lang und kurz, Hindernisse) und `Runner.js` (Beine, Puls, Missgeschicke), der Ablauf in `FairRun.js`. Was man sieht: `js/shared/fair/backdrop.js` (Himmel, Alpen, Dorf; auch hinter der Siegerehrung), `rides.js` (Fahrgeschäfte), `stalls.js` und `sights.js` (Buden und Sehenswürdigkeiten), `ground.js` (der Weg), `things.js` (was im Weg ist), `folk.js` (alle Figuren von der Seite), `scene.js` (alles zusammen), `finish.js` (hinter der Ziellinie), `hud.js`. Die Stationen liegen in `stations/`. Die acht Tricks: `tricks.js` (Zahlen und Texte), `trickViews.js` und `stations/heavenView.js` (Bilder), `trickNoises.js` (Geräusche). Wie aus Daumen Tempo wird: `legs.js`. Geprüft in `tests/fair-run.test.mjs`, `tests/run-legs.test.mjs` und `tests/run-tricks.test.mjs`, simulierte Läufer in `tests/run-bots.mjs`.
+> **Stand:** Der Lauf ist spielbar, `js/disciplines/fair-run/`. Die Regeln stehen ohne Bild und Ton in `course.js` (Strecke, lang und kurz, Hindernisse) und `Runner.js` (Beine, Puls, Missgeschicke), der Ablauf in `FairRun.js`. Was man sieht: `js/shared/fair/backdrop.js` (Himmel, Alpen, Dorf; auch hinter der Siegerehrung), `rides.js` (Fahrgeschäfte), `stalls.js` und `sights.js` (Buden und Sehenswürdigkeiten), `ground.js` (der Weg), `things.js` (was im Weg ist), `folk.js` (alle Figuren von der Seite), `scene.js` (alles zusammen), `finish.js` (hinter der Ziellinie), `hud.js`. Die Stationen liegen in `stations/`. Die acht Tricks: `tricks.js` (Zahlen und Texte), `trickViews.js` und `stations/heavenView.js` (Bilder), `trickNoises.js` (Geräusche). Geprüft in `tests/fair-run.test.mjs` und `tests/run-tricks.test.mjs`, simulierte Läufer in `tests/run-bots.mjs`.
 
 *   **Einer nach dem anderen**, der Letzte der Gesamttabelle zuerst, der Führende zuletzt (`chase: true`).
 *   **Zwei Knöpfe:** **A halten** = rennen (118 px/s), loslassen = traben (62 px/s). **B** = springen, 0,6 s in der Luft.
 *   **Puls:** Rennen füllt ihn in 9,5 s, Traben leert ihn doppelt so schnell. Voll heißt Seitenstechen: 1,9 s fast stehen bleiben und danach nur halb erholt. Man sieht ihn am Ring von Fass A und an roten Backen, hört ihn als Herzschlag, und die Kapelle wird schneller.
-*   **Zum Vergleichen: Tippen statt Halten** (`?event=6&legs=tap`, `legs.js`). Jeder Tipper auf **A** ist ein Schritt, wie beim Biathlon in „Winter Games“: etwa vier in der Sekunde sind Renntempo, weniger ist etwas dazwischen, aufhören ist traben. Schneller geht auch, bringt aber nur 10 % mehr Tempo und kostet den doppelten Atem. Unter Fass A zählen sechs Fußabdrücke mit: vier goldene sind gut, die zwei roten sind zu viel. Die Zeiten sind fast dieselben wie beim Halten (Stammgast 99 statt 96 s), Dauerhämmern ist langsamer (103 bis 112 s). In dieser Art fallen keine Rekorde, bis entschieden ist, welche bleibt.
 *   **Was im Weg ist:**
 
     | Sorte | Was | Wer trabt | Wer rennt |
@@ -241,18 +240,36 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 *   **Laternen** stehen in den Lücken (`Course.lampPoles()`), nie unter einem Dach oder Wagen, und an Start und Ziel hängen sie am Tor.
 *   **Licht:** neun Stufen von Mitternacht bis Sonnenaufgang, jede nur eine andere Palette (`fair0` bis `fair8`, `far0` bis `far8` in `render/light.js`, Bilder in `render/plate.js`). Beim Training ist es Vormittag.
 *   **Musik:** Offenbachs *Höllengalopp*, so schnell wie der Puls (`MusicPlayer.setPace()`). Im Karussell die Drehorgel mit *Über den Wellen*, und im Rückwärtsgang von hinten nach vorn (`wellen_retour`).
-*   **Wertung:** `1 + 8,8 · e^(−(Zeit − 91) / 21,5)`: 91 s sind 9,8, 97 s 7,7, 103 s 6,0, 117 s 3,6 Punkte; auf der kurzen Strecke mit 70,5 und 16,5. Wer im Karussell nicht alles bei sich behält: ein Punkt Abzug. **Das Finale zählt doppelt** (`counts: 2`). **Fehler zählen als Flecken:** Jeder Zusammenstoß, jedes Seitenstechen und jeder Patzer hat schon Zeit gekostet. Die Jury sieht nur, was davon auf dem Hemd geblieben ist: je vier einen Fleck, höchstens zwei (`stainsOf`). **Weltrekord:** 86,0 s.
-*   **Wie viele schaffen sie?** Simulierte Läufer (Mitte): Anfänger 113 s, Partygast 101 s, Stammgast 98 s, Champion 96 s (kurze Strecke: 87, 78, 76, 75 s). Auf beide Knöpfe hämmern: 145 s. Nur den Knopf halten: 175 s. Nichts tun: 213 s, und auch so kommt man ins Ziel.
+*   **Wertung:** `1 + 8,8 · e^(−(Zeit − 86) / 21,5)`: 86 s sind 9,8, 92 s 7,7, 98 s 6,0, 112 s 3,6 Punkte; auf der kurzen Strecke mit 66 und 16,5. Wer im Karussell nicht alles bei sich behält: ein Punkt Abzug. **Das Finale zählt doppelt** (`counts: 2`). **Fehler zählen als Flecken:** Jeder Zusammenstoß, jedes Seitenstechen und jeder Patzer hat schon Zeit gekostet. Die Jury sieht nur, was davon auf dem Hemd geblieben ist: je vier einen Fleck, höchstens zwei (`stainsOf`). **Weltrekord:** 86,0 s.
+*   **Wie viele schaffen sie?** Simulierte Läufer (Mitte): Anfänger 109 s, Partygast 98 s, Stammgast 93 s, Champion 91 s (kurze Strecke: 84, 75, 72, 70 s). Auf beide Knöpfe hämmern: 145 s. Nur den Knopf halten: 175 s. Nichts tun: 213 s, und auch so kommt man ins Ziel.
 *   **Alkohol-Auswirkung:** +0,5 ‰, das Weizen. Ausdauer lässt den Puls langsamer steigen, schlechte Balance macht das Tempo kleiner, schlechte Technik den Ring beim Dosenwerfen größer, und Kraft hilft am Lukas.
+
+**Leicht zu lernen, schwer zu meistern.** Jede Station geht mit einem Knopf und einem Gedanken, und niemand bleibt stecken. Dazu hat jede genau **einen goldenen Moment** für den, der es richtig kann. Wer ihn erwischt, ist schneller und bekommt ein **Lebkuchenherz** (`hearts.js`):
+
+*   **Golden heißt jetzt.** Im Glas, an der Wurst, am Lukas und am Fass ist es immer dieselbe Farbe.
+*   **Das Herz an der Ecke der Bude** ist rot, solange es noch zu haben ist, und bricht, sobald nicht mehr (`hopes`). So lernt man ohne ein Wort, worauf es ankommt.
+*   **Gewonnen** hängt es kurz groß im Bild, fliegt auf die Bande und bleibt dort statt des Zeichens der Station. Auf der Ergebnistafel steht `HEARTS:4/6`. Punkte gibt es dafür keine: Die gesparte Zeit ist der Lohn.
+*   **Tricks gewinnen keine Herzen** (`golden: null`), dann gibt es eben nur fünf.
+
+| Station | So lernt man es | So meistert man es: das Herz | Was es bringt |
+| :--- | :--- | :--- | :--- |
+| Weizen | im Grünen bleiben | im **goldenen** Teil knapp unter dem Schaum trinken, ohne abzusetzen | läuft fast doppelt so schnell; danach ein Rülpser, und der Puls fällt auf 40 % |
+| Dosen | irgendwo unten treffen | mit einem Ball übrig abräumen. Auf der mittleren unteren Dose ist ein **Herz**: genau dort fallen alle sechs auf einmal | jeder gesparte Ball ist gut eine Sekunde |
+| Würstchen | pusten, bis es grün ist, dann beißen | sofort zubeißen, wenn der Mund leer ist (goldener Rahmen). Jeder Biss in der Reihe geht schneller | der halbe Meter in 3,5 statt 6 s |
+| Lukas | hoch und loslassen | im goldenen Feld loslassen, und zwar beim **ersten** Schlag. Ein heißes Herz und der halbe Meter machen das Feld breiter | ein Schlag kostet 1,8 s; danach fällt der Puls auf 30 % |
+| Karussell | A bei der Kirche, B wenn es hochkommt | alle sieben Türme und alle drei Schlucker | man torkelt nicht |
+| Klo | loslassen, wenn jemand kommt | alles **in einem Zug**. Je länger es läuft, desto schneller läuft es. Wer früh abbiegt, hat weniger dabei und mehr Chancen | 1 bis 2 s |
+
+**Wer schafft wie viele?** Simuliert, von sechs: Anfänger 1, Partygast 2 bis 3, Stammgast 4, Champion 5. Alle sechs gelingen dem Champion in jedem fünften Lauf. Vorher machte Können am Lukas keinen Unterschied (alle brauchten im Schnitt zwei Schläge, der Puls entschied), und Weizen, Wurst und Klo waren nach wenigen Läufen ausgelernt.
 
 **Die fünf Stationen** (Regeln ohne Bild in `stations/`, die Uhr läuft weiter, der Puls sinkt derweil):
 
 | Station | Was man tut | Was schiefgeht | Puls |
 | :--- | :--- | :--- | :--- |
 | **Weizenstand** (`Wheat.js`) | Drei Leute in der Schlange: **A**, solange der Vordermann wegschaut (erst „?“, dann „!“). Dann das Glas: **A halten** kippt es. Je leerer, desto weiter muss es | Ellbogen und ein Platz zurück; zu weit gekippt: Schaum in der Nase, Niesen, 1 s | egal |
-| **Dosenwerfen** (`Alley.js`) | Der Ring kreist über den sechs platten Dosen vom Dosenstechen, **A** wirft. Drei Bälle. Wer unten zwischen zwei trifft, räumt fünf ab | Jede Dose, die stehen bleibt: eine Runde um den Misthaufen, mit Gans | **ruhig:** Der Ring wird bis zu viermal so groß und schneller |
+| **Dosenwerfen** (`Alley.js`) | Der Ring kreist über den sechs platten Dosen vom Dosenstechen, **A** wirft. Drei Bälle. Wer unten zwischen zwei trifft, räumt fünf ab, wer das Herz trifft, alle | Jede Dose, die stehen bleibt: eine Runde um den Misthaufen, mit Gans | **ruhig:** Der Ring wird bis zu viermal so groß und schneller |
 | **Würstchen** (`Grill.js`) | **A** = Wiener (4 Bissen, Puls steigt danach 10 % langsamer), **B** = halber Meter (9 Bissen, viel mehr Luft, Kraft für den Lukas). Dann **B** pusten, **A** beißen | Zu heiß: Zunge verbrannt, 1,1 s. Zu schnell: verschluckt | egal |
-| **Hau den Lukas** (`Striker.js`) | **A halten** holt aus, im richtigen Moment loslassen. So oft, bis die Glocke läutet; jeder Schlag treibt den Puls | Zu früh oder zu spät: „ONLY GRANDMA!“ | **hoch** hilft, der halbe Meter auch |
+| **Hau den Lukas** (`Striker.js`) | **A halten** holt aus, der Zeiger steigt, im goldenen Feld loslassen (Fass A sagt `NOW!`). So oft, bis die Glocke läutet; jeder Schlag treibt den Puls, und das Feld wird jedes Mal breiter | Zu früh oder zu spät: „ONLY GRANDMA!“ | **hoch** macht das Feld breiter, der halbe Meter auch |
 | **Kettenkarussell** (`Ride.js`) | Dauert für alle gleich lang, gut 17 Walzertakte. Ein großer Ring zieht sich um den kleinen zusammen: **A**, wenn beide aufeinanderliegen, denn dann ist auf der Eins der Kirchturm da (siebenmal). Beim ersten Mal wird er nur gezeigt, und niemand kann etwas falsch machen (`SHOWN`). **B**, wenn etwas hochkommt und zwischen den Strichen ist; der Ball wird golden und das Fass sagt `GULP!`: dreimal schlucken, das letzte Mal, wenn man schon steht. Auf halber Strecke geht es rückwärts | Eine Kuh angeschaut, den Turm verpasst, nicht geschluckt: Der Magen steigt. Ist er voll, gehen unten die Schirme auf, und es kostet einen Punkt | egal |
 
 *   **Niemand bleibt stecken.** Die Schlange rückt von selbst nach, der Ball fliegt nach 5 s allein, der Koch füttert, und nach 5 s oder sieben Schlägen macht es der Schmied mit einem Finger. Alles davon ist langsamer als selber machen.

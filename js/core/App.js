@@ -254,7 +254,7 @@ render: () => {
 
         // Instantiate Components
         this.intro = new IntroAnimation(this.renderer, this.synth, this.musicPlayer, this.assetLoader);
-        this.lobby = new LobbyManager(this.renderer, this.synth, this.musicPlayer, this.sponsors, this.input, this.musicAssets.bossa_noagerl);
+        this.lobby = new LobbyManager(this.renderer, this.synth, this.musicPlayer, this.sponsors, this.input, this.musicAssets.funiculi);
         this.runner = new DisciplineRunner({
             renderer: this.renderer,
             synth: this.synth,
@@ -554,6 +554,7 @@ render: () => {
             intro_theme: './data/music/intro_theme.json',
             einzug: './data/music/einzug.json',
             title_waltz: './data/music/title_waltz.json',
+            funiculi: './data/music/funiculi.json',
             bossa_noagerl: './data/music/bossa_noagerl.json',
             ein_prosit: './data/music/ein_prosit.json',
             bier_her: './data/music/bier_her.json',

@@ -12,7 +12,7 @@ import { drawSpeakers } from './wings.js';
 /**
  * Atari ST Sound Monitor / Jukebox Screen (v0.3 Tier 3)
  * - Live CRT oscilloscope waveform + 16-band FFT spectrum analyzer
- * - Browse all 8 sponsor anthems + the title waltz, the lobby's bossa, Drunken Sailor and Ein Prosit
+ * - Browse all 8 sponsor anthems + the title waltz, the song of the lobby, Drunken Sailor and Ein Prosit
  * - Live Lall-Mode BAC cycling (0.0 -> 3.0) + 6 interactive SFX pads
  * - Full keyboard, mouse, touch & gamepad support
  */
@@ -20,7 +20,8 @@ import { drawSpeakers } from './wings.js';
 const BONUS_TRACKS = [
     ['einzug', 'GLADIATORS', 'CIRCUS MARCH'],
     ['title_waltz', 'TITLE WALTZ', 'SCHUNKEL 3/4'],
-    ['bossa_noagerl', 'BOSSA NOAGERL', 'LOBBY LOUNGE'],
+    ['funiculi', 'FUNICULÌ FUNICULÀ', 'WHO ARE YOU?'],
+    ['bossa_noagerl', 'BOSSA NOAGERL', 'AFTER HOURS'],
     ['intro_theme', 'DRUNKEN SAILOR', 'SEA SHANTY'],
     ['ein_prosit', 'EIN PROSIT', 'WORLD RECORD'],
     ['bier_her', 'BIER HER!', 'MASS LIFT'],

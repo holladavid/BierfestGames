@@ -45,6 +45,10 @@ export const LEADS = {
     organ: { // a barrel organ: the timer voice an octave above is its second row of pipes, and somebody turns the crank
         volume: [11, 14, 15, 15, 14, 13, 14], loop: 2, vibrato: { delay: 3, period: 8, depth: 0.16 }, sid: { ratio: 2.004, drop: 3 }, always: true
     },
+    solo: { // the hero of the evening: slides from note to note, and the vibrato takes its time
+        volume: [13, 15, 15, 15, 14, 14, 14, 14, 13], pitch: [-0.5, -0.2], glide: 2,
+        vibrato: { delay: 8, period: 7, depth: 0.34 }, sid: { ratio: 1.012, drop: 4 }, always: true
+    },
     lead: { volume: [13, 14, 13] }
 };
 
