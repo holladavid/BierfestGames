@@ -88,7 +88,7 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 ### Disziplin 3: „Zuprosten“ (*Table Four*)
 *Fünf Gäste, fünf Sprachen, fünf Bräuche: zuhören, antworten, und austrinken, wie es sich dort gehört.*
 
-> **Stand:** spielbar, `js/disciplines/table-four/`, **im Aufbau**. Was ein Trinkspruch ist, steht ohne Bild und Ton in `Toast.js`, die fünf Bräuche in `customs.js`, wer wen wann ruft in `evening.js`, die fünf in `guests.js`, der Ablauf in `TableFourRun.js`. Was sie nebenbei miteinander treiben, ist `company.js`, Holz und Tischtuch `table.js`, die Gefäße aus der Nähe `bigVessels.js`. Geprüft in `tests/table-four.test.mjs`, die simulierten Spieler sind in `tests/toast-bots.mjs`. Es fehlen noch: die Fliege, die Tuba und die acht Tricks.
+> **Stand:** spielbar, `js/disciplines/table-four/`, **im Aufbau**. Was ein Trinkspruch ist, steht ohne Bild und Ton in `Toast.js`, die fünf Bräuche in `customs.js`, wer wen wann ruft in `evening.js`, die fünf in `guests.js`, der Ablauf in `TableFourRun.js`. Was sie nebenbei miteinander treiben, ist `company.js`, Holz und Tischtuch `table.js`, die Gefäße aus der Nähe `bigVessels.js`, was am Tisch geredet wird `gossip.js`, die Fliege `fly.js`. Geprüft in `tests/table-four.test.mjs`, die simulierten Spieler sind in `tests/toast-bots.mjs`. Es fehlen noch die acht Tricks.
 
 *   **Wer da sitzt:** Fünf Fahrgäste aus dem Bus von 1962. Er hat wie immer nicht gehalten, sie sind trotzdem ausgestiegen. Sie wissen genau, was sie tun; Mühe geben muss sich das Dorf. Jeder trägt, was er von daheim mitgebracht hat, und niemand spricht gebrochen.
 
@@ -122,17 +122,24 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
     *   Woher das kommt: [Lüttje Lage](https://www.hannover.de/Kultur-Freizeit/Freizeit-Sport/Feste-Saisonales/Schützenfest-Hannover/Geschichte-und-Traditionen/Lüttje-Lage-trinken-ohne-zu-kleckern), [Zählen und tiefer Anstoßen](https://vietcetera.com/en/wine-in-vietnam-a-timeless-spirit-in-a-changing-world), [Trinkhorn](https://madloba.info/en/faq/wine-and-alcohol/georgian-drinking-horn-kantsi/), [der Blick davor und danach](https://fatherly.com/life/skal-toasting-like-a-swede), [Masu, Kante oder Ecke](https://media.jreast.co.jp/articles/5698). Die Luftblase, das Eis an der Nase und der letzte Tropfen für den Zimmermann sind von uns.
 *   **Von Runde zu Runde** wird es gemeiner, für alle gleich (`COURSE`):
 
-    | Runde | Finten | Bierdeckel |
-    | :--- | :--- | :--- |
-    | 1 | keine | Wort und Bild |
-    | 2 | eine | Wort und Bild |
-    | 3 | eine oder zwei | nur noch das Wort, das Bild hat das Bier weggewaschen |
-    | 4 | eine oder zwei | fallen erst mit dem Ruf auf den Tisch |
-    | 5 | eine bis drei | dazu ein echter Trinkspruch von anderswo, der fast genauso aussieht: *Proost, Gan bei, Geia mas, Sláinte, Uno, dos, tres* |
+    | Runde | Finten | Bierdeckel | Dazu |
+    | :--- | :--- | :--- | :--- |
+    | 1 | keine | Wort und Bild | jeder wird begrüßt |
+    | 2 | eine | Wort und Bild | die Fliege und die Tuba |
+    | 3 | eine oder zwei | nur noch das Wort, das Bild hat das Bier weggewaschen | Opa liest vor, und wer wartet, sagt vor |
+    | 4 | eine oder zwei | fallen erst mit dem Ruf auf den Tisch | |
+    | 5 | eine bis drei | dazu ein echter Trinkspruch von anderswo, der fast genauso aussieht: *Proost, Gan bei, Geia mas, Sláinte, Uno, dos, tres* | |
 
-*   **Geselligkeit:** Solange nichts zu tun ist, brechen die fünf Brezen und teilen sie, stoßen miteinander an, erzählen sich den Witz mit dem Bus, füttern Opa mit Hering und prüfen das Holz. Ist ein Glas leer, wird genickt, auf die Schulter geklopft und auf den Tisch gehauen, dass alles hüpft. Bei einem Patzer macht Opa ein Auge auf. Unterm Tischtuch schaut Waldi nach, ob eine Breze herunterfällt.
+*   **Das Haus redet mit.** Vier Störungen, und hinter jeder steckt etwas, das man lernen kann:
+    *   **Die Fliege** (`fly.js`) spaziert über die Bierdeckel, solange man lauert, und putzt sich die Hände. Ruft jemand, fliegt sie Opa auf die Nase und bleibt dort sitzen. Sie lenkt ab und verrät nichts.
+    *   **Die Tuba** grüßt mit `TUUUT!` das Horn als Kollegen. Sie tut das **nur vor Giorgi** und immer als Letzte: Wer das merkt, weiß ab Runde 2, was gleich kommt.
+    *   **Opa** liest im Schlaf aus dem Sprachführer von 1954 vor (`KANPAI... ZZZ`), und zwar eines der beiden Wörter, die gleich auf dem Tisch liegen. Das richtige oder das andere. Gedrückt werden darf trotzdem erst bei Gold. Sagt man das falsche, kommt von ihm `WRONG PAGE!`.
+    *   **Wer wartet, sagt vor** (`hearsay()`): ab Runde 3 ruft einer hinter der Bank `LEFT!` oder `RIGHT!`, gut eine halbe Sekunde nach dem Ruf. In 65 von 100 Fällen stimmt es. Wer selbst liest, ist schneller als jeder Zuruf. Beim Trinken gibt es Ratschläge, und die stimmen immer (`LISTEN TO IT!`). Wer ruft, steht neben der goldenen Blase und nie darunter (`whoShouts()`). Allein ist es still.
+    *   Der Walzer wird je Runde um 3,5 % schneller. Bei 14 % ist Schluss, denn untergehakt muss man noch mitkommen.
+
+*   **Geselligkeit:** Beim ersten Mal wird jeder begrüßt, und zwar so, wie er aussieht (`WELCOMES`, sechzehn Stück): Den Girgl mustert Hinnerk (`THAT IS MY HAT.`), zum Alois sagt er `THE BUS IS GONE.`, und der hat zum Bus mit jedem der fünf ein eigenes Wort (`ANSWERS`). Beim Schunkeln singt der ganze Tisch die Melodie mit, auf Vokale, denn den Text kann keiner mehr. Solange nichts zu tun ist, brechen die fünf Brezen und teilen sie, stoßen miteinander an, erzählen sich den Witz mit dem Bus, füttern Opa mit Hering und prüfen das Holz. Ist ein Glas leer, wird genickt, auf die Schulter geklopft und auf den Tisch gehauen, dass alles hüpft. Bei einem Patzer macht Opa ein Auge auf. Unterm Tischtuch schaut Waldi nach, ob eine Breze herunterfällt.
 *   **Wertung:** `1,4 + 8,6 · e^(−(t − 11,6) / 8)` für die Summe aller fünf, höchstens 10,0. Zu früh, falsch und unhöflich haben schon Zeit gekostet, darum zählen für die Jury zwei davon als ein Fehler, und mehr als drei werden es nie (`stainsOf`). Startwert des Weltrekords: 12,2 s.
-*   **Wie lange brauchen sie?** Simulierte Spieler (Mitte, nüchtern / mit 0,5 ‰): erste Runde 22,4 / 21,4 s, Partygast 18,1 / 17,0 s, Stammgast 14,8 / 13,5 s, Champion 13,3 / 12,0 s. Den Brauch verpassen in der ersten Runde je nach Gast ein Viertel (Hinnerk, Astrid) bis gut drei Viertel (das Horn will es dreimal), ein Champion fast nie. Wer nur hämmert, zahlt für jeden Trinkspruch mehr als anderthalb Sekunden drauf. Ein Trinkspruch dauert mit allem Drum und Dran knapp neun Sekunden, ein voller Tisch knapp drei Minuten, einer allein eine Dreiviertelminute.
+*   **Wie lange brauchen sie?** Simulierte Spieler (Mitte, nüchtern / mit 0,5 ‰): erste Runde 22,8 / 21,9 s, Partygast 18,1 / 17,1 s, Stammgast 15,1 / 13,8 s, Champion 13,3 / 12,0 s. Den Brauch verpassen in der ersten Runde je nach Gast ein Viertel (Hinnerk, Astrid) bis gut drei Viertel (das Horn will es dreimal), ein Champion fast nie. Wer nur hämmert, zahlt für jeden Trinkspruch mehr als anderthalb Sekunden drauf. Ein Trinkspruch dauert mit allem Drum und Dran knapp neun Sekunden, ein voller Tisch rund drei Minuten, einer allein eine Dreiviertelminute.
 *   **Alkohol-Auswirkung:** **+0,3 ‰**, fünf kleine. Gefragt sind **Ausdauer** (es läuft schneller) und **Technik** (Gold dauert kürzer). Bis etwa 0,5 ‰ gewinnt man damit gut eine Sekunde.
 
 ### Disziplin 4: „Fingerhakeln“ (*Finger Pull*)

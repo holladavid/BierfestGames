@@ -1,9 +1,12 @@
 import DisciplineRun from '../DisciplineRun.js';
 import Festzelt from '../../shared/tent/Festzelt.js';
 import * as voices from '../../shared/tent/tentSounds.js';
+import { playGold } from '../../shared/trickSounds.js';
 import WarmUp from '../../shared/WarmUp.js';
 import { getLook } from '../../shared/athlete/looks.js';
+import { whoShouts } from './company.js';
 import { ROUNDS, seating, sides, toastFor } from './evening.js';
+import { ANSWERS, TIPS, WELCOMES, hearsay } from './gossip.js';
 import { guestBy } from './guests.js';
 import { drawHud } from './hud.js';
 import { TONES, drawScene } from './scene.js';
@@ -20,7 +23,12 @@ const FINALE = 2.4;             // s until the card
 const LINKS = 0.55;             // s after a toast until everybody is arm in arm again
 
 // The song: "Trink, trink". It goes on where it has stopped, as if nothing had happened.
-const SONG = { id: 'title_waltz', bpm: 170, bar: 3, beats: 192, quieter: 0.62, lookAhead: 0.25 };
+// Every round a little faster, and by the last one everybody has to hold on to everybody.
+const SONG = { id: 'title_waltz', bpm: 170, bar: 3, beats: 192, quieter: 0.62, lookAhead: 0.25, hurries: 0.035 };
+/** "Trink, trink, Brüderlein trink": the vowels of it, one for every note of the melody. That is all that can be understood of six people. */
+const SUNG = 'iiieaiaoioeuau';
+const GREETED = 1.35;           // s arm in arm at least when somebody sits down for the first time: one of them has something to say
+const TIPSTERS = 2;             // from this round on (0 is the first) those behind the bench know better
 
 /** What they think of it: if all was well, if it was another language or too early, and if the custom was missed. */
 export const SAYS = {
@@ -64,6 +72,10 @@ export default class TableFourRun extends DisciplineRun {
         this.gulps = 0;
         this.stains = this.players.map(() => []); // colours on everybody's shirt
         this.whispers = false;   // the neighbour still has to say what it would have been
+        this.welcome = null;     // [who, what] while somebody sits there for the first time
+        this.prompt = null;      // what is called out from behind the bench: { who, says, from, until }
+        this.sung = 0;           // notes so far
+        this.note = null;        // ...and the last one of them
         this.coach = false;      // training: grandpa is somewhere else in the picture
         this.enter(PHASE.COMES);
     }
@@ -82,6 +94,8 @@ export default class TableFourRun extends DisciplineRun {
     get friend() { return this.caller === 'giorgi' ? 'astrid' : this.caller === 'astrid' ? 'giorgi' : this.turn % 2 ? 'astrid' : 'giorgi'; }
     /** Everybody is arm in arm. */
     get arms() { return this.playing && (this.phase === PHASE.SWAY || this.phase === PHASE.COMES || (this.phase === PHASE.DOWN && this.age > LINKS)); }
+    /** How fast they play it. */
+    get pace() { return 1 + this.round * SONG.hurries; }
     get strokes() { return this.toasts[this.current].length; }
     /** s that have been owed since before the call. */
     get owes() { return this.phase === PHASE.TOAST && this.toast?.does === DOES.LURK && this.toast.clock > 0; }
@@ -107,6 +121,7 @@ export default class TableFourRun extends DisciplineRun {
         const track = this.musicPlayer?.getTrack?.(SONG.id);
         if (!track) return;
         this.musicPlayer.playTrack({ ...track, gain: (track.gain ?? 1) * SONG.quieter }, 0, { loop: true, startAtBeat: this.beat, lookAhead: SONG.lookAhead });
+        this.musicPlayer.setPace?.(this.pace);
     }
 
     /** In the middle of the song, but never in the middle of a bar. */
@@ -121,7 +136,9 @@ export default class TableFourRun extends DisciplineRun {
         this.player = this.players[this.current];
         this.ritual = this.round === 0 && look && !this.again ? new WarmUp({ look, kind: null, short: true, synth: this.synth }) : null;
         if (this.players.length > 1) this.say(`${this.player.name.slice(0, 10)}, SIT DOWN!`, 1.4);
-        this.swayFor = SWAYS[0] + Math.random() * (SWAYS[1] - SWAYS[0]);
+        this.welcome = this.round === 0 && !this.again ? WELCOMES[look] ?? null : null;
+        this.swayFor = this.welcome ? GREETED : SWAYS[0] + Math.random() * (SWAYS[1] - SWAYS[0]);
+        this.prompt = null;
         this.toast = null;
         this.enter(PHASE.COMES);
     }
@@ -133,10 +150,28 @@ export default class TableFourRun extends DisciplineRun {
         const song = this.playing && this.musicPlayer?.isPlaying && this.musicPlayer.currentTrackId === SONG.id ? this.musicPlayer : null;
         this.wasBeat = this.beat;
         if (song?.synth?.ctx) this.beat = song.getCurrentBeat();
-        else if (this.playing) this.beat = (this.beat + (dt * SONG.bpm) / 60) % SONG.beats;
+        else if (this.playing) this.beat = (this.beat + (dt * SONG.bpm * this.pace) / 60) % SONG.beats;
+        const notes = song?.getNotes() ?? null;
+        if (this.arms) this.sing(notes);
         const { does } = this.toast ?? {};
         const drinks = this.phase === PHASE.TOAST && does === DOES.DRINK;
-        this.tent.update(dt, { heat: drinks ? 0.62 : this.phase === PHASE.TOAST ? 0.05 : 0.2, notes: song?.getNotes() ?? null, beat: this.arms || this.phase === PHASE.RITUAL ? this.beat : null });
+        this.tent.update(dt, { heat: drinks ? 0.62 : this.phase === PHASE.TOAST ? 0.05 : 0.2, notes: this.honks() ?? notes, beat: this.arms || this.phase === PHASE.RITUAL ? this.beat : null });
+    }
+
+    /** Everybody who is arm in arm sings along, more or less. */
+    sing(notes) {
+        const { melody = null } = notes ?? {};
+        const same = !melody || (this.note && melody.midi === this.note.midi && melody.age >= this.note.age);
+        this.note = melody && { midi: melody.midi, age: melody.age };
+        if (same) return;
+        sounds.playSing(this.synth, melody.midi, SUNG[this.sung % SUNG.length]);
+        this.sung++;
+    }
+
+    /** The tuba on the stage has seen a horn. */
+    honks() {
+        const { feint, does, quiet } = this.phase === PHASE.TOAST && this.toast ? this.toast : {};
+        return does === DOES.LURK && feint?.who === 'tuba' ? { low: { role: 'bass', inst: 'brass', midi: 41, age: (quiet - feint.at) % 0.5 } } : null;
     }
 
     play(dt, input) {
@@ -190,7 +225,10 @@ export default class TableFourRun extends DisciplineRun {
         const { guest, mats, late } = toast.plan;
         if (news === 'feint') {
             this.shamed = false;
-            sounds.playFeint(synth, guestBy(toast.feint.who), toast.feint.how);
+            const { who, how } = toast.feint;
+            if (who === 'tuba') sounds.playTuba(synth);
+            else if (who === 'opa') sounds.playMumble(synth);
+            else sounds.playFeint(synth, guestBy(who), how);
         } else if (news === 'early') {
             this.shamed = true;
             this.shame = this.time + 0.75;
@@ -203,10 +241,12 @@ export default class TableFourRun extends DisciplineRun {
             this.shamed = false;
             this.say('', 0);
             tent.react('lean', 9);
-            sounds.playGold(synth);
+            sounds.playRises(synth);
             sounds.playCall(synth, guest);
             sounds.playServed(synth, guest.vessel);
             if (late) sounds.playMats(synth);
+            if (toast.plan.fly !== null) sounds.playBuzz(synth, toast.plan.fly);
+            if (this.round >= TIPSTERS) this.shoutFrom(hearsay(toast.plan.side), 0.55 + Math.random() * 0.25, 0.8);
         } else if (news === 'wrong') {
             this.answered = mats[toast.answer].word;
             this.woken = this.time + 1.5;
@@ -214,10 +254,14 @@ export default class TableFourRun extends DisciplineRun {
             this.say(`THAT IS ${mats[toast.answer].tongue}!`, 1.5);
             tent.react('groan', 1.2);
             sounds.playWrong(synth);
+            sounds.playMumble(synth, 0.3);
         } else if (news === 'slow') {
             this.say('SAY SOMETHING!', 1);
         } else if (news === 'beat') sounds.playBeat(synth, guest, toast.beat);
-        else if (news === 'gold') { if (!toast.custom.counts || toast.does !== DOES.CLINK) sounds.playNow(synth); }
+        else if (news === 'gold') {
+            this.prompt = null; // "not yet" is over
+            if (!toast.custom.counts || toast.does !== DOES.CLINK) playGold(synth);
+        }
         else if (news === 'fumble') {
             sounds.playFumble(synth);
             this.say(`NOT YET! +${FUMBLE.toFixed(1)}`, 0.7);
@@ -227,6 +271,8 @@ export default class TableFourRun extends DisciplineRun {
             if (!toast.custom.counts) sounds.playCall(synth, { voice: guest.voice.map(([vowel, , length, pause]) => [vowel, own, Math.min(0.12, length), pause]), seat: ME }, { volume: 0.18 });
             if (!toast.custom.counts) sounds.playClink(synth, guest.vessel, 0.13);
             tent.react('toast', 0.6);
+            this.prompt = null;
+            if (this.round && Math.random() < 0.5) this.shoutFrom(TIPS[guest.vessel], 0.75, 0.9);
             if (!toast.faults.wrong && toast.reacted !== null && toast.reacted < 0.6) this.say('LIKE A NATIVE!', 1);
         } else if (news === 'lifts') tent.react(null, 0);
         else if (news === 'empty') this.putDown();
@@ -251,9 +297,20 @@ export default class TableFourRun extends DisciplineRun {
         tent.react('groan', 0.5);
     }
 
+    /** One of those who wait has an opinion: in so many seconds from now, and for so long. */
+    shoutFrom(says, after, lasts) {
+        const k = whoShouts(this.players.length - 1, this.toast.plan.guest);
+        if (k === null) return;
+        this.prompt = { who: `waits ${k}`, says, from: this.time + after, until: this.time + after + lasts, heard: false };
+    }
+
     /** Everything around the toast that takes its time: shame, whispering, and every mouthful can be heard. */
     goAlong() {
-        const { toast } = this;
+        const { toast, prompt } = this;
+        if (prompt && !prompt.heard && this.time >= prompt.from) {
+            prompt.heard = true;
+            sounds.playShout(this.synth, prompt.says);
+        }
         if (this.shamed && this.time > this.shame) {
             this.shamed = false;
             this.tent.react('breath', Infinity);
@@ -285,7 +342,7 @@ export default class TableFourRun extends DisciplineRun {
         const { early, wrong, slow, custom } = toast.faults;
         const good = !toast.mistakes;
         this.toasts[current].push({ guest: guest.id, seconds: toast.clock, early, wrong: wrong + slow, custom, reacted: toast.reacted });
-        this.last = { guest, good, says: SAYS[guest.id][good ? 0 : custom ? 2 : 1], met: guest.vessel === 'shot' && toast.result?.what === 'custom' };
+        this.last = { guest, good, says: (good && ANSWERS[this.player.look]?.[guest.id]) || SAYS[guest.id][good ? 0 : custom ? 2 : 1], met: guest.vessel === 'shot' && toast.result?.what === 'custom' };
         this.thump = this.time;
         this.pretzels = 1 + ((this.turn + 2) % 3);
         if (!custom) this.say(`${toast.clock.toFixed(1)} s`, 1);
@@ -341,8 +398,9 @@ export default class TableFourRun extends DisciplineRun {
     }
 
     render(ctx) {
-        this.withShake(ctx, () => drawScene(ctx, this));
-        drawHud(ctx, this);
+        let at = null;
+        this.withShake(ctx, () => { at = drawScene(ctx, this); });
+        drawHud(ctx, this, at);
         this.particles.draw(ctx);
     }
 

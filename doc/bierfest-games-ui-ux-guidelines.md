@@ -154,7 +154,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
    * **Good / Ready / High Score (`>= 8.0`):** Bright Atari green (`[0, 7, 1]` / `#00FF00`)
    * **Primary / Highlight / Medium Score (`5.0–7.9`):** Gold / Amber (`[7, 6, 1]` / `[7, 5, 0]`)
    * **Warning / Penalty / Low Score (`< 5.0`):** Red (`[7, 0, 0]` / `[7, 2, 2]`)
-   * **Now or never:** a **gold barrel** with a word in it (`JERK!`, `NOW!`, `GULP!`), through `calls` of `drawActionButtons()`. Gold means the same everywhere, so nothing else may turn a barrel gold. What the button does otherwise is on the wooden board below it (`subs`).
+   * **Now or never:** a **gold barrel** with a word in it (`JERK!`, `NOW!`, `GULP!`), through `calls` of `drawActionButtons()`. Gold means the same everywhere, so nothing else may turn a barrel gold. It also **sounds** the same everywhere: `playGold(synth, pan)` in `js/shared/trickSounds.js`, once, at the moment it turns, on the side of the thumb it is for. What the button does otherwise is on the wooden board below it (`subs`).
    * **Disabled / Wait Controls:** Dimmed (`opacity: 0.35`, `#555555`)
 6. **Subtle Tactile Polish:** Gentle haptic tick (`navigator.vibrate?.(8)`) on mobile button press (silently skipped where unsupported).
 

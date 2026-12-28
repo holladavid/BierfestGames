@@ -1,11 +1,11 @@
 import DisciplineRun from '../DisciplineRun.js';
-import { playClink } from '../../shared/trickSounds.js';
+import { playClink, playGold } from '../../shared/trickSounds.js';
 import { playGasp, playGroan, playOvation, playYuck } from '../../shared/tent/tentSounds.js';
 import { perkIdOf } from '../../shared/athlete/perks.js';
 import Runner, { DOES } from './Runner.js';
 import { KINDS, LONG, MANY, SHORT, dice } from './course.js';
 import { FALLS } from './finish.js';
-import { drawHud } from './hud.js';
+import { callsFor, drawHud } from './hud.js';
 import { drawRitualFrame, drawScene, poseOf, prepare } from './scene.js';
 import { BACK, ENDS, STOPS, TURNS } from './stations/Ride.js';
 import * as noises from './stations/sounds.js';
@@ -67,6 +67,7 @@ export default class FairRun extends DisciplineRun {
         this.official = !this.course.short;     // no world records on the short one
         this.steps = 0;
         this.next = { heart: 0, hopp: 0, note: 0, gulp: 0, trick: 0 };
+        this.golden = [false, false]; // barrels
         this.drops = 0;
         this.returns = false;           // the chairoplane goes backwards
         this.pan = 0;                   // px that the picture is still behind
@@ -115,6 +116,9 @@ export default class FairRun extends DisciplineRun {
         if (news.includes('leaves')) this.pan = before - runner.x;
         else this.pan = Math.sign(this.pan) * Math.max(0, Math.abs(this.pan) - PANS * dt);
         news.forEach((what) => this.hear(what, station?.rules));
+        const golden = callsFor(runner.station).map(Boolean);
+        golden.forEach((now, side) => { if (now && !this.golden[side]) playGold(synth, side ? 0.4 : -0.4); });
+        this.golden = golden;
         this.gulp(dt);
         this.carryOn(dt);
         this.note(dt);

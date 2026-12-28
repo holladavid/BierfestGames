@@ -7,7 +7,7 @@ export { playChirp } from '../../shared/tent/morningSounds.js';
 // gurgle, and steps on the gravel by which one can tell who is coming. `side` is 0 or 1: whose can it is.
 
 const dry = { echo: 0 };
-const panOf = (side) => (side ? 0.5 : -0.5);
+export const panOf = (side) => (side ? 0.5 : -0.5);
 const panned = (side) => ({ echo: 0, pan: panOf(side) });
 
 /** One from the pallet, each. */
@@ -58,13 +58,6 @@ export function playGlug(synth, side, left = 1, full = 0) {
     synth.playTone(from * 1.498, now + 0.04, 0.035, 0.11, 0, 'whistle', null, 0, panned(side));
     synth.playNoise(now, 0.07, 0.08, null, 900 + (1 - left) * 700, 'bandpass', 4, panOf(side));
     if (full > 0.7) synth.playTone(1500 + full * 900, now + 0.05, 0.03, 0.07, 0, 'lead', null, 0, panned(side));
-}
-
-/** Gold: now. */
-export function playNow(synth, side) {
-    const now = at(synth, 0);
-    if (now === null) return;
-    [1568, 2093].forEach((freq, i) => synth.playTone(freq, now + i * 0.03, 0.11, 0.13, 0, 'marimba', null, 0, panned(side)));
 }
 
 /** Through the nose, and quickly: the can is on its way up again. */

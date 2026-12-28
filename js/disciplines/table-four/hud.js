@@ -7,6 +7,7 @@ import { board, drawActionButtons } from '../../shared/Hud.js';
 import { drawMat } from '../../shared/inn/paper.js';
 import { getLook } from '../../shared/athlete/looks.js';
 import { drawBigVessel, drawCount } from './bigVessels.js';
+import { drawTheFly } from './fly.js';
 import { drawn } from './table.js';
 import { DOES } from './Toast.js';
 
@@ -56,7 +57,7 @@ function mat(ctx, i, { word, vessel, right }, { kind, sketch, age, letter }) {
     ctx.font = 'bold 8px monospace';
     ctx.fillStyle = kind === 'gone' && !right ? rgb([5, 1, 1]) : '#000000';
     const base = lines.length > 1 ? y + 15 : picture ? y + 28 : y + 21;
-    lines.forEach((line, n) => drawText(ctx, line, x + (MAT.w >> 1) + (beside ? 7 : 0), base + n * 12, MAT.w - (beside ? 18 : 6)));
+    lines.forEach((line, n) => drawText(ctx, line, x + (MAT.w >> 1) + (beside ? 7 : lines.length > 1 ? 4 : 0), base + n * 12, MAT.w - (beside ? 18 : 6)));
     ctx.textAlign = 'left';
 }
 
@@ -138,13 +139,16 @@ function drinking({ custom, hands, moment }) {
     return ['HOLD=DRINK', moment ? 'NOW!' : ''];
 }
 
-export function drawHud(ctx, run) {
+/** `at`: where everybody's head is (drawCompany()): grandpa's is of interest to the fly. */
+export function drawHud(ctx, run, at) {
     const { phase, toast, time } = run;
     if (phase === 'OVER') return;
     const plays = phase === 'TOAST' && toast;
     const does = plays ? toast.does : null;
     if ([DOES.CLINK, DOES.DRINK, DOES.LOOK].includes(does) || (phase === 'DOWN' && run.age < LINGERS)) drawPanel(ctx, run);
     else drawMats(ctx, run);
+    const nose = at?.get('opa')?.head;
+    drawTheFly(ctx, run, MAT.x.map((x) => [x, MAT.y, MAT.w, MAT.h]), nose ? { x: nose.x + 5, y: nose.y + 6 } : null);
     const { a, b } = view.buttons;
     const drinks = does === DOES.CLINK || does === DOES.DRINK;
     const { moment = null, custom = null } = plays ? toast : {};

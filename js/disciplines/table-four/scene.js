@@ -8,6 +8,8 @@ import { ENDS, ME, drawTable, drawThings, drawn, standing } from './table.js';
 import { DOES } from './Toast.js';
 
 const SLIDES = 0.24;            // s for a full glass from the other end of the table
+/** The top of the tuba on the stage, between Mr Tanaka and grandpa. */
+const BELL = { x: 268, y: 80 };
 const HINTS = 1.1;              // s that a guest says what belongs to it
 /** What it looks like once it is on somebody's shirt. */
 export const TONES = { lage: [6, 6, 5], tumbler: [7, 6, 1], kantsi: [5, 0, 2], shot: [6, 6, 4], masu: [5, 6, 6] };
@@ -67,23 +69,40 @@ function drawGaze(ctx, { last, phase, age, time }, at) {
     }
 }
 
-/** Who says what: only ever one of them, and gold only if it is meant for you. */
+/** Who says what. Gold only if it is meant for you, and nobody talks where somebody else is talking already. */
 function drawTalk(ctx, run, at) {
-    const { phase, toast, age } = run;
-    const over = (id, text, gold = false, pops = 0) => {
-        const { head } = at.get(id) ?? {};
-        if (head) drawSpeech(ctx, text, head.x + 7, head.y - (guestBy(id)?.crown ?? 11) - 1, gold, pops);
+    const { phase, toast, age, prompt, time } = run;
+    const taken = [];
+    const over = (id, text, how = {}) => {
+        const head = id === 'tuba' ? BELL : at.get(id)?.head;
+        if (head) drawSpeech(ctx, text, head.x + 7, head.y - (id === 'tuba' ? 0 : guestBy(id)?.crown ?? (how.far ? 9 : 11)) - 1, { ...how, taken });
     };
     if (phase === 'TOAST' && toast) {
         const { does, feint, plan } = toast;
+        const { guest } = plan;
         if (does === DOES.LURK && run.shamed) over('me', run.answered ?? 'PROST?');
         else if (does === DOES.LURK && feint) over(feint.who, feint.says);
-        else if (does === DOES.CALL || (does === DOES.WRONG && toast.age > 0.75)) over(does === DOES.CALL ? plan.guest.id : run.friend, plan.guest.word, does === DOES.CALL, does === DOES.CALL && toast.age < 0.08 ? 3 : 0);
-        else if (does === DOES.WRONG) over('me', run.answered);
-        else if (does === DOES.CLINK) over('me', plan.guest.word, true);
-        else if (does === DOES.LOOK) over(plan.guest.id, plan.guest.hint);
-        else if (does === DOES.DRINK && !plan.guest.hint.startsWith('AND') && toast.age < HINTS) over(plan.guest.id, plan.guest.hint);
-    } else if (phase === 'DOWN' && run.last?.says && age < 0.95) over(run.last.guest.id, run.last.says);
+        else if (does === DOES.CALL) over(guest.id, guest.word, { gold: true, pops: toast.age < 0.08 ? 3 : 0 });
+        else if (does === DOES.WRONG && toast.age > 0.75) over(run.friend, guest.word);
+        else if (does === DOES.WRONG) {
+            over('me', run.answered);
+            over('opa', 'WRONG PAGE!');
+        } else if (does === DOES.CLINK) over('me', guest.word, { gold: true });
+        else if (does === DOES.LOOK || (does === DOES.DRINK && guest.vessel !== 'shot' && toast.age < HINTS)) over(guest.id, guest.hint);
+        if (prompt && time >= prompt.from && time < prompt.until) over(prompt.who, prompt.says, { far: true });
+    } else if (phase === 'SWAY' && run.welcome && age > 0.15) over(...run.welcome);
+    else if (phase === 'DOWN' && run.last?.says && age < 0.95) over(run.last.guest.id, run.last.says);
+}
+
+/** Whoever lives in the tuba has been woken by it as well. */
+function drawTuba(ctx, { toast, time }) {
+    if (toast?.does !== DOES.LURK || toast.feint?.who !== 'tuba') return;
+    const shakes = Math.floor(time * 20) % 2;
+    for (const dx of [-2, 2]) {
+        box(ctx, '#000000', BELL.x + 6 + dx - 1, BELL.y + 3, 3, 3);
+        box(ctx, '#FFFFFF', BELL.x + 6 + dx, BELL.y + 3 + shakes, 1, 2);
+    }
+    for (let i = 0; i < 3; i++) for (const side of [-1, 1]) box(ctx, i % 2 ? [7, 6, 1] : '#FFFFFF', BELL.x + 7 + side * (9 + i * 4 + shakes * 2), BELL.y + 2 - i * 2, 2, 1);
 }
 
 /** The whole picture, from the band to the tablecloth. */
@@ -91,6 +110,7 @@ export function drawScene(ctx, run) {
     const { tent, time, thump } = run;
     const hops = thump && time - thump < 0.16 ? 3 - Math.floor((time - thump) / 0.055) : 0;
     tent.drawBack(ctx);
+    drawTuba(ctx, run);
     const { at, hands } = drawCompany(ctx, run);
     drawTable(ctx);
     drawThings(ctx, drawn(time), { hops, full: run.pretzels, strokes: run.strokes });

@@ -17,7 +17,7 @@ export function playCall(synth, { voice, seat }, { delay = 0, volume = 0.21, sof
 }
 
 /** ...and the bell in it: this one is meant for you. */
-export function playGold(synth) {
+export function playRises(synth) {
     const now = at(synth, 0);
     if (now === null) return;
     [1319, 1976].forEach((freq, i) => synth.playTone(freq, now + i * 0.035, 0.16, 0.15, 0, 'marimba', null, 0, dry));
@@ -41,14 +41,17 @@ export function playMats(synth) {
     [0, 0.06].forEach((after, i) => synth.playNoise(now + after, 0.04, 0.42, null, i ? 1350 : 1150, 'bandpass', 1.6));
 }
 
+/** Traditional, Sweden, first heard of in an operetta of the 1840s: "Helan går, sjung hopp..." [semitones above C, eighths from the start, how long]. */
+const HELAN = [[4, 0, 1.6], [7, 1.6, 1.6], [0, 3.2, 1.6], [4, 5, 0.5], [2, 5.6, 0.8], [2, 6.4, 0.4]];
+
 /** Somebody does something, and it has nothing to do with you. */
 export function playFeint(synth, { voice, seat }, how) {
     const now = at(synth, 0);
     const pan = panOf(seat);
     if (now === null) return;
     const [[vowel, pitch]] = voice;
-    if (how === 'hums') {
-        [523, 587, 659, 587].forEach((freq, i) => synth.playTone(freq, now + i * 0.2, 0.18, 0.1, 0, 'whistle', null, 0, { echo: 0, pan }));
+    if (how === 'hums') { // the first line of "Helan går", as far as she gets
+        for (const [semitones, beat, long] of HELAN) synth.playTone(523.25 * 2 ** (semitones / 12), now + beat * 0.15, long * 0.14, 0.12, 0, 'whistle', null, 0, { echo: 0, pan });
         return;
     }
     if (how === 'polishes') {
@@ -137,13 +140,6 @@ export function playStroke(synth) {
     for (let i = 0; i < 3; i++) synth.playNoise(now + i * 0.025, 0.03, 0.2, null, 2600 + i * 300, 'bandpass', 2.4);
 }
 
-/** Gold: that thumb, now. */
-export function playNow(synth) {
-    const now = at(synth, 0);
-    if (now === null) return;
-    [1568, 2093].forEach((freq, i) => synth.playTone(freq, now + i * 0.03, 0.11, 0.16, 0, 'marimba', null, 0, dry));
-}
-
 /** One beat of the count, in her voice and on glass; the last one is where the glasses meet. */
 export function playBeat(synth, { voice, seat }, beat) {
     const [vowel, pitch] = voice[beat];
@@ -207,4 +203,42 @@ export function playFumble(synth) {
     if (now === null) return;
     synth.playTone(185, now, 0.07, 0.2, 0, 'brass', null, 0, dry);
     synth.playNoise(now, 0.04, 0.3, null, 800, 'bandpass', 1.6);
+}
+
+/** Six people who sing the same note, or what they take for it; `vowel` is all that is left of the words. */
+export function playSing(synth, midi, vowel) {
+    const pitch = 440 * 2 ** ((midi - 69) / 12);
+    const low = pitch > 330 ? pitch / 2 : pitch; // nobody here is a soprano
+    shout(synth, 0, { pitch: low, to: low, length: 0.26, volume: 0.075, vowel, pan: -0.25, throats: [0.5, 0.998, 1.004], breath: 0.1 });
+    shout(synth, 0.02, { pitch: low, to: low, length: 0.24, volume: 0.06, vowel, pan: 0.3, throats: [1, 2.006, 1.995], breath: 0.1 });
+}
+
+/** The tuba has seen a colleague. */
+export function playTuba(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    for (const [after, length] of [[0, 0.16], [0.24, 0.5]]) {
+        for (const [freq, volume] of [[87, 0.2], [175, 0.18], [349, 0.12], [523, 0.07]]) synth.playTone(freq, now + after, length, volume, 0, 'brass', null, 0, { echo: 0, pan: 0.6 });
+        synth.playNoise(now + after, 0.05, 0.16, null, 420, 'bandpass', 2, 0.6);
+    }
+}
+
+/** Grandpa reads aloud, with his mouth on the page. */
+export function playMumble(synth, delay = 0) {
+    ['u', 'o', 'a', 'u'].forEach((vowel, i) => shout(synth, delay + i * 0.15, { pitch: 110 - i * 5, to: 98 - i * 4, length: 0.13, volume: 0.12, vowel, pan: 0.65 }));
+}
+
+/** The fly takes off from one of the mats. */
+export function playBuzz(synth, side) {
+    const now = at(synth, 0.05);
+    if (now === null) return;
+    for (let i = 0; i < 9; i++) { // an octave above a real one: a phone would not know that there is a fly
+        synth.playTone(494 + Math.sin(i * 1.3) * 52 + i * 18, now + i * 0.05, 0.05, 0.13 - i * 0.007, 0, 'lead', null, 0, { echo: 0, pan: (side ? 0.2 : -0.2) + i * 0.05 });
+    }
+}
+
+/** From behind the bench, and they all know better. */
+export function playShout(synth, text) {
+    const syllables = Math.min(4, Math.max(1, Math.round(text.length / 4)));
+    for (let i = 0; i < syllables; i++) shout(synth, i * 0.12, { pitch: 230 + ((text.charCodeAt(i) * 7) % 70), length: 0.09, volume: 0.1, vowel: 'eiao'[(text.charCodeAt(i * 2) || 0) % 4], pan: 0.2 });
 }

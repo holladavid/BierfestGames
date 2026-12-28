@@ -26,13 +26,13 @@ export default {
     trickTexts: {},
     judgeLines: {
         clara: {
-            wild: ['FIVE OUT OF FIVE!'], happy: ['QUICK EARS!'], fair: ['LISTEN. THEN DRINK.'], poor: ['WAS THAT DUTCH?'], awful: ['THEY WERE POLITE.']
+            wild: ['FIVE OUT OF FIVE!', 'BOTH THUMBS! YES!'], happy: ['QUICK EARS!', 'WELL TIMED!'], fair: ['LISTEN. THEN DRINK.', 'GOLD MEANS NOW!'], poor: ['WAS THAT DUTCH?', 'THAT WAS A TUBA.'], awful: ['THEY WERE POLITE.', 'CHANGE THAT SHIRT!']
         },
         dieter: {
-            wild: ['BOOK THEM A BUS!'], happy: ['MY KIND OF TABLE'], fair: ['I ONLY KNOW PROST'], poor: ['WHO IS ALL THAT?'], awful: ['EVEN I KNEW THAT']
+            wild: ['BOOK THEM A BUS!', 'IS THAT SEAT FREE?'], happy: ['MY KIND OF TABLE', 'WHAT IS IN THE BOX?'], fair: ['I ONLY KNOW PROST', 'I LIKE THE HORN.'], poor: ['WHO IS ALL THAT?', 'WASTE OF A KORN!'], awful: ['EVEN I KNEW THAT', 'THE FLY DID BETTER']
         },
         svetlana: {
-            wild: ['SO WORLDLY, DARLING'], happy: ['SO WELL TRAVELLED'], fair: ['A LITTLE ACCENT...'], poor: ['WRONG COUNTRY.'], awful: ['STAY AT HOME.']
+            wild: ['SO WORLDLY, DARLING', 'TOAST TO ME. NOW.'], happy: ['SO WELL TRAVELLED', 'THOSE EYES...'], fair: ['A LITTLE ACCENT...', 'WINE ON WHITE. BOLD.'], poor: ['WRONG COUNTRY.', 'YOUR NOSE IS BLUE.'], awful: ['STAY AT HOME.', 'POOR MR TANAKA.']
         }
     },
     coach: COACH,

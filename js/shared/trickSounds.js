@@ -8,6 +8,13 @@ export function at(synth, delay) {
     return synth.ctx ? synth.ctx.currentTime + delay : null;
 }
 
+/** Gold means now, on every barrel, and it rings the same everywhere: the ears are faster than the eyes. `pan`: whose barrel. */
+export function playGold(synth, pan = 0) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    [1568, 2093].forEach((freq, i) => synth.playTone(freq, now + i * 0.03, 0.11, 0.14, 0, 'marimba', null, 0, { echo: 0, pan }));
+}
+
 /** The regular: two mugs meet, twice. */
 export function playClink(synth, delay = 0) {
     const now = at(synth, delay);

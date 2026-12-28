@@ -1,5 +1,6 @@
 import DisciplineRun from '../DisciplineRun.js';
 import { TentHum, playOvation, playGroan } from '../../shared/tent/tentSounds.js';
+import { playGold } from '../../shared/trickSounds.js';
 import { perkIdOf } from '../../shared/athlete/perks.js';
 import Head from './burgl.js';
 import { STROKES } from './Drinker.js';
@@ -164,7 +165,7 @@ export default class CanStabRun extends DisciplineRun {
         tricks.forEach(({ side, id, how }) => this.showTrick(side, id, how));
         this.follow(dt);
         round.drinkers.forEach((drinker, side) => { // glug, glug, glug
-            if (drinker.golden && !this.next.gold[side]) sounds.playNow(synth, side);
+            if (drinker.golden && !this.next.gold[side]) playGold(synth, sounds.panOf(side));
             this.next.gold[side] = drinker.golden;
             if (!drinker.held || drinker.up < 1) return;
             this.next.glug[side] -= dt;

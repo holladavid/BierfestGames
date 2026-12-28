@@ -8,10 +8,12 @@ import { textWidth } from '../js/render/PixelFont.js';
 import { VESSELS } from '../js/shared/athlete/drinks/vessels.js';
 import { LOOKS } from '../js/shared/athlete/looks.js';
 import { COURSE, ROUNDS, seating, sides, toastFor } from '../js/disciplines/table-four/evening.js';
+import { ANSWERS, KNOWS, TIPS, WELCOMES, hearsay } from '../js/disciplines/table-four/gossip.js';
 import { GUESTS, guestBy } from '../js/disciplines/table-four/guests.js';
 import tableFour from '../js/disciplines/table-four/index.js';
 import { LABELS, linesOf } from '../js/disciplines/table-four/hud.js';
 import { SAYS, SIGNS, scoreOf, stainsOf } from '../js/disciplines/table-four/TableFourRun.js';
+import { waiting, whoShouts } from '../js/disciplines/table-four/company.js';
 import { CUSTOMS, patience } from '../js/disciplines/table-four/customs.js';
 import Toast, { DOES, EARLY, FUMBLE, LOST, PATIENCE } from '../js/disciplines/table-four/Toast.js';
 import { bodyAt } from '../js/shared/promille.js';
@@ -59,13 +61,68 @@ test('it gets a little meaner every round, and it is always possible to know bet
             assert.ok(plan.feints.length >= least && plan.feints.length <= most);
             seen.add(plan.feints.length);
             plan.feints.forEach((feint, i) => {
-                assert.ok(guestBy(feint.who).feint.says.includes(feint.says));
+                if (guestBy(feint.who)) assert.ok(guestBy(feint.who).feint.says.includes(feint.says));
                 assert.ok(feint.at >= (plan.feints[i - 1]?.until ?? 0) && feint.until < plan.callsAt - 0.45, 'one after the other, and then a moment of peace');
             });
             assert.ok(plan.callsAt >= 0.85 && plan.callsAt < 7, `${plan.callsAt}`);
         }
         assert.equal(seen.size, most - least + 1, `round ${round}`);
     }
+});
+
+test('the tuba only greets the horn, always, and always just before it', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+        const [guest, round] = [IDS[seed % 5], seed % ROUNDS];
+        const { feints } = toastFor({ guest, round, side: 0 }, seeded(seed));
+        const at = feints.findIndex(({ who }) => who === 'tuba');
+        if (guest === 'giorgi' && round) assert.equal(at, feints.length - 1, `round ${round}`);
+        else assert.equal(at, -1, `${guest} is no colleague of a tuba`);
+    }
+});
+
+test('grandpa reads one of the two words on the mats, the right one or the other', () => {
+    const read = { right: 0, wrong: 0 };
+    let all = 0;
+    for (let seed = 1; seed <= 600; seed++) {
+        const { feints, mats } = toastFor({ guest: IDS[seed % 5], round: 2 + (seed % 3), side: seed % 2 }, seeded(seed));
+        all++;
+        for (const { who, says } of feints) {
+            if (who !== 'opa') continue;
+            const mat = mats.find(({ word }) => says.startsWith(word.split(/[!,]/)[0]));
+            assert.ok(mat && says.endsWith('ZZZ'), says);
+            read[mat.right ? 'right' : 'wrong']++;
+        }
+    }
+    assert.ok(read.right > 60 && read.wrong > 60 && read.right + read.wrong < all / 2, `${read.right} ${read.wrong}`);
+    for (let seed = 1; seed <= 100; seed++) for (const round of [0, 1]) assert.ok(toastFor({ guest: 'lan', round, side: 0 }, seeded(seed)).feints.every(({ who }) => who !== 'opa'));
+});
+
+test('the fly comes in the second round, and likes both mats', () => {
+    const seen = new Set();
+    for (let seed = 1; seed <= 60; seed++) {
+        assert.equal(toastFor({ guest: 'lan', round: 0, side: 0 }, seeded(seed)).fly, null);
+        seen.add(toastFor({ guest: 'lan', round: 1 + (seed % 4), side: 0 }, seeded(seed)).fly);
+    }
+    assert.deepEqual([...seen].sort(), [0, 1]);
+});
+
+test('whoever shouts from behind the bench stands beside the big cloud, not under it', () => {
+    for (const guest of GUESTS) {
+        assert.equal(whoShouts(0, guest), null);
+        for (const count of [2, 3]) for (const dice of [0, 0.5, 0.99]) {
+            const k = whoShouts(count, guest, () => dice);
+            assert.ok(k >= 0 && k < count, `${guest.id}: ${k}`);
+            const { x } = waiting({ players: [{}, {}, {}, {}].slice(0, count + 1), current: 0 })[k];
+            assert.ok(Math.abs(x - guest.seat) > 100, `${guest.id} would cover ${x}`);
+        }
+    }
+    assert.equal(whoShouts(1, guestBy('tanaka')), null, 'he sits right in front of the only one');
+});
+
+test('those behind the bench are right more often than not, but not always', () => {
+    const dice = seeded(4);
+    const right = Array.from({ length: 2000 }, (_, i) => hearsay(i % 2, dice) === (i % 2 ? 'RIGHT!' : 'LEFT!')).filter(Boolean).length / 2000;
+    assert.ok(Math.abs(right - KNOWS) < 0.05, `${right}`);
 });
 
 // --- One toast -----------------------------------------------------------------------------------
@@ -291,6 +348,30 @@ test('the band stops before anybody calls, always at the end of a bar, and goes 
     assert.deepEqual(phases.slice(0, 5), ['COMES', 'RITUAL', 'SWAY', 'TOAST', 'DOWN']);
 });
 
+test('everybody is greeted once, those who wait shout from the third round on, and somebody alone hears nobody', () => {
+    const [greeted, shouted, alone, late] = [new Set(), [], [], []];
+    evening(['alois', 'girgl', 'resi'], { seed: 6, levels: ['first', 'first', 'first'], watch: (_, run) => {
+        if (run.phase === 'SWAY' && run.welcome) greeted.add(run.welcome.join(' '));
+        if (run.prompt && shouted.at(-1)?.prompt !== run.prompt) shouted.push({ prompt: run.prompt, round: run.round });
+        if (run.prompt?.says === TIPS.lage && run.toast?.moment) late.push(run.turn);
+    } });
+    evening(['alois'], { watch: (_, run) => { if (run.prompt) alone.push(run.prompt); } });
+    assert.deepEqual([...greeted].sort(), ['alois', 'girgl', 'resi'].map((look) => WELCOMES[look].join(' ')).sort());
+    const [sides, tips] = [shouted.filter(({ prompt }) => ['LEFT!', 'RIGHT!'].includes(prompt.says)), shouted.filter(({ prompt }) => Object.values(TIPS).includes(prompt.says))];
+    assert.equal(sides.length, 9, 'three rounds, three players');
+    assert.ok(sides.every(({ round }) => round >= 2) && tips.length > 1);
+    assert.equal(alone.length, 0);
+    assert.deepEqual(late, [], 'nobody says "not yet" when it is time');
+});
+
+test('every round the band is a little faster', () => {
+    const paces = new Set();
+    evening(['sepp'], { watch: (_, run) => paces.add(run.pace) });
+    const list = [...paces];
+    assert.equal(list.length, ROUNDS);
+    assert.ok(list.every((pace, i) => !i || pace > list[i - 1]) && list[0] === 1 && list.at(-1) < 1.2);
+});
+
 test('whoever trains a second time does not have to see a ritual again', () => {
     const run = tableFour.createRun({ player: { look: 'sepp', name: 'SEPP' }, synth: null, say() {}, again: true });
     run.begin();
@@ -313,6 +394,10 @@ test('everything they say fits: on the mats, in the bubbles, and on the sign', (
         for (const line of SIGNS[guest.vessel]) assert.ok(wide(line, 'bold 8px monospace') <= 114, line);
         for (const line of [...guest.feint.says, ...SAYS[guest.id], guest.hint]) assert.ok(wide(line, 'bold 8px monospace') <= 130, line);
     }
+    assert.deepEqual(Object.keys(WELCOMES).sort(), LOOKS.map(({ id }) => id).sort(), 'one for everybody');
+    for (const [who, line] of Object.values(WELCOMES)) assert.ok(guestBy(who) && wide(line, 'bold 8px monospace') <= 136, line);
+    for (const answers of Object.values(ANSWERS)) for (const [who, line] of Object.entries(answers)) assert.ok(guestBy(who) && wide(line, 'bold 8px monospace') <= 130, line);
+    for (const { vessel } of GUESTS) assert.ok(wide(TIPS[vessel], '6px monospace') <= 70, vessel);
     for (const [names, how] of Object.values(LABELS)) {
         for (const line of names) assert.ok(wide(line, 'bold 8px monospace') <= 46, line);
         for (const line of how) assert.ok(wide(line, '6px monospace') <= 46, line);
@@ -341,10 +426,11 @@ test('every moment can be painted, for every figure, in whole pixels', () => {
                 seen.add(run.phase).add(toast?.does).add(toast?.feint?.how).add(toast?.moment?.word).add(toast?.result && `${toast.plan.guest.id} ${toast.result.what}`);
                 if (toast?.hands === 1 && toast.custom.hands === 2) seen.add('corner');
                 if (run.last?.met) seen.add('met');
+                if (run.prompt) seen.add('prompt');
                 if (run.shamed) seen.add('shamed');
                 run.render(paint);
             }
         });
     }
-    for (const what of ['COMES', 'RITUAL', 'SWAY', 'DOWN', ...Object.values(DOES).filter((does) => does !== 'DONE'), 'shamed', 'corner', 'met', 'KORN!', 'DÔ!', 'STOP!', 'BLUBB!', 'LOOK!', ...IDS.flatMap((id) => [`${id} custom`, `${id} missed`]), 'hat', 'counts', 'speech', 'hums', 'polishes']) assert.ok(seen.has(what), what);
+    for (const what of ['COMES', 'RITUAL', 'SWAY', 'DOWN', ...Object.values(DOES).filter((does) => does !== 'DONE'), 'shamed', 'corner', 'met', 'honk', 'mumbles', 'prompt', 'KORN!', 'DÔ!', 'STOP!', 'BLUBB!', 'LOOK!', ...IDS.flatMap((id) => [`${id} custom`, `${id} missed`]), 'hat', 'counts', 'speech', 'hums', 'polishes']) assert.ok(seen.has(what), what);
 });

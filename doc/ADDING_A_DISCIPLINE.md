@@ -337,7 +337,8 @@ Put the sounds of an event next to it (`sounds.js`) and synthesise them with
 The synth has ready-made `playSelectSFX()`, `playConfirmSFX()` and `playErrorSFX()`.
 
 A phone speaker plays little below about 400 Hz: a signal the player has to react to needs
-a high tone. Add new feedback sounds to the list in `tests/e2e/audio.mjs`, which measures
+a high tone. When a barrel turns gold, `playGold(synth, pan)` from `js/shared/trickSounds.js` rings
+on that side: it is the same in every event, so nobody has to learn it twice. Add new feedback sounds to the list in `tests/e2e/audio.mjs`, which measures
 how loud they are.
 
 ## 9. Tests

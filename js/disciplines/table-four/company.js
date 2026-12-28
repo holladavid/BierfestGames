@@ -19,6 +19,8 @@ const RISE = 9;                 // px that somebody gets up to call out a toast
 const SPELL = 2.6;              // s for one of the small things they do for each other
 const HOLDS = 'giorgi';         // a horn has no feet: he never puts it down
 const LEFT_OF_ME = 'giorgi';
+const PLACES = [230, 56, 98];   // of those who wait, behind the bench, in the order in which they are taken
+const ASIDE = 30;               // px that a bubble may move away from its mouth to be read
 
 /** Which eyes look from one place on the bench to another. */
 const looks = (from, to) => (to < from ? 'side' : 'open');
@@ -197,26 +199,37 @@ function grandpas(run) {
     const time = drawn(run.time);
     const asleep = { eyes: 'shut', neck: { x: -1, y: 2 }, free: { x: -8, y: 16 }, right: { x: 8, y: 16 }, mouth: 'flat' };
     if (run.arms) return { ...asleep, ...linked(run.beat, 5, 'tanaka'), eyes: 'shut', mouth: 'flat', neck: { x: Math.round(Math.sin((run.beat / 3) * Math.PI) * 3), y: 2 } };
+    if (run.toast?.feint?.who === 'opa') return { ...asleep, neck: { x: -1, y: 1 }, mouth: flip(time, 6) ? 'oh' : 'flat', brows: 'worried' }; // he reads, page by page
     if (run.woken && run.time < run.woken) return { ...asleep, eyes: 'wink', brows: 'angry', neck: { x: 0, y: 0 } };
     return { ...asleep, neck: { x: -1, y: 2 + (wave(time, 1.9) > 0 ? 1 : 0) }, ...smallThing(run, 'opa') };
+}
+
+/** Which of the `count` people behind the bench calls something out while that guest talks: whoever stands well away from the big cloud. Null: nobody. */
+export function whoShouts(count, guest, random = Math.random) {
+    const away = (k) => Math.abs(PLACES[k] - guest.seat);
+    const others = PLACES.slice(0, count).map((_, k) => k).sort((a, b) => away(b) - away(a));
+    if (!others.length || away(others[0]) < 20) return null;
+    const far = others.filter((k) => away(k) > 100);
+    return far.length ? far[Math.floor(random() * far.length)] : others[0];
 }
 
 /** Whoever is next stands behind the bench and learns by heart. */
 export function waiting(run) {
     const { players, current } = run;
-    const places = [56, 230, 98];
-    return players.map((_, n) => n).filter((n) => n !== current).map((n, k) => ({ player: players[n], x: places[k] }));
+    return players.map((_, n) => n).filter((n) => n !== current).map((n, k) => ({ player: players[n], x: PLACES[k], id: `waits ${k}` }));
 }
 
-function drawWaiting(ctx, run) {
+function drawWaiting(ctx, run, at) {
     const time = drawn(run.time);
-    inLight(ctx, run.tent.light ?? 'dusk', () => waiting(run).forEach(({ player, x }, k) => {
+    const { prompt } = run;
+    inLight(ctx, run.tent.light ?? 'dusk', () => waiting(run).forEach(({ player, x, id }, k) => {
+        const shouts = prompt?.who === id && run.time >= prompt.from;
         const look = getLook(player.look);
         const moves = run.arms ? { sway: Math.round(Math.sin((run.beat / 3) * Math.PI) * 4) } : {};
-        drawFrontFigure(ctx, look, x, floorOf(look) - 11, {
+        at.set(id, drawFrontFigure(ctx, look, x, floorOf(look) - 11 - (shouts ? 3 : 0), {
             time, shadow: false, act: { handsFree: true }, free: { x: -9, y: 17 }, right: { x: 9, y: 17 }, bob: flip(time + k * 0.4, 1.2),
-            eyes: run.shamed ? 'wide' : flip(time + k, 0.8) ? 'side' : undefined, mouth: run.shamed ? 'grin' : undefined, flush: stanceAt(player.promille, time).flush, ...moves
-        });
+            eyes: run.shamed ? 'wide' : flip(time + k, 0.8) ? 'side' : undefined, mouth: shouts ? (flip(time, 8) ? 'yodel' : 'oh') : run.shamed ? 'grin' : undefined, flush: stanceAt(player.promille, time).flush, ...moves
+        }));
     }));
 }
 
@@ -299,8 +312,8 @@ function drawOnWood(ctx, look, x, half = 10) {
  */
 export function drawCompany(ctx, run) {
     const time = drawn(run.time);
-    drawWaiting(ctx, run);
     const at = new Map();
+    drawWaiting(ctx, run, at);
     const hands = [];
     const seat = (id, look, x, { up = 0, holds, ...pose }, vessel) => {
         const always = id === HOLDS && !holds && !pose.notes;
@@ -321,7 +334,7 @@ export function drawCompany(ctx, run) {
     if (run.coach) return { at, hands }; // he has got up, for once, and has something to say
     seat('opa', GRANDPA_LOOK, OPA, grandpas(run), null);
     const { head } = at.get('opa');
-    if (!(run.woken && run.time < run.woken)) snoreBubble(ctx, head.x - 2, head.y + 9, 2 + Math.round((wave(time, 2.4) + 1) * 1.5));
+    if (!(run.woken && run.time < run.woken) && run.toast?.feint?.who !== 'opa') snoreBubble(ctx, head.x - 2, head.y + 9, 2 + Math.round((wave(time, 2.4) + 1) * 1.5));
     return { at, hands };
 }
 
@@ -350,14 +363,23 @@ export function drawVessels(ctx, run, hops) {
     }
 }
 
-/** Something that somebody says: white is talk, gold is a toast. `x`: over whose head. */
-export function drawSpeech(ctx, text, x, y, gold = false, pops = 0) {
-    ctx.font = gold ? 'bold 12px monospace' : 'bold 8px monospace';
+/**
+ * Something that somebody says: white is talk, gold is a toast. `x`: over whose head; `far`: from behind the bench.
+ * `taken`: bubbles that are there already, [x, y, w, h] each; what would cover one of them is not said.
+ */
+export function drawSpeech(ctx, text, x, y, { gold = false, pops = 0, far = false, taken = [] } = {}) {
+    ctx.font = gold ? 'bold 12px monospace' : far ? '6px monospace' : 'bold 8px monospace';
     const w = textWidth(text, ctx.font) + (gold ? 14 : 8);
-    const h = gold ? 18 : 12;
-    const left = Math.max(5, Math.min(315 - w, Math.round(x) - (w >> 1)));
+    const h = gold ? 18 : far ? 9 : 12;
     const top = Math.round(y) - h - 4 - pops;
-    const face = gold ? [7, 6, 1] : '#FFFFFF';
+    const inside = (at) => Math.max(5, Math.min(315 - w, at));
+    const wants = inside(Math.round(x) - (w >> 1));
+    const near = (at) => Math.abs(at - wants);
+    const left = [wants, ...taken.flatMap(([tx, , tw]) => [tx - w - 3, tx + tw + 3])].map(inside).sort((a, b) => near(a) - near(b)) // steps aside, but not away from its mouth
+        .find((at) => near(at) <= ASIDE && !taken.some(([tx, ty, tw, th]) => at < tx + tw + 3 && at + w + 3 > tx && top < ty + th + 6 && top + h + 6 > ty));
+    if (left === undefined) return;
+    taken.push([left, top, w, h]);
+    const face = gold ? [7, 6, 1] : far ? [6, 6, 6] : '#FFFFFF';
     if (gold) for (let i = 1; i < w - 3; i += 6) for (const [ry, dy] of [[top - 3, 1], [top + h - 1, 0]]) { // a cloud that is excited
         box(ctx, '#000000', left + i, ry, 5, 4);
         box(ctx, face, left + i + 1, ry + dy, 3, 3);

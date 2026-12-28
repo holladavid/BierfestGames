@@ -1,6 +1,7 @@
 import DisciplineRun from '../DisciplineRun.js';
 import Festzelt from '../../shared/tent/Festzelt.js';
 import * as voices from '../../shared/tent/tentSounds.js';
+import { playGold } from '../../shared/trickSounds.js';
 import { HOOK_CUES, HOOKS } from '../../shared/athlete/closeUp.js';
 import { getLook } from '../../shared/athlete/looks.js';
 import { perkIdOf } from '../../shared/athlete/perks.js';
@@ -275,7 +276,7 @@ export default class FingerPullRun extends DisciplineRun {
         pullers.forEach((me, i) => {
             const chance = this.perks[1 - i] !== 'liver' && Boolean(chanceOf(me, pullers[1 - i]));
             if (chance && !this.open[i] && time > 0.5 && !this.heads[i]) {
-                sounds.playChance(this.synth, i);
+                playGold(this.synth, sounds.panOf(i));
                 if (this.landed[i] < TIPS && !this.shows.some(Boolean)) this.say(`${getLook(this.players[1 - i].look).body === 'dirndl' ? 'SHE' : 'HE'} PUFFS! ${me.holding ? 'LET GO, PULL!' : 'PULL NOW!'}`, 0.9);
             }
             this.open[i] = chance;
