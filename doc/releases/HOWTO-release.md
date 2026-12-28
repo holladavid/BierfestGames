@@ -65,7 +65,7 @@ Then by hand what a script cannot judge (sound, real phones), via VS Code Live S
 
 - [ ] **Boot Screen:** Loads to 100%, shows correct `SYSTEM REVISION vX.Y.Z`, advances cleanly on key/click/tap.
 - [ ] **Intro:** Audio plays cleanly (no overlap), keg tap works, skipping stops audio immediately.
-- [ ] **Title Screen:** `BIERFEST GAMES` sways to the waltz over the beer, foam and bubbles move, scroller text accurate.
+- [ ] **Title Screen:** `BIERFEST GAMES` sways to the waltz over the beer, foam and bubbles move, scroller text accurate. `INTRO` plays the opening again, and from a keyboard or a gamepad every sign can be reached.
 - [ ] **Lobby:** *Funiculì, Funiculà* plays and makes way for the sponsors, typing names with `A`/`D`/`B` works, all 8 sponsors cycle with flags & anthems, return opens `NEXT` (`START!` pre-selected), delete removes the chosen player.
 - [ ] **Warm-Up:** The ritual fits the figure, its noises come on time, the fingers close one after the other, a tap skips it.
 - [ ] **Gameplay (every event, a new one twice):** Runs cleanly without ghost pixels, passes results into **Judges**, changes promille (`BAC`) as announced. `?event=3` starts one of them directly.

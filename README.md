@@ -1,14 +1,14 @@
-# Bierfest Games (`v0.7.0`)
+# Bierfest Games (`v0.8.0`)
 
 A turn-based beer tent party game inspired by the golden era of Epyx classics like *Summer Games*, *Winter Games*, and *World Games*, right in your browser. Its technical yardstick is the **Atari ST**: 320x200 pixels, 9-bit colours and a three-voice YM2149. No build step, zero external audio files, playable on **desktop (keyboard, mouse, gamepad)** and **phones/tablets (touch)**, with up to **8 players** on one screen!
 
-> **Heads-up:** with `v0.7.0` **an evening has an end**: bottle caps for a whole table, cans behind the tent, and **the finale**, a run across the village fair from midnight to sunrise that counts double. And whoever wants to practise can do so in the morning, before the tent opens. All notes: [`doc/releases/v0.7.0-release-notes.md`](./doc/releases/v0.7.0-release-notes.md).
+> **Heads-up:** `v0.8.0` is **the fine tuning**. The six events are the same, but now they say when: **gold means now**, on every barrel. There are gingerbread hearts to be won at the fair, strokes of chalk behind the tent, a wasp in the beer, real people in the first row, and a wall of old photographs to choose from. All notes: [`doc/releases/v0.8.0-release-notes.md`](./doc/releases/v0.8.0-release-notes.md).
 
 > **New name:** up to `v0.4.0` the game was called *Drinking Games*. The older release notes keep that name.
 
 ---
 
-## What's Working Right Now (`v0.7.0`)
+## What's Working Right Now (`v0.8.0`)
 
 * **A Title Screen Inside a Masskrug:** liquid gold from edge to edge with foam and bubbles, the logo in Bavarian lozenges, and guests who sway to the waltz together with it.
 * **Atari ST Style Engine (`320x200`):** Double-buffered HTML5 Canvas, 9-bit RGB palette helpers, light as a change of palette, checkerboard dither, own `3x5` and `5x7` bitmap fonts, CRT scanlines drawn after upscaling at the screen's own resolution, and venetian-blind transitions between screens.
@@ -17,10 +17,10 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 * **A YM2149 in software, played like an Atari ST demo:**
   * Every song is rendered by an emulated sound chip: **three voices**, one noise generator, one envelope generator, the logarithmic DAC, and the demo scene's timer tricks, **SID voice** and **digidrums**.
   * A 50 Hz replayer sorts the arrangement onto the voices: **A** melody (scoops, vibrato, SID sweep in the chorus), **B** the second voice or a shimmering chord arpeggio, **C** buzz bass, offbeat chords and drums on one channel. An echo of the melody, a snare roll into each chorus, stereo.
-  * Regional patches (`whistle` with grace cuts, `accordion` musette, `horn`/`brass`, `trumpet`, `banjo`/`pluck`, tremolo `balalaika`, `marimba`, sliding `erhu`, lion-dance **`gong`**), swing, accents that follow the meter and an in-note **drunken "Lall-Effekt"**.
+  * Regional patches (`whistle` with grace cuts, `accordion` musette, `horn`/`brass`, `trumpet`, `banjo`/`pluck`, tremolo `balalaika`, alone or two by two, `zither`, `marimba`, sliding `erhu`, lion-dance **`gong`**), swing, accents that follow the meter and an in-note **drunken "Lall-Effekt"**.
   * One output stage for loudness (make-up gain into a soft clipper) and a `gain` per track file, so all tracks play equally loud (`-19.5 LUFS`); the sounds you play by are tuned for phone speakers.
   * Built-in `AnalyserNode` (live FFT spectrum + time-domain oscilloscope waveform) and a global **Mute toggle** for music and effects (`M` key or the top-right `SOUND: ON` button — safe while typing player names!).
-* **Eighteen Well-Known Old Tunes (public domain, our own chiptune arrangements) and One of Our Own:** each sponsor has a sing-along chorus that the lobby preview starts with.
+* **Nineteen Well-Known Old Tunes (public domain, our own chiptune arrangements) and One of Our Own:** each sponsor has a sing-along chorus that the lobby preview starts with.
   * **Grinness:** *The Wild Rover* (`whistle`, claps on "No, nay, never", pipe fifths)
   * **Heineklon:** *Al die willen te kap'ren varen* (`accordion` shanty in 6/8)
   * **Jagerkleister:** *Ein Jäger aus Kurpfalz* (hunting `horn`s)
@@ -44,8 +44,8 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 * **Mobile-First Touch & Desktop Mouse Support:** Dedicated retro `A / START / B` buttons on touch devices (dynamic labels incl. `WAIT` during Chug Siphon swallowing, `LIFT` and `BREATHE` at Mass Lift), landscape layout without any buttons beside the picture: everything is tapped in it, and in the events the two barrels are out at the edges under your thumbs, a "turn your phone" notice in portrait, native mobile keyboard bar (`font-size: 16px`, no iOS zoom), multi-touch 1-frame tap latch, direct WebAudio unlock, and full desktop left-click mouse support.
 * **Interactive Bierzelt Opening Ceremony:** a small play in four acts. To *Entry of the Gladiators* the master of ceremonies marches in under a follow spot, lifts his hat to the people (he is bald) and to a lady (she curtsies). The hall claps along, the brass band *Die Blechschädel* plays the notes you hear, a waitress carries full mugs through the aisle. Then the light goes out but for the keg: a drum roll, a mallet that goes back further the better the moment is, and a tent that holds its breath. *O'zapft is*: hats fly, the lamps go on, the Tusch. And then beer or Dirndl? He cannot make up his mind, so she makes it up for him, and empties his Maß in one go. From the tapped keg on everybody links arms and sways to the waltz (Schunkeln), and now and then somebody gets up, raises the Maßkrug, shouts, drinks and has foam on the lip, at the front table and far away in the hall.
   * The regulars: one who sleeps through it all, a grandmother whose scarf gets longer and longer, feet in a tub with a duck, a Gamsbart the size of a broom, a child with a balloon, a dachshund under the *no dogs* sign who howls at the end of every phrase, two sparrows, a cow behind the canvas, a man with a snorkel in the rinsing tub, a cuckoo clock that mocks whoever misses the tap, and on wide screens a Wolpertinger that watches you.
-* **Boot Loader:** centered, TOS-style (`SYSTEM REVISION v0.7.0`), with checks (beer: cold, judges: bribed) and a 20-block bar. The title screen has three small boards to click, **`TRAINING [T]`**, **`MUSIC BOX [J]`** and **`INTRO [I]`**, which taps the first keg once more, and the announcements running past, and the waltz plays on from the intro.
-* **8-Player Pass-and-Play Lobby:** 2x4 roster with mini flags; behind the highlighted figure stands the place its story talks about, from the circus to the bus stop, moving with the music; the figure brings its name, and `RENAME` opens a German QWERTZ keyboard if wanted (up to 10 characters, umlauts, `ß` and spaces), direct canvas hitboxes, optional `START!` return menu, `CROSS OUT` with a red pencil, a way back to the title (`< TITLE` or `Esc`), live 9-bit palette swap, big waving sponsor flags, each crest a joke on the name (a grin, cloned sheep, a glued elk, a soft-boiled egg), Chorus-start looping anthem preview, and a real **8-band FFT equalizer**.
+* **Boot Loader:** centered, TOS-style (`SYSTEM REVISION v0.8.0`), with checks (beer: cold, judges: bribed) and a 20-block bar. The title screen has three small boards to click, **`TRAINING [T]`**, **`MUSIC BOX [J]`** and **`INTRO [I]`**, which taps the first keg once more, and the announcements running past, and the waltz plays on from the intro.
+* **8-Player Pass-and-Play Lobby:** the sixteen figures hang on a wall of old photographs, and only the chosen one has colour; 2x4 roster with mini flags; behind the highlighted figure stands the place its story talks about, from the circus to the bus stop, moving with the music; the figure brings its name, and `RENAME` opens a German QWERTZ keyboard if wanted (up to 10 characters, umlauts, `ß` and spaces), direct canvas hitboxes, optional `START!` return menu, `CROSS OUT` with a red pencil, a way back to the title (`< TITLE` or `Esc`), live 9-bit palette swap, big waving sponsor flags, each crest a joke on the name (a grin, cloned sheep, a glued elk, a soft-boiled egg), Chorus-start looping anthem preview, and a real **8-band FFT equalizer**.
 * **Event 1 — Chug Siphon (*Trichter-Exen*):** on the stage of the tent, between two maypoles, the guests' table on the left, *Die Blechschädel* on the right.
   * The tent counts in: *Oans, zwoa, drei, g'suffa!* Then `A` and `B` in turn: red is swallowing (`WAIT`), green is the moment to tap, and tapping in the red ends in coughing (`1.25s`). **You drink a song:** every gulp plays the next note of *Trink, trink, Brüderlein trink* and is as long as that note, and a long note is a big gulp.
   * The band moves to what you drink: a clean run is a whole song, a cough sends it back to the start of its line.
@@ -254,8 +254,8 @@ bierfest-games/
 
 ## What's Next (Roadmap)
 
-* **`v0.8.0`, the fine tuning:** what [does not quite fit in yet](./doc/bierfest-games-dorfkolorit.md#12-noch-nicht-aus-einem-guss) (the list is short by now), and whatever real evenings on real phones turn up
 * **One or two more disciplines** before the finale
+* Whatever real evenings on real phones turn up, and what [does not quite fit in yet](./doc/bierfest-games-dorfkolorit.md#12-noch-nicht-aus-einem-guss) (the list is empty just now)
 * Event selector (`DISCIPLINE_SELECT`); until then `?event=` in the address does it
 * GitHub Pages deploy
 
