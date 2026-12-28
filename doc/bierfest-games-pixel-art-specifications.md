@@ -65,7 +65,7 @@ Für alles, was im Code gezeichnet wird, gibt es dasselbe als Hülle: `inLight(c
 | `hush` | „Psst!“ | halb so hell und violett, nur die Bühne nicht |
 | `beam` | wo ein Scheinwerfer hinzeigt | eine Stufe heller und wärmer |
 | `blue`, `red` | Blaulicht der Feuerwehr, im Wechsel | alles blau, alles rot |
-| `taken` | Figuren, die schon vergeben sind | ein graues Foto |
+| `photo` | die Fotowand bei der Figurenwahl | ein altes Foto: Creme bis Dunkelbraun, vom Bunten bleibt nur ein Hauch |
 
 **Lichtkegel:** `inCone(ctx, cone, 'beam', draw)` malt dasselbe Bild noch einmal in hellerem Licht, aber nur innerhalb des Kegels. Es liegt also kein Schleier über den Leuten, sondern das Licht fällt auf Dach und Bretter hinter ihnen. Was sich nicht bewegt, wird fertig beleuchtet einmal gemalt (`tentInSpot` in `Festzelt.js`).
 

@@ -143,6 +143,7 @@ See [`doc/bierfest-games-ui-ux-guidelines.md`](./doc/bierfest-games-ui-ux-guidel
 3. Open `http://127.0.0.1:5501` in your browser (or your machine's local IP with `:5501` on your phone).
 
 Add `?event=3` to the address to play only the third event, or `?event=3,1` for two of them in that order.
+`?event=6&legs=tap` is the Fair Run for a thumb that taps instead of holding, to compare the two (it breaks no records).
 
 ### Option 2: Vite Dev Server
 ```bash

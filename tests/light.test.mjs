@@ -48,7 +48,12 @@ test('the lamps go down in steps: darker each time, and wood stays wood', () => 
         const [r, g] = lit(wood, light);
         assert.ok(r > g, `${wood} turns olive in ${light}: ${lit(wood, light)}`);
     }
-    for (const light of ['beam', 'blue', 'red', 'taken']) assert.deepEqual(lit([0, 0, 0], light), [0, 0, 0], 'an outline stays black');
+    for (const light of ['beam', 'blue', 'red']) assert.deepEqual(lit([0, 0, 0], light), [0, 0, 0], 'an outline stays black');
+    for (const colour of [[0, 0, 0], [7, 7, 7], [1, 5, 1], [1, 3, 7], [7, 1, 1]]) { // whatever it was: brown, and darker things stay darker
+        const [r, g, b] = lit(colour, 'photo');
+        assert.ok(r >= g && g >= b, `${colour} in an old photograph: ${[r, g, b]}`);
+    }
+    assert.ok(bright([7, 7, 7], 'photo') > bright([4, 4, 4], 'photo') && bright([4, 4, 4], 'photo') > bright([0, 0, 0], 'photo'));
     const [r, , b] = lit([6, 4, 2], 'blue');
     assert.ok(b > r && lit([4, 5, 6], 'red')[0] > lit([4, 5, 6], 'red')[2]);
 });

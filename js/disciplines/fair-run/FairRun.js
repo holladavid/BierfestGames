@@ -4,6 +4,7 @@ import { playGasp, playGroan, playOvation, playYuck } from '../../shared/tent/te
 import { perkIdOf } from '../../shared/athlete/perks.js';
 import Runner, { DOES } from './Runner.js';
 import { KINDS, LONG, MANY, SHORT, dice } from './course.js';
+import { legsNow } from './legs.js';
 import { FALLS } from './finish.js';
 import { drawHud } from './hud.js';
 import { drawRitualFrame, drawScene, poseOf, prepare } from './scene.js';
@@ -53,7 +54,7 @@ export default class FairRun extends DisciplineRun {
         if (fresh) evening = newEvening();
         this.evening = evening;
         this.course = (context.field ?? 1) >= MANY ? SHORT : LONG;
-        this.runner = new Runner(this.player, this.course.obstacles(dice(evening.seed)), { course: this.course, random: dice(evening.seed + 7), perk: perkIdOf(this.player) }); // the same queue as well
+        this.runner = new Runner(this.player, this.course.obstacles(dice(evening.seed)), { course: this.course, random: dice(evening.seed + 7), perk: perkIdOf(this.player), legs: legsNow() }); // the same queue as well
         this.ghost = evening.ghost;     // { look, time, splits, track }, or null
         this.track = [];                // [x, pose, up, flip] every tenth of a second
         this.hitAt = this.runner.way.map(() => null);
@@ -64,7 +65,7 @@ export default class FairRun extends DisciplineRun {
         this.finale = FALLS.all;
         this.since = 0;                 // s that it has been over
         this.field = this.early ? [] : [...evening.field];
-        this.official = !this.course.short;     // no world records on the short one
+        this.official = !this.course.short && !this.runner.legs.taps; // no world records on the short one
         this.steps = 0;
         this.next = { heart: 0, hopp: 0, note: 0, gulp: 0, trick: 0 };
         this.drops = 0;
@@ -120,7 +121,12 @@ export default class FairRun extends DisciplineRun {
         this.musicPlayer?.setPace?.(this.pace);
         this.turnRound(station);
 
-        if ([DOES.RUNS, DOES.LAPS].includes(runner.does) && !runner.flies && this.footfalls() !== stepsBefore && this.steps++ % 2 === 0) sounds.playFoot(synth, this.steps >> 1, runner.speed > 84);
+        if ([DOES.RUNS, DOES.LAPS].includes(runner.does) && !runner.flies) {
+            const { taps, pace, since } = runner.legs;
+            if (taps && pace > 1) { // the thumb is the foot
+                if (!since) sounds.playFoot(synth, this.steps++, runner.speed > 84);
+            } else if (this.footfalls() !== stepsBefore && this.steps++ % 2 === 0) sounds.playFoot(synth, this.steps >> 1, runner.speed > 84);
+        }
         this.next.heart -= dt;
         if (runner.pulse > 0.7 && this.next.heart <= 0) {
             this.next.heart = 0.62 - runner.pulse * 0.28;

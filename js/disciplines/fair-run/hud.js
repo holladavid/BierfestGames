@@ -67,14 +67,20 @@ const AT = {
 /** What the two thumbs should know, in a word each. */
 export function wordsFor(run) {
     const { runner } = run;
-    if (!run.started) return ['HOLD=RUN', 'JUMP'];
+    const { taps, drive } = runner.legs;
+    const start = taps ? 'TAP TAP TAP' : 'HOLD=RUN';
+    const runs = taps ? (drive > 1.35 ? 'SPRINT!' : drive > 0.75 ? 'RUN' : drive > 0.2 ? 'FASTER!' : start) : runner.speed > 84 ? 'RUN' : start;
+    if (!run.started) return [start, 'JUMP'];
     if (runner.does === DOES.STOPS) return AT[runner.station.id](runner.station.rules);
-    if (runner.does === DOES.LAPS) return [runner.speed > 84 ? 'RUN' : 'HOLD=RUN', '...'];
+    if (runner.does === DOES.LAPS) return [runs, '...'];
     if (runner.does === DOES.RIDES) return [runner.kissing === null ? 'GIDDY-UP!' : 'SMOOCH!', '...'];
     if (runner.does === DOES.ROCKET) return ['WHEEE!', '...'];
     if (runner.does === DOES.DREAMS) return ['ZZZ...', 'SHHH!'];
     if (runner.fuse !== null) return ['UH-OH!', '...'];
-    const a = { [DOES.STITCH]: 'STITCH!', [DOES.DOWN]: 'OUCH!', [DOES.WAITS]: 'AFTER YOU', [DOES.REELS]: 'WHOA!', [DOES.DONE]: 'MADE IT!' }[runner.does] ?? (runner.pulse > 0.8 ? 'LET GO!' : runner.trouble !== null && runner.speed > 70 ? 'LET GO!' : runner.speed > 84 ? 'RUN' : 'HOLD=RUN');
+    const easy = drive < 0.2;
+    const hot = runner.pulse > 0.8;
+    const careful = hot || (runner.trouble !== null && runner.speed > 70);
+    const a = { [DOES.STITCH]: 'STITCH!', [DOES.DOWN]: 'OUCH!', [DOES.WAITS]: 'AFTER YOU', [DOES.REELS]: 'WHOA!', [DOES.DONE]: 'MADE IT!' }[runner.does] ?? (!careful ? runs : easy ? (hot ? 'BREATHE' : 'WAIT...') : taps ? 'SLOWER!' : 'LET GO!');
     return [a, runner.sign ? 'TO THE WC' : runner.bladder >= CROSSED ? 'NO JUMP!' : 'JUMP'];
 }
 
@@ -96,16 +102,34 @@ function callsFor(station) {
     return [tower >= 0 && Math.abs(TOWERS[tower] * BAR - age) < LOOK.good ? 'NOW!' : null, surge !== null && Math.abs(SURGES[gulped.indexOf(null)] * BAR - age) < GULP ? 'GULP!' : null];
 }
 
+const STEPS = { all: 6, good: 4 }; // footprints: those that are a run, and two more that are too much of it
+
+/** Hangs below the barrel of whoever taps: how fast the feet are. Golden ones are good, red ones take the breath away. */
+function drawSteps(ctx, cx, y, drive) {
+    const many = drive > 0.05 ? Math.max(1, Math.min(STEPS.all, Math.round(drive <= 1 ? drive * STEPS.good : STEPS.good + (drive - 1) * 2.4))) : 0;
+    box(ctx, '#000000', cx - 22, y, 45, 10);
+    box(ctx, [2, 1, 0], cx - 21, y, 43, 9);
+    for (let i = 0; i < STEPS.all; i++) {
+        const [x, dy] = [cx - 19 + i * 7, y + 1 + (i % 2) * 3];
+        const colour = i >= many ? [4, 2, 1] : i < STEPS.good ? [7, 6, 1] : [7, 1, 0];
+        box(ctx, colour, x + 2, dy, 3, 3); // the sole, and the heel behind it
+        box(ctx, colour, x, dy, 1, 3);
+    }
+}
+
 /** The rim of the left barrel is the pulse, that of the right one is the bladder. On a narrow screen both hang in the sky, so that nothing hides behind them. */
 export function drawHud(ctx, run) {
     drawMap(ctx, run);
     const { runner } = run;
     const words = wordsFor(run);
+    const { taps } = runner.legs;
     const rules = runner.station?.rules;
     const swallows = runner.station?.id === 'carousel' && rules.surge !== null && Math.abs(SURGES[rules.gulped.indexOf(null)] * BAR - rules.age) < GULP;
     const lit = rules ? { a: litAt(runner.station), b: swallows || Boolean(rules.kind && rules.hot && !rules.turbo) || rules.kind === null } : { a: run.started && [DOES.RUNS, DOES.LAPS].includes(runner.does) && runner.pulse < 0.8 && runner.trouble === null, b: Boolean(runner.hop?.now || runner.sign) };
+    const narrow = view.wing <= 40;
+    if (taps && !rules) drawSteps(ctx, narrow ? view.left + 24 : view.buttons.a, narrow ? 100 : 165, runner.legs.drive);
     drawActionButtons(ctx, {
-        locked: false, flashA: 0, flashB: runner.flies && runner.does !== DOES.ROCKET ? 0.2 : 0, mobile: run.isMobile(), lit,
-        calls: callsFor(runner.station), subs: words, waiting: { a: Math.min(1, runner.pulse), b: runner.station?.id === 'loo' ? runner.station.rules.left : runner.bladder }, ...(view.wing > 40 ? {} : { y: 68, places: { a: view.left + 24, b: view.right - 24 } })
+        locked: false, flashA: taps && runner.legs.since < 0.07 && !rules ? 0.2 : 0, flashB: runner.flies && runner.does !== DOES.ROCKET ? 0.2 : 0, mobile: run.isMobile(), lit,
+        calls: callsFor(runner.station), subs: words, waiting: { a: Math.min(1, runner.pulse), b: runner.station?.id === 'loo' ? runner.station.rules.left : runner.bladder }, ...(!narrow ? {} : { y: 68, places: { a: view.left + 24, b: view.right - 24 } })
     });
 }

@@ -59,7 +59,9 @@ Nach dem Start gelangt die Party-Gruppe in die Lobby. Das Spiel ist als **sequen
 +-----------------------------------------------------------+
 ```
 
-> **Aktueller Ablauf:** erst die Figur, dann der Sponsor. 16 Figuren (8 Männer, 8 Frauen), jede nur einmal; unter der Auswahl stehen ihre Geschichte und ihr Trick. Der Spieler übernimmt den Namen der Figur und muss nichts tippen. Umbenannt wird nur bei Bedarf.
+> **Aktueller Ablauf:** erst die Figur, dann der Sponsor. 16 Figuren (8 Männer, 8 Frauen), jede nur einmal; daneben hängt in groß ihr Bild, darunter stehen ihre Geschichte und, unter einem Kreidestrich, ihr Trick. Der Spieler übernimmt den Namen der Figur und muss nichts tippen. Umbenannt wird nur bei Bedarf.
+
+> **Die Fotowand:** 16 bunte Köpfe nebeneinander sind ein Wimmelbild, und sucht man darin, findet man nichts. Darum hängen dort 16 braune, stille Fotos mit hellem Rand in zwei geraden Reihen, alle Schultern auf einer Höhe. **Farbe, Goldrahmen und Bewegung hat nur eine: die, um die es gerade geht.** Vergebene Fotos sind umgedreht, auf der Rückseite steht mit Tinte `P3`. So sieht man auf einen Blick dreierlei: wer frei ist, wer weg ist, wo man steht.
 
 ### Interaktions- & Animationsablauf
 

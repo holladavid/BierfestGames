@@ -3,6 +3,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { WRITTEN } from '../js/shared/inn/slate.js';
 import Records, { STORAGE_KEY } from '../js/core/Records.js';
 import DisciplineRunner from '../js/disciplines/DisciplineRunner.js';
 import { formatDate } from '../js/shared/metrics.js';
@@ -144,7 +145,7 @@ test('a turn that beats the record gets a toast with its song, then the result c
     assert.equal(runner.card, 'result');
     step(runner, 0.1, 'START');
     assert.ok(!runner.done, 'a double tap stays on the result card');
-    step(runner, 0.5);
+    step(runner, WRITTEN);
     step(runner, 0.1, 'START');
     assert.ok(runner.done);
     assert.equal(played.length, 1);
@@ -156,6 +157,9 @@ test('without a new record the result card comes at once and nothing is sung', (
     assert.equal(runner.card, 'result');
     assert.deepEqual(played, []);
     assert.equal(table.get(tapSprint).player_name, null);
+    runner.cardTimer = 0;
+    step(runner, 0.1, 'START');
+    assert.ok(!runner.done && runner.cardTimer >= WRITTEN, 'whoever cannot wait gets the numbers first');
     step(runner, 0.1, 'START');
     assert.ok(runner.done);
 });

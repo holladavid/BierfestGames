@@ -1,5 +1,6 @@
 import { bodyAt } from '../../shared/promille.js';
 import { KINDS, LONG, RUNS, TROTS, blocks, placeOf } from './course.js';
+import { Held } from './legs.js';
 import { KINDS as SAUSAGES } from './stations/Grill.js';
 import { OPEN } from './stations/index.js';
 import { TRICKS } from './tricks.js';
@@ -12,7 +13,8 @@ export const DOES = { READY: 'READY', RUNS: 'RUNS', WAITS: 'WAITS', STITCH: 'STI
 
 const GAINS = 190;              // px/s more every second
 const LOSES = 260;
-const PULSE = { runs: 0.105, trots: 0.21, jumps: 0.025 }; // a second, and a jump; 1 is full
+const PULSE = { runs: 0.105, trots: 0.21, sprints: 0.16, jumps: 0.025 }; // a second, and a jump; 1 is full. A sprint adds to it...
+const SPRINT = 0.1;             // ...and is only that much faster than a run
 const STITCH = { lasts: 1.9, speed: 30, leaves: 0.5 };
 const JUMP = { up: 168, falls: 560, far: 98 }; // px/s, px/s²: 0.6 s, 25 px high; and whoever trots gets on that fast in the air
 const CLEARS = 6;               // px above the ground that are enough
@@ -44,9 +46,10 @@ export default class Runner {
     /**
      * @param {object} player `promille`: more breath, less balance
      * @param {object[]|null} way what is in it (course.js)
-     * @param {object} [options] `course`; `random` for the stations; `open`: which of them, by id; `perk`: the trick (tricks.js)
+     * @param {object} [options] `course`; `random` for the stations; `open`: which of them, by id; `perk`: the trick (tricks.js); `legs`: how the thumb makes them run (legs.js)
      */
-    constructor(player, way = null, { course = LONG, random = Math.random, open = Object.keys(OPEN), perk = null } = {}) {
+    constructor(player, way = null, { course = LONG, random = Math.random, open = Object.keys(OPEN), perk = null, legs = new Held() } = {}) {
+        this.legs = legs;
         this.course = course;
         way ??= course.obstacles(Math.random);
         const body = bodyAt(player.promille);
@@ -122,7 +125,7 @@ export default class Runner {
         const one = this.way[i];
         const kind = KINDS[one.kind];
         const gap = this.at(i) - one.w / 2 - this.x - FEET;
-        if (gap > (kind.high ? 90 : 120)) return null;
+        if (gap > (kind.high ? 90 : 120) + this.legs.late) return null;
         const [from, to] = [this.time + Math.max(0, gap) / RUNS, this.time + Math.max(0, gap + one.w + FEET * 2) / RUNS];
         return kind.high || [from, (from + to) / 2, to].some((at) => blocks(one, at)) ? i : null;
     }
@@ -161,6 +164,8 @@ export default class Runner {
         if (this.does === DOES.READY || this.does === DOES.DONE) return news;
         this.time += dt;
         if (this.safe > 0) this.safe = Math.max(0, this.safe - dt);
+        this.legs.push(dt, runs, freshA);
+        const { drive } = this.legs;
         this.fill(dt, news);
         if (this.sings > 0) this.sings = Math.max(0, this.sings - dt);
         if (this.hics !== null) {
@@ -178,7 +183,7 @@ export default class Runner {
             return news;
         }
         if (this.does === DOES.LAPS) {
-            this.goRound(dt, runs, news);
+            this.goRound(dt, drive, news);
             return news;
         }
         if (this.does === DOES.DOWN && this.age >= MISHAPS[this.mishap.how].lasts) {
@@ -205,8 +210,8 @@ export default class Runner {
             news.push('jump');
         }
         this.fly(dt, news);
-        this.breathe(dt, runs, news);
-        this.move(dt, runs, news);
+        this.breathe(dt, drive, news);
+        this.move(dt, drive, news);
         return news;
     }
 
@@ -230,10 +235,12 @@ export default class Runner {
         news.push('land');
     }
 
-    breathe(dt, runs, news) {
-        const tries = runs && (this.does === DOES.RUNS || this.does === DOES.LAPS);
+    /** A run costs breath, a trot gives it back; somewhere in between one could go on for ever. */
+    breathe(dt, drive, news) {
+        const tries = this.does === DOES.RUNS || this.does === DOES.LAPS ? Math.min(1, drive) : 0;
         const rests = this.does === DOES.DOWN ? 0 : PULSE.trots; // lying in a puddle is no rest
-        this.pulse = Math.max(0, this.pulse + (tries ? PULSE.runs / this.breath : -rests) * dt);
+        const sprints = tries && Math.max(0, drive - 1) * PULSE.sprints;
+        this.pulse = Math.max(0, this.pulse + ((tries * PULSE.runs + sprints) / this.breath - (1 - tries) * rests) * dt);
         if (this.does === DOES.STITCH) this.pulse = Math.max(this.pulse, STITCH.leaves);
         if (this.pulse < 1 || this.flies) return;
         this.pulse = 1;
@@ -243,17 +250,20 @@ export default class Runner {
         news.push('stitch');
     }
 
-    move(dt, runs, news) {
+    /** px/s for whoever tries that hard. */
+    paceOf(drive) { return TROTS + (this.top - TROTS) * Math.min(1, drive) + this.top * SPRINT * Math.max(0, drive - 1); }
+
+    move(dt, drive, news) {
         const wanted = this.does === DOES.DOWN ? MISHAPS[this.mishap.how].speed
             : this.does === DOES.STITCH ? STITCH.speed
                 : this.does === DOES.REELS ? REELS.speed
                 : this.does === DOES.DREAMS ? TRICKS.sleeper.walks // straight on; nobody dares to wake them
-                : this.does === DOES.WAITS ? 0 : runs ? this.top : this.flies ? JUMP.far : TROTS;
+                : this.does === DOES.WAITS ? 0 : this.flies ? Math.max(JUMP.far, drive && this.paceOf(drive)) : this.paceOf(drive);
         const step = (wanted > this.speed ? GAINS : LOSES) * dt;
         this.speed = Math.abs(wanted - this.speed) <= step ? wanted : this.speed + Math.sign(wanted - this.speed) * step;
         const from = this.x;
         this.x = Math.max(0, this.x + this.speed * dt);
-        this.watch(runs, news);
+        this.watch(drive > 0.3, news);
         for (const { id, at } of this.course.stations) if (from < at && this.x >= at) {
             this.splits.push(this.time);
             news.push('split');
@@ -409,10 +419,10 @@ export default class Runner {
     }
 
     /** Once round the dung heap for every can, and the goose is behind. */
-    goRound(dt, runs, news) {
-        const tries = runs && this.pulse < 1;
+    goRound(dt, drive, news) {
+        const tries = this.pulse < 1 ? drive : 0;
         this.breathe(dt, tries, news);
-        const wanted = tries ? this.top : TROTS;
+        const wanted = this.paceOf(tries);
         this.speed += Math.sign(wanted - this.speed) * Math.min(Math.abs(wanted - this.speed), GAINS * dt);
         this.lap += this.speed * dt;
         if (this.lap < this.course.lap) return;

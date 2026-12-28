@@ -60,7 +60,8 @@ export function playJerk(synth, side, power = 1) {
 export function playThud(synth) {
     const now = at(synth, 0);
     if (now === null) return;
-    synth.playNoise(now, 0.05, 0.3, null, 900, 'bandpass', 1.4);
+    synth.playNoise(now, 0.06, 0.38, null, 900, 'bandpass', 1.4);
+    synth.playTone(620, now, 0.04, 0.1, 0, 'marimba', null, 0, { echo: 0 }); // noise alone is a different thud every time
 }
 
 /** Lets go and breathes: that is what the other one waits for, so it can be heard. */
@@ -125,7 +126,7 @@ export function playCatch(synth) {
 export function playBack(synth) {
     const now = at(synth, 0);
     if (now === null) return;
-    for (let i = 0; i < 4; i++) synth.playNoise(now + i * 0.11, 0.09, 0.2, null, 900 + (i % 2) * 260, 'bandpass', 1.4);
+    for (let i = 0; i < 4; i++) synth.playNoise(now + i * 0.11, 0.09, 0.28, null, 900 + (i % 2) * 260, 'bandpass', 1.4);
 }
 
 /** The innkeeper takes a good gulp: a fifth of the time is over. */

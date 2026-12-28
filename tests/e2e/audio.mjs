@@ -43,6 +43,8 @@ const tracks = [
 /** Runs in the page. */
 async function measure([files, fading]) {
     const RATE = 48000;
+    let seed = 1972; // the same noise every time, or a short thud passes today and fails tomorrow
+    Math.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     const { default: Synth } = await import('/js/audio/ChiptuneSynth.js');
     const { default: Player } = await import('/js/audio/MusicPlayer.js');
     const chug = await import('/js/disciplines/chug-siphon/sounds.js');
@@ -67,8 +69,10 @@ async function measure([files, fading]) {
     const rope = await import('/js/shared/tug/sounds.js');
     const animals = await import('/js/ui/opening/sounds.js');
     const inn = await import('/js/shared/inn/sounds.js');
+    const slate = await import('/js/shared/inn/slate.js');
     const { playAnnouncement } = await import('/js/shared/inn/announcements.js');
     const { playHeckle } = await import('/js/shared/tent/heckles.js');
+    const { playSlam } = await import('/js/shared/tent/tableHabits.js');
 
     // `lead` seconds of silence first: at the very start the compressor is not up yet, and a
     // short sound would come out up to 12 dB quieter than it is in the game
@@ -183,6 +187,7 @@ async function measure([files, fading]) {
         ...Object.fromEntries(Object.entries(animals).map(([name, play]) => [`opening ${name.slice(4).toLowerCase()}`, (s) => play(s)])),
         'stamp': (s) => inn.playStamp(s),
         'red pencil': (s) => inn.playStrike(s),
+        'innkeeper wipes the slate': (s) => slate.playSlate(s),
         'chalk': (s) => inn.playChalk(s, 0, 0.8),
         'announcement': (s) => playAnnouncement(s),
         'heckle': (s) => playHeckle(s, 'MORE RADISH!'),
@@ -224,6 +229,7 @@ async function measure([files, fading]) {
         'grandpa breathes in': training.playSnoreIn,
         'grandpa whistles': training.playSnoreWhistle,
         'morning: the broom': morning.playSweep,
+        'tables: a card that wins': (s) => playSlam(s),
         'morning: a sparrow': (s) => morning.playChirp(s, 0.4),
         ...Object.fromEntries([['applause', (s) => tent.playOvation(s, 0.5)], ['groan', tent.playGroan], ['chant', (s) => tent.playChant(s)]]
             .map(([name, play]) => [`morning: ${name}`, (s) => { tent.setAudience(true); play(s); tent.setAudience(false); }])),

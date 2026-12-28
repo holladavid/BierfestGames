@@ -241,7 +241,7 @@ test('A pulls, B sleeps: two rounds, and both results are there', () => {
     assert.ok(winner.raw_value > 40 && loser.raw_value === 0);
     assert.deepEqual(submitted.map(({ player_name: name, value }) => [name, value]), [['P0', winner.raw_value]], 'one entry, for the better one');
     until(() => runner.card === 'result');
-    step(1);
+    step(1.5);
     assert.ok(!runner.done);
     step(0.1, ['BUTTON_B']);
     assert.ok(runner.done, 'the one on the right can tap it away, too');

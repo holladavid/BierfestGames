@@ -5,6 +5,7 @@ import { drawFrontFigure } from './athlete/front.js';
 import { getLook } from './athlete/looks.js';
 import { drawMiniFlag } from './Flags.js';
 import { board } from './Hud.js';
+import { WRITTEN, drawSlate, reads } from './inn/slate.js';
 import { formatValue } from './metrics.js';
 import { drawFigureFrame } from './Overlays.js';
 import { stanceAt } from './promille.js';
@@ -76,28 +77,28 @@ export function drawDuelCard(ctx, { players, ready, heading, title, rules, perks
  * How it went, side by side. `outcomes` say `won`, `rating` and `details`; `record`: which of the
  * two has set a new one, or null.
  */
-export function drawDuelResult(ctx, { results, outcomes, metric, loses = 'IS LYING THERE.', record, mobile, blink }) {
-    board(ctx, 34, 46, 252, 114);
-    chalkDust(ctx, 34, 46, 252, 114);
-    box(ctx, [4, 4, 4], MIDDLE, 54, 1, 82);
+export function drawDuelResult(ctx, { results, outcomes, metric, loses = 'IS LYING THERE.', record, age = 99, notice = 0, mobile, blink }) {
+    drawSlate(ctx, { x: 34, y: 46, w: 252, h: 114 }, age, notice);
+    if (reads(age, 0)) box(ctx, [4, 4, 4], MIDDLE, 54, 1, 82);
     results.forEach((result, i) => {
         const { won, rating, details } = outcomes[i];
         const middle = i ? 223 : 97;
-        const line = (text, y, colour, font) => {
+        const line = (n, text, y, colour, font) => {
+            if (!reads(age, n)) return;
             ctx.fillStyle = Array.isArray(colour) ? rgb(colour) : colour;
             ctx.font = font;
             drawText(ctx, text, middle, y, 116);
         };
         ctx.textAlign = 'center';
-        line(result.player_name, 62, accentOf(result), 'bold 9px monospace');
-        line(won ? 'HAS WON!' : loses, 73, won ? '#00FF00' : [7, 3, 2], 'bold 8px monospace');
-        line(formatValue(metric, result.raw_value, { gap: true }), 91, '#FFFFFF', 'bold 12px monospace');
-        if (record === i) line('NEW WORLD RECORD', 100, [7, 6, 1], '7px monospace');
-        line(`BASE SCORE: ${result.calculated_score.toFixed(1)}`, 111, [7, 6, 1], 'bold 8px monospace');
-        line(rating, 122, '#CCCCCC', '7px monospace');
-        line(details, 131, '#999999', '7px monospace');
+        line(0, result.player_name, 62, accentOf(result), 'bold 9px monospace');
+        line(1, won ? 'HAS WON!' : loses, 73, won ? '#00FF00' : [7, 3, 2], 'bold 8px monospace');
+        line(2, formatValue(metric, result.raw_value, { gap: true }), 91, '#FFFFFF', 'bold 12px monospace');
+        if (record === i) line(2, 'NEW WORLD RECORD', 100, [7, 6, 1], '7px monospace');
+        line(3, `BASE SCORE: ${result.calculated_score.toFixed(1)}`, 111, [7, 6, 1], 'bold 8px monospace');
+        line(4, rating, 122, '#CCCCCC', '7px monospace');
+        line(4, details, 131, '#999999', '7px monospace');
     });
-    if (blink) {
+    if (blink && age >= WRITTEN) {
         ctx.fillStyle = '#00FF00';
         ctx.font = 'bold 8px monospace';
         drawText(ctx, mobile ? 'TAP FOR THE JUDGES!' : 'SPACE: JUDGES SCORING', MIDDLE, 150);

@@ -29,6 +29,7 @@ import { drawDust, drawEmptyBench, drawSweeper, drawUpturned, EARLY_HECKLES, mor
 import { playChirp, playSweep } from './morningSounds.js';
 import { drawKnitting, drawSleeper } from './regulars.js';
 import { drawBandName, drawHen, drawPeeper, drawPosters, drawShoes, POSTERS } from './tableLife.js';
+import { drawCards, drawPretzel, drawTelling, drawTrick, gameAt, playSlam, slams, theftAt } from './tableHabits.js';
 import { TentHum } from './tentSounds.js';
 import { drawWaitress } from './Waitress.js';
 
@@ -71,15 +72,17 @@ const MUSICIANS = [
 
 const GUESTS = [
     { row: 'rear', x: 12, seat: 98, look: 'wastl' },
-    { row: 'rear', x: 32, seat: 98, look: 'leni' },
+    { row: 'rear', x: 32, seat: 98, look: 'leni', habit: 'tells' },
     { row: 'rear', x: 52, seat: 98, look: 'franz' },
     { row: 'rear', x: 72, seat: 98, look: 'zenzi' },
     { row: 'front', x: 3, seat: 114, look: 'oma', habit: 'knits' },
-    { row: 'front', x: 22, seat: 114, look: 'sepp' },
-    { row: 'front', x: 42, seat: 114, look: 'resi' },
-    { row: 'front', x: 62, seat: 114, look: 'alois' },
+    { row: 'front', x: 22, seat: 114, look: 'sepp', habit: 'plays' },
+    { row: 'front', x: 42, seat: 114, look: 'resi', habit: 'wins' },
+    { row: 'front', x: 62, seat: 114, look: 'alois', habit: 'steals' },
     { row: 'front', x: 81, seat: 114, look: 'hansi', habit: 'sleeps' } // nearest to the stage, of all people
 ];
+/** What leaves them their hands; for the rest of it cards and pretzels have to wait. */
+const IDLE = ['watch', 'breath', 'gasp', 'lean', 'duck', 'jolt'];
 const FAINTS = 6; // whose heart is the weakest
 
 /** The first row, from behind (firstRow.js). */
@@ -135,7 +138,7 @@ export function neighbours(wing) {
 }
 
 /** Who is there in the morning: one has kept her seat since yesterday, the other has not left. */
-const EARLY = GUESTS.filter(({ habit }) => habit);
+const EARLY = GUESTS.filter(({ habit }) => habit === 'knits' || habit === 'sleeps');
 
 let seated = { wing: -1 };
 /** Everybody at the tables and in the first row; those on the stage's own seats come first. */
@@ -206,7 +209,10 @@ export default class Festzelt {
             if (this.actAge >= this.actFor) this.act = null;
         }
         if (this.shouted && this.time > this.shouted.until) this.shouted = null;
-        if (!['hush', 'breath', 'gasp', 'nose'].includes(this.act)) this.clock += dt;
+        if (!['hush', 'breath', 'gasp', 'nose'].includes(this.act)) {
+            if (!this.early && this.doing === 'watch' && slams(this.clock, this.clock + dt)) playSlam(this.hum.synth);
+            this.clock += dt;
+        }
         this.heckle(dt);
         this.band.update(dt, { notes, beat });
         if (this.early) {
@@ -284,6 +290,7 @@ export default class Festzelt {
         if (!this.absent.includes('waitress')) (this.early ? drawSweeper : drawWaitress)(ctx, this.time + 2, AISLE);
         guests.forEach((guest, i) => { if (guest.row === 'front') this.drawOne(ctx, guest, i, doing); });
         benches('front', TABLE + 1);
+        if (!this.early) this.drawOnTable(ctx, doing);
 
         drawHen(ctx, this, view.left + view.edge + 4, LEFT - 34, TABLE + 1);
 
@@ -412,13 +419,29 @@ export default class Festzelt {
             drawSleeper(ctx, guest, LOOKS[guest.look], pose.toast ? { age: Math.max(1.2, Math.min(5, pose.toast.age)), length: 6 } : null, this.time)();
             return;
         }
-        const knits = guest.habit === 'knits' && !pose.hands && !pose.toast; // whenever she has a hand free
+        const free = !pose.hands && !pose.toast; // whenever they have a hand free
+        const { habit } = guest;
+        const knits = free && habit === 'knits';
+        const game = free && IDLE.includes(doing) && ['plays', 'wins', 'tells'].includes(habit) ? gameAt(this.clock) : null;
+        const theft = free && IDLE.includes(doing) && habit === 'steals' ? theftAt(this.clock) : null;
+        if (game?.won > 0.3 && doing === 'watch') pose.mouth = { plays: 'o', wins: 'open' }[habit];
+        if (theft?.peeps) pose.eyes = 'wide';
         const parts = drawGuest(ctx, {
-            ...guest, x: guest.x + (pose.dx || 0), seat: guest.seat + (pose.dy || 0), arms: !pose.hands && !knits
+            ...guest, x: guest.x + (pose.dx || 0), seat: guest.seat + (pose.dy || 0), arms: free && !knits && !theft && (!game || habit === 'tells')
         }, pose.toast || null, doing === 'sway' ? this.musicBeat : null);
         drawFace(ctx, parts, pose, this.time);
         if (knits) drawKnitting(ctx, guest, parts, this.musicBeat, this.time);
+        if (game && habit === 'tells') { if (game.tells) drawTelling(ctx, parts, game.n); }
+        else if (game) drawCards(ctx, parts, habit === 'plays' ? game.his : game.hers, habit === 'plays' ? 1 : -1, game, this.time);
+        if (theft) this.thief = parts;
         if (pose.hands) drawHands(ctx, parts, pose);
+    }
+
+    /** What the cards and the pretzel are doing; while there is something better to look at they just lie there. */
+    drawOnTable(ctx, doing) {
+        if (IDLE.includes(doing)) drawTrick(ctx, gameAt(this.clock));
+        drawPretzel(ctx, this.thief, theftAt(this.clock), this.time);
+        this.thief = null;
     }
 
     /** All that is left of whoever fainted. */

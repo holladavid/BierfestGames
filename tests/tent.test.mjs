@@ -8,6 +8,7 @@ import DisciplineRunner from '../js/disciplines/DisciplineRunner.js';
 import chugSiphon from '../js/disciplines/chug-siphon/index.js';
 import tapSprint from './fixtures/tap-sprint.js';
 import Festzelt, { ACTS } from '../js/shared/tent/Festzelt.js';
+import { gameAt, slams, theftAt } from '../js/shared/tent/tableHabits.js';
 import { LOOKS } from '../js/shared/athlete/looks.js';
 import { LINES, SHOWERS } from '../js/disciplines/chug-siphon/tricks.js';
 import { LINE, TUNE, fanfareNotes, gulpNotes } from '../js/disciplines/chug-siphon/sounds.js';
@@ -147,6 +148,35 @@ function fakeContext() {
         }
     });
 }
+
+test('cards at the front table: nobody has more of them than were dealt, and hers are heard', () => {
+    let heard = 0;
+    let before = 0;
+    for (let t = 0; t < 31.2; t += 1 / 60) { // two deals
+        const { his, hers, lies, shuffles } = gameAt(t);
+        for (const { cards } of [his, hers]) assert.ok(cards >= 0 && cards <= 3, `${cards} at ${t}`);
+        assert.ok(lies <= 2 && !(shuffles && his.cards + hers.cards + lies));
+        if (his.arm === 'up') assert.equal(lies, 0, 'he leads');
+        if (hers.arm === 'up') assert.equal(lies, 1, 'and she has the better one');
+        if (slams(before, t)) heard++;
+        before = t;
+    }
+    assert.equal(heard, 6);
+});
+
+test('the pretzel only gets smaller while he has it in his mouth, and in the end there is a new one', () => {
+    let last = theftAt(0);
+    let news = 0;
+    for (let t = 0; t < 50; t += 1 / 60) {
+        const now = theftAt(t);
+        assert.ok(now.left >= 0 && now.left <= 4);
+        if (now.left > last.left) assert.equal(now.at, 'mouth');
+        if (now.left < last.left) { news++; assert.equal(now.at, 'new'); }
+        if (now.whistles) assert.equal(now.at, 'table', 'never with a full mouth');
+        last = now;
+    }
+    assert.equal(news, 1);
+});
 
 test('the tent can do everything an event asks of it', () => {
     globalThis.document = { createElement: () => ({ getContext: () => fakeContext() }) };

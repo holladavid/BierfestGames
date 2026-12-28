@@ -76,7 +76,9 @@ Alles, was Text trägt, ist ein Gegenstand aus dem Zelt. Die Bauteile stehen in 
 | :--- | :--- | :--- |
 | Überschrift | auf einen Balken gemalt | `drawBeam()` (über `renderStatusHeader()`) |
 | Knopf | Brett mit zwei Nägeln: `plain` Holz, `go` grün, `bad` rot, `off` | `drawSign()`; `hot` heißt: hier steht der Cursor |
-| Regeln, Ergebnisse, Fragen | Schiefer im Holzrahmen, Kreide | `board()`, `chalkDust()`, `chalkLine()` |
+| Regeln, Fragen | Schiefer im Holzrahmen, Kreide | `board()`, `chalkDust()`, `chalkLine()` |
+| Ergebnis nach dem Durchgang | dieselbe Tafel, aber sie gehört dem Wirt und war schon beschrieben (`NOTICES`: Ziege zu verkaufen, Dieter schuldet uns 14 Bier). Er wischt sie mit einem Schwamm am Besenstiel, dann kommen die Zahlen Zeile für Zeile. Nach 1,4 s steht alles da, ein Tipper zeigt es sofort | `drawSlate()`, `reads()`, `inn/slate.js` |
+| Wer mitmacht | braune Fotos an der Wand, das gewählte in Farbe, vergebene umgedreht | `renderPhotoWall()`, Licht `photo` |
 | Liste zum Eintragen | das Gästebuch | `drawBook()` |
 | Neuigkeiten, Hausregeln, Aushänge | Zettel mit Reißzwecke | `drawNote()`, `writeNote()` |
 | Amtliches | Stempelabdruck; ein Weltrekord bekommt eine Urkunde mit Hopfenrand, auf der schon jemand sein Bier abgestellt hat | `drawPrint()`, `drawRecordCard()` |
@@ -281,6 +283,7 @@ Viel ist nur dort gut, wo man Zeit zum Schauen hat.
 | Titel, Anmeldung, Tafel, Pause | **viel**: lesen, entdecken, lachen | Durchsagen, Frau Huber, Katze, Häusl |
 | Hinter dem Zelt | **viel**, aber die Tafel hat den ruhigen Platz | Schatten, Kuh, Musik von drinnen. Während getrunken wird, steht nur einer im Mittelpunkt |
 | Regelkarte | **ein** Zettel, denn hier lernt man | Hausregel mit Fliege |
+| Zelt, solange oben nichts los ist | **mittel**, links an den Tischen | Sepp und Resi spielen Karten, und Leni verrät ihr von hinten, was er hat. Alois beißt in Hansis Breze, legt sie zurück und pfeift (`tent/tableHabits.js`). Sobald es etwas zu klatschen gibt, liegt beides da und wartet; beim Luftanhalten bleibt die Karte in der Luft |
 | Macke, Anzählen | **mittel**: Alle schauen auf die Figur | Zwischenrufe, frühestens nach 1,2 s, dann alle 5,5 bis 8,5 s |
 | Spiel | **wenig**: nur, was hinten oder unten ist | Huhn, Schläfer, Schuhe. Zwischenrufe nur im Leerlauf |
 | Höchste Spannung | **nichts** | Bei `hush`, `breath` und `gasp` bleibt sogar das Huhn stehen |
@@ -323,9 +326,8 @@ Viel ist nur dort gut, wo man Zeit zum Schauen hat.
 
 ## 12. Noch nicht aus einem Guss
 
-Hier landet, was jemand im Vorbeigehen gesehen, aber nicht gleich erledigt hat ([Pfadfinder-Regel](./bierfest-games-programming-conventions.md#1-the-scout-rule-pfadfinder-regel)). Die rechte Spalte ist jeweils ein **Vorschlag**. Stand 28.12.2026: Die Liste vom 27.12. ist abgearbeitet, zuletzt das Licht (keine durchsichtigen Schleier mehr) und die erste Reihe (zwölf Dorforiginale statt Kästen mit Hut).
+Hier landet, was jemand im Vorbeigehen gesehen, aber nicht gleich erledigt hat ([Pfadfinder-Regel](./bierfest-games-programming-conventions.md#1-the-scout-rule-pfadfinder-regel)). Die rechte Spalte ist jeweils ein **Vorschlag**. Stand 28.12.2026: Die Liste vom 27.12. ist abgearbeitet, zuletzt das Licht, die erste Reihe, die Gewohnheiten an den Tischen und die Tafel des Wirts.
 
 | Wo | Was nicht passt | Vorschlag |
 | :--- | :--- | :--- |
-| **Die Leute an den Tischen links** | Sie sind kleiner als die erste Reihe und haben nur zwei Macken: Oma strickt, Hansi schläft | Zwei, drei weitere Gewohnheiten: Karten spielen, dem Nachbarn die Breze klauen |
-| **Karten nach dem Durchgang** | Ergebniskarte und Rekordtafel sind Schiefertafeln ohne Ereignis | Der Wirt wischt mit dem Schwamm darüber, bevor die Zahl erscheint |
+| **Köpfe im Anmeldebuch** | Die kleinen Köpfe neben den Namen sind so klein, dass sich Leni und Sepp gleichen: beide ein grüner Hut | Die Köpfe von der Fotowand nehmen, in zwei Dritteln der Größe, oder nur Hut und Bart zeigen, die es kein zweites Mal gibt |

@@ -8,6 +8,7 @@ import { ironLiver, sparks } from './trickArt.js';
 import { stanceAt } from './promille.js';
 import { box, chalkDust, chalkLine, drawFly, piece } from '../render/woodwork.js';
 import { RED_INK, drawMat, drawNote, drawTally, writeNote } from './inn/paper.js';
+import { WRITTEN, drawSlate, reads } from './inn/slate.js';
 
 // The boxes that open and close a turn: rules, countdown, result.
 
@@ -177,44 +178,45 @@ export function drawGetReady(ctx, number) {
 /**
  * What the turn brought, before the judges have their say.
  * `halved`: an iron liver at work, which drops onto the card `age` seconds after it opened.
- * `record`: the turn set a new world record.
+ * `record`: the turn set a new world record. `notice`: what was on the slate before (inn/slate.js).
  */
 export function drawResultCard(ctx, {
-    name, value, score, detail, promille, record = false, halved = false, age = 0, mobile, blink
+    name, value, score, detail, promille, record = false, halved = false, age = 99, notice = 0, mobile, blink
 }) {
-    board(ctx, 42, 46, 236, 114);
-    chalkDust(ctx, 42, 46, 236, 114);
-    drawTab(ctx, 54, 121, promille);
+    drawSlate(ctx, { x: 42, y: 46, w: 236, h: 114 }, age, notice);
+    const line = (n, ...words) => { if (reads(age, n)) drawText(ctx, ...words); };
+    if (reads(age, 4)) drawTab(ctx, 54, 121, promille);
 
     ctx.textAlign = 'center';
     ctx.fillStyle = record ? rgb([7, 6, 1]) : '#00FF00';
     ctx.font = 'bold 9px monospace';
-    drawText(ctx, record ? `${name}: WORLD RECORD!` : `${name} FINISHED!`, 160, 62, 230);
+    line(0, record ? `${name}: WORLD RECORD!` : `${name} FINISHED!`, 160, 62, 230);
 
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 12px monospace';
-    drawText(ctx, value, 160, 82, 230);
+    line(1, value, 160, 82, 230);
 
     ctx.fillStyle = rgb([7, 6, 1]);
     ctx.font = 'bold 10px monospace';
-    drawText(ctx, `BASE SCORE: ${score.toFixed(1)} / 10.0`, 160, 100);
+    line(2, `BASE SCORE: ${score.toFixed(1)} / 10.0`, 160, 100);
 
     ctx.fillStyle = '#CCCCCC';
     ctx.font = '7px monospace';
-    drawText(ctx, detail, 160, 116, 230);
+    line(3, detail, 160, 116, 230);
     ctx.fillStyle = rgb([7, 4, 0]);
-    drawText(ctx, bloodLine(promille, halved), 160, 129);
+    line(4, bloodLine(promille, halved), 160, 129);
 
-    if (blink) {
+    if (blink && age >= WRITTEN) {
         ctx.fillStyle = '#00FF00';
         ctx.font = 'bold 8px monospace';
         drawText(ctx, mobile ? 'TAP FOR THE JUDGES!' : 'SPACE: JUDGES SCORING', 160, 148);
     }
     ctx.textAlign = 'left';
 
-    if (halved) {
-        const drop = Math.round(Math.max(0, 1 - age / 0.2) * 40);
-        ironLiver(ctx, 219, 118 - drop, { shine: ((age - 0.5) % 1.6) / 0.6, size: 2 });
-        sparks(ctx, 246, 134, age - 0.2);
+    const fell = age - WRITTEN;
+    if (halved && fell > 0) {
+        const drop = Math.round(Math.max(0, 1 - fell / 0.2) * 40);
+        ironLiver(ctx, 219, 118 - drop, { shine: ((fell - 0.5) % 1.6) / 0.6, size: 2 });
+        sparks(ctx, 246, 134, fell - 0.2);
     }
 }

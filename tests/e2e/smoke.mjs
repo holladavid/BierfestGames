@@ -193,6 +193,8 @@ async function toResultCard(page, { shots = false } = {}) {
         await cardReady();
     }
     assert.equal(await page.evaluate(() => window.app.runner.card), 'result');
+    if (shots) await shot(page, '10_slate');
+    await page.waitForFunction(() => window.app.runner.cardTimer > 1.6, null, { timeout: 15000 }); // wiped and written on
 }
 
 /** The best time of the event, and what the browser has kept as the record. */

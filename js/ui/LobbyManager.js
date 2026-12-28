@@ -1,17 +1,17 @@
 import { inLight } from '../render/light.js';
 import { rgb } from '../render/palette.js';
 import { drawWavingFlag } from '../shared/Flags.js';
-import { riseOf } from '../shared/athlete/builds.js';
+import { shouldersUp } from '../shared/athlete/builds.js';
 import { drawFrontFigure } from '../shared/athlete/front.js';
 import { drawAura } from '../shared/athlete/quirks.js';
-import { LOOKS, MEN, WOMEN, getLook, suggestLook } from '../shared/athlete/looks.js';
+import { LOOKS, MEN, getLook, suggestLook } from '../shared/athlete/looks.js';
 import { PERKS } from '../shared/athlete/perks.js';
 import { STORIES } from '../shared/athlete/stories.js';
 import { drawPortrait } from '../shared/athlete/portrait.js';
 import { drawText, textWidth } from '../render/PixelFont.js';
 import { painted } from '../render/painted.js';
 import { view } from '../render/view.js';
-import { box as fill, chalkDust, drawShelf, drawShelfHint, drawSign, drawWall } from '../render/woodwork.js';
+import { box as fill, chalkDust, chalkLine, drawShelf, drawShelfHint, drawSign, drawWall } from '../render/woodwork.js';
 import { board } from '../shared/Hud.js';
 import { FULL_BENCH, NOBODY_GOES, REMARKS, WELCOME_BACK, WHO_GOES, gone } from '../shared/inn/clerk.js';
 import { playStamp, playStrike } from '../shared/inn/sounds.js';
@@ -23,24 +23,28 @@ import { drawChoices, drawMats, drawOffice, drawRoster, slotAt } from './signUpD
 
 // The figure picker: a row of men and a row of women, indexes as in LOOKS.
 const FIGURES_PER_ROW = MEN.length;
-const FIGURE_CELL = { x: 96, w: 27, h: 42, rows: [29, 72] };
+const FIGURE_CELL = { x: 95, w: 26, h: 42, rows: [34, 75] };
+const PHOTO = { dx: 1, w: 23, h: 38 }; // of a cell: a photograph with its white edge
 
 const GOAL_LABEL = 'HERE FOR:';
 
-// Head and chest of each candidate for the grid, with a row to spare on top for the nodding. Small ones
-// are a little lower than the rest, and everybody moves down until hat, bun or flag fits.
-const HEADROOM = 24;
-const bustIn = (light) => new Map(LOOKS.map((look) => [look, painted(FIGURE_CELL.w - 2, FIGURE_CELL.h + 1, (ctx) => {
+// Everybody hangs on the wall of the clubhouse: head and shoulders, all shoulders at the same height, so that sixteen
+// of them make a row and not a crowd. Whose hat is too high for that moves down until it fits.
+const HEADROOM = 40;
+const WAIST = 47;    // px from there to the ground, for somebody of ordinary size
+const portraits = (w, h, shoulders, light = null) => new Map(LOOKS.map((look) => [look, painted(w, h, (ctx) => {
     const sheet = document.createElement('canvas');
-    [sheet.width, sheet.height] = [ctx.canvas.width, ctx.canvas.height + HEADROOM];
+    [sheet.width, sheet.height] = [w, h + HEADROOM];
     const paper = sheet.getContext('2d');
-    inLight(paper, light, () => drawFrontFigure(paper, look, 12, 80 + HEADROOM + Math.min(0, Math.round(riseOf(look) / 2))));
-    const { data } = paper.getImageData(0, 0, sheet.width, sheet.height);
-    const top = Math.floor(data.findIndex((value, at) => at % 4 === 3 && value > 0) / 4 / sheet.width);
+    inLight(paper, light, () => drawFrontFigure(paper, look, w >> 1, HEADROOM + shoulders + WAIST + shouldersUp(look)));
+    const { data } = paper.getImageData(0, 0, w, h + HEADROOM);
+    const top = Math.floor(data.findIndex((value, at) => at % 4 === 3 && value > 0) / 4 / w);
     ctx.drawImage(sheet, 0, Math.max(0, HEADROOM + 1 - top) - HEADROOM);
 })]));
-const [busts, taken] = [null, 'taken'].map(bustIn);
-const bustOf = (look, isTaken = false) => (isTaken ? taken : busts).get(look)();
+const inColour = portraits(PHOTO.w - 2, PHOTO.h - 2, 32);
+const inBrown = portraits(PHOTO.w - 2, PHOTO.h - 2, 32, 'photo');
+const busts = portraits(25, 43, 31); // for the seats of the team
+const bustOf = (look) => busts.get(look)();
 
 const PHRASE = 16; // beats: after a sponsor's song the lobby's tune goes on with the phrase it was in
 
@@ -823,15 +827,9 @@ export default class LobbyManager {
 
     renderFigureCard(ctx, accent) {
         const look = LOOKS[this.lookIndex];
-        const blink = Math.floor(this.timer * 4) % 2 === 0;
         const beat = Math.floor(this.beat);
-        const { x: left, w, h, rows } = FIGURE_CELL;
-        const [first, second] = rows;
 
         board(ctx, 11, 31, 298, 143);
-
-        // Dark blue behind the figures: their outlines and black hats need something to stand out from
-        fill(ctx, [1, 1, 3], left, first, w * FIGURES_PER_ROW - 1, second + h - first);
 
         // The highlighted one, large, and where they come from; it moves twice per beat
         const home = backdropOf(look.id, Math.floor(this.beat * 2));
@@ -856,64 +854,66 @@ export default class LobbyManager {
         ctx.fillStyle = '#DDDDDD';
         drawText(ctx, STORIES[look.id].job, 52, 168);
 
-        // All sixteen; taken ones are dark and carry the owner's number
-        [MEN, WOMEN].forEach((row, r) => {
-            row.forEach((candidate, c) => {
-                const index = r * FIGURES_PER_ROW + c;
-                const x = left + c * w;
-                const owner = this.lookOwner(index);
-                const nod = owner < 0 ? (beat + r + c) % 2 : 0; // whoever is still free cannot sit still
-                ctx.drawImage(bustOf(candidate, owner >= 0), 0, 1 - nod, w - 2, h, x + 1, rows[r], w - 2, h);
-                if (owner >= 0) {
-                    ctx.fillStyle = '#FFFFFF';
-                    ctx.font = 'bold 8px monospace';
-                    drawText(ctx, `P${owner + 1}`, x + 13, rows[r] + 25);
-                }
-            });
-        });
-        this.renderShelves(ctx);
-        const chosen = { x: left + (this.lookIndex % FIGURES_PER_ROW) * w, y: rows[Math.floor(this.lookIndex / FIGURES_PER_ROW)] };
-        ctx.strokeStyle = blink ? '#FFFFFF' : accent;
-        ctx.strokeRect(chosen.x, chosen.y - 1, w, h + 1);
-
+        this.renderPhotoWall(ctx, beat);
         this.renderFigureStory(ctx, look, accent);
         ctx.textAlign = 'left';
     }
 
-    /** They stand in a rack, like the mugs of the regulars: a frame of wood round each of them. */
-    renderShelves(ctx) {
-        const { x, w, h, rows } = FIGURE_CELL;
-        const wide = w * FIGURES_PER_ROW;
-        for (let c = 0; c <= FIGURES_PER_ROW; c++) {
-            fill(ctx, [2, 1, 0], x + c * w - 1, rows[0], 2, rows[1] + h - rows[0]);
-            fill(ctx, [5, 3, 1], x + c * w - 1, rows[0], 1, rows[1] + h - rows[0]);
-        }
-        for (const y of [rows[1] - 1, rows[1] + h - 1]) {
-            fill(ctx, [5, 3, 1], x - 1, y, wide + 2, 1);
-            fill(ctx, [3, 1, 0], x - 1, y + 1, wide + 2, 1);
-        }
+    /**
+     * All sixteen, brown and still; whoever is taken hangs the wrong way round, with the owner's number on the back.
+     * Only the one it is about has colours, a golden frame, and nods.
+     */
+    renderPhotoWall(ctx, beat) {
+        const { x: left, w: cell, rows } = FIGURE_CELL;
+        const { dx, w, h } = PHOTO;
+        const hang = (index, chosen) => {
+            const [x, y] = [left + dx + (index % FIGURES_PER_ROW) * cell, rows[Math.floor(index / FIGURES_PER_ROW)]];
+            const owner = this.lookOwner(index);
+            if (chosen) {
+                fill(ctx, '#000000', x - 4, y - 4, w + 8, h + 8);
+                fill(ctx, Math.floor(this.timer * 4) % 2 ? [7, 7, 4] : [7, 5, 0], x - 3, y - 3, w + 6, h + 6);
+                fill(ctx, [4, 2, 0], x - 1, y - 1, w + 2, h + 2);
+            }
+            if (owner >= 0) { // the back of it: paper, two corners of glue, a number
+                fill(ctx, [4, 4, 3], x, y, w, h);
+                fill(ctx, [3, 3, 2], x, y + h - 1, w, 1);
+                for (const [cx, cy] of [[1, 1], [w - 4, 1], [1, h - 4], [w - 4, h - 4]]) fill(ctx, [3, 3, 2], x + cx, y + cy, 3, 3);
+                ctx.textAlign = 'center';
+                ctx.font = 'bold 8px monospace';
+                ctx.fillStyle = INK;
+                drawText(ctx, `P${owner + 1}`, x + (w >> 1) + 1, y + 23);
+                return;
+            }
+            fill(ctx, chosen ? [1, 1, 4] : [7, 7, 5], x, y, w, h);
+            if (!chosen) fill(ctx, [4, 3, 2], x + 1, y + 1, w - 2, h - 2);
+            const nod = chosen ? beat % 2 : 0;
+            ctx.drawImage((chosen ? inColour : inBrown).get(LOOKS[index])(), 0, nod, w - 2, h - 2 - nod, x + 1, y + 1, w - 2, h - 2 - nod);
+        };
+        LOOKS.forEach((_, index) => { if (index !== this.lookIndex) hang(index, false); });
+        hang(this.lookIndex, true); // in front of its neighbours
     }
 
-    /** Below the grid: who that is, and what their trick is. */
+    /** Below the wall: first who that is, then, below a line of chalk, what it means for the game. */
     renderFigureStory(ctx, look, accent) {
         const x = FIGURE_CELL.x + 4;
         const perk = PERKS[look.perk];
+        const { tale, goal } = STORIES[look.id];
         ctx.textAlign = 'left';
+        ctx.font = '7px monospace';
+        ctx.fillStyle = '#BBBBBB';
+        tale.forEach((line, i) => drawText(ctx, line, x, 123 + i * 7));
+        ctx.fillStyle = accent;
+        drawText(ctx, GOAL_LABEL, x, 145);
+        ctx.fillStyle = '#FFFFFF';
+        drawText(ctx, goal, x + textWidth(GOAL_LABEL, 7) + 4, 145);
+        chalkLine(ctx, x, 147, 206);
+
         ctx.fillStyle = accent;
         ctx.font = 'bold 8px monospace';
-        drawText(ctx, perk.name, x, 125);
-
-        const { tale, goal } = STORIES[look.id];
+        drawText(ctx, perk.name, x, 158);
         ctx.font = '7px monospace';
-        ctx.fillStyle = '#DDDDDD';
-        tale.forEach((line, i) => drawText(ctx, line, x, 133 + i * 7));
-        ctx.fillStyle = accent;
-        drawText(ctx, GOAL_LABEL, x, 156);
-        ctx.fillStyle = '#FFFFFF';
-        drawText(ctx, goal, x + textWidth(GOAL_LABEL, 7) + 4, 156);
-
         ctx.fillStyle = rgb([2, 7, 2]);
-        drawText(ctx, `+ ${perk.pro}`, x, 165, 208);
+        drawText(ctx, `+ ${perk.pro}`, x, 166, 208);
         ctx.fillStyle = perk.con ? rgb([7, 3, 2]) : '#888888';
         drawText(ctx, perk.con ? `- ${perk.con}` : 'NO CATCH', x, 173, 208);
     }

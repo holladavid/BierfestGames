@@ -20,7 +20,7 @@ export const LIGHTS = {
     beam: ([r, g, b]) => (r + g + b ? [r + 1, g + (r < 2.9 ? 0.4 : 0.7), b + 0.2] : [0, 0, 0]), // where a lamp points
     blue: ([r, g, b]) => (r + g + b ? [r * 0.5, g * 0.66, b * 0.75 + 2] : [0, 0, 0]),   // what the fire brigade has on its roof
     red: ([r, g, b]) => (r + g + b ? [r * 0.85 + 1.4, g * 0.6, b * 0.55] : [0, 0, 0]),
-    taken: ([r, g, b]) => Array(3).fill((r * 0.3 + g * 0.5 + b * 0.2) * 0.55) // somebody else has it: a grey photograph
+photo: ([r, g, b]) => { const v = (r * 0.3 + g * 0.5 + b * 0.2) / 7; return [1.1 + v * 3.6 + r * 0.16, 0.3 + v * 3.7 + g * 0.16, v * 2.2 + b * 0.16]; } // from the wall of the clubhouse, brown by now
 };
 
 /**

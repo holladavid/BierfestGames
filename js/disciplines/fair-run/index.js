@@ -1,6 +1,7 @@
 import { rgb } from '../../render/palette.js';
 import FairRun from './FairRun.js';
 import { COACH } from './coach.js';
+import { legsNow } from './legs.js';
 import { TRICKS, TRICK_TEXTS } from './tricks.js';
 
 /** The finale: the Fair Run ("Volksfestlauf"), one after the other, the leader last. */
@@ -11,7 +12,7 @@ export default {
     title: 'THE FAIR RUN',
     chase: true,       // the last one of the overall table starts first
     rules: [
-        { text: 'HOLD [A] = RUN. LET GO = REST', color: '#CCCCCC' },
+        { text: legsNow().taps ? 'TAP [A] FAST = RUN. STOP = REST' : 'HOLD [A] = RUN. LET GO = REST', color: '#CCCCCC' },
         { text: '[B] = JUMP. WHAT WALKS: LET IT', color: '#00FF49' },
         { text: 'HEART IN THE RED = A STITCH', color: rgb([7, 4, 0]) },
         { text: 'WHEAT WANTS OUT: [B] AT A WC SIGN', color: rgb([7, 6, 1]) }

@@ -5,6 +5,7 @@ import { drawFrontFigure } from './athlete/front.js';
 import { getLook } from './athlete/looks.js';
 import { drawMiniFlag } from './Flags.js';
 import { board } from './Hud.js';
+import { WRITTEN, drawSlate, reads } from './inn/slate.js';
 import { formatValue } from './metrics.js';
 import { drawFigureFrame } from './Overlays.js';
 import { stanceAt } from './promille.js';
@@ -68,13 +69,13 @@ export function drawTableCard(ctx, { players, perks = [], heading, title, rules,
 }
 
 /** Who has done how well, the best on top. `outcomes[i].details` belongs to `results[i]`; `record`: who has set a new one, or null. */
-export function drawTableResult(ctx, { results, outcomes, metric, record, mobile, blink }) {
+export function drawTableResult(ctx, { results, outcomes, metric, record, age = 99, notice = 0, mobile, blink }) {
     const order = results.map((result, i) => ({ result, i, outcome: outcomes[i] })).sort((a, b) => b.result.calculated_score - a.result.calculated_score);
     const high = 40 + order.length * 21;
     const top = Math.round(108 - high / 2);
-    board(ctx, 40, top, 240, high);
-    chalkDust(ctx, 40, top, 240, high);
+    drawSlate(ctx, { x: 40, y: top, w: 240, h: high }, age, notice);
     order.forEach(({ result, i, outcome }, row) => {
+        if (!reads(age, order.length - 1 - row)) return; // the winner last
         const y = top + 17 + row * 21;
         if (result.sponsor) drawMiniFlag(ctx, result.sponsor, 48, y - 7);
         ctx.font = 'bold 9px monospace';
@@ -93,7 +94,7 @@ export function drawTableResult(ctx, { results, outcomes, metric, record, mobile
         ctx.textAlign = 'left';
         if (row) chalkLine(ctx, 48, y - 11, 224, [3, 3, 3]);
     });
-    if (blink) {
+    if (blink && age >= WRITTEN) {
         ctx.textAlign = 'center';
         ctx.fillStyle = '#00FF00';
         ctx.font = 'bold 8px monospace';

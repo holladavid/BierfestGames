@@ -65,6 +65,22 @@ function hands({ slow, shaky, aims, waits, long, sleeps }, dice, sausage) {
     };
 }
 
+/** Taps a second, and how unevenly: thumbs of the same four, for the legs that want to be tapped (legs.js). */
+export const THUMBS = { first: [3.6, 0.35], guest: [4, 0.25], regular: [4.4, 0.18], champion: [4.6, 0.12] };
+/** Wants to run or does not, and gets a button that goes up and down. Call it once a frame, `dt` s after the last time. */
+export function thumb([pace, uneven], dice) {
+    let [time, next, up] = [0, 0, 0];
+    return (wants, dt) => {
+        time += dt;
+        if (!wants) next = Math.max(next, time);
+        else if (time >= next) {
+            up = time + 0.045;
+            next = time + (1 + (dice() - 0.5) * 2 * uneven) / pace;
+        }
+        return time < up;
+    };
+}
+
 /** Call it once a frame with a Runner: { runs, jumps }. `heart`: the pulse at which it takes a rest; `sausage`: which one it always takes; `loo`: the numbers of the signs at which it turns off. */
 export function legs(skill, dice, { sausage = null, loo = null } = {}) {
     const { late, misses, heart, gaps, ducks, plans = 0 } = SKILLS[skill]; // `plans`: px before the high striker from which on it takes no more rests
