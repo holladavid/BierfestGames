@@ -87,10 +87,10 @@ export function drawTableResult(ctx, { results, outcomes, metric, record, age = 
         ctx.textAlign = 'right';
         ctx.font = 'bold 12px monospace';
         ctx.fillStyle = '#FFFFFF';
-        drawText(ctx, formatValue(metric, result.raw_value), 206, y + 2);
+        drawText(ctx, formatValue(metric, result.raw_value), 206, y + 5); // between the lines, not on one
         ctx.font = 'bold 8px monospace';
         ctx.fillStyle = rgb([7, 6, 1]);
-        drawText(ctx, `SCORE ${result.calculated_score.toFixed(1)}`, 272, y + 1);
+        drawText(ctx, `SCORE ${result.calculated_score.toFixed(1)}`, 272, y + 3);
         ctx.textAlign = 'left';
         if (row) chalkLine(ctx, 48, y - 11, 224, [3, 3, 3]);
     });

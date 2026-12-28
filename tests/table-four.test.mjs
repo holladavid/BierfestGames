@@ -10,9 +10,11 @@ import { LOOKS } from '../js/shared/athlete/looks.js';
 import { COURSE, ROUNDS, seating, sides, toastFor } from '../js/disciplines/table-four/evening.js';
 import { GUESTS, guestBy } from '../js/disciplines/table-four/guests.js';
 import tableFour from '../js/disciplines/table-four/index.js';
-import { linesOf } from '../js/disciplines/table-four/hud.js';
-import { SAYS, scoreOf } from '../js/disciplines/table-four/TableFourRun.js';
-import Toast, { DOES, EARLY, LOST, PATIENCE } from '../js/disciplines/table-four/Toast.js';
+import { LABELS, linesOf } from '../js/disciplines/table-four/hud.js';
+import { SAYS, SIGNS, scoreOf, stainsOf } from '../js/disciplines/table-four/TableFourRun.js';
+import { CUSTOMS, patience } from '../js/disciplines/table-four/customs.js';
+import Toast, { DOES, EARLY, FUMBLE, LOST, PATIENCE } from '../js/disciplines/table-four/Toast.js';
+import { bodyAt } from '../js/shared/promille.js';
 import { seeded } from './bots.mjs';
 import { evening } from './toast-bots.mjs';
 
@@ -68,7 +70,7 @@ test('it gets a little meaner every round, and it is always possible to know bet
 
 // --- One toast -----------------------------------------------------------------------------------
 
-const planOf = (more = {}) => ({ ...toastFor({ guest: 'tanaka', round: 0, side: 0 }, seeded(5)), feints: [], callsAt: 1, ...more });
+const planOf = (guest, more = {}) => ({ ...toastFor({ guest, round: 0, side: 0 }, seeded(5)), feints: [], callsAt: 1, ...more });
 /** Plays one toast: `hands(toast)` says what is down. */
 function drink(plan, hands, { promille = 0, dt = DT, limit = 40 } = {}) {
     const toast = new Toast(plan, { promille });
@@ -76,67 +78,140 @@ function drink(plan, hands, { promille = 0, dt = DT, limit = 40 } = {}) {
     for (let t = 0; t < limit && !toast.done; t += dt) news.push(...toast.update(dt, hands(toast)));
     return { toast, news };
 }
-const knows = (after = 0.5) => (toast) => [(toast.does === DOES.CALL && toast.age >= after && toast.plan.side === 0) || [DOES.CLINK, DOES.DRINK].includes(toast.does), toast.does === DOES.CALL && toast.age >= after && toast.plan.side === 1];
+/** Somebody who has understood everything: `after` s for the answer, `sees` s for gold. Leaves the thumb on A where that helps. */
+const knows = (after = 0.5, sees = 0.2) => (toast) => {
+    const { does, age, plan, custom, moment } = toast;
+    if (does === DOES.LURK) return [false, false];
+    if (does === DOES.CALL) return [age >= after && plan.side === 0, age >= after && plan.side === 1];
+    const acts = Boolean(moment) && moment.age >= sees;
+    if (moment?.up) return acts ? [false, false] : [true, custom.hands === 2];
+    return [true, custom.hands === 2 || (acts && moment.thumb === 1)];
+};
 
 test('the clock runs from the call to the empty glass, and not a moment longer', () => {
-    const { toast, news } = drink(planOf(), knows());
-    assert.deepEqual(news, ['call', 'right', 'clink', 'lifts', 'empty']);
+    const { toast, news } = drink(planOf('hinnerk'), knows());
+    assert.deepEqual(news, ['call', 'right', 'clink', 'lifts', 'gold', 'custom', 'empty']);
     assert.equal(toast.mistakes, 0);
     assert.ok(Math.abs(toast.reacted - 0.5) < 0.05);
     assert.ok(Math.abs(toast.clock - (0.5 + 0.3 + toast.plan.guest.takes)) < 0.1, `${toast.clock}`);
-    const later = drink(planOf({ callsAt: 4 }), knows());
+    const later = drink(planOf('hinnerk', { callsAt: 4 }), knows());
     assert.ok(Math.abs(later.toast.clock - toast.clock) < 0.04, 'waiting costs nothing');
-    const slower = drink(planOf(), knows(), { dt: 1 / 30 });
+    const slower = drink(planOf('hinnerk'), knows(), { dt: 1 / 30 });
     assert.ok(Math.abs(slower.toast.clock - toast.clock) < 0.12, 'at any frame rate');
 });
 
 test('whoever answers with A and keeps it down drinks at once, whoever answers with B has to change thumbs', () => {
-    const holds = drink(planOf(), (toast) => [toast.does !== DOES.LURK && (toast.does !== DOES.CALL || toast.age > 0.3), false]);
+    const holds = drink(planOf('hinnerk'), (toast) => [toast.does !== DOES.LURK && (toast.does !== DOES.CALL || toast.age > 0.3), false]);
     assert.ok(holds.news.includes('lifts'));
-    const forgets = drink(planOf(), (toast) => [toast.does === DOES.CALL && toast.age > 0.3, false], { limit: 6 });
+    const forgets = drink(planOf('hinnerk'), (toast) => [toast.does === DOES.CALL && toast.age > 0.3, false], { limit: 6 });
     assert.equal(forgets.toast.left, 1, 'it does not drink itself');
-    const other = drink(planOf({ side: 1, mats: planOf().mats.toReversed() }), knows());
-    assert.equal(other.toast.mistakes, 0);
+    const thumbStays = drink(planOf('hinnerk', { side: 1, mats: planOf('hinnerk').mats.toReversed() }), (toast) => [toast.does === DOES.DRINK, toast.does !== DOES.LURK && (toast.does !== DOES.CALL || toast.age > 0.3)]);
+    assert.ok(!thumbStays.news.includes('fumble') && !thumbStays.news.includes('custom'), 'a thumb that is still on B from the answer is neither rude nor polite');
 });
 
 test('an answer before the question is on the clock at once, but not twice for the same excitement', () => {
     const twitchy = (at) => (toast) => (toast.does === DOES.LURK ? [at.some((when) => Math.abs(toast.quiet - when) < 0.02), false] : knows()(toast));
-    const good = drink(planOf(), knows()).toast.clock;
-    const once = drink(planOf(), twitchy([0.4]));
+    const good = drink(planOf('hinnerk'), knows()).toast.clock;
+    const once = drink(planOf('hinnerk'), twitchy([0.4]));
     assert.equal(once.toast.faults.early, 1);
     assert.ok(Math.abs(once.toast.clock - good - EARLY) < 0.05);
-    assert.equal(drink(planOf(), twitchy([0.2, 0.3, 0.4])).toast.faults.early, 1);
-    assert.equal(drink(planOf(), twitchy([0.1, 0.85])).toast.faults.early, 2);
-    const thumbStillDown = drink(planOf(), (toast) => (toast.does === DOES.LURK ? [toast.quiet < 0.5, false] : knows()(toast)));
+    assert.equal(drink(planOf('hinnerk'), twitchy([0.2, 0.3, 0.4])).toast.faults.early, 1);
+    assert.equal(drink(planOf('hinnerk'), twitchy([0.1, 0.85])).toast.faults.early, 2);
+    const thumbStillDown = drink(planOf('hinnerk'), (toast) => (toast.does === DOES.LURK ? [toast.quiet < 0.5, false] : knows()(toast)));
     assert.equal(thumbStillDown.toast.faults.early, 0, 'a button from before does not count');
 });
 
 test('another language costs as much as it takes the neighbour to whisper the right one', () => {
-    const good = drink(planOf(), knows()).toast.clock;
-    const wrong = drink(planOf(), (toast) => (toast.does === DOES.CALL ? [false, toast.age >= 0.5] : knows()(toast)));
+    const good = drink(planOf('hinnerk'), knows()).toast.clock;
+    const wrong = drink(planOf('hinnerk'), (toast) => (toast.does === DOES.CALL ? [false, toast.age >= 0.5] : knows()(toast)));
     assert.deepEqual(wrong.news.slice(0, 3), ['call', 'wrong', 'clink']);
     assert.ok(Math.abs(wrong.toast.clock - good - LOST) < 0.06);
-    const both = drink(planOf(), (toast) => (toast.does === DOES.CALL ? [toast.age >= 0.5, toast.age >= 0.5] : knows()(toast)));
+    const both = drink(planOf('hinnerk'), (toast) => (toast.does === DOES.CALL ? [toast.age >= 0.5, toast.age >= 0.5] : knows()(toast)));
     assert.equal(both.toast.faults.wrong, 1, 'both at once is no language at all');
-    const silent = drink(planOf(), (toast) => (toast.does === DOES.CALL ? [false, false] : knows()(toast)));
+    const silent = drink(planOf('hinnerk'), (toast) => (toast.does === DOES.CALL ? [false, false] : knows()(toast)));
     assert.equal(silent.toast.faults.slow, 1);
     assert.ok(silent.toast.clock > PATIENCE);
 });
 
 test('nobody gets rid of a toast by hammering', () => {
-    const hammer = (toast) => { const on = Math.floor((toast.quiet + toast.clock) * 9) % 2 === 0; return [on, false]; };
+    const hammer = (both) => (toast) => { const on = Math.floor((toast.quiet + toast.clock) * 9) % 2 === 0; return [on || (both && toast.does !== DOES.LURK), both && on]; };
     const sum = (hands) => { let all = 0; for (let seed = 1; seed <= 60; seed++) all += drink(toastFor({ guest: IDS[seed % 5], round: seed % 5, side: seed % 2 }, seeded(seed)), hands).toast.clock; return all / 60; };
-    const [hammers, waits] = [sum(hammer), sum(knows(0.9))];
-    assert.ok(hammers > waits + 2, `${hammers} ${waits}`);
+    const [one, two, waits] = [sum(hammer(false)), sum(hammer(true)), sum(knows(0.9, 0.35))];
+    assert.ok(one > waits + 2 && two > waits + 1.5, `${one} ${two} ${waits}`);
 });
 
 test('a glass that has been put down half full stays half full, and somebody who has had some drinks faster', () => {
-    const pauses = drink(planOf(), (toast) => (toast.does === DOES.DRINK ? [Math.floor(toast.age * 4) % 2 === 0, false] : knows()(toast)));
-    const goes = drink(planOf(), knows());
+    const pauses = drink(planOf('giorgi'), (toast) => (toast.does === DOES.DRINK && !toast.moment ? [Math.floor(toast.age * 4) % 2 === 0, false] : knows()(toast)));
+    const goes = drink(planOf('giorgi'), knows());
     assert.ok(pauses.toast.clock > goes.toast.clock + 0.9);
-    assert.ok(drink(planOf(), knows(), { promille: 1 }).toast.clock < goes.toast.clock - 0.3);
-    const never = drink(planOf(), (toast) => (toast.does === DOES.DRINK ? [false, false] : knows()(toast)));
+    assert.ok(drink(planOf('giorgi'), knows(), { promille: 1 }).toast.clock < goes.toast.clock - 0.3);
+    const never = drink(planOf('giorgi'), (toast) => (toast.does === DOES.DRINK ? [false, false] : knows()(toast)));
     assert.ok(never.toast.done, 'then the hen has it');
+});
+
+// --- What belongs to it ----------------------------------------------------------------------------
+
+test('each of the five has a custom of its own, and whoever keeps it loses nothing', () => {
+    const golden = { hinnerk: 1, lan: 2, giorgi: 3, astrid: 1, tanaka: 1 };
+    for (const [id, times] of Object.entries(golden)) {
+        const { toast, news } = drink(planOf(id), knows());
+        assert.equal(news.filter((each) => each === 'gold').length, times, id);
+        assert.equal(toast.kept, times, id);
+        assert.ok(!news.includes('missed') && !news.includes('fumble') && toast.mistakes === 0, `${id}: ${news}`);
+        assert.equal(news.at(-1), 'empty');
+    }
+});
+
+test('whoever does not look at the barrels pays for it, but only once in front of the jury', () => {
+    const blind = (toast) => knows(0.5, Infinity)(toast);
+    for (const id of IDS) {
+        const [good, rude] = [drink(planOf(id), knows()), drink(planOf(id), blind)];
+        assert.equal(rude.toast.faults.custom, 1, id);
+        assert.ok(rude.news.includes('missed') && rude.toast.done);
+        const lost = rude.toast.clock - good.toast.clock;
+        assert.ok(lost > 0.3 && lost < 1.9, `${id}: ${lost}`);
+    }
+});
+
+test('a B that nobody has asked for costs a little, and is no custom', () => {
+    const tooSoon = drink(planOf('hinnerk'), (toast) => { const [a, b] = knows()(toast); return [a, b || (toast.does === DOES.DRINK && toast.age > 0.1 && toast.age < 0.2)]; });
+    assert.equal(tooSoon.news.filter((each) => each === 'fumble').length, 1);
+    assert.equal(tooSoon.toast.kept, 1, 'there is still time to do it properly');
+    assert.equal(tooSoon.toast.mistakes, 0, 'nobody writes that down');
+    assert.ok(Math.abs(tooSoon.toast.clock - drink(planOf('hinnerk'), knows()).toast.clock - FUMBLE) < 0.05);
+});
+
+test('Lan counts to four: B on the fourth beat, and not on the third', () => {
+    const at = (when) => drink(planOf('lan'), (toast) => (toast.does === DOES.CLINK ? [true, toast.age >= when && toast.age < when + 0.05] : knows()(toast)));
+    const beats = CUSTOMS.tumbler.counts;
+    assert.deepEqual(at(beats[3]).news.filter((each) => each === 'beat').length, 4);
+    for (const off of [-0.1, 0, 0.15]) assert.equal(at(beats[3] + off).toast.faults.custom, 0, `${off} s off the beat`);
+    assert.ok(at(beats[2]).news.includes('fumble'));
+    assert.equal(at(beats[2]).toast.faults.custom, 1);
+    assert.ok(at(beats[3] - 0.1).toast.clock < at(beats[3] + 0.15).toast.clock, 'whoever feels it drinks sooner');
+});
+
+test('a masu wants both hands; with one it takes four times as long', () => {
+    const one = drink(planOf('tanaka'), (toast) => { const [a] = knows()(toast); return [a, false]; });
+    const two = drink(planOf('tanaka'), knows());
+    assert.ok(one.toast.clock > two.toast.clock + 2.5 && one.toast.done, `${one.toast.clock} ${two.toast.clock}`);
+    assert.equal(two.toast.kept, 1);
+});
+
+test('the aquavit is not over before somebody has looked up', () => {
+    const { news, toast } = drink(planOf('astrid'), knows());
+    assert.deepEqual(news.slice(-4), ['look', 'gold', 'custom', 'empty']);
+    const faster = drink(planOf('astrid'), knows(0.5, 0.1));
+    assert.ok(faster.toast.clock < toast.clock - 0.05, 'and the clock runs until then');
+});
+
+test('no golden moment is shorter than a slow thumb, and drink makes it shorter', () => {
+    for (const [name, { moments, after, lasts, early }] of Object.entries(CUSTOMS)) {
+        for (const each of [...moments, after, lasts ? { lasts: lasts + early } : null].filter(Boolean)) {
+            assert.ok(each.lasts * patience(bodyAt(0.8).technique) > 0.28, name);
+            assert.ok(each.lasts * patience(bodyAt(1.6).technique) < each.lasts * patience(bodyAt(0.4).technique));
+        }
+    }
 });
 
 // --- A whole table ---------------------------------------------------------------------------------
@@ -151,7 +226,7 @@ test('one toast each, then it is the next one, five times round', () => {
     runner.outcomes.forEach(({ value, toasts, mistakes }) => {
         assert.deepEqual(toasts.map(({ guest }) => guest).sort(), IDS);
         assert.ok(Math.abs(value - toasts.reduce((sum, { seconds }) => sum + seconds, 0)) < 0.01);
-        assert.equal(mistakes, toasts.reduce((sum, { early, wrong }) => sum + early + wrong, 0));
+        assert.equal(mistakes, stainsOf(toasts.reduce((sum, { early, wrong, custom }) => sum + early + wrong + custom, 0)));
     });
     assert.deepEqual(runner.results.map(({ promille_added: added }) => added), [0.3, 0.15, 0.3], 'five small ones; an iron liver keeps half');
 });
@@ -186,7 +261,8 @@ test('the score falls with the seconds', () => {
     let last = 11;
     for (let s = 5; s < 60; s += 0.5) { assert.ok(scoreOf(s) <= last && scoreOf(s) >= 1 && scoreOf(s) <= 10); last = scoreOf(s); }
     assert.equal(scoreOf(9), 10);
-    assert.ok(scoreOf(tableFour.record) >= 9 && scoreOf(16) > 5 && scoreOf(16) < 6.5 && scoreOf(26) < 3);
+    assert.ok(scoreOf(tableFour.record) >= 9 && scoreOf(18) > 4.5 && scoreOf(18) < 6 && scoreOf(28) < 3);
+    assert.deepEqual([0, 1, 2, 3, 6, 20].map(stainsOf), [0, 1, 1, 2, 3, 3], 'the jury does not count everything twice');
 });
 
 test('the band stops before anybody calls, always at the end of a bar, and goes on where it has stopped', () => {
@@ -234,7 +310,12 @@ test('everything they say fits: on the mats, in the bubbles, and on the sign', (
             assert.ok(wide(word, 'bold 12px monospace') <= 296, word);
         }
         for (const tongue of [guest.tongue, guest.twin[1]]) assert.ok(wide(`THAT IS ${tongue}!`, 'bold 8px monospace') <= 114, tongue);
-        for (const line of [...guest.feint.says, ...SAYS[guest.id]]) assert.ok(wide(line, 'bold 8px monospace') <= 130, line);
+        for (const line of SIGNS[guest.vessel]) assert.ok(wide(line, 'bold 8px monospace') <= 114, line);
+        for (const line of [...guest.feint.says, ...SAYS[guest.id], guest.hint]) assert.ok(wide(line, 'bold 8px monospace') <= 130, line);
+    }
+    for (const [names, how] of Object.values(LABELS)) {
+        for (const line of names) assert.ok(wide(line, 'bold 8px monospace') <= 46, line);
+        for (const line of how) assert.ok(wide(line, '6px monospace') <= 46, line);
     }
     for (const { text } of tableFour.rules) assert.ok(wide(text, '7px monospace') <= 124, text);
 });
@@ -255,12 +336,15 @@ test('every moment can be painted, for every figure, in whole pixels', () => {
             levels: ['first', 'first', 'champion', 'first'], seed: 2 + i, promille: 0.4 * i / 4,
             watch: (_, run) => {
                 if (frame === 0) run.tent = { doing: 'watch', act: null, light: null, drawBack() {}, drawFront() {}, update() {}, react() {}, pulse() {}, hum: { stop() {}, setHeat() {} } };
-                if (frame++ % 7) return;
-                seen.add(run.phase).add(run.toast?.does).add(run.toast?.feint?.how);
+                const { toast } = run;
+                if (frame++ % 7 && !(toast?.moment && frame % 2)) return;
+                seen.add(run.phase).add(toast?.does).add(toast?.feint?.how).add(toast?.moment?.word).add(toast?.result && `${toast.plan.guest.id} ${toast.result.what}`);
+                if (toast?.hands === 1 && toast.custom.hands === 2) seen.add('corner');
+                if (run.last?.met) seen.add('met');
                 if (run.shamed) seen.add('shamed');
                 run.render(paint);
             }
         });
     }
-    for (const what of ['COMES', 'RITUAL', 'SWAY', 'DOWN', ...Object.values(DOES).filter((does) => does !== 'DONE'), 'shamed', 'hat', 'counts', 'speech', 'hums', 'polishes']) assert.ok(seen.has(what), what);
+    for (const what of ['COMES', 'RITUAL', 'SWAY', 'DOWN', ...Object.values(DOES).filter((does) => does !== 'DONE'), 'shamed', 'corner', 'met', 'KORN!', 'DÔ!', 'STOP!', 'BLUBB!', 'LOOK!', ...IDS.flatMap((id) => [`${id} custom`, `${id} missed`]), 'hat', 'counts', 'speech', 'hums', 'polishes']) assert.ok(seen.has(what), what);
 });

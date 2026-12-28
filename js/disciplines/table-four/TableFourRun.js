@@ -6,10 +6,10 @@ import { getLook } from '../../shared/athlete/looks.js';
 import { ROUNDS, seating, sides, toastFor } from './evening.js';
 import { guestBy } from './guests.js';
 import { drawHud } from './hud.js';
-import { drawScene } from './scene.js';
+import { TONES, drawScene } from './scene.js';
 import * as sounds from './sounds.js';
 import { ME } from './table.js';
-import Toast, { DOES, EARLY } from './Toast.js';
+import Toast, { DOES, EARLY, FUMBLE } from './Toast.js';
 
 export const PHASE = { COMES: 'COMES', RITUAL: 'RITUAL', SWAY: 'SWAY', TOAST: 'TOAST', DOWN: 'DOWN', OVER: 'OVER' };
 
@@ -22,10 +22,15 @@ const LINKS = 0.55;             // s after a toast until everybody is arm in arm
 // The song: "Trink, trink". It goes on where it has stopped, as if nothing had happened.
 const SONG = { id: 'title_waltz', bpm: 170, bar: 3, beats: 192, quieter: 0.62, lookAhead: 0.25 };
 
-/** What they think of it: up to 16 letters. */
+/** What they think of it: if all was well, if it was another language or too early, and if the custom was missed. */
 export const SAYS = {
-    hinnerk: ['IN ONE HAND, TOO!', 'NOT IN HANNOVER.'], lan: ['YOU GET ICE!', 'YOU PAY DOUBLE.'], giorgi: ['MY BROTHER!', 'MY SPEECH...'],
-    astrid: ['ONE MORE VERSE!', 'NO HERRING.'], tanaka: ['GOOD WOOD.', 'HM.']
+    hinnerk: ['LIKE IN HANNOVER!', 'NOT IN HANNOVER.', 'THAT WAS MY COAT.'], lan: ['YOU GET ICE!', 'YOU PAY DOUBLE.', 'HOW IS THE NOSE?'], giorgi: ['MY BROTHER!', 'MY SPEECH...', 'WHAT A NICE SHIRT.'],
+    astrid: ['ONE MORE VERSE!', 'NO HERRING.', 'I WAS OVER HERE.'], tanaka: ['GOOD WOOD.', 'HM.', '...']
+};
+
+/** ...and what is on the sign when somebody has done it as it is done at home, or has not. */
+export const SIGNS = {
+    lage: ['BOTH AT ONCE!', 'KORN IN THE SLEEVE'], tumbler: ['ICE GOES BACK', 'ICE ON THE NOSE!'], kantsi: ['BLUBB!', 'WINE ON THE SHIRT!'], shot: ['EYE TO EYE!', 'YOU LOOKED AWAY!'], masu: ['THE CARPENTER NODS', 'DOWN TO THE WOOD!']
 };
 
 /**
@@ -57,6 +62,7 @@ export default class TableFourRun extends DisciplineRun {
         this.pretzels = 3;
         this.pressed = [0, 0];
         this.gulps = 0;
+        this.stains = this.players.map(() => []); // colours on everybody's shirt
         this.whispers = false;   // the neighbour still has to say what it would have been
         this.coach = false;      // training: grandpa is somewhere else in the picture
         this.enter(PHASE.COMES);
@@ -210,14 +216,39 @@ export default class TableFourRun extends DisciplineRun {
             sounds.playWrong(synth);
         } else if (news === 'slow') {
             this.say('SAY SOMETHING!', 1);
-        } else if (news === 'clink') {
+        } else if (news === 'beat') sounds.playBeat(synth, guest, toast.beat);
+        else if (news === 'gold') { if (!toast.custom.counts || toast.does !== DOES.CLINK) sounds.playNow(synth); }
+        else if (news === 'fumble') {
+            sounds.playFumble(synth);
+            this.say(`NOT YET! +${FUMBLE.toFixed(1)}`, 0.7);
+        } else if (news === 'custom' || news === 'missed') this.judge(news === 'custom');
+        else if (news === 'clink') {
             const own = getLook(this.player.look).body === 'dirndl' ? 370 : 208; // the same word, in whoever's voice it is
-            sounds.playCall(synth, { voice: guest.voice.map(([vowel, , length, pause]) => [vowel, own, Math.min(0.12, length), pause]), seat: ME }, { volume: 0.18 });
-            sounds.playClink(synth, guest.vessel, 0.13);
+            if (!toast.custom.counts) sounds.playCall(synth, { voice: guest.voice.map(([vowel, , length, pause]) => [vowel, own, Math.min(0.12, length), pause]), seat: ME }, { volume: 0.18 });
+            if (!toast.custom.counts) sounds.playClink(synth, guest.vessel, 0.13);
             tent.react('toast', 0.6);
             if (!toast.faults.wrong && toast.reacted !== null && toast.reacted < 0.6) this.say('LIKE A NATIVE!', 1);
         } else if (news === 'lifts') tent.react(null, 0);
         else if (news === 'empty') this.putDown();
+    }
+
+    /** The custom: kept or not. */
+    judge(kept) {
+        const { synth, tent, toast } = this;
+        const { vessel } = toast.plan.guest;
+        const counted = toast.result.during === DOES.CLINK; // Lan has two of them
+        if (kept) {
+            if (counted) sounds.playClink(synth, vessel);
+            else sounds.playCustom(synth, vessel);
+            this.say(counted ? 'LOWER THAN HERS!' : SIGNS[vessel][0], 0.9);
+            tent.pulse();
+            return;
+        }
+        sounds.playMissed(synth, counted ? 'lage' : vessel);
+        this.say(counted ? 'OFF THE BEAT!' : SIGNS[vessel][1], 1);
+        this.woken = this.time + 0.9;
+        if (!counted && vessel !== 'shot') this.stains[this.current].push(TONES[vessel]);
+        tent.react('groan', 0.5);
     }
 
     /** Everything around the toast that takes its time: shame, whispering, and every mouthful can be heard. */
@@ -234,9 +265,10 @@ export default class TableFourRun extends DisciplineRun {
         }
         if (toast.does !== DOES.DRINK) return;
         if (!toast.drinks) {
-            if (toast.age > 0.35) this.say('HOLD [A]: DRINK!', 0.2);
+            if (toast.age > 0.35) this.say(toast.custom.hands === 2 ? 'HOLD [A] AND [B]!' : 'HOLD [A]: DRINK!', 0.2);
             return;
         }
+        if (toast.custom.hands === 2 && toast.hands === 1 && toast.age > 0.25) this.say(toast.age < 1.1 ? 'HE SAYS NOTHING.' : 'HOLD [A] AND [B]!', 0.2); // that is bad
         const gulps = Math.floor((1 - toast.left) * toast.takes * 5.5);
         if (gulps <= this.gulps) return;
         this.gulps = gulps;
@@ -250,13 +282,13 @@ export default class TableFourRun extends DisciplineRun {
     putDown() {
         const { current, synth, tent, toast } = this;
         const { guest } = toast.plan;
-        const { early, wrong, slow } = toast.faults;
+        const { early, wrong, slow, custom } = toast.faults;
         const good = !toast.mistakes;
-        this.toasts[current].push({ guest: guest.id, seconds: toast.clock, early, wrong: wrong + slow, reacted: toast.reacted });
-        this.last = { guest, good, says: SAYS[guest.id][good ? 0 : 1] };
+        this.toasts[current].push({ guest: guest.id, seconds: toast.clock, early, wrong: wrong + slow, custom, reacted: toast.reacted });
+        this.last = { guest, good, says: SAYS[guest.id][good ? 0 : custom ? 2 : 1], met: guest.vessel === 'shot' && toast.result?.what === 'custom' };
         this.thump = this.time;
         this.pretzels = 1 + ((this.turn + 2) % 3);
-        this.say(`${toast.clock.toFixed(1)} s`, 1);
+        if (!custom) this.say(`${toast.clock.toFixed(1)} s`, 1);
         sounds.playEmpty(synth, guest.vessel);
         sounds.playStroke(synth);
         sounds.playVerdict(synth, guest, good);
@@ -284,12 +316,13 @@ export default class TableFourRun extends DisciplineRun {
             const value = Math.round(toasts.reduce((sum, { seconds }) => sum + seconds, 0) * 100) / 100;
             const early = toasts.reduce((sum, each) => sum + each.early, 0);
             const wrong = toasts.reduce((sum, each) => sum + each.wrong, 0);
+            const rude = toasts.reduce((sum, each) => sum + each.custom, 0);
             return {
                 value,
                 score: scoreOf(value),
-                mistakes: early + wrong,
-                rating: ratingOf(value, early, wrong),
-                details: early + wrong ? `EARLY ${early}  WRONG ${wrong}` : 'WORD PERFECT',
+                mistakes: stainsOf(early + wrong + rude),
+                rating: ratingOf(value, early, wrong, rude),
+                details: early + wrong + rude ? `MIX-UPS ${early + wrong}  RUDE ${rude}` : 'AT HOME EVERYWHERE',
                 toasts
             };
         });
@@ -301,7 +334,10 @@ export default class TableFourRun extends DisciplineRun {
         if (this.phase === PHASE.RITUAL) return { mode: 'start', labels: { a: '—', start: 'SKIP', b: '—', aDim: true, bDim: true } };
         const does = this.phase === PHASE.TOAST ? this.toast?.does : null;
         const [calls, drinks] = [does === DOES.CALL, does === DOES.DRINK || does === DOES.CLINK];
-        return { mode: 'split', labels: { a: calls ? 'LEFT' : drinks ? 'DRINK' : 'WAIT', start: '—', b: calls ? 'RIGHT' : 'WAIT', aDim: !calls && !drinks, startDim: true, bDim: !calls } };
+        const { moment, custom } = this.toast ?? {};
+        const both = drinks && custom.hands === 2;
+        const golden = (thumb) => (does && moment && (moment.thumb === thumb || moment.thumb === 2) ? (moment.up ? 'LET GO' : moment.word) : null);
+        return { mode: 'split', labels: { a: golden(0) ?? (calls ? 'LEFT' : drinks ? 'DRINK' : 'WAIT'), start: '—', b: golden(1) ?? (calls ? 'RIGHT' : both ? 'DRINK' : 'WAIT'), aDim: !calls && !drinks, startDim: true, bDim: !calls && !both && !golden(1) } };
     }
 
     render(ctx) {
@@ -321,17 +357,21 @@ export default class TableFourRun extends DisciplineRun {
     }
 }
 
-const BEST = 10.5;              // s for a ten
-const FADES = 7.5;
+const BEST = 11.6;              // s for a ten
+const FADES = 8;
+
+/** What the jury holds against somebody: each of them has cost time already, so two count as one, and three are enough. */
+export const stainsOf = (faults) => Math.min(3, Math.ceil(faults / 2));
 
 /** 1.0 to 10.0 for the seconds of five toasts. */
 export const scoreOf = (seconds) => Math.max(1, Math.min(10, Math.round((1.4 + 8.6 * Math.exp(-Math.max(0, seconds - BEST) / FADES)) * 10) / 10));
 
-function ratingOf(seconds, early, wrong) {
+function ratingOf(seconds, early, wrong, rude) {
     if (early >= 3) return 'THEY WERE TALKING!';
     if (wrong >= 2) return 'ASK FOR THE BOOK.';
-    if (seconds <= 12) return 'BORN ON THAT BUS!';
-    if (seconds <= 16) return 'MY BROTHER!';
-    if (seconds <= 21) return 'THEY UNDERSTOOD.';
+    if (rude >= 3) return 'WHAT A NICE SHIRT.';
+    if (seconds <= 13) return 'BORN ON THAT BUS!';
+    if (seconds <= 17) return 'MY BROTHER!';
+    if (seconds <= 23) return 'THEY UNDERSTOOD.';
     return 'STILL TRANSLATING.';
 }

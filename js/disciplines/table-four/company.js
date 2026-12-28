@@ -20,6 +20,8 @@ const SPELL = 2.6;              // s for one of the small things they do for eac
 const HOLDS = 'giorgi';         // a horn has no feet: he never puts it down
 const LEFT_OF_ME = 'giorgi';
 
+/** Which eyes look from one place on the bench to another. */
+const looks = (from, to) => (to < from ? 'side' : 'open');
 const flip = (time, pace) => Math.floor(time * pace) % 2;
 const wave = (time, pace) => Math.sin(time * pace);
 
@@ -39,6 +41,13 @@ function linked(beat, i, id) {
         mouth: id === 'tanaka' ? (sings ? 'smile' : 'flat') : sings ? 'yodel' : 'grin', eyes: i % 3 === Math.floor(beat / 6) % 3 ? 'shut' : undefined
     };
 }
+
+/** Lan counts: glasses up and down until the fourth beat, and for a moment after it. */
+const counts = (toast) => Boolean(toast.custom.counts) && (toast.does === DOES.CLINK || (toast.does === DOES.DRINK && toast.age < 0.22 && toast.result?.during === DOES.CLINK));
+/** How far the empty glass is on its way to the table, 0..1. */
+const sinks = ({ moment }) => (moment ? Math.min(1, moment.age / moment.lasts) : 1);
+/** A box is held on both sides, and the flat edge is at the lips. */
+const bothHands = (level) => ({ right: { x: 7, y: -3 }, free: { x: -7, y: -3 }, holds: { turn: 0, level, both: true }, mouth: 'flat' });
 
 /** Nobody moves. Only the eyes go from one to the next. */
 const still = (time, i) => ({ free: { x: -10, y: 17 }, right: { x: 10, y: 17 }, eyes: flip(time + i * 0.7, 0.9) ? 'side' : undefined, mouth: 'flat' });
@@ -60,7 +69,7 @@ const SMALL_THINGS = [
     { // half of it for the neighbour
         who: ['hinnerk', 'lan'],
         pose: (p) => ({
-            hinnerk: { right: { x: 10 + Math.round(Math.min(1, p * 3) * 8), y: 7 }, free: { x: -4, y: 5 }, eyes: 'side', mouth: p > 0.5 && flip(p, 24) ? 'grin' : 'smile', bread: p < 0.45 ? 'right whole' : 'free left' },
+            hinnerk: { right: { x: 10 + Math.round(Math.min(1, p * 3) * 8), y: 7 }, free: { x: -4, y: 5 }, eyes: 'open', mouth: p > 0.5 && flip(p, 24) ? 'grin' : 'smile', bread: p < 0.45 ? 'right whole' : 'free left' },
             lan: { free: p < 0.45 ? { x: -10 - Math.round(p * 16), y: 8 } : { x: -3, y: -3 }, eyes: p < 0.5 ? 'side' : 'shut', mouth: p > 0.55 && flip(p, 20) ? 'oh' : 'grin', bread: p < 0.45 ? null : 'free right' }
         })
     },
@@ -69,22 +78,22 @@ const SMALL_THINGS = [
         pose: (p) => {
             const near = p < 0.25 ? p * 4 : p > 0.8 ? 0.4 : 1;
             return {
-                astrid: { right: { x: 9 + Math.round(near * 8), y: 1 }, holds: { turn: near === 1 ? 1 : 0 }, eyes: 'side', mouth: 'grin' },
-                tanaka: { free: { x: -9 - Math.round(near * 6), y: 2 }, right: { x: 9, y: 16 }, holds: { turn: 0, free: true }, eyes: 'open', mouth: 'smile', neck: { x: 0, y: p > 0.4 && p < 0.7 ? 2 : 0 } }
+                astrid: { right: { x: 9 + Math.round(near * 8), y: 1 }, holds: { turn: near === 1 ? 1 : 0 }, eyes: 'open', mouth: 'grin' },
+                tanaka: { free: { x: -9 - Math.round(near * 6), y: 2 }, right: { x: 9, y: 16 }, holds: { turn: 0, free: true }, eyes: 'side', mouth: 'smile', neck: { x: 0, y: p > 0.4 && p < 0.7 ? 2 : 0 } }
             };
         }
     },
     { // that one about the bus
         who: ['lan', 'giorgi'],
         pose: (p) => ({
-            lan: { sway: 4, neck: { x: 4, y: 1 }, right: { x: 5, y: -4 }, eyes: 'side', mouth: flip(p, 14) ? 'oh' : 'flat' },
+            lan: { sway: 4, neck: { x: 4, y: 1 }, right: { x: 5, y: -4 }, eyes: 'open', mouth: flip(p, 14) ? 'oh' : 'flat' },
             giorgi: p < 0.45 ? { neck: { x: -3, y: 1 }, eyes: 'side', mouth: 'flat' } : { neck: { x: 0, y: -1 }, bob: flip(p, 18), eyes: 'shut', mouth: 'yodel' }
         })
     },
     { // herring for grandpa; he does not wake up for it
         who: ['tanaka', 'opa'],
         pose: (p) => ({
-            tanaka: { right: { x: 10 + Math.round(Math.min(1, p * 2.4) * 9), y: 1 }, eyes: 'side', mouth: 'smile', fish: p > 0.1 && p < 0.55 },
+            tanaka: { right: { x: 10 + Math.round(Math.min(1, p * 2.4) * 9), y: 1 }, eyes: 'open', mouth: 'smile', fish: p > 0.1 && p < 0.55 },
             opa: { mouth: p > 0.35 && p < 0.55 ? 'oh' : p > 0.55 && flip(p, 16) ? 'grin' : 'flat' }
         })
     },
@@ -118,23 +127,29 @@ export function poseOf(run, guest, i) {
         }
         if (does === DOES.CALL || does === DOES.WRONG) {
             if (calls) return { up: Math.round(Math.min(1, (drawn(age) + 0.09) / 0.17) * RISE), right: { x: 13, y: -7 }, free: { x: -12, y: 7 }, holds: { turn: 0 }, eyes: 'wide', brows: does === DOES.WRONG ? 'worried' : undefined, mouth: does === DOES.WRONG ? 'oh' : flip(time, 6) ? 'yodel' : 'grin' };
-            if (does === DOES.WRONG && id === run.friend) return { sway: id === LEFT_OF_ME ? 5 : -5, neck: { x: id === LEFT_OF_ME ? 4 : -4, y: 1 }, [id === LEFT_OF_ME ? 'right' : 'free']: { x: id === LEFT_OF_ME ? 6 : -6, y: -5 }, eyes: 'side', mouth: flip(time, 7) ? 'oh' : 'flat' };
+            if (does === DOES.WRONG && id === run.friend) return { sway: id === LEFT_OF_ME ? 5 : -5, neck: { x: id === LEFT_OF_ME ? 4 : -4, y: 1 }, [id === LEFT_OF_ME ? 'right' : 'free']: { x: id === LEFT_OF_ME ? 6 : -6, y: -5 }, eyes: looks(guest.seat, ME), mouth: flip(time, 7) ? 'oh' : 'flat' };
             return { ...still(time, i), eyes: 'wide', mouth: does === DOES.WRONG ? 'grin' : 'flat', bob: does === DOES.WRONG ? flip(time + i * 0.1, 8) : 0 };
         }
+        if (counts(toast)) return { up: calls ? RISE : 3, right: { x: 14, y: -3 - (toast.beat % 2) * 3 }, holds: { turn: toast.beat === 3 ? 1 : 0 }, mouth: flip(age, 8) ? 'yodel' : 'oh', eyes: calls ? looks(guest.seat, ME) : 'wide' };
         if (does === DOES.CLINK) return { up: calls ? RISE : 3, right: { x: 14, y: -5 }, holds: { turn: age > 0.15 ? 1 : 0 }, mouth: 'yodel', eyes: 'wide' };
+        if (does === DOES.LOOK && calls) return { up: 3, right: { x: 11, y: 4 + Math.round(sinks(toast) * 9) }, holds: { turn: 0, level: 0 }, neck: { x: -2, y: 0 }, eyes: looks(guest.seat, ME), brows: toast.age > 0.4 ? 'worried' : undefined, mouth: 'smile' };
+        if (does === DOES.DRINK && id === run.friend && toast.moment) return { ...still(time, i), eyes: 'wide', mouth: 'oh', neck: { x: guest.seat < ME ? 3 : -3, y: 0 } }; // they can see it as well
         if (calls) {
             const left = Math.max(0, toast.left - 0.12);
             const turn = -2 - Math.round((1 - left) * 3);
-            return { up: 4, right: atLips(vessel, turn), holds: { turn, level: left }, eyes: 'shut', gulp: { at: (time * 3) % 1 }, mouth: 'flat' };
+            const gulp = { at: (time * 3) % 1 };
+            if (vessel === 'masu') return { up: 4, ...bothHands(left), eyes: toast.hands === 1 ? looks(guest.seat, ME) : 'shut', gulp }; // he has seen it
+            return { up: 4, right: atLips(vessel, turn), holds: { turn, level: left }, eyes: 'shut', gulp, mouth: 'flat' };
         }
     }
     if (phase === 'DOWN' && run.last) {
         const { good } = run.last;
         const nods = Math.floor(run.age * 7) % 2;
-        if (calls) return { up: Math.max(0, Math.round(4 - run.age * 12)), right: { x: 11, y: 15 }, free: { x: -11, y: 12 }, neck: good ? { x: 0, y: nods * 2 } : { x: nods * 4 - 2, y: 0 }, eyes: good ? 'shut' : 'side', mouth: good ? 'grin' : 'flat' };
+        if (calls && run.last.met && run.age < 0.5) return { right: { x: 11, y: 14 }, free: { x: -11, y: 12 }, neck: { x: -2, y: 0 }, eyes: looks(guest.seat, ME), mouth: 'grin' };
+        if (calls) return { up: Math.max(0, Math.round(4 - run.age * 12)), right: { x: 11, y: 15 }, free: { x: -11, y: 12 }, neck: good ? { x: 0, y: nods * 2 } : { x: nods * 4 - 2, y: 0 }, eyes: good ? 'shut' : looks(guest.seat, ME), mouth: good ? 'grin' : 'flat' };
         if (id === run.friend) return good
-            ? { sway: id === LEFT_OF_ME ? 5 : -5, [id === LEFT_OF_ME ? 'right' : 'free']: { x: id === LEFT_OF_ME ? 25 : -25, y: 1 + nods * 2 }, eyes: 'side', mouth: 'grin' } // well done
-            : { neck: { x: id === LEFT_OF_ME ? 3 : -3, y: 0 }, eyes: 'side', mouth: 'smirk' };
+            ? { sway: id === LEFT_OF_ME ? 5 : -5, [id === LEFT_OF_ME ? 'right' : 'free']: { x: id === LEFT_OF_ME ? 25 : -25, y: 1 + nods * 2 }, eyes: looks(guest.seat, ME), mouth: 'grin' } // well done
+            : { neck: { x: id === LEFT_OF_ME ? 3 : -3, y: 0 }, eyes: looks(guest.seat, ME), mouth: 'smirk' };
         return { right: { x: 7, y: 6 }, free: { x: nods ? -7 : -4, y: 6 }, mouth: 'grin', bob: nods };
     }
     return { free: { x: -10, y: 16 }, right: { x: 10, y: 16 }, mouth: undefined, bob: flip(time + i * 0.37, 1.1), ...smallThing(run, id) };
@@ -153,13 +168,25 @@ function mine(run) {
             : { ...base, free: { x: -9, y: 17 }, right: { x: 9, y: 17 }, eyes: ['side', undefined, 'wide', undefined][Math.floor(time * 1.7) % 4], mouth: 'flat', sweat: toast.quiet > 1.6 };
         if (does === DOES.CALL) return { ...base, free: { x: -9, y: 15 }, right: { x: 9, y: 15 }, eyes: 'wide', mouth: 'oh', brows: toast.age > 1 ? 'worried' : undefined };
         if (does === DOES.WRONG) return { ...base, free: { x: -9, y: 15 }, right: { x: 4, y: -5 }, eyes: 'sad', mouth: 'wail', flush: 3 };
+        if (counts(toast)) { // the lower one of the two is the polite one
+            const low = toast.result?.what === 'custom';
+            return { ...base, up: low ? 0 : 4, right: { x: 13, y: low ? 3 : -3 - (toast.beat % 2) * 3 }, free: { x: -10, y: 10 }, holds: { turn: low ? 1 : 0, level: 1 }, neck: { x: 0, y: low ? 2 : 0 }, eyes: low ? 'shut' : 'wide', mouth: low ? 'smile' : 'yodel' };
+        }
+        if (does === DOES.LOOK) {
+            const low = Math.round(sinks(toast) * 9);
+            return { ...base, right: { x: 11, y: 4 + low }, free: { x: -10, y: 14 }, holds: { turn: 0, level: 0 }, eyes: 'up', mouth: 'oh', neck: { x: 0, y: 1 } }; // so busy with that glass
+        }
         if (does === DOES.CLINK) return { ...base, up: 4, right: { x: 13, y: -5 }, free: { x: -10, y: 10 }, holds: { turn: toast.age > 0.15 ? 1 : 0, level: 1 }, eyes: 'wide', mouth: 'yodel' };
         const turn = toast.drinks ? -2 - Math.round((1 - toast.left) * 3) : 0;
+        const missed = toast.result?.what === 'missed' && toast.clock - toast.result.clock < 0.5;
+        if (missed) return { ...base, right: { x: 12, y: 0 }, free: { x: -11, y: 2 }, holds: { turn: 0, level: toast.left }, eyes: 'dizzy', mouth: 'wail', neck: { x: -1, y: -1 }, iced: toast.plan.guest.vessel === 'tumbler' };
+        if (toast.hands === 2) return { ...base, ...bothHands(toast.left), eyes: 'wide', puff: flip(time, 6) + 1, gulp: { at: (time * 3) % 1 } };
         if (toast.drinks) return { ...base, right: atLips(toast.plan.guest.vessel, turn), free: { x: -12, y: 15 }, holds: { turn, level: toast.left }, eyes: 'wide', mouth: 'flat', puff: flip(time, 6) + 1, gulp: { at: (time * 3) % 1 } };
         return { ...base, right: { x: 11, y: 2 }, free: { x: -10, y: 14 }, holds: { turn: 0, level: toast.left }, eyes: 'open', mouth: 'oh' };
     }
     if (phase === 'DOWN' && run.last) {
         const { good } = run.last;
+        if (run.last.met && age < 0.5) return { ...base, right: { x: 11, y: 14 }, free: { x: -10, y: 14 }, holds: { turn: 0, level: 0 }, eyes: 'mug', mouth: 'grin', neck: { x: 2, y: 0 } };
         return good ? { ...base, right: { x: 12, y: 15 }, free: { x: -9, y: -4 }, eyes: 'shut', mouth: age < 0.4 ? 'oh' : 'grin', wipes: true } : { ...base, right: { x: 12, y: 15 }, free: { x: -10, y: 15 }, eyes: 'dizzy', mouth: 'flat', puff: 2 };
     }
     return { ...base, free: { x: -10, y: 16 }, right: { x: 10, y: 16 } };
@@ -200,10 +227,23 @@ function drawInHand(ctx, look, pose, at, vessel) {
     const { right, hand: free, head } = at;
     const grip = pose.holds?.free ? free : right;
     if (pose.holds && grip && vessel) {
-        const { turn = 0, level = 1 } = pose.holds;
+        const { turn = 0, level = 1, both = false } = pose.holds;
+        if (both && free) { // between them, and most of the chin behind it
+            drawVessel(ctx, vessel, (free.x + right.x) >> 1, right.y + 1, { level });
+            for (const x of [free.x - 1, right.x - 3]) {
+                box(ctx, '#000000', x, right.y - 1, 6, 6);
+                box(ctx, skinOf(look), x + 1, right.y, 4, 4);
+            }
+            return;
+        }
         drawVessel(ctx, vessel, grip.x, grip.y, { turn, level });
         box(ctx, '#000000', grip.x - 2, grip.y - 1, 6, 5); // the fingers round it
         box(ctx, skinOf(look), grip.x - 1, grip.y, 4, 3);
+    }
+    if (pose.iced) { // so that is what it is there for
+        box(ctx, '#000000', head.x + 4, head.y + 4, 8, 7);
+        box(ctx, [5, 7, 7], head.x + 5, head.y + 5, 6, 5);
+        box(ctx, '#FFFFFF', head.x + 5, head.y + 5, 3, 2);
     }
     if (pose.points && right) {
         box(ctx, '#000000', right.x + 1, right.y - 6, 4, 7);
@@ -229,6 +269,19 @@ function drawInHand(ctx, look, pose, at, vessel) {
         box(ctx, '#000000', right.x + 1, right.y - 5, 1, 1);
     }
     if (pose.knocks && right) for (const dx of [-4, 5]) if (flip(at.time, 4)) box(ctx, '#FFFFFF', right.x + dx, right.y - 5, 1, 2);
+}
+
+/** What did not go where it should have: it stays there until tomorrow. */
+const SPOTS = [[-1, 21], [6, 25], [-6, 26], [3, 29], [-3, 24]];
+function drawStains(ctx, stains, { head }) {
+    stains.forEach((tone, i) => {
+        const [dx, dy] = SPOTS[i % SPOTS.length];
+        const [x, y] = [head.x + 7 + dx, head.y + dy];
+        if (y > TOP - 3) return;
+        box(ctx, tone, x, y, 4, 2);
+        box(ctx, tone, x + 1, y - 1, 2, 4);
+        box(ctx, tone, x + 5, y + 2, 1, 1);
+    });
 }
 
 /** Two hands on the wood: that is what "hands off" looks like. */
@@ -283,6 +336,7 @@ function sit(ctx, run, seat, at, time) {
     const pose = mine(run);
     const comes = run.phase === 'COMES' ? Math.round(Math.max(0, 1 - run.age / 0.3) * 16) : 0;
     seat('me', look, ME, { ...pose, up: (pose.up ?? 0) - comes, flush: Math.max(flush, pose.flush ?? 0), sway: (pose.sway ?? 0) + (run.arms ? 0 : sway) }, run.toast?.plan.guest.vessel);
+    drawStains(ctx, run.stains[run.current], at.get('me'));
 }
 
 /** What stands in front of each of them, unless they have it in their hand. */

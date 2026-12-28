@@ -348,7 +348,7 @@ async function capsTurn(page, { shots = false } = {}) {
     return sums;
 }
 
-/** Table four: the thumbs stay off until somebody means it, answer, and hold A until the glass is empty. */
+/** Table four: the thumbs stay off until somebody means it, answer, and then do what the barrels say until the glass is empty. */
 async function toastTurn(page, { shots = false } = {}) {
     await inState(page, 'PLAYING');
     await turnPhase(page, 'INTRO');
@@ -366,7 +366,9 @@ async function toastTurn(page, { shots = false } = {}) {
             window.finger('ab'[i], wanted ? 'pointerdown' : 'pointerup', 71 + i);
         };
         const seen = new Set();
+        const golden = new Set();
         window.toasts = seen;
+        window.golden = golden;
         const tick = () => {
             const { run, phase } = window.app.runner;
             if (window.app.stateMachine.currentState !== 'PLAYING' || phase === 'FINISHED') { press(0, false); press(1, false); return; }
@@ -380,7 +382,13 @@ async function toastTurn(page, { shots = false } = {}) {
                 const wrong = run.turn === 2;
                 if (toast.does === 'LURK') wants = [early, false];
                 else if (toast.does === 'CALL' && toast.age > 0.4) wants = [toast.plan.side === (wrong ? 1 : 0), toast.plan.side === (wrong ? 0 : 1)];
-                else if (toast.does === 'DRINK') wants = [true, false];
+                else if (toast.does !== 'WRONG') { // whatever is gold, and for this guest always both thumbs
+                    const { moment, custom } = toast;
+                    const acts = moment && moment.age > 0.15;
+                    if (moment) golden.add(moment.word);
+                    wants = [toast.does === 'DRINK', toast.does === 'DRINK' && custom.hands === 2];
+                    if (acts) wants = moment.up ? [false, false] : [wants[0], true];
+                }
             }
             wants.forEach((want, i) => press(i, want));
             requestAnimationFrame(tick);
@@ -412,19 +420,23 @@ async function toastTurn(page, { shots = false } = {}) {
         await shot(page, '55_toast_excuse_me');
         await does('WRONG');
         await shot(page, '55_toast_wrong');
+        await page.waitForFunction(() => window.app.runner.run.toast?.moment?.word === 'STOP!', null, { timeout: 200000, polling: 20 }); // everybody has two of them
+        await shot(page, '55_toast_gold');
         await page.waitForFunction(() => window.app.runner.run.round === 4 && window.app.runner.run.toast?.does === 'CALL', null, { timeout: 240000, polling: 30 });
         await shot(page, '55_toast_last_round');
     }
     await turnPhase(page, 'FINISHED', 300000);
     await toResultCard(page);
     if (shots) await shot(page, '55_toast_result');
-    const { times, drunk, seen } = await page.evaluate(() => {
+    const { times, drunk, seen, golden, kept } = await page.evaluate(() => {
         const { runner } = window.app;
-        return { times: runner.outcomes.map(({ value }) => value), drunk: runner.outcomes.map(({ toasts }) => new Set(toasts.map(({ guest }) => guest)).size), seen: [...window.toasts] };
+        return { golden: [...window.golden], kept: runner.outcomes.map(({ toasts }) => toasts.filter(({ custom }) => !custom).length), times: runner.outcomes.map(({ value }) => value), drunk: runner.outcomes.map(({ toasts }) => new Set(toasts.map(({ guest }) => guest)).size), seen: [...window.toasts] };
     });
     assert.deepEqual(drunk, Array(seats).fill(5), 'everybody has had all five guests');
     assert.ok(times.every((seconds) => seconds > 6 && seconds < 40), `${times}`);
     assert.ok(seen.includes('WRONG'), 'nobody can speak Dutch by mistake');
+    assert.deepEqual(golden.sort(), ['BLUBB!', 'DÔ!', 'KORN!', 'LOOK!', 'STOP!'], 'every custom has had its moment');
+    assert.ok(Math.min(...kept) >= 3, `the thumbs do not get through to the customs: ${kept}`);
     await tapStart(page);
     for (let left = seats; left > 0; left -= left % 2 || 2) {
         await page.waitForFunction((n) => { const { tournament, scoringScreen, stateMachine } = window.app; return stateMachine.currentState === 'JUDGES_SCORING' && tournament.pending?.length - tournament.judged === n && scoringScreen.timer < 1; }, left);

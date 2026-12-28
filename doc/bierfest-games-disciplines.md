@@ -86,9 +86,9 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 *   **Alkohol-Auswirkung:** **−0,1 ‰**. Hier wird nur gehalten, ein Teil wird ausgeschwitzt. Gefragt sind **Kraft**, **Ausdauer** und **Balance** (das Zittern): Am besten hält man mit etwa 0,8 bis 1,0 ‰, ab 1,6 ‰ schlechter als vorher.
 
 ### Disziplin 3: „Zuprosten“ (*Table Four*)
-*Fünf Gäste, fünf Sprachen, ein Daumen, der warten muss: zuhören, antworten, austrinken.*
+*Fünf Gäste, fünf Sprachen, fünf Bräuche: zuhören, antworten, und austrinken, wie es sich dort gehört.*
 
-> **Stand:** spielbar, `js/disciplines/table-four/`, **im Aufbau**. Was ein Trinkspruch ist, steht ohne Bild und Ton in `Toast.js`, wer wen wann ruft in `evening.js`, die fünf in `guests.js`, der Ablauf in `TableFourRun.js`. Was sie nebenbei miteinander treiben, ist `company.js`, Holz und Tischtuch `table.js`, die Gefäße aus der Nähe `bigVessels.js`. Geprüft in `tests/table-four.test.mjs`, die simulierten Spieler sind in `tests/toast-bots.mjs`. Es fehlen noch: der Brauch, der zu jedem der fünf gehört (dann bekommt BUTTON_B beim Trinken etwas zu tun), die Fliege und die acht Tricks.
+> **Stand:** spielbar, `js/disciplines/table-four/`, **im Aufbau**. Was ein Trinkspruch ist, steht ohne Bild und Ton in `Toast.js`, die fünf Bräuche in `customs.js`, wer wen wann ruft in `evening.js`, die fünf in `guests.js`, der Ablauf in `TableFourRun.js`. Was sie nebenbei miteinander treiben, ist `company.js`, Holz und Tischtuch `table.js`, die Gefäße aus der Nähe `bigVessels.js`. Geprüft in `tests/table-four.test.mjs`, die simulierten Spieler sind in `tests/toast-bots.mjs`. Es fehlen noch: die Fliege, die Tuba und die acht Tricks.
 
 *   **Wer da sitzt:** Fünf Fahrgäste aus dem Bus von 1962. Er hat wie immer nicht gehalten, sie sind trotzdem ausgestiegen. Sie wissen genau, was sie tun; Mühe geben muss sich das Dorf. Jeder trägt, was er von daheim mitgebracht hat, und niemand spricht gebrochen.
 
@@ -105,7 +105,21 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
     1.  **Schunkeln.** Die Kapelle spielt *Trink, trink, Brüderlein trink*, alle sind untergehakt, auch Opa, der schläft. Dann hört sie mitten im Lied auf, aber immer am Ende eines Taktes. Nach dem Trinken geht es dort weiter.
     2.  **Lauern.** Keiner rührt sich, das Licht geht herunter. Wer jetzt etwas sagt oder den Hut lüpft, meint nichts damit: **Weiß ist Gerede.** Wer trotzdem drückt, bekommt 1,2 s dazu (`EXCUSE ME!`), höchstens einmal in 0,6 s.
     3.  **Der Ruf.** Jemand steht auf, die Sprechblase ist **golden**, beide Fässer sind grün. Ab jetzt läuft die Uhr. Vor einem liegen zwei Bierdeckel mit zwei Wörtern: BUTTON_A ist der linke, BUTTON_B der rechte. Der falsche war eine andere Sprache (`THAT IS GREEK!`), dann flüstert der Nachbar nach 1,5 s den richtigen. Wer gar nichts sagt, dem hilft er nach 5 s.
-    4.  **Austrinken.** Was dazugehört, kommt über den Tisch gerutscht, das Horn fliegt. Angestoßen wird mit allen, dann **BUTTON_A halten**, bis es leer ist. Wer mit A geantwortet hat und den Daumen liegen lässt, trinkt sofort. Die Uhr hält an, wenn das Glas auf dem Tisch steht.
+    4.  **Austrinken, wie es sich gehört.** Was dazugehört, kommt über den Tisch gerutscht, das Horn fliegt. Angestoßen wird mit allen, dann **BUTTON_A halten**, bis es leer ist. Wer mit A geantwortet hat und den Daumen liegen lässt, trinkt sofort. Unten sieht man das Gefäß groß, mit der eigenen Hand daran. Die Uhr hält an, wenn das Glas auf dem Tisch steht.
+*   **Die fünf Bräuche** (`customs.js`) haben eine einzige Regel: **Wird ein Fass golden, ist dieser Daumen gemeint, und zwar jetzt.** Was zu tun ist, steht drauf. Ist er oben, geht er hinunter; ist er unten, lässt er los (`STOP!`).
+
+    | Gast | Was dazugehört | Was man tut | Verpasst |
+    | :--- | :--- | :--- | :--- |
+    | **Hinnerk** | Beide Gläser sind in einer Hand, und der Korn läuft von oben ins Bier, sobald Platz ist | an der Linie **B**, `KORN!` | +0,6 s, der Korn läuft in den Ärmel |
+    | **Lan** | Es wird bis vier gezählt, und wer höflich ist, stößt tiefer an als der andere. Dann kommt das Eis | **B auf *DÔ!***, und **A los**, bevor das Eis an der Nase ist, `STOP!`. Danach weitertrinken | +0,5 s und +0,6 s, blaue Nase |
+    | **Giorgi** | Wo Wein herausläuft, muss Luft hinein. Die Blase wandert in die Spitze und will wieder heraus | dreimal **B**, wenn sie dort ist, `BLUBB!` | je +0,45 s, der Wein landet auf dem Hemd |
+    | **Astrid** | Man schaut sich an, davor und danach, und erst dann kommt das Glas auf den Tisch | leer, dann **B**, bevor es unten ist, `LOOK!` | +0,6 s |
+    | **Herr Tanaka** | Ein Masu hält man mit beiden Händen und trinkt von der flachen Kante | **A und B zusammen halten**, bei `STOP!` beide los: Ein Tropfen bleibt für den Zimmermann | +0,5 s |
+
+    *   Ein goldener Moment dauert eine halbe Sekunde und wird mit den Promille kürzer (`patience()`). Wer B drückt, ohne dass jemand danach gefragt hat, zahlt 0,3 s (`NOT YET!`). Hämmern bringt also nichts.
+    *   Mit nur einem Daumen am Masu trinkt man über die Ecke, so steht es in Opas Buch von 1954. Es tropft, dauert viermal so lange, und Herr Tanaka sagt nichts dazu.
+    *   Was daneben geht, bleibt bis zum Schluss als Fleck auf dem Hemd.
+    *   Woher das kommt: [Lüttje Lage](https://www.hannover.de/Kultur-Freizeit/Freizeit-Sport/Feste-Saisonales/Schützenfest-Hannover/Geschichte-und-Traditionen/Lüttje-Lage-trinken-ohne-zu-kleckern), [Zählen und tiefer Anstoßen](https://vietcetera.com/en/wine-in-vietnam-a-timeless-spirit-in-a-changing-world), [Trinkhorn](https://madloba.info/en/faq/wine-and-alcohol/georgian-drinking-horn-kantsi/), [der Blick davor und danach](https://fatherly.com/life/skal-toasting-like-a-swede), [Masu, Kante oder Ecke](https://media.jreast.co.jp/articles/5698). Die Luftblase, das Eis an der Nase und der letzte Tropfen für den Zimmermann sind von uns.
 *   **Von Runde zu Runde** wird es gemeiner, für alle gleich (`COURSE`):
 
     | Runde | Finten | Bierdeckel |
@@ -117,9 +131,9 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
     | 5 | eine bis drei | dazu ein echter Trinkspruch von anderswo, der fast genauso aussieht: *Proost, Gan bei, Geia mas, Sláinte, Uno, dos, tres* |
 
 *   **Geselligkeit:** Solange nichts zu tun ist, brechen die fünf Brezen und teilen sie, stoßen miteinander an, erzählen sich den Witz mit dem Bus, füttern Opa mit Hering und prüfen das Holz. Ist ein Glas leer, wird genickt, auf die Schulter geklopft und auf den Tisch gehauen, dass alles hüpft. Bei einem Patzer macht Opa ein Auge auf. Unterm Tischtuch schaut Waldi nach, ob eine Breze herunterfällt.
-*   **Wertung:** `1,4 + 8,6 · e^(−(t − 10,5) / 7,5)` für die Summe aller fünf, höchstens 10,0. Zu früh und falsch sind je ein Fehler für die Jury. Startwert des Weltrekords: 11,0 s.
-*   **Wie lange brauchen sie?** Simulierte Spieler (Mitte, nüchtern / mit 0,5 ‰): erste Runde 19,0 / 17,6 s, Partygast 16,1 / 14,8 s, Stammgast 13,5 / 12,2 s, Champion 12,2 / 10,9 s. Wer nur hämmert, zahlt für jede Runde mehr als zwei Sekunden drauf. Ein Trinkspruch dauert mit allem Drum und Dran etwa acht Sekunden, ein voller Tisch gut zweieinhalb Minuten, einer allein eine Dreiviertelminute.
-*   **Alkohol-Auswirkung:** **+0,3 ‰**, fünf kleine. Gefragt sind **Ausdauer** (es läuft schneller) und **Technik**; Letztere merkt man erst, wenn die Bräuche dazukommen.
+*   **Wertung:** `1,4 + 8,6 · e^(−(t − 11,6) / 8)` für die Summe aller fünf, höchstens 10,0. Zu früh, falsch und unhöflich haben schon Zeit gekostet, darum zählen für die Jury zwei davon als ein Fehler, und mehr als drei werden es nie (`stainsOf`). Startwert des Weltrekords: 12,2 s.
+*   **Wie lange brauchen sie?** Simulierte Spieler (Mitte, nüchtern / mit 0,5 ‰): erste Runde 22,4 / 21,4 s, Partygast 18,1 / 17,0 s, Stammgast 14,8 / 13,5 s, Champion 13,3 / 12,0 s. Den Brauch verpassen in der ersten Runde je nach Gast ein Viertel (Hinnerk, Astrid) bis gut drei Viertel (das Horn will es dreimal), ein Champion fast nie. Wer nur hämmert, zahlt für jeden Trinkspruch mehr als anderthalb Sekunden drauf. Ein Trinkspruch dauert mit allem Drum und Dran knapp neun Sekunden, ein voller Tisch knapp drei Minuten, einer allein eine Dreiviertelminute.
+*   **Alkohol-Auswirkung:** **+0,3 ‰**, fünf kleine. Gefragt sind **Ausdauer** (es läuft schneller) und **Technik** (Gold dauert kürzer). Bis etwa 0,5 ‰ gewinnt man damit gut eine Sekunde.
 
 ### Disziplin 4: „Fingerhakeln“ (*Finger Pull*)
 *Ein Duell: Zwei Finger, ein Lederriemen. Wer den anderen über den Tisch zieht, gewinnt.*

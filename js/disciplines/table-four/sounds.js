@@ -136,3 +136,75 @@ export function playStroke(synth) {
     if (now === null) return;
     for (let i = 0; i < 3; i++) synth.playNoise(now + i * 0.025, 0.03, 0.2, null, 2600 + i * 300, 'bandpass', 2.4);
 }
+
+/** Gold: that thumb, now. */
+export function playNow(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    [1568, 2093].forEach((freq, i) => synth.playTone(freq, now + i * 0.03, 0.11, 0.16, 0, 'marimba', null, 0, dry));
+}
+
+/** One beat of the count, in her voice and on glass; the last one is where the glasses meet. */
+export function playBeat(synth, { voice, seat }, beat) {
+    const [vowel, pitch] = voice[beat];
+    shout(synth, 0, { pitch, to: beat === 3 ? pitch * 0.9 : pitch, length: beat === 3 ? 0.34 : 0.13, volume: beat === 3 ? 0.22 : 0.15, vowel, pan: panOf(seat) });
+    const now = at(synth, 0);
+    if (now === null) return;
+    synth.playTone(beat === 3 ? 1760 : 1175, now, beat === 3 ? 0.3 : 0.06, 0.12, 0, 'marimba', null, 0, dry);
+    synth.playNoise(now, 0.03, 0.26, null, beat === 3 ? 3600 : 900, 'bandpass', 1.6);
+}
+
+const KEPT = {
+    /** Korn runs into beer: up it goes, like everything that is poured. */
+    lage(synth, now) {
+        for (let i = 0; i < 9; i++) synth.playTone(660 * 2 ** (i / 9), now + i * 0.032, 0.035, 0.12, 0, 'whistle', null, 0, dry);
+        synth.playNoise(now, 0.3, 0.14, null, 2400, 'bandpass', 1.4);
+    },
+    /** The ice falls back where it belongs. */
+    tumbler(synth, now) {
+        [2349, 1865, 2637].forEach((freq, i) => synth.playTone(freq, now + i * 0.05, 0.12, 0.16, 0, 'marimba', null, 0, dry));
+        synth.playNoise(now + 0.08, 0.12, 0.22, null, 1300, 'bandpass', 1.2);
+    },
+    /** Blubb. There is no other word for it. */
+    kantsi(synth, now) {
+        [[196, 0], [247, 0.06], [330, 0.12]].forEach(([freq, after]) => {
+            synth.playTone(freq, now + after, 0.07, 0.24, 0, 'whistle', null, 0, dry);
+            synth.playTone(freq * 3, now + after + 0.02, 0.04, 0.13, 0, 'whistle', null, 0, dry);
+        });
+        synth.playNoise(now, 0.16, 0.24, null, 560, 'bandpass', 4);
+    },
+    /** Two pairs of eyes. */
+    shot(synth, now) {
+        [1319, 1661, 1976, 2637].forEach((freq, i) => synth.playTone(freq, now + (i >> 1) * 0.14 + (i % 2) * 0.02, 0.34, 0.13, 0, 'marimba'));
+    },
+    /** Wood on wood, and nothing to say about it. */
+    masu(synth, now) {
+        [0, 0.09].forEach((after, i) => {
+            synth.playTone(i ? 659 : 494, now + after, 0.08, 0.22, 0, 'marimba', null, 0, dry);
+            synth.playNoise(now + after, 0.03, 0.34, null, 1100, 'bandpass', 1.8);
+        });
+    }
+};
+/** It has been done as it is done at home. */
+export function playCustom(synth, vessel) {
+    const now = at(synth, 0);
+    if (now !== null) KEPT[vessel](synth, now);
+}
+
+/** Down the sleeve, on the shirt, against the nose. */
+export function playMissed(synth, vessel) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    if (vessel === 'tumbler') [2637, 2489].forEach((freq, i) => synth.playTone(freq, now + i * 0.03, 0.08, 0.18, 0, 'marimba', null, 0, dry));
+    synth.playNoise(now, 0.24, 0.34, null, 1500, 'bandpass', 0.9);
+    for (let i = 0; i < 4; i++) synth.playTone(988 - i * 150, now + 0.05 + i * 0.05, 0.045, 0.14, 0, 'whistle', null, 0, dry);
+    shout(synth, 0.05, { pitch: 294, to: 220, length: 0.18, volume: 0.17, vowel: 'u' });
+}
+
+/** A thumb that nobody has asked for. */
+export function playFumble(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    synth.playTone(185, now, 0.07, 0.2, 0, 'brass', null, 0, dry);
+    synth.playNoise(now, 0.04, 0.3, null, 800, 'bandpass', 1.6);
+}

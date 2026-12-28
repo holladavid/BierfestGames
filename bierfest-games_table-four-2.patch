@@ -1,0 +1,1946 @@
+From e6394e9bc15db38cfde03ae565436cf0bbe2d9db Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 16:45:01 +0700
+Subject: [PATCH 1/2] style(ui): figures between the chalk lines, and no board
+ without a word on it
+
+On the slate of a whole table the lines went right through the results. And below a barrel that has nothing to say there is no empty board any more.
+---
+ js/shared/Hud.js        | 4 +++-
+ js/shared/TableViews.js | 4 ++--
+ 2 files changed, 5 insertions(+), 3 deletions(-)
+
+diff --git a/js/shared/Hud.js b/js/shared/Hud.js
+index f8a8493..3cb16f4 100644
+--- a/js/shared/Hud.js
++++ b/js/shared/Hud.js
+@@ -56,7 +56,7 @@ export function drawNamePlate(ctx, player) {
+  * @param {string} [state.lockedLabel] what they say instead of WAIT
+  * @param {{a: boolean, b: boolean}} [state.lit] instead of `next`, where both can be wanted
+  * @param {(string|null)[]} [state.calls] now or never: a word instead of the letter A or B, and the barrel turns gold
+- * @param {string[]} [state.subs] what stands below A and B, up to 11 characters
++ * @param {string[]} [state.subs] what stands below A and B, up to 11 characters; an empty one has no board
+  * @param {number|{a: number, b: number}} [state.waiting] 0..1: how much of a break B still needs, or each of the two
+  */
+ export function drawActionButtons(ctx, {
+@@ -103,6 +103,8 @@ export function drawActionButtons(ctx, {
+     };
+     /** What it is good for just now: burnt into a little board that hangs below the barrel. */
+     const drawSub = (cx, cy, sub, hot = false) => {
++        ctx.textAlign = 'left';
++        if (!sub) return; // no board without a word on it
+         ctx.font = '6px monospace';
+         ctx.textAlign = 'center';
+         const wide = Math.max(43, textWidth(sub, ctx.font) + 6);
+diff --git a/js/shared/TableViews.js b/js/shared/TableViews.js
+index fc269c6..920398d 100644
+--- a/js/shared/TableViews.js
++++ b/js/shared/TableViews.js
+@@ -87,10 +87,10 @@ export function drawTableResult(ctx, { results, outcomes, metric, record, age =
+         ctx.textAlign = 'right';
+         ctx.font = 'bold 12px monospace';
+         ctx.fillStyle = '#FFFFFF';
+-        drawText(ctx, formatValue(metric, result.raw_value), 206, y + 2);
++        drawText(ctx, formatValue(metric, result.raw_value), 206, y + 5); // between the lines, not on one
+         ctx.font = 'bold 8px monospace';
+         ctx.fillStyle = rgb([7, 6, 1]);
+-        drawText(ctx, `SCORE ${result.calculated_score.toFixed(1)}`, 272, y + 1);
++        drawText(ctx, `SCORE ${result.calculated_score.toFixed(1)}`, 272, y + 3);
+         ctx.textAlign = 'left';
+         if (row) chalkLine(ctx, 48, y - 11, 224, [3, 3, 3]);
+     });
+-- 
+2.43.0
+
+
+From 2b79b6094dee2f0a0dcf494bad0395ac148a222e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 16:45:01 +0700
+Subject: [PATCH 2/2] feat(table-four): what belongs to each of the five
+
+A golden barrel means that thumb, now: pour the Korn into the beer, clink lower than Lan on the fourth beat and let go before the ice meets the nose, let the air out of the horn, look Astrid in the eyes, hold a masu with both hands. With a picture of every vessel from close up, sounds, poses, stains that stay, tests and simulated players. A new page in the record book, because a toast takes longer now.
+---
+ README.md                                 |   8 +-
+ doc/bierfest-games-directory-template.md  |   2 +-
+ doc/bierfest-games-disciplines.md         |  26 ++-
+ doc/bierfest-games-dorfkolorit.md         |   2 +-
+ doc/bierfest-games-judges.md              |   8 +-
+ doc/bierfest-games-ui-ux-guidelines.md    |   2 +-
+ doc/releases/HOWTO-release.md             |   2 +-
+ js/disciplines/table-four/TableFourRun.js |  86 +++++---
+ js/disciplines/table-four/Toast.js        | 138 ++++++++++---
+ js/disciplines/table-four/bigVessels.js   | 227 +++++++++++++++++++---
+ js/disciplines/table-four/coach.js        |   2 +-
+ js/disciplines/table-four/company.js      |  76 ++++++--
+ js/disciplines/table-four/customs.js      |  28 +++
+ js/disciplines/table-four/guests.js       |  11 +-
+ js/disciplines/table-four/hud.js          |  88 ++++++---
+ js/disciplines/table-four/index.js        |   7 +-
+ js/disciplines/table-four/scene.js        |  30 +++
+ js/disciplines/table-four/sounds.js       |  72 +++++++
+ js/render/PixelFont.js                    |   3 +-
+ js/render/glyphs.js                       |   5 +-
+ tests/e2e/audio.mjs                       |   4 +-
+ tests/e2e/smoke.mjs                       |  20 +-
+ tests/table-four.test.mjs                 | 154 +++++++++++----
+ tests/toast-bots.mjs                      |  32 ++-
+ 24 files changed, 842 insertions(+), 191 deletions(-)
+ create mode 100644 js/disciplines/table-four/customs.js
+
+diff --git a/README.md b/README.md
+index 275367c..3f62a9a 100644
+--- a/README.md
++++ b/README.md
+@@ -64,10 +64,10 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
+ * **Event 3 — Table Four (*Zuprosten*), new and still growing:** five passengers of the 1962 bus have got off after all and sit at table four: **Hinnerk** from Hannover, **Lan**, who has a beer stall herself, **Giorgi**, who holds a horn and a speech, **Astrid**, who sings, and **Mr Tanaka**, a carpenter. Up to **four players** sit down between them in turn, five toasts each, and everybody gets every guest once.
+   * **The band plays, and everybody is arm in arm**, grandpa too, asleep. Then it stops in the middle of the song, nobody moves, and somebody lifts a hat, counts the guests or hums: **white is talk, hands off** (`+1.2 s`).
+   * **Gold is a toast.** Somebody gets up and calls *Prost!*, *Skål!*, *Kanpai!*, *Gaumarjos!* or *Một, hai, ba, dô!* Two beer mats, two words, one of them is right. The wrong one was Dutch, and the neighbour has to help.
+-  * **Then hold `A` and drink** what comes over the table: a Lüttje Lage, beer on ice, a horn of red (it has no feet), a very small aquavit, sake from a box he has made himself. The clock runs from the call to the empty glass, and only then.
+-  * Round by round the beer washes the pictures off the mats, the mats come late, and in the end the wrong one looks almost right (*Gan bei!*). World record to beat: `11.0 s` for all five.
++  * **Then hold `A` and drink** what comes over the table, and mind what belongs to it: **a golden barrel means that thumb, now.** Pour the Korn into the beer (both glasses are in one hand), clink lower than Lan on the fourth beat and let go before the ice meets the nose, let the air out of the horn three times, look Astrid in the eyes before the glass is back on the table, hold Mr Tanaka's box with both hands. The clock runs from the call to the empty glass, and what goes wrong stays on the shirt.
++  * Round by round the beer washes the pictures off the mats, the mats come late, and in the end the wrong one looks almost right (*Gan bei!*). World record to beat: `12.2 s` for all five.
+   * Meanwhile the five break pretzels, clink with each other, tell the one about the bus and feed herring to grandpa.
+-  * Still to come: the custom that belongs to each of the five, a fly, and the eight tricks.
++  * Still to come: a fly, a tuba that greets the horn, and the eight tricks.
+ * **Event 4 — Finger Pull (*Fingerhakeln*), the first duel:** two players at one phone, two fingers in one leather strap, best of three.
+   * One button each: **hold to pull** (that costs breath), **let go to breathe**, and **press afresh while the other one breathes: that is a jerk**. Whoever is pulling already lets go for a blink and pulls again. While it is possible your **barrel turns gold** and rings; each breath is good for one jerk, the sooner the harder. The accordions below the barrels are the lungs. Whoever watches the other one beats whoever hammers.
+   * Both do what they always do first, side by side, then they sit down, and a picture from close up shows two fingers going into the strap.
+@@ -124,7 +124,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
+ | Button A / Left / Prev / Rematch | `A` or `Left Arrow` | Left half of the picture (in game) / buttons in the picture | Barrel `A` or anywhere in the left half (in game), `A` button | D-Pad Left / Button A |
+ | Button B / Right / Next / Sign-Up | `D`, `B`, or `Right Arrow` | Right half of the picture (in game) / buttons in the picture | Barrel `B` or anywhere in the right half (in game), `B` button | D-Pad Right / Button B |
+ | Start / Confirm / Continue | `Space` or `Enter` | Click the picture | Tap the picture, or `START` button | Start / Button X |
+-| Answer and drink (Table Four) | `A` for the left mat, `D` / `B` for the right one; then hold `A` | Left half, right half; left half held | Left half, right half; left half held | The same |
++| Answer and drink (Table Four) | `A` for the left mat, `D` / `B` for the right one; then hold `A`, and what a golden barrel says | Left half, right half; left half held | Left half, right half; left half held | The same |
+ | Flick and blow (Bottle Caps) | Hold `A`, let go; `D` / `B` while it slides | Left half held; right half | Left half held; right half | The same |
+ | Run and jump (The Fair Run) | Hold `A`; `D` / `B` | Left half held; right half | Left half held; right half | The same |
+ | At its stops | `A`: push in, tip (hold), throw, bite, mallet (hold and let go); `B`: blow, half a metre, swallow. At a WC sign `B` turns off: hammer `A` to run, hold it while nobody looks. The barrels say which | Left half; right half | Left half; right half | The same |
+diff --git a/doc/bierfest-games-directory-template.md b/doc/bierfest-games-directory-template.md
+index 08d87f2..5e0ae69 100644
+--- a/doc/bierfest-games-directory-template.md
++++ b/doc/bierfest-games-directory-template.md
+@@ -50,7 +50,7 @@ bierfest-games/
+ │   │   ├── DisciplineRun.js     # Basisklasse für einen Auftritt (ein Spieler, im Duell zwei, an einem Tisch bis zu vier)
+ │   │   ├── chug-siphon/         # Disziplin: Trichter-Exen (ein Ordner je Disziplin; karl.js = der Goldfisch)
+ │   │   ├── mass-lift/           # Disziplin: Masskrug-Stemmen (Arm.js = Kräftemodell, visitors.js = wer dabei stört)
+-│   │   ├── table-four/          # Disziplin: Zuprosten, bis zu vier an einem Tisch mit fünf Gästen (Toast.js = Regeln eines Trinkspruchs, evening.js = wer wen wann ruft, guests.js = die fünf, company.js = was sie miteinander treiben, table.js/bigVessels.js/scene.js/hud.js = was man sieht)
++│   │   ├── table-four/          # Disziplin: Zuprosten, bis zu vier an einem Tisch mit fünf Gästen (Toast.js = Regeln eines Trinkspruchs, customs.js = was zu jedem der fünf dazugehört, evening.js = wer wen wann ruft, guests.js = die fünf, company.js = was sie miteinander treiben, table.js/bigVessels.js/scene.js/hud.js = was man sieht)
+ │   │   ├── bottle-caps/         # Disziplin: Kronkorkenschnippen, bis zu vier an einem Tisch (Table.js = Physik und Punkte, Finger.js = die Hand, perspective.js/board.js/things.js/cast.js/hand.js = was man sieht, tricks.js/moments.js/acts.js/trickPoses.js/trickViews.js/trickNoises.js = die acht Tricks: Zahlen, Zeitpunkt, Ablauf, Posen, Bilder, Geräusche)
+ │   │   ├── can-stab/            # Disziplin: Dosenstechen, Duell hinter dem Zelt (Drinker.js/Patrol.js/Round.js = Regeln, burgl.js = die Gegnerin, yard.js/visitors.js/youth.js/drinkers.js/can.js/hud.js = was man sieht, tricks.js/trickPoses.js/trickViews.js/trickNoises.js = die acht Tricks: Zahlen und Texte, Posen, Bilder, Geräusche)
+ │   │   ├── fair-run/            # Das Finale: Volksfestlauf (course.js/Runner.js = Regeln, FairRun.js = Ablauf, scene.js = das ganze Bild aus shared/fair/backdrop.js, rides.js/stalls.js/sights.js/ground.js/things.js/folk.js, hud.js, sounds.js, finish.js = hinter der Ziellinie, tricks.js/trickViews.js/trickNoises.js = die acht Tricks: Zahlen und Texte, Bilder, Geräusche; stations/ = Weizenstand, Dosenwerfen, Würstchen, Lukas, Kettenkarussell und das Klo: Regeln in Wheat/Alley/Grill/Striker/Ride/Loo.js, wo man sich versteckt in spots.js, Nahaufnahmen in *View.js (heavenView.js = das Häusl vom Engel), was draußen zu sehen ist in outside.js)
+diff --git a/doc/bierfest-games-disciplines.md b/doc/bierfest-games-disciplines.md
+index cae9e8b..55bd45a 100644
+--- a/doc/bierfest-games-disciplines.md
++++ b/doc/bierfest-games-disciplines.md
+@@ -86,9 +86,9 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
+ *   **Alkohol-Auswirkung:** **−0,1 ‰**. Hier wird nur gehalten, ein Teil wird ausgeschwitzt. Gefragt sind **Kraft**, **Ausdauer** und **Balance** (das Zittern): Am besten hält man mit etwa 0,8 bis 1,0 ‰, ab 1,6 ‰ schlechter als vorher.
+ 
+ ### Disziplin 3: „Zuprosten“ (*Table Four*)
+-*Fünf Gäste, fünf Sprachen, ein Daumen, der warten muss: zuhören, antworten, austrinken.*
++*Fünf Gäste, fünf Sprachen, fünf Bräuche: zuhören, antworten, und austrinken, wie es sich dort gehört.*
+ 
+-> **Stand:** spielbar, `js/disciplines/table-four/`, **im Aufbau**. Was ein Trinkspruch ist, steht ohne Bild und Ton in `Toast.js`, wer wen wann ruft in `evening.js`, die fünf in `guests.js`, der Ablauf in `TableFourRun.js`. Was sie nebenbei miteinander treiben, ist `company.js`, Holz und Tischtuch `table.js`, die Gefäße aus der Nähe `bigVessels.js`. Geprüft in `tests/table-four.test.mjs`, die simulierten Spieler sind in `tests/toast-bots.mjs`. Es fehlen noch: der Brauch, der zu jedem der fünf gehört (dann bekommt BUTTON_B beim Trinken etwas zu tun), die Fliege und die acht Tricks.
++> **Stand:** spielbar, `js/disciplines/table-four/`, **im Aufbau**. Was ein Trinkspruch ist, steht ohne Bild und Ton in `Toast.js`, die fünf Bräuche in `customs.js`, wer wen wann ruft in `evening.js`, die fünf in `guests.js`, der Ablauf in `TableFourRun.js`. Was sie nebenbei miteinander treiben, ist `company.js`, Holz und Tischtuch `table.js`, die Gefäße aus der Nähe `bigVessels.js`. Geprüft in `tests/table-four.test.mjs`, die simulierten Spieler sind in `tests/toast-bots.mjs`. Es fehlen noch: die Fliege, die Tuba und die acht Tricks.
+ 
+ *   **Wer da sitzt:** Fünf Fahrgäste aus dem Bus von 1962. Er hat wie immer nicht gehalten, sie sind trotzdem ausgestiegen. Sie wissen genau, was sie tun; Mühe geben muss sich das Dorf. Jeder trägt, was er von daheim mitgebracht hat, und niemand spricht gebrochen.
+ 
+@@ -105,7 +105,21 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
+     1.  **Schunkeln.** Die Kapelle spielt *Trink, trink, Brüderlein trink*, alle sind untergehakt, auch Opa, der schläft. Dann hört sie mitten im Lied auf, aber immer am Ende eines Taktes. Nach dem Trinken geht es dort weiter.
+     2.  **Lauern.** Keiner rührt sich, das Licht geht herunter. Wer jetzt etwas sagt oder den Hut lüpft, meint nichts damit: **Weiß ist Gerede.** Wer trotzdem drückt, bekommt 1,2 s dazu (`EXCUSE ME!`), höchstens einmal in 0,6 s.
+     3.  **Der Ruf.** Jemand steht auf, die Sprechblase ist **golden**, beide Fässer sind grün. Ab jetzt läuft die Uhr. Vor einem liegen zwei Bierdeckel mit zwei Wörtern: BUTTON_A ist der linke, BUTTON_B der rechte. Der falsche war eine andere Sprache (`THAT IS GREEK!`), dann flüstert der Nachbar nach 1,5 s den richtigen. Wer gar nichts sagt, dem hilft er nach 5 s.
+-    4.  **Austrinken.** Was dazugehört, kommt über den Tisch gerutscht, das Horn fliegt. Angestoßen wird mit allen, dann **BUTTON_A halten**, bis es leer ist. Wer mit A geantwortet hat und den Daumen liegen lässt, trinkt sofort. Die Uhr hält an, wenn das Glas auf dem Tisch steht.
++    4.  **Austrinken, wie es sich gehört.** Was dazugehört, kommt über den Tisch gerutscht, das Horn fliegt. Angestoßen wird mit allen, dann **BUTTON_A halten**, bis es leer ist. Wer mit A geantwortet hat und den Daumen liegen lässt, trinkt sofort. Unten sieht man das Gefäß groß, mit der eigenen Hand daran. Die Uhr hält an, wenn das Glas auf dem Tisch steht.
++*   **Die fünf Bräuche** (`customs.js`) haben eine einzige Regel: **Wird ein Fass golden, ist dieser Daumen gemeint, und zwar jetzt.** Was zu tun ist, steht drauf. Ist er oben, geht er hinunter; ist er unten, lässt er los (`STOP!`).
++
++    | Gast | Was dazugehört | Was man tut | Verpasst |
++    | :--- | :--- | :--- | :--- |
++    | **Hinnerk** | Beide Gläser sind in einer Hand, und der Korn läuft von oben ins Bier, sobald Platz ist | an der Linie **B**, `KORN!` | +0,6 s, der Korn läuft in den Ärmel |
++    | **Lan** | Es wird bis vier gezählt, und wer höflich ist, stößt tiefer an als der andere. Dann kommt das Eis | **B auf *DÔ!***, und **A los**, bevor das Eis an der Nase ist, `STOP!`. Danach weitertrinken | +0,5 s und +0,6 s, blaue Nase |
++    | **Giorgi** | Wo Wein herausläuft, muss Luft hinein. Die Blase wandert in die Spitze und will wieder heraus | dreimal **B**, wenn sie dort ist, `BLUBB!` | je +0,45 s, der Wein landet auf dem Hemd |
++    | **Astrid** | Man schaut sich an, davor und danach, und erst dann kommt das Glas auf den Tisch | leer, dann **B**, bevor es unten ist, `LOOK!` | +0,6 s |
++    | **Herr Tanaka** | Ein Masu hält man mit beiden Händen und trinkt von der flachen Kante | **A und B zusammen halten**, bei `STOP!` beide los: Ein Tropfen bleibt für den Zimmermann | +0,5 s |
++
++    *   Ein goldener Moment dauert eine halbe Sekunde und wird mit den Promille kürzer (`patience()`). Wer B drückt, ohne dass jemand danach gefragt hat, zahlt 0,3 s (`NOT YET!`). Hämmern bringt also nichts.
++    *   Mit nur einem Daumen am Masu trinkt man über die Ecke, so steht es in Opas Buch von 1954. Es tropft, dauert viermal so lange, und Herr Tanaka sagt nichts dazu.
++    *   Was daneben geht, bleibt bis zum Schluss als Fleck auf dem Hemd.
++    *   Woher das kommt: [Lüttje Lage](https://www.hannover.de/Kultur-Freizeit/Freizeit-Sport/Feste-Saisonales/Schützenfest-Hannover/Geschichte-und-Traditionen/Lüttje-Lage-trinken-ohne-zu-kleckern), [Zählen und tiefer Anstoßen](https://vietcetera.com/en/wine-in-vietnam-a-timeless-spirit-in-a-changing-world), [Trinkhorn](https://madloba.info/en/faq/wine-and-alcohol/georgian-drinking-horn-kantsi/), [der Blick davor und danach](https://fatherly.com/life/skal-toasting-like-a-swede), [Masu, Kante oder Ecke](https://media.jreast.co.jp/articles/5698). Die Luftblase, das Eis an der Nase und der letzte Tropfen für den Zimmermann sind von uns.
+ *   **Von Runde zu Runde** wird es gemeiner, für alle gleich (`COURSE`):
+ 
+     | Runde | Finten | Bierdeckel |
+@@ -117,9 +131,9 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
+     | 5 | eine bis drei | dazu ein echter Trinkspruch von anderswo, der fast genauso aussieht: *Proost, Gan bei, Geia mas, Sláinte, Uno, dos, tres* |
+ 
+ *   **Geselligkeit:** Solange nichts zu tun ist, brechen die fünf Brezen und teilen sie, stoßen miteinander an, erzählen sich den Witz mit dem Bus, füttern Opa mit Hering und prüfen das Holz. Ist ein Glas leer, wird genickt, auf die Schulter geklopft und auf den Tisch gehauen, dass alles hüpft. Bei einem Patzer macht Opa ein Auge auf. Unterm Tischtuch schaut Waldi nach, ob eine Breze herunterfällt.
+-*   **Wertung:** `1,4 + 8,6 · e^(−(t − 10,5) / 7,5)` für die Summe aller fünf, höchstens 10,0. Zu früh und falsch sind je ein Fehler für die Jury. Startwert des Weltrekords: 11,0 s.
+-*   **Wie lange brauchen sie?** Simulierte Spieler (Mitte, nüchtern / mit 0,5 ‰): erste Runde 19,0 / 17,6 s, Partygast 16,1 / 14,8 s, Stammgast 13,5 / 12,2 s, Champion 12,2 / 10,9 s. Wer nur hämmert, zahlt für jede Runde mehr als zwei Sekunden drauf. Ein Trinkspruch dauert mit allem Drum und Dran etwa acht Sekunden, ein voller Tisch gut zweieinhalb Minuten, einer allein eine Dreiviertelminute.
+-*   **Alkohol-Auswirkung:** **+0,3 ‰**, fünf kleine. Gefragt sind **Ausdauer** (es läuft schneller) und **Technik**; Letztere merkt man erst, wenn die Bräuche dazukommen.
++*   **Wertung:** `1,4 + 8,6 · e^(−(t − 11,6) / 8)` für die Summe aller fünf, höchstens 10,0. Zu früh, falsch und unhöflich haben schon Zeit gekostet, darum zählen für die Jury zwei davon als ein Fehler, und mehr als drei werden es nie (`stainsOf`). Startwert des Weltrekords: 12,2 s.
++*   **Wie lange brauchen sie?** Simulierte Spieler (Mitte, nüchtern / mit 0,5 ‰): erste Runde 22,4 / 21,4 s, Partygast 18,1 / 17,0 s, Stammgast 14,8 / 13,5 s, Champion 13,3 / 12,0 s. Den Brauch verpassen in der ersten Runde je nach Gast ein Viertel (Hinnerk, Astrid) bis gut drei Viertel (das Horn will es dreimal), ein Champion fast nie. Wer nur hämmert, zahlt für jeden Trinkspruch mehr als anderthalb Sekunden drauf. Ein Trinkspruch dauert mit allem Drum und Dran knapp neun Sekunden, ein voller Tisch knapp drei Minuten, einer allein eine Dreiviertelminute.
++*   **Alkohol-Auswirkung:** **+0,3 ‰**, fünf kleine. Gefragt sind **Ausdauer** (es läuft schneller) und **Technik** (Gold dauert kürzer). Bis etwa 0,5 ‰ gewinnt man damit gut eine Sekunde.
+ 
+ ### Disziplin 4: „Fingerhakeln“ (*Finger Pull*)
+ *Ein Duell: Zwei Finger, ein Lederriemen. Wer den anderen über den Tisch zieht, gewinnt.*
+diff --git a/doc/bierfest-games-dorfkolorit.md b/doc/bierfest-games-dorfkolorit.md
+index 9345827..d47e2f7 100644
+--- a/doc/bierfest-games-dorfkolorit.md
++++ b/doc/bierfest-games-dorfkolorit.md
+@@ -116,7 +116,7 @@ Wer schon da ist, wird wiederverwendet. Ein bekanntes Gesicht an einem neuen Ort
+ | **Vitus** | Am Feuer; am Steuer, wenn Burgl trinkt | Auch Landjugend, und zwar länger, als er zugibt. Vereinsmütze verkehrt herum. |
+ | **Korbi** | Dosenstechen | Nimmt sich nichts von der Palette: Er hat immer eine Dose dabei. |
+ | **Der im Stroh** | Auf dem Anhänger | Man sieht nur die Gummistiefel. Er liegt da seit Donnerstag. Kommt der Wirt, sind auch die Stiefel weg. |
+-| **Hinnerk, Lan, Giorgi, Astrid, Herr Tanaka** | Tisch vier (`table-four/guests.js`) | Fahrgäste aus dem Bus von 1962. Hinnerk ist Bruchmeister und lüpft den Zylinder, Lan zählt nach, wer nicht bezahlt hat, Giorgi stellt sein Horn nie ab, Astrid kennt noch sieben Strophen, Herr Tanaka prüft das Holz und füttert Opa mit Hering. |
++| **Hinnerk, Lan, Giorgi, Astrid, Herr Tanaka** | Tisch vier (`table-four/guests.js`) | Fahrgäste aus dem Bus von 1962. Hinnerk ist Bruchmeister und lüpft den Zylinder, Lan zählt nach, wer nicht bezahlt hat, Giorgi stellt sein Horn nie ab, Astrid kennt noch sieben Strophen, Herr Tanaka prüft das Holz und füttert Opa mit Hering. Jeder hat einen Brauch, und keiner ist böse, wenn man ihn verpasst: Hinnerk trauert um seinen Rock, Lan fragt nach der Nase, Giorgi lobt das Hemd, Astrid saß hier drüben, Herr Tanaka sagt nichts. |
+ | **Dieter**, der Richter | Jury, beim Fingerhakeln unter dem Tisch (`finger-pull/effects.js`), beim Kronkorkenschnippen an der Tischecke (`bottle-caps/trickViews.js`), beim Dosenstechen hinter dem Strohballen (`can-stab/trickViews.js`), beim Volksfestlauf am Weizenstand (`fair-run/trickViews.js`) | Kennt die Stammgäste und jeden Tisch von unten. Trinkt, was herumsteht. Hat einen Hacklstecken mit Abzeichen, alle von Brauereien, und zieht damit Bierdeckel zurecht. Danach pfeift er. Hinter dem Zelt steht er Schmiere, auf zwei Fingern, und wenn der Wirt kommt, gehört jede Dose ihm. Seinen Platz am Weizenstand hält er mit einem Handtuch frei, auf dem sein Name steht. |
+ | **Jemand im Häusl** | Pause (`inn/callers.js`) | Zwei Augen im Herz. Man erfährt nie, wer es ist. |
+ | **Die Bedienung** | Eröffnung, Trichtersaufen, Maßkrugstemmen (`tent/Waitress.js`), im Training mit Besen | Beim Maßkrugstemmen schenkt sie auf der Bühne nach, also fehlt sie an den Tischen. |
+diff --git a/doc/bierfest-games-judges.md b/doc/bierfest-games-judges.md
+index de2fde5..bf55369 100644
+--- a/doc/bierfest-games-judges.md
++++ b/doc/bierfest-games-judges.md
+@@ -124,11 +124,11 @@ Promille does not decide Svetlana's card: a perfect run must be able to score 10
+ 
+ ### Base Score for *Table Four* (`scoreOf` in `TableFourRun.js`)
+ 
+-`1.4 + 8.6 * e^(-(t - 10.5) / 7.5)` for the seconds of all five toasts together, never more than `10.0`.
++`1.4 + 8.6 * e^(-(t - 11.6) / 8)` for the seconds of all five toasts together, never more than `10.0`.
+ 
+-| Five toasts | `10.5 s` | `12 s` | `14 s` | `16 s` | `19 s` | `25 s` |
++| Five toasts | `11.6 s` | `13 s` | `15 s` | `18 s` | `22 s` | `28 s` |
+ | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+-| **Base** | `10.0` | `8.4` | `6.8` | `5.5` | `4.2` | `2.6` |
++| **Base** | `10.0` | `8.6` | `7.0` | `5.3` | `3.7` | `2.5` |
+ 
+ ### Base Score for *Finger Pull* (`FingerPullRun.outcome`)
+ 
+@@ -186,7 +186,7 @@ Every upcoming discipline automatically integrates by returning `score` and `mis
+ | :--- | :--- | :--- |
+ | **Chug Siphon** (*Trichter-Exen*) | Finish time (`s`) | Early swallow / wrong key / bubble chokes |
+ | **Mass Lift** (*Masskrug-Stemmen*) | Held duration (`s`) | Beer over the rim: the mug above the red end of the post, or jerked |
+-| **Table Four** (*Zuprosten*) | Seconds from the call to the empty glass, five times (`s`) | Answering before anybody has called, and in another language |
++| **Table Four** (*Zuprosten*) | Seconds from the call to the empty glass, five times (`s`) | One for every two faults, three at the most, because each has cost time already (`stainsOf`). A fault is answering before anybody has called, in another language, or missing a custom |
+ | **Finger Pull** (*Fingerhakeln*) | Rounds won, how long the others lasted, strongest jerk (`kg`) | Pulling before the call |
+ | **Bottle Caps** (*Kronkorkenschnippen*) | Points of five caps | Caps lost over the edge |
+ | **Can Stab** (*Dosenstechen*) | Time for three cans (`s`), and who was faster | Too soon, coughing, seen by the innkeeper |
+diff --git a/doc/bierfest-games-ui-ux-guidelines.md b/doc/bierfest-games-ui-ux-guidelines.md
+index 2960641..aeb7e34 100644
+--- a/doc/bierfest-games-ui-ux-guidelines.md
++++ b/doc/bierfest-games-ui-ux-guidelines.md
+@@ -122,7 +122,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
+ | **`PLAYING` (rules card of a duel)** | `'two'` | **`READY?`** | *(hidden)* | **`READY?`** | Each player taps their half; it starts when both have |
+ | **`PLAYING` (`WARMUP` of a duel, both rituals at once)** | `'start'` | *(hidden)* | **`SKIP`** | *(hidden)* | Anywhere goes on to the table |
+ | **`PLAYING` (active *Finger Pull*)** | `'two'` | **`PULL`** (hold) / `WAIT` *(dim)* | *(hidden)* | **`PULL`** (hold) / `WAIT` *(dim)* | Each player holds down their half; both at once are not `START`. The barrel turns gold while a jerk is possible (`JERK!`, or `AGAIN!` if the button has to come up first); the accordion below it is the breath. On a computer each has a half of the keyboard |
+-| **`PLAYING` (active *Table Four*)** | `'split'` | `WAIT` *(dim)*, **`LEFT`**, **`DRINK`** (hold) | *(hidden)*, **`SKIP`** during a ritual | `WAIT` *(dim)*, **`RIGHT`** | Left half = the left mat, right half = the right one, then the left half held = drink. A golden bubble is the signal, a white one never is. The barrels hang lower than elsewhere, or they would hide the first and the last guest |
++| **`PLAYING` (active *Table Four*)** | `'split'` | `WAIT` *(dim)*, **`LEFT`**, **`DRINK`** (hold) | *(hidden)*, **`SKIP`** during a ritual | `WAIT` *(dim)*, **`RIGHT`** | Left half = the left mat, right half = the right one, then the left half held = drink, both halves at once with Mr Tanaka. A golden bubble is the signal, a white one never is. Afterwards a golden barrel means that thumb, and says what it should do; `STOP!` wants it off (**`LET GO`**). The barrels hang lower than elsewhere, or they would hide the first and the last guest |
+ | **`PLAYING` (active *Bottle Caps*)** | `'split'` | **`HOLD`** (hold) / `WAIT` *(dim)* | *(hidden)*, **`SKIP`** during a ritual | **`BLOW`** *(dim while nothing slides)* | Left half held and let go = flick, right half = blow. The phone goes round after every cap, or stays in the middle of the table |
+ | **`PLAYING` (active *Can Stab*)** | `'two'` | **`STAB`**, **`DRINK`** (hold), **`CRUSH`** / `STILL`, `WAIT`, `DONE` *(dim)* | *(hidden)* | the same | Each player has a half, as at *Finger Pull*. Below the barrels it says what the thumb should do now |
+ | **`PLAYING` (active *The Fair Run*)** | `'split'` | **`RUN`** (hold) | *(hidden)* | **`JUMP`** | The rim of barrel A is the pulse, that of barrel B the bladder, below them is what the thumb should do. A `B` hangs above the next thing to jump over and turns green, as does the barrel, for as long as a jump gets over it. Near a WC sign a green B hops on top of it, for as long as turning off makes sense. On a narrow screen both barrels hang in the sky at the sides, so that nothing on the way hides behind them. At the wheat beer, the cans, the sausage and on the chairoplane a frame opens in the middle (`stations/panel.js`), below the board with the news and between the barrels; the words below the barrels are the only instructions there are |
+diff --git a/doc/releases/HOWTO-release.md b/doc/releases/HOWTO-release.md
+index 47998b6..632f083 100644
+--- a/doc/releases/HOWTO-release.md
++++ b/doc/releases/HOWTO-release.md
+@@ -70,7 +70,7 @@ Then by hand what a script cannot judge (sound, real phones), via VS Code Live S
+ - [ ] **Warm-Up:** The ritual fits the figure, its noises come on time, the fingers close one after the other, a tap skips it.
+ - [ ] **Gameplay (every event, a new one twice):** Runs cleanly without ghost pixels, passes results into **Judges**, changes promille (`BAC`) as announced. `?event=3` starts one of them directly.
+ - [ ] **Duel:** Two people at one phone, both fingers down at the same time; with an odd number of players the Smith sits down.
+-- [ ] **Table Four:** The band stops, nobody moves, white bubbles mean nothing, gold means now; both mats can be read in time, and `A` held after the answer drinks at once.
++- [ ] **Table Four:** The band stops, nobody moves, white bubbles mean nothing, gold means now; both mats can be read in time, and `A` held after the answer drinks at once. All five customs work with two thumbs on a real phone, above all both barrels held at once.
+ - [ ] **Table (Table Four, Bottle Caps):** Up to four play in turn, five to eight sit down at two tables, and the jury looks at two of them at a time.
+ - [ ] **The Fair Run:** All stations, a stop at the loo, the shadow of the fastest from the second run on, the leader last, points twice in the overall table. With five players or more: the short course.
+ - [ ] **Training:** Event, figure and head can be chosen, `AGAIN!` starts at once, no world records and no promille.
+diff --git a/js/disciplines/table-four/TableFourRun.js b/js/disciplines/table-four/TableFourRun.js
+index 465e33c..3a3142a 100644
+--- a/js/disciplines/table-four/TableFourRun.js
++++ b/js/disciplines/table-four/TableFourRun.js
+@@ -6,10 +6,10 @@ import { getLook } from '../../shared/athlete/looks.js';
+ import { ROUNDS, seating, sides, toastFor } from './evening.js';
+ import { guestBy } from './guests.js';
+ import { drawHud } from './hud.js';
+-import { drawScene } from './scene.js';
++import { TONES, drawScene } from './scene.js';
+ import * as sounds from './sounds.js';
+ import { ME } from './table.js';
+-import Toast, { DOES, EARLY } from './Toast.js';
++import Toast, { DOES, EARLY, FUMBLE } from './Toast.js';
+ 
+ export const PHASE = { COMES: 'COMES', RITUAL: 'RITUAL', SWAY: 'SWAY', TOAST: 'TOAST', DOWN: 'DOWN', OVER: 'OVER' };
+ 
+@@ -22,10 +22,15 @@ const LINKS = 0.55;             // s after a toast until everybody is arm in arm
+ // The song: "Trink, trink". It goes on where it has stopped, as if nothing had happened.
+ const SONG = { id: 'title_waltz', bpm: 170, bar: 3, beats: 192, quieter: 0.62, lookAhead: 0.25 };
+ 
+-/** What they think of it: up to 16 letters. */
++/** What they think of it: if all was well, if it was another language or too early, and if the custom was missed. */
+ export const SAYS = {
+-    hinnerk: ['IN ONE HAND, TOO!', 'NOT IN HANNOVER.'], lan: ['YOU GET ICE!', 'YOU PAY DOUBLE.'], giorgi: ['MY BROTHER!', 'MY SPEECH...'],
+-    astrid: ['ONE MORE VERSE!', 'NO HERRING.'], tanaka: ['GOOD WOOD.', 'HM.']
++    hinnerk: ['LIKE IN HANNOVER!', 'NOT IN HANNOVER.', 'THAT WAS MY COAT.'], lan: ['YOU GET ICE!', 'YOU PAY DOUBLE.', 'HOW IS THE NOSE?'], giorgi: ['MY BROTHER!', 'MY SPEECH...', 'WHAT A NICE SHIRT.'],
++    astrid: ['ONE MORE VERSE!', 'NO HERRING.', 'I WAS OVER HERE.'], tanaka: ['GOOD WOOD.', 'HM.', '...']
++};
++
++/** ...and what is on the sign when somebody has done it as it is done at home, or has not. */
++export const SIGNS = {
++    lage: ['BOTH AT ONCE!', 'KORN IN THE SLEEVE'], tumbler: ['ICE GOES BACK', 'ICE ON THE NOSE!'], kantsi: ['BLUBB!', 'WINE ON THE SHIRT!'], shot: ['EYE TO EYE!', 'YOU LOOKED AWAY!'], masu: ['THE CARPENTER NODS', 'DOWN TO THE WOOD!']
+ };
+ 
+ /**
+@@ -57,6 +62,7 @@ export default class TableFourRun extends DisciplineRun {
+         this.pretzels = 3;
+         this.pressed = [0, 0];
+         this.gulps = 0;
++        this.stains = this.players.map(() => []); // colours on everybody's shirt
+         this.whispers = false;   // the neighbour still has to say what it would have been
+         this.coach = false;      // training: grandpa is somewhere else in the picture
+         this.enter(PHASE.COMES);
+@@ -210,16 +216,41 @@ export default class TableFourRun extends DisciplineRun {
+             sounds.playWrong(synth);
+         } else if (news === 'slow') {
+             this.say('SAY SOMETHING!', 1);
+-        } else if (news === 'clink') {
++        } else if (news === 'beat') sounds.playBeat(synth, guest, toast.beat);
++        else if (news === 'gold') { if (!toast.custom.counts || toast.does !== DOES.CLINK) sounds.playNow(synth); }
++        else if (news === 'fumble') {
++            sounds.playFumble(synth);
++            this.say(`NOT YET! +${FUMBLE.toFixed(1)}`, 0.7);
++        } else if (news === 'custom' || news === 'missed') this.judge(news === 'custom');
++        else if (news === 'clink') {
+             const own = getLook(this.player.look).body === 'dirndl' ? 370 : 208; // the same word, in whoever's voice it is
+-            sounds.playCall(synth, { voice: guest.voice.map(([vowel, , length, pause]) => [vowel, own, Math.min(0.12, length), pause]), seat: ME }, { volume: 0.18 });
+-            sounds.playClink(synth, guest.vessel, 0.13);
++            if (!toast.custom.counts) sounds.playCall(synth, { voice: guest.voice.map(([vowel, , length, pause]) => [vowel, own, Math.min(0.12, length), pause]), seat: ME }, { volume: 0.18 });
++            if (!toast.custom.counts) sounds.playClink(synth, guest.vessel, 0.13);
+             tent.react('toast', 0.6);
+             if (!toast.faults.wrong && toast.reacted !== null && toast.reacted < 0.6) this.say('LIKE A NATIVE!', 1);
+         } else if (news === 'lifts') tent.react(null, 0);
+         else if (news === 'empty') this.putDown();
+     }
+ 
++    /** The custom: kept or not. */
++    judge(kept) {
++        const { synth, tent, toast } = this;
++        const { vessel } = toast.plan.guest;
++        const counted = toast.result.during === DOES.CLINK; // Lan has two of them
++        if (kept) {
++            if (counted) sounds.playClink(synth, vessel);
++            else sounds.playCustom(synth, vessel);
++            this.say(counted ? 'LOWER THAN HERS!' : SIGNS[vessel][0], 0.9);
++            tent.pulse();
++            return;
++        }
++        sounds.playMissed(synth, counted ? 'lage' : vessel);
++        this.say(counted ? 'OFF THE BEAT!' : SIGNS[vessel][1], 1);
++        this.woken = this.time + 0.9;
++        if (!counted && vessel !== 'shot') this.stains[this.current].push(TONES[vessel]);
++        tent.react('groan', 0.5);
++    }
++
+     /** Everything around the toast that takes its time: shame, whispering, and every mouthful can be heard. */
+     goAlong() {
+         const { toast } = this;
+@@ -234,9 +265,10 @@ export default class TableFourRun extends DisciplineRun {
+         }
+         if (toast.does !== DOES.DRINK) return;
+         if (!toast.drinks) {
+-            if (toast.age > 0.35) this.say('HOLD [A]: DRINK!', 0.2);
++            if (toast.age > 0.35) this.say(toast.custom.hands === 2 ? 'HOLD [A] AND [B]!' : 'HOLD [A]: DRINK!', 0.2);
+             return;
+         }
++        if (toast.custom.hands === 2 && toast.hands === 1 && toast.age > 0.25) this.say(toast.age < 1.1 ? 'HE SAYS NOTHING.' : 'HOLD [A] AND [B]!', 0.2); // that is bad
+         const gulps = Math.floor((1 - toast.left) * toast.takes * 5.5);
+         if (gulps <= this.gulps) return;
+         this.gulps = gulps;
+@@ -250,13 +282,13 @@ export default class TableFourRun extends DisciplineRun {
+     putDown() {
+         const { current, synth, tent, toast } = this;
+         const { guest } = toast.plan;
+-        const { early, wrong, slow } = toast.faults;
++        const { early, wrong, slow, custom } = toast.faults;
+         const good = !toast.mistakes;
+-        this.toasts[current].push({ guest: guest.id, seconds: toast.clock, early, wrong: wrong + slow, reacted: toast.reacted });
+-        this.last = { guest, good, says: SAYS[guest.id][good ? 0 : 1] };
++        this.toasts[current].push({ guest: guest.id, seconds: toast.clock, early, wrong: wrong + slow, custom, reacted: toast.reacted });
++        this.last = { guest, good, says: SAYS[guest.id][good ? 0 : custom ? 2 : 1], met: guest.vessel === 'shot' && toast.result?.what === 'custom' };
+         this.thump = this.time;
+         this.pretzels = 1 + ((this.turn + 2) % 3);
+-        this.say(`${toast.clock.toFixed(1)} s`, 1);
++        if (!custom) this.say(`${toast.clock.toFixed(1)} s`, 1);
+         sounds.playEmpty(synth, guest.vessel);
+         sounds.playStroke(synth);
+         sounds.playVerdict(synth, guest, good);
+@@ -284,12 +316,13 @@ export default class TableFourRun extends DisciplineRun {
+             const value = Math.round(toasts.reduce((sum, { seconds }) => sum + seconds, 0) * 100) / 100;
+             const early = toasts.reduce((sum, each) => sum + each.early, 0);
+             const wrong = toasts.reduce((sum, each) => sum + each.wrong, 0);
++            const rude = toasts.reduce((sum, each) => sum + each.custom, 0);
+             return {
+                 value,
+                 score: scoreOf(value),
+-                mistakes: early + wrong,
+-                rating: ratingOf(value, early, wrong),
+-                details: early + wrong ? `EARLY ${early}  WRONG ${wrong}` : 'WORD PERFECT',
++                mistakes: stainsOf(early + wrong + rude),
++                rating: ratingOf(value, early, wrong, rude),
++                details: early + wrong + rude ? `MIX-UPS ${early + wrong}  RUDE ${rude}` : 'AT HOME EVERYWHERE',
+                 toasts
+             };
+         });
+@@ -301,7 +334,10 @@ export default class TableFourRun extends DisciplineRun {
+         if (this.phase === PHASE.RITUAL) return { mode: 'start', labels: { a: '—', start: 'SKIP', b: '—', aDim: true, bDim: true } };
+         const does = this.phase === PHASE.TOAST ? this.toast?.does : null;
+         const [calls, drinks] = [does === DOES.CALL, does === DOES.DRINK || does === DOES.CLINK];
+-        return { mode: 'split', labels: { a: calls ? 'LEFT' : drinks ? 'DRINK' : 'WAIT', start: '—', b: calls ? 'RIGHT' : 'WAIT', aDim: !calls && !drinks, startDim: true, bDim: !calls } };
++        const { moment, custom } = this.toast ?? {};
++        const both = drinks && custom.hands === 2;
++        const golden = (thumb) => (does && moment && (moment.thumb === thumb || moment.thumb === 2) ? (moment.up ? 'LET GO' : moment.word) : null);
++        return { mode: 'split', labels: { a: golden(0) ?? (calls ? 'LEFT' : drinks ? 'DRINK' : 'WAIT'), start: '—', b: golden(1) ?? (calls ? 'RIGHT' : both ? 'DRINK' : 'WAIT'), aDim: !calls && !drinks, startDim: true, bDim: !calls && !both && !golden(1) } };
+     }
+ 
+     render(ctx) {
+@@ -321,17 +357,21 @@ export default class TableFourRun extends DisciplineRun {
+     }
+ }
+ 
+-const BEST = 10.5;              // s for a ten
+-const FADES = 7.5;
++const BEST = 11.6;              // s for a ten
++const FADES = 8;
++
++/** What the jury holds against somebody: each of them has cost time already, so two count as one, and three are enough. */
++export const stainsOf = (faults) => Math.min(3, Math.ceil(faults / 2));
+ 
+ /** 1.0 to 10.0 for the seconds of five toasts. */
+ export const scoreOf = (seconds) => Math.max(1, Math.min(10, Math.round((1.4 + 8.6 * Math.exp(-Math.max(0, seconds - BEST) / FADES)) * 10) / 10));
+ 
+-function ratingOf(seconds, early, wrong) {
++function ratingOf(seconds, early, wrong, rude) {
+     if (early >= 3) return 'THEY WERE TALKING!';
+     if (wrong >= 2) return 'ASK FOR THE BOOK.';
+-    if (seconds <= 12) return 'BORN ON THAT BUS!';
+-    if (seconds <= 16) return 'MY BROTHER!';
+-    if (seconds <= 21) return 'THEY UNDERSTOOD.';
++    if (rude >= 3) return 'WHAT A NICE SHIRT.';
++    if (seconds <= 13) return 'BORN ON THAT BUS!';
++    if (seconds <= 17) return 'MY BROTHER!';
++    if (seconds <= 23) return 'THEY UNDERSTOOD.';
+     return 'STILL TRANSLATING.';
+ }
+diff --git a/js/disciplines/table-four/Toast.js b/js/disciplines/table-four/Toast.js
+index 3af21a1..e516767 100644
+--- a/js/disciplines/table-four/Toast.js
++++ b/js/disciplines/table-four/Toast.js
+@@ -1,4 +1,5 @@
+ import { bodyAt } from '../../shared/promille.js';
++import { CUSTOMS, patience } from './customs.js';
+ 
+ // One toast for one of them, from the moment the band stops to the empty glass. No pictures and no sound in here: a bot
+ // can drink it as well.
+@@ -6,27 +7,33 @@ import { bodyAt } from '../../shared/promille.js';
+ //   LURK    nobody has meant you yet: hands off
+ //   CALL    gold: which of the two mats?
+ //   WRONG   that was another language; the neighbour helps
+-//   CLINK   glass against glass
+-//   DRINK   A down: it runs
+-//   DONE    empty, and the glass is on the table
++//   CLINK   glass against glass; with Lan it is counted first
++//   DRINK   A down: it runs, and what belongs to it is in customs.js
++//   LOOK    empty, but it is not over before somebody has looked up
++//   DONE    the glass is on the table
+ 
+-export const DOES = { LURK: 'LURK', CALL: 'CALL', WRONG: 'WRONG', CLINK: 'CLINK', DRINK: 'DRINK', DONE: 'DONE' };
++export const DOES = { LURK: 'LURK', CALL: 'CALL', WRONG: 'WRONG', CLINK: 'CLINK', DRINK: 'DRINK', LOOK: 'LOOK', DONE: 'DONE' };
+ 
+ export const EARLY = 1.2;       // s on the clock for whoever has answered before there was a question
+ export const LOST = 1.5;        // s until the neighbour has whispered the right word
+ export const PATIENCE = 5;      // s that a guest waits for an answer
++export const FUMBLE = 0.3;      // s for a B that nobody has asked for, at most one in so long
+ const SORRY = 0.6;              // s in which nobody can make a fool of himself twice
+ const CLINKS = 0.3;             // s
+-const LIMIT = 15;               // s: then the hen has it
++const ONE_HAND = 0.25;          // so much of it runs if there should be two
++const LIMIT = 18;               // s: then the hen has it
+ 
+ export default class Toast {
+     /**
+      * @param {object} plan what evening.js has thought of: { guest, side, mats, feints, callsAt }
+-     * @param {object} player `promille`: whoever has had some drinks faster
++     * @param {object} player `promille`: whoever has had some drinks faster, and notices later
+      */
+     constructor(plan, player = {}) {
++        const { stamina, technique } = bodyAt(player.promille);
+         this.plan = plan;
+-        this.takes = plan.guest.takes / bodyAt(player.promille).stamina;
++        this.takes = plan.guest.takes / stamina;
++        this.custom = CUSTOMS[plan.guest.vessel];
++        this.eye = patience(technique);
+         this.does = DOES.LURK;
+         this.age = 0;           // s in that
+         this.quiet = 0;         // s since the band has stopped
+@@ -34,17 +41,28 @@ export default class Toast {
+         this.reacted = null;    // s from the call to the answer
+         this.answer = null;     // 0 or 1
+         this.left = 1;          // of what is in the glass
+-        this.drinks = false;
++        this.hands = 0;         // how many thumbs hold it
+         this.sorry = 0;
+         this.feint = null;      // the one that is going on
+-        this.faults = { early: 0, wrong: 0, slow: 0 };
++        this.beat = -1;         // of the count, 0 to 3
++        this.coming = [...this.custom.moments];
++        this.from = 1;          // how much was left when the last one was over
++        this.moment = null;     // the golden one that is going on: { ...of customs.js, age }
++        this.kept = 0;          // customs that have been observed
++        this.result = null;     // of the last one: { what: 'custom' | 'missed', during, clock }
++        this.faults = { early: 0, wrong: 0, slow: 0, custom: 0 };
+         this.was = [true, true]; // buttons that are still down from before do not count
+     }
+ 
+     get done() { return this.does === DOES.DONE; }
+-    get mistakes() { return this.faults.early + this.faults.wrong + this.faults.slow; }
+-    /** Gold: now. */
+-    get golden() { return this.does === DOES.CALL; }
++    get mistakes() { return this.faults.early + this.faults.wrong + this.faults.slow + this.faults.custom; }
++    /** 0..1: how close the next golden moment is. */
++    get near() {
++        const [next] = this.coming;
++        return this.moment || !next ? Number(Boolean(this.moment)) : Math.max(0, Math.min(1, (this.from - this.left) / (this.from - next.at)));
++    }
++    /** It runs. */
++    get drinks() { return this.does === DOES.DRINK && this.hands > 0; }
+ 
+     enter(does) {
+         this.does = does;
+@@ -54,20 +72,23 @@ export default class Toast {
+     /**
+      * One frame.
+      * @param {boolean[]} pressed A and B
+-     * @returns {string[]} what has happened: 'feint', 'early', 'call', 'right', 'wrong', 'slow', 'clink', 'lifts', 'rests', 'empty'
++     * @returns {string[]} what has happened: 'feint', 'early', 'call', 'right', 'wrong', 'slow', 'clink', 'beat', 'gold',
++     *          'custom', 'missed', 'fumble', 'lifts', 'rests', 'look', 'empty'
+      */
+     update(dt, pressed) {
+         const fresh = pressed.map((down, i) => down && !this.was[i]);
+         this.was = [...pressed];
+         this.age += dt;
++        this.sorry = Math.max(0, this.sorry - dt);
+         const news = [];
+         if (this.does === DOES.LURK) this.lurk(dt, fresh, news);
+         else if (!this.done) {
+             this.clock += dt;
+             if (this.does === DOES.CALL) this.choose(fresh, news);
+             else if (this.does === DOES.WRONG) { if (this.age >= LOST) this.clink(news); }
+-            else if (this.does === DOES.CLINK) { if (this.age >= CLINKS) this.enter(DOES.DRINK); }
+-            else this.drink(dt, pressed[0], news);
++            else if (this.does === DOES.CLINK) this.meet(dt, pressed, fresh, news);
++            else if (this.does === DOES.DRINK) this.drink(dt, pressed, fresh, news);
++            else this.look(dt, pressed, fresh, news);
+         }
+         return news;
+     }
+@@ -78,7 +99,6 @@ export default class Toast {
+         const now = feints.find(({ at, until }) => this.quiet >= at && this.quiet < until) ?? null;
+         if (now && now !== this.feint) news.push('feint');
+         this.feint = now;
+-        this.sorry = Math.max(0, this.sorry - dt);
+         if (fresh.some(Boolean) && !this.sorry) {
+             this.faults.early++;
+             this.clock += EARLY;
+@@ -114,17 +134,91 @@ export default class Toast {
+ 
+     clink(news) {
+         news.push('clink');
++        this.sorry = 0;
+         this.enter(DOES.CLINK);
+     }
+ 
++    /** Glass on glass. Lan counts: whoever comes on the fourth beat, and not before, has understood something. */
++    meet(dt, pressed, fresh, news) {
++        const { counts, early, lasts, thumb, word, costs } = this.custom;
++        if (!counts) {
++            if (this.age >= CLINKS) this.enter(DOES.DRINK);
++            return;
++        }
++        while (this.age >= (counts[this.beat + 1] ?? Infinity)) {
++            this.beat++;
++            news.push('beat');
++        }
++        const from = counts.at(-1) - early;
++        if (!this.moment && this.age >= from) this.open({ thumb, word, costs, lasts: early + lasts }, news, this.age - from);
++        const open = this.moment;
++        this.watch(open ? dt : 0, pressed, fresh, news);
++        if (open && !this.moment) this.enter(DOES.DRINK);
++    }
++
++    /** A barrel turns gold. */
++    open(moment, news, age = 0) {
++        this.moment = { ...moment, lasts: moment.lasts * this.eye, age };
++        news.push('gold');
++    }
++
++    /** Has the right thumb moved? `up` moments want it off, all others want it down, and freshly. */
++    watch(dt, pressed, fresh, news) {
++        const { moment } = this;
++        const asked = moment && !moment.up && fresh[moment.thumb];
++        if (fresh[1] && !asked && this.custom.hands !== 2 && !this.sorry) {
++            this.clock += FUMBLE;
++            this.sorry = FUMBLE;
++            news.push('fumble');
++        }
++        if (!moment) return;
++        moment.age += dt;
++        if (asked || (moment.up && !pressed[0] && (moment.thumb < 2 || !pressed[1]))) {
++            this.kept++;
++            this.close('custom', news);
++        } else if (moment.age >= moment.lasts) {
++            this.clock += moment.costs;
++            this.faults.custom = 1; // however often: it was one toast
++            this.close('missed', news);
++        }
++    }
++
++    close(what, news) {
++        this.moment = null;
++        this.from = this.left;
++        this.result = { what, during: this.does, clock: this.clock };
++        news.push(what);
++    }
++
+     /** Whoever has answered with A and leaves the thumb where it is drinks at once. */
+-    drink(dt, pressed, news) {
+-        if (pressed !== this.drinks) news.push(pressed ? 'lifts' : 'rests');
+-        this.drinks = pressed;
+-        if (pressed) this.left = Math.max(0, this.left - dt / this.takes);
+-        if (this.left > 1e-9 && this.clock < LIMIT) return;
++    drink(dt, pressed, fresh, news) {
++        const { hands: needs = 1, after } = this.custom;
++        const hands = needs === 2 ? pressed.filter(Boolean).length : pressed[0] ? 1 : 0;
++        if ((hands > 0) !== (this.hands > 0)) news.push(hands ? 'lifts' : 'rests');
++        this.hands = hands;
++        const open = this.moment;
++        this.watch(dt, pressed, fresh, news);
++        if (hands) this.left -= (dt / this.takes) * (hands < needs ? ONE_HAND : 1);
++        if (this.moment) this.left = Math.max(0.02, this.left); // nobody gets round it by being quick
++        else if (this.left <= (this.coming[0]?.at ?? -1)) this.open(this.coming.shift(), news);
++        const enough = needs === 2 && open && !this.moment; // the carpenter's drop
++        if (this.left > 1e-9 && !enough && this.clock < LIMIT) return;
+         this.left = 0;
+-        this.drinks = false;
++        this.hands = 0;
++        this.moment = null;
++        if (!after || this.clock >= LIMIT) return this.finish(news);
++        this.enter(DOES.LOOK);
++        news.push('look');
++        return this.open(after, news);
++    }
++
++    /** Empty, and on its way down. Now, or never. */
++    look(dt, pressed, fresh, news) {
++        this.watch(dt, pressed, fresh, news);
++        if (!this.moment) this.finish(news);
++    }
++
++    finish(news) {
+         this.enter(DOES.DONE);
+         news.push('empty');
+     }
+diff --git a/js/disciplines/table-four/bigVessels.js b/js/disciplines/table-four/bigVessels.js
+index a31a7b1..ea21627 100644
+--- a/js/disciplines/table-four/bigVessels.js
++++ b/js/disciplines/table-four/bigVessels.js
+@@ -1,18 +1,34 @@
++import { drawText } from '../../render/PixelFont.js';
++import { rgb } from '../../render/palette.js';
+ import { box } from '../../render/woodwork.js';
+ 
+ // What is drunk, seen as whoever drinks sees it: big, close, and unfortunately full. 32 px high, `x` its middle, `top` its rim.
+-// `left` 1..0 is what is left, `slosh` -1..1 how the surface leans, `time` makes the bubbles rise.
++// Each of them shows what belongs to it as well: when the moment comes, and what has become of it.
++//
++//   left     1..0 of what is in it; `slosh` -1..1 how the surface leans; `time` makes the bubbles rise
++//   near     0..1 how close the next golden moment is, `gold`: this is it
++//   mark     the level at which it comes, or null
++//   what     'custom' or 'missed', and `since` s: how it has gone last; `kept` how often it has gone well
++//   hands    how many thumbs hold it, `skin` and `shade` of whoever they belong to
++//   beat     of the count (0 to 3)
++//   eyes     hers: [skin, iris], for the look at the end
+ 
+ const [GOLD, LIGHT, DEEP] = [[7, 5, 0], [7, 7, 3], [6, 3, 0]];
+ const FOAM = [7, 7, 7];
++const WINE = [[5, 0, 2], [7, 2, 3], [3, 0, 1]];
++const CLEAR = [[5, 7, 7], [7, 7, 7], [4, 6, 7]];
++const SPILLS = 0.45;            // s
++
++const offAt = (off, dy) => (typeof off === 'function' ? off(dy) : off);
++const surfaceOf = ([first, last], left) => first + (last - first + 1) * (1 - left);
+ 
+ /** Rows of a drink in a glass: `half(dy)` px to each side of the middle, from `first` to `last`. */
+ function fill(ctx, x, top, [first, last], half, { left, slosh = 0, time = 0, tones: [main, light, deep], foam = null, off = 0 }) {
+-    const surface = first + (last - first + 1) * (1 - left);
++    const surface = surfaceOf([first, last], left);
+     for (let dy = Math.floor(surface) - 1; dy <= last; dy++) {
+         if (dy < first) continue;
+         const w = half(dy);
+-        const mid = x + (typeof off === 'function' ? off(dy) : off);
++        const mid = x + offAt(off, dy);
+         for (let dx = -w; dx <= w; dx++) {
+             const line = surface + (slosh * dx) / 9;
+             if (dy < line) continue;
+@@ -24,7 +40,7 @@ function fill(ctx, x, top, [first, last], half, { left, slosh = 0, time = 0, ton
+     for (let i = 0; i < 5; i++) { // bubbles
+         const dy = last - (Math.floor(time * 11 + i * 9) % Math.max(4, last - first));
+         const dx = [-5, 2, -1, 4, -3][i];
+-        if (dy > surface + 4 && Math.abs(dx) < half(dy) - 1) box(ctx, light, x + (typeof off === 'function' ? off(dy) : off) + dx, top + dy, 1, 1);
++        if (dy > surface + 4 && Math.abs(dx) < half(dy) - 1) box(ctx, light, x + offAt(off, dy) + dx, top + dy, 1, 1);
+     }
+ }
+ 
+@@ -38,34 +54,108 @@ function walls(ctx, x, top, h, half, colour, off = () => 0) {
+     }
+ }
+ 
++/** The line at which something has to happen, and somebody who points at it. They get impatient. */
++function mark(ctx, from, to, y, { gold, time, near = 0 }) {
++    const hot = gold ? Math.floor(time * 12) % 2 : near > 0.6 && Math.floor(time * 6) % 2;
++    const colour = gold && hot ? '#FFFFFF' : gold || hot ? [7, 6, 1] : [7, 3, 0];
++    for (let x = from; x < to; x += 4) box(ctx, colour, x, y, 2, 1);
++    for (let i = 0; i < 5; i++) box(ctx, '#000000', from - 9 + i, y - 5 + i, 2, 11 - i * 2);
++    for (let i = 0; i < 4; i++) box(ctx, colour, from - 8 + i, y - 3 + i, 1, 7 - i * 2);
++}
++
++/** Fingers round something, one below the other; `side` 1: the hand comes from the right. */
++function fingers(ctx, { skin, shade }, x, y, side, { many = 3, long = 9 } = {}) {
++    const left = side > 0 ? x : x - long;
++    box(ctx, '#000000', side > 0 ? x + long - 2 : left - 7, y - 2, 9, many * 5 + 3);
++    box(ctx, skin, side > 0 ? x + long - 1 : left - 6, y - 1, 7, many * 5 + 1);
++    box(ctx, shade, side > 0 ? x + long + 4 : left - 6, y - 1, 2, many * 5 + 1);
++    for (let i = 0; i < many; i++) {
++        box(ctx, '#000000', left - 1, y - 1 + i * 5, long + 2, 6);
++        box(ctx, skin, left, y + i * 5, long + 1, 4);
++        box(ctx, shade, left, y + 3 + i * 5, long + 1, 1);
++    }
++}
++
++/** What has gone where it should not: drops that fly up and come down again. */
++function spill(ctx, x, y, since, colour) {
++    if (since > SPILLS) return;
++    for (let i = 0; i < 9; i++) {
++        const vx = ((i * 37) % 17) - 8;
++        const dx = Math.round(vx * since * 5);
++        const dy = Math.round(-(18 + (i % 3) * 9) * since * 2 + 120 * since * since);
++        box(ctx, i % 3 ? colour : '#FFFFFF', x + dx, y + dy, 2, i % 2 ? 2 : 3);
++    }
++}
++
+ const DRAWS = {
+-    /** A small dark beer and a corn schnapps, in one hand. Hannover has thought about this for four hundred years. */
++    /** A small dark beer and a corn schnapps, in one hand. As soon as there is room, the one runs into the other. */
+     lage(ctx, x, top, state) {
++        const { left, what, since, kept } = state;
+         const beer = (dy) => 10 - (dy > 26 ? 1 : 0);
+-        box(ctx, '#000000', x - 21, top - 1, 25, 34);
+-        walls(ctx, x - 9, top, 32, beer, [5, 6, 7]);
+-        fill(ctx, x - 9, top, [2, 28], beer, { ...state, tones: [GOLD, LIGHT, DEEP], foam: FOAM });
+-        box(ctx, [6, 7, 7], x - 18, top + 4, 1, 20);
+-        const corn = () => 5;
+-        box(ctx, '#000000', x + 3, top - 1, 15, 17); // and above it the small one
+-        walls(ctx, x + 10, top, 15, corn, [6, 7, 7]);
+-        fill(ctx, x + 10, top, [3, 12], corn, { ...state, tones: [[5, 7, 7], [7, 7, 7], [4, 6, 7]] });
++        const [glass, corn] = [x - 9, x + 10];
++        const pours = what === 'custom' && since < 0.34;
++        box(ctx, '#000000', glass - 12, top - 1, 25, 34);
++        walls(ctx, glass, top, 32, beer, [5, 6, 7]);
++        fill(ctx, glass, top, [2, 28], beer, { ...state, tones: kept ? [[7, 6, 1], LIGHT, [6, 4, 0]] : [GOLD, LIGHT, DEEP], foam: FOAM });
++        box(ctx, [6, 7, 7], glass - 9, top + 4, 1, 20);
++        const tips = pours ? 3 : 0;
++        const level = kept || what === 'missed' ? Math.max(0, pours || what === 'missed' ? 1 - since * 3 : 0) : 1;
++        box(ctx, '#000000', corn - 7 - tips, top - 1 + tips, 15, 17); // and above it the small one
++        walls(ctx, corn - tips, top + tips, 15, () => 5, [6, 7, 7]);
++        if (level > 0) fill(ctx, corn - tips, top + tips, [3, 12], () => 5, { ...state, left: level, slosh: pours ? -3 : state.slosh, tones: CLEAR });
++        fingers(ctx, state, corn + 1, top + 16, 1, { many: 3, long: 8 });
++        if (pours) {
++            for (let y = top + 3; y < top + surfaceOf([2, 28], left); y++) box(ctx, y % 3 ? [5, 7, 7] : '#FFFFFF', glass + 7 + (y % 2), y, 2, 1);
++            for (let i = 0; i < 4; i++) box(ctx, '#FFFFFF', glass - 6 + i * 4, top + Math.round(surfaceOf([2, 28], left)) - 2 - ((Math.floor(state.time * 20) + i) % 4), 2, 2);
++        }
++        if (state.mark !== null) mark(ctx, glass - 10, glass + 10, top + Math.round(surfaceOf([2, 28], state.mark)), state);
++        if (what === 'missed') spill(ctx, corn + 4, top + 8, since, [5, 7, 7]);
+     },
+-    /** A block of ice that has seen more beer than the glass has. */
++    /** A block of ice that has seen more beer than the glass has. It would like to see a nose as well. */
+     tumbler(ctx, x, top, state) {
++        const { near, gold, what, since, beat, skin, shade, left } = state;
+         const half = (dy) => 12 - (dy >> 3);
+-        box(ctx, '#000000', x - 14, top - 1, 29, 1);
+-        walls(ctx, x, top, 32, half, [5, 6, 7]);
+-        fill(ctx, x, top, [2, 29], half, { ...state, tones: [GOLD, LIGHT, DEEP], foam: FOAM });
+-        const swims = Math.min(17, 1 + Math.round((1 - state.left) * 22));
+-        box(ctx, [3, 5, 6], x - 6, top + swims, 12, 11);
+-        box(ctx, [5, 7, 7], x - 5, top + swims + 1, 10, 9);
+-        box(ctx, '#FFFFFF', x - 5, top + swims + 1, 5, 2);
+-        for (let i = 0; i < 5; i++) box(ctx, [4, 6, 7], x - 3 + i, top + swims + 8 - i, 2, 1);
+-        for (let i = 0; i < 4; i++) box(ctx, [6, 7, 7], x - 14 + (i % 2), top + 6 + i * 6, 1, 2); // cold outside, too
++        const glass = (cx, y, level, ice, high = 32) => {
++            box(ctx, '#000000', cx - 14, y - 1, 29, 1);
++            walls(ctx, cx, y, high, half, [5, 6, 7]);
++            fill(ctx, cx, y, [2, high - 3], half, { ...state, left: level, tones: [GOLD, LIGHT, DEEP], foam: FOAM });
++            box(ctx, [3, 5, 6], cx - 6, y + ice, 12, 11);
++            box(ctx, [5, 7, 7], cx - 5, y + ice + 1, 10, 9);
++            box(ctx, '#FFFFFF', cx - 5, y + ice + 1, 5, 2);
++            for (let i = 0; i < 5; i++) box(ctx, [4, 6, 7], cx - 3 + i, y + ice + 8 - i, 2, 1);
++            for (let i = 0; i < 4; i++) box(ctx, [6, 7, 7], cx - 14 + (i % 2), y + 6 + i * 6, 1, 2); // cold outside, too
++        };
++        if (beat !== null) { // hers and mine; mine is the one that bows
++            const apart = [20, 18, 16, 15][Math.max(0, beat)] + (what === 'custom' ? -1 : 0);
++            const bows = what === 'custom' ? 5 : 0;
++            const mid = x - 36; // the count needs the room beside them
++            glass(mid - apart, top, 1, 2);
++            glass(mid + apart, top + bows, 1, 2, 32 - bows);
++            fingers(ctx, state, mid + apart + 5, top + 12 + bows, 1, { many: 3 - (bows ? 1 : 0), long: 8 });
++            if (beat === 3) for (let i = 0; i < 5; i++) box(ctx, i % 2 ? [7, 7, 3] : '#FFFFFF', mid - 1 + ((i * 7) % 9) - 4, top + 2 + i * 5, 2, 2);
++            return;
++        }
++        const rim = top + 5; // the nose needs room as well
++        const rests = Math.min(14, 1 + Math.round((1 - left) * 21));
++        const cold = what === 'missed' && since < 0.7;
++        const slides = what === 'custom' ? 0 : gold || cold ? 0.8 : near * near * 0.7;
++        const falls = what === 'custom' ? Math.min(1, since / 0.2) : 1;
++        const ice = Math.round(rests * (1 - slides) * falls + 1);
++        glass(x, rim, left, ice, 27);
++        fingers(ctx, state, x + 5, rim + 10, 1, { many: 3, long: 8 });
++        const nose = top - 1; // it belongs to whoever drinks, and hangs into the glass
++        box(ctx, '#000000', x - 9, nose, 18, 6);
++        box(ctx, '#000000', x - 7, nose + 5, 14, 3);
++        box(ctx, cold ? [4, 5, 7] : skin, x - 8, nose, 16, 5);
++        box(ctx, cold ? [4, 5, 7] : skin, x - 6, nose + 5, 12, 2);
++        box(ctx, cold ? [3, 4, 6] : shade, x - 8, nose + 4, 3, 1);
++        box(ctx, cold ? [3, 4, 6] : shade, x + 5, nose + 4, 3, 1);
++        for (const dx of [-4, 2]) box(ctx, '#000000', x + dx, nose + 5, 2, 1);
++        if (gold || cold) for (const [dx, dy] of [[-15, 2], [12, 1], [-13, 8], [14, 7]]) box(ctx, Math.floor(state.time * 10 + dx) % 2 ? '#FFFFFF' : [5, 7, 7], x + dx, top + dy, 2, 2);
+     },
+-    /** It has no feet, for a reason. */
++    /** It has no feet, for a reason. Where wine comes out, air goes in, and has to be let through. */
+     kantsi(ctx, x, top, state) {
++        const { near, gold, what, since, time } = state;
+         const off = (dy) => Math.round((dy / 31) ** 2.2 * 26) - 14;
+         const half = (dy) => Math.max(1, Math.round(13 * (1 - (dy / 33) ** 1.7)));
+         for (let dy = 0; dy < 32; dy++) {
+@@ -76,10 +166,26 @@ const DRAWS = {
+             box(ctx, [2, 1, 0], mid - w, top + dy, w * 2 + 1, 1);
+         }
+         for (let i = 0; i < 5; i++) box(ctx, [4, 4, 5], x - 26 + i * 6, top + 1, 2, 2); // a pattern in the silver
+-        fill(ctx, x, top, [4, 30], half, { ...state, tones: [[5, 0, 2], [7, 2, 3], [3, 0, 1]], off });
++        fill(ctx, x, top, [4, 30], half, { ...state, tones: WINE, off });
++        const ball = (dy, r) => {
++            const [cx, cy] = [x + off(Math.max(0, Math.min(31, dy))), top + dy];
++            for (let j = -r; j <= r; j++) {
++                const w = Math.round(Math.sqrt(r * r - j * j + 0.6));
++                box(ctx, gold ? [7, 6, 1] : [7, 4, 5], cx - w, cy + j, w * 2 + 1, 1);
++            }
++            box(ctx, '#FFFFFF', cx - r + 1, cy - r + 1, 2, 1);
++        };
++        const surface = surfaceOf([4, 30], state.left);
++        if (gold) ball(27, 3 + (Math.floor(time * 12) % 2));
++        else if (state.mark !== null) ball(Math.round(surface + (27 - surface) * near), 1 + Math.round(near * 2));
++        if (what === 'custom' && since < 0.4) for (let i = 0; i < 4; i++) ball(Math.round(27 - (27 - surface) * Math.min(1, since * 3.4 - i * 0.12)), 1); // up it goes
++        if (what === 'missed') spill(ctx, x - 14, top + 2, since, WINE[0]);
++        if (gold) for (const [dx, dy] of [[9, -6], [12, 0], [8, 5]]) box(ctx, Math.floor(time * 12) % 2 ? '#FFFFFF' : [7, 6, 1], x + off(27) + dx, top + 27 + dy, 3, 1);
++        fingers(ctx, state, x - 4, top + 6, 1, { many: 2, long: 7 });
+     },
+-    /** One mouthful. She has a song that is longer. */
++    /** One mouthful. What counts is what comes after it. */
+     shot(ctx, x, top, state) {
++        if (state.eyes) return lookEachOther(ctx, x, top, state);
+         const half = (dy) => (dy < 16 ? 8 - (dy >> 2) : dy < 26 ? 1 : 7);
+         box(ctx, '#000000', x - 10, top + 2, 21, 1);
+         for (let dy = 0; dy < 28; dy++) {
+@@ -89,9 +195,12 @@ const DRAWS = {
+             if (dy < 16) box(ctx, [2, 2, 3], x - w, top + 3 + dy, w * 2 + 1, 1);
+         }
+         fill(ctx, x, top + 3, [2, 14], half, { ...state, tones: [[7, 6, 3], [7, 7, 7], [6, 5, 1]] });
++        return fingers(ctx, state, x + 2, top + 20, 1, { many: 2, long: 6 });
+     },
+-    /** Four boards and no nail. He knows who has made it: himself. */
++    /** Four boards and no nail. With one hand one has the corner of it, with two the flat side. */
+     masu(ctx, x, top, state) {
++        const { hands, what, since, time } = state;
++        if (hands === 1) return corner(ctx, x, top, state);
+         box(ctx, '#000000', x - 24, top + 3, 49, 28);
+         box(ctx, [7, 5, 2], x - 23, top + 4, 47, 26);
+         box(ctx, [2, 1, 0], x - 19, top + 6, 39, 13);
+@@ -100,7 +209,71 @@ const DRAWS = {
+         for (const [dy, tone] of [[20, [7, 6, 4]], [21, [6, 4, 1]], [25, [6, 4, 1]], [28, [5, 3, 1]]]) box(ctx, tone, x - 23, top + dy, 47, 1);
+         for (let i = 0; i < 3; i++) for (const side of [-23, 19]) box(ctx, [5, 3, 1], x + side, top + 5 + i * 8, 4, 4); // how the boards hold on to each other
+         box(ctx, [7, 7, 7], x - 23, top + 4, 6, 2); // salt on the corner
++        if (state.mark !== null) for (let dx = -18; dx < 18; dx += 4) box(ctx, state.gold && Math.floor(time * 12) % 2 ? '#FFFFFF' : [7, 5, 0], x + dx, top + Math.round(surfaceOf([6, 18], state.mark)), 2, 1);
++        const lift = hands === 2 ? 0 : 4;
++        fingers(ctx, state, x - 24 + 9, top + 12 + lift, -1, { many: 3, long: 9 });
++        fingers(ctx, state, x + 15, top + 12 + lift, 1, { many: 3, long: 9 });
++        if (hands === 0 && what === null && Math.floor(time * 5) % 2) for (const dx of [-37, 36]) box(ctx, [7, 6, 1], x + dx, top + 6, 2, 5);
++        if (what === 'missed') spill(ctx, x, top + 6, since, [5, 7, 7]);
++        return null;
+     }
+ };
+ 
++/** The box with a corner to the lips, as the book of 1954 has it: it drips, and he says nothing. */
++function corner(ctx, x, top, state) {
++    for (let dx = -25; dx <= 25; dx++) {
++        const d = Math.abs(dx);
++        const [y, h] = [top + 3 + (d >> 2), 28 - (d >> 1)];
++        box(ctx, '#000000', x + dx, y - 1, 1, h + 2);
++        if (d === 25) continue;
++        box(ctx, dx < 0 ? [7, 5, 2] : [6, 4, 1], x + dx, y, 1, h);
++        box(ctx, [7, 6, 4], x + dx, y, 1, 1);
++        if (d % 8 === 0) box(ctx, [5, 3, 1], x + dx, y + 3, 1, h - 6);
++    }
++    box(ctx, [5, 3, 1], x, top + 3, 1, 28);
++    box(ctx, '#FFFFFF', x - 2, top + 3, 5, 1); // salt
++    const drop = Math.floor(state.time * 14) % 9;
++    box(ctx, [5, 7, 7], x - 1, top + 4 + drop * 3, 2, 3);
++    box(ctx, [5, 7, 7], x + 2, top + 9 + ((drop + 4) % 9) * 2, 1, 2);
++    fingers(ctx, state, x + 10, top + 12, 1, { many: 3, long: 9 });
++    return null;
++}
++
++/** Two pairs of eyes, and nothing else in the world for half a second. */
++function lookEachOther(ctx, x, top, { eyes: [theirs, iris, brow], skin, shade, own, what, time, gold }) {
++    const met = what === 'custom';
++    const face = (cx, tone, dark, colour, hair, looks) => {
++        box(ctx, '#000000', cx - 30, top + 3, 60, 26);
++        box(ctx, tone, cx - 29, top + 4, 58, 24);
++        box(ctx, dark, cx - 29, top + 25, 58, 3);
++        const blinks = !met && Math.floor(time * 2.6 + cx) % 7 === 0;
++        for (const dx of [-14, 14]) {
++            box(ctx, hair, cx + dx - 8, top + (met ? 5 : 6), 16, 2);
++            box(ctx, '#000000', cx + dx - 8, top + 10, 16, met ? 9 : 11);
++            if (blinks) { box(ctx, tone, cx + dx - 8, top + 10, 16, 7); continue; }
++            box(ctx, '#FFFFFF', cx + dx - 7, top + 11, 14, met ? 7 : 9);
++            const at = cx + dx - 3 + looks[0] * 4;
++            box(ctx, colour, at, top + 11 + looks[1], 6, 6);
++            box(ctx, '#000000', at + 2, top + 13 + looks[1], 2, 3);
++            box(ctx, '#FFFFFF', at + 1, top + 12 + looks[1], 1, 1);
++        }
++        if (met) for (const dx of [-24, 24]) box(ctx, [7, 3, 2], cx + dx - 3, top + 21, 6, 3);
++    };
++    const down = !met && gold ? [0, 3] : [1, met ? 0 : 2];
++    face(x - 42, skin, shade, [2, 3, 6], own, down); // still on the glass
++    face(x + 42, theirs, [6, 4, 2], iris, brow, [-1, met ? 0 : 1]);
++    if (!met) return;
++    for (let i = 0; i < 5; i++) box(ctx, (Math.floor(time * 14) + i) % 2 ? '#FFFFFF' : [7, 6, 1], x - 10 + i * 5, top + 14 + ((i % 2) * 2 - 1), 2, 2);
++}
++
+ export const drawBigVessel = (ctx, name, x, top, state) => DRAWS[name](ctx, x, top, state);
++
++/** The four beats, as big as they are loud; the last one is gold. */
++export function drawCount(ctx, x, y, beat, words) {
++    if (beat < 0) return;
++    ctx.font = 'bold 12px monospace';
++    ctx.textAlign = 'center';
++    ctx.fillStyle = beat === 3 ? rgb([7, 6, 1]) : '#FFFFFF';
++    drawText(ctx, words[beat], x, y, 50);
++    ctx.textAlign = 'left';
++}
+diff --git a/js/disciplines/table-four/coach.js b/js/disciplines/table-four/coach.js
+index 5285561..ba71baa 100644
+--- a/js/disciplines/table-four/coach.js
++++ b/js/disciplines/table-four/coach.js
+@@ -10,7 +10,7 @@ export const COACH = {
+         '.kSsSSsSSSsSSsSSSsk..', '.kkkkkkkkkkkkkkkkkk..'
+     ],
+     boast: ['IN 58 ONE WORD', 'WAS ENOUGH.'],
+-    mistakes: [['WHITE IS TALK.', 'GOLD IS A TOAST.'], ['FIRST LISTEN.', 'THEN BE THIRSTY.']], // for whoever has made some
++    mistakes: [['WHITE IS TALK.', 'GOLD IS A TOAST.'], ['FIRST LISTEN.', 'THEN BE THIRSTY.'], ['A GOLDEN BARREL', 'MEANS THAT THUMB.']], // for whoever has made some
+     low: [['READ BOTH MATS', 'WHILE IT IS QUIET.'], ['LEAVE THE THUMB', 'ON A. IT DRINKS.']],
+     high: [['WATCH THE HANDS,', 'NOT THE BUBBLES.'], ['ANSWER WITH A', 'AND KEEP IT DOWN.']]
+ };
+diff --git a/js/disciplines/table-four/company.js b/js/disciplines/table-four/company.js
+index 867eec8..6f52ef1 100644
+--- a/js/disciplines/table-four/company.js
++++ b/js/disciplines/table-four/company.js
+@@ -20,6 +20,8 @@ const SPELL = 2.6;              // s for one of the small things they do for eac
+ const HOLDS = 'giorgi';         // a horn has no feet: he never puts it down
+ const LEFT_OF_ME = 'giorgi';
+ 
++/** Which eyes look from one place on the bench to another. */
++const looks = (from, to) => (to < from ? 'side' : 'open');
+ const flip = (time, pace) => Math.floor(time * pace) % 2;
+ const wave = (time, pace) => Math.sin(time * pace);
+ 
+@@ -40,6 +42,13 @@ function linked(beat, i, id) {
+     };
+ }
+ 
++/** Lan counts: glasses up and down until the fourth beat, and for a moment after it. */
++const counts = (toast) => Boolean(toast.custom.counts) && (toast.does === DOES.CLINK || (toast.does === DOES.DRINK && toast.age < 0.22 && toast.result?.during === DOES.CLINK));
++/** How far the empty glass is on its way to the table, 0..1. */
++const sinks = ({ moment }) => (moment ? Math.min(1, moment.age / moment.lasts) : 1);
++/** A box is held on both sides, and the flat edge is at the lips. */
++const bothHands = (level) => ({ right: { x: 7, y: -3 }, free: { x: -7, y: -3 }, holds: { turn: 0, level, both: true }, mouth: 'flat' });
++
+ /** Nobody moves. Only the eyes go from one to the next. */
+ const still = (time, i) => ({ free: { x: -10, y: 17 }, right: { x: 10, y: 17 }, eyes: flip(time + i * 0.7, 0.9) ? 'side' : undefined, mouth: 'flat' });
+ 
+@@ -60,7 +69,7 @@ const SMALL_THINGS = [
+     { // half of it for the neighbour
+         who: ['hinnerk', 'lan'],
+         pose: (p) => ({
+-            hinnerk: { right: { x: 10 + Math.round(Math.min(1, p * 3) * 8), y: 7 }, free: { x: -4, y: 5 }, eyes: 'side', mouth: p > 0.5 && flip(p, 24) ? 'grin' : 'smile', bread: p < 0.45 ? 'right whole' : 'free left' },
++            hinnerk: { right: { x: 10 + Math.round(Math.min(1, p * 3) * 8), y: 7 }, free: { x: -4, y: 5 }, eyes: 'open', mouth: p > 0.5 && flip(p, 24) ? 'grin' : 'smile', bread: p < 0.45 ? 'right whole' : 'free left' },
+             lan: { free: p < 0.45 ? { x: -10 - Math.round(p * 16), y: 8 } : { x: -3, y: -3 }, eyes: p < 0.5 ? 'side' : 'shut', mouth: p > 0.55 && flip(p, 20) ? 'oh' : 'grin', bread: p < 0.45 ? null : 'free right' }
+         })
+     },
+@@ -69,22 +78,22 @@ const SMALL_THINGS = [
+         pose: (p) => {
+             const near = p < 0.25 ? p * 4 : p > 0.8 ? 0.4 : 1;
+             return {
+-                astrid: { right: { x: 9 + Math.round(near * 8), y: 1 }, holds: { turn: near === 1 ? 1 : 0 }, eyes: 'side', mouth: 'grin' },
+-                tanaka: { free: { x: -9 - Math.round(near * 6), y: 2 }, right: { x: 9, y: 16 }, holds: { turn: 0, free: true }, eyes: 'open', mouth: 'smile', neck: { x: 0, y: p > 0.4 && p < 0.7 ? 2 : 0 } }
++                astrid: { right: { x: 9 + Math.round(near * 8), y: 1 }, holds: { turn: near === 1 ? 1 : 0 }, eyes: 'open', mouth: 'grin' },
++                tanaka: { free: { x: -9 - Math.round(near * 6), y: 2 }, right: { x: 9, y: 16 }, holds: { turn: 0, free: true }, eyes: 'side', mouth: 'smile', neck: { x: 0, y: p > 0.4 && p < 0.7 ? 2 : 0 } }
+             };
+         }
+     },
+     { // that one about the bus
+         who: ['lan', 'giorgi'],
+         pose: (p) => ({
+-            lan: { sway: 4, neck: { x: 4, y: 1 }, right: { x: 5, y: -4 }, eyes: 'side', mouth: flip(p, 14) ? 'oh' : 'flat' },
++            lan: { sway: 4, neck: { x: 4, y: 1 }, right: { x: 5, y: -4 }, eyes: 'open', mouth: flip(p, 14) ? 'oh' : 'flat' },
+             giorgi: p < 0.45 ? { neck: { x: -3, y: 1 }, eyes: 'side', mouth: 'flat' } : { neck: { x: 0, y: -1 }, bob: flip(p, 18), eyes: 'shut', mouth: 'yodel' }
+         })
+     },
+     { // herring for grandpa; he does not wake up for it
+         who: ['tanaka', 'opa'],
+         pose: (p) => ({
+-            tanaka: { right: { x: 10 + Math.round(Math.min(1, p * 2.4) * 9), y: 1 }, eyes: 'side', mouth: 'smile', fish: p > 0.1 && p < 0.55 },
++            tanaka: { right: { x: 10 + Math.round(Math.min(1, p * 2.4) * 9), y: 1 }, eyes: 'open', mouth: 'smile', fish: p > 0.1 && p < 0.55 },
+             opa: { mouth: p > 0.35 && p < 0.55 ? 'oh' : p > 0.55 && flip(p, 16) ? 'grin' : 'flat' }
+         })
+     },
+@@ -118,23 +127,29 @@ export function poseOf(run, guest, i) {
+         }
+         if (does === DOES.CALL || does === DOES.WRONG) {
+             if (calls) return { up: Math.round(Math.min(1, (drawn(age) + 0.09) / 0.17) * RISE), right: { x: 13, y: -7 }, free: { x: -12, y: 7 }, holds: { turn: 0 }, eyes: 'wide', brows: does === DOES.WRONG ? 'worried' : undefined, mouth: does === DOES.WRONG ? 'oh' : flip(time, 6) ? 'yodel' : 'grin' };
+-            if (does === DOES.WRONG && id === run.friend) return { sway: id === LEFT_OF_ME ? 5 : -5, neck: { x: id === LEFT_OF_ME ? 4 : -4, y: 1 }, [id === LEFT_OF_ME ? 'right' : 'free']: { x: id === LEFT_OF_ME ? 6 : -6, y: -5 }, eyes: 'side', mouth: flip(time, 7) ? 'oh' : 'flat' };
++            if (does === DOES.WRONG && id === run.friend) return { sway: id === LEFT_OF_ME ? 5 : -5, neck: { x: id === LEFT_OF_ME ? 4 : -4, y: 1 }, [id === LEFT_OF_ME ? 'right' : 'free']: { x: id === LEFT_OF_ME ? 6 : -6, y: -5 }, eyes: looks(guest.seat, ME), mouth: flip(time, 7) ? 'oh' : 'flat' };
+             return { ...still(time, i), eyes: 'wide', mouth: does === DOES.WRONG ? 'grin' : 'flat', bob: does === DOES.WRONG ? flip(time + i * 0.1, 8) : 0 };
+         }
++        if (counts(toast)) return { up: calls ? RISE : 3, right: { x: 14, y: -3 - (toast.beat % 2) * 3 }, holds: { turn: toast.beat === 3 ? 1 : 0 }, mouth: flip(age, 8) ? 'yodel' : 'oh', eyes: calls ? looks(guest.seat, ME) : 'wide' };
+         if (does === DOES.CLINK) return { up: calls ? RISE : 3, right: { x: 14, y: -5 }, holds: { turn: age > 0.15 ? 1 : 0 }, mouth: 'yodel', eyes: 'wide' };
++        if (does === DOES.LOOK && calls) return { up: 3, right: { x: 11, y: 4 + Math.round(sinks(toast) * 9) }, holds: { turn: 0, level: 0 }, neck: { x: -2, y: 0 }, eyes: looks(guest.seat, ME), brows: toast.age > 0.4 ? 'worried' : undefined, mouth: 'smile' };
++        if (does === DOES.DRINK && id === run.friend && toast.moment) return { ...still(time, i), eyes: 'wide', mouth: 'oh', neck: { x: guest.seat < ME ? 3 : -3, y: 0 } }; // they can see it as well
+         if (calls) {
+             const left = Math.max(0, toast.left - 0.12);
+             const turn = -2 - Math.round((1 - left) * 3);
+-            return { up: 4, right: atLips(vessel, turn), holds: { turn, level: left }, eyes: 'shut', gulp: { at: (time * 3) % 1 }, mouth: 'flat' };
++            const gulp = { at: (time * 3) % 1 };
++            if (vessel === 'masu') return { up: 4, ...bothHands(left), eyes: toast.hands === 1 ? looks(guest.seat, ME) : 'shut', gulp }; // he has seen it
++            return { up: 4, right: atLips(vessel, turn), holds: { turn, level: left }, eyes: 'shut', gulp, mouth: 'flat' };
+         }
+     }
+     if (phase === 'DOWN' && run.last) {
+         const { good } = run.last;
+         const nods = Math.floor(run.age * 7) % 2;
+-        if (calls) return { up: Math.max(0, Math.round(4 - run.age * 12)), right: { x: 11, y: 15 }, free: { x: -11, y: 12 }, neck: good ? { x: 0, y: nods * 2 } : { x: nods * 4 - 2, y: 0 }, eyes: good ? 'shut' : 'side', mouth: good ? 'grin' : 'flat' };
++        if (calls && run.last.met && run.age < 0.5) return { right: { x: 11, y: 14 }, free: { x: -11, y: 12 }, neck: { x: -2, y: 0 }, eyes: looks(guest.seat, ME), mouth: 'grin' };
++        if (calls) return { up: Math.max(0, Math.round(4 - run.age * 12)), right: { x: 11, y: 15 }, free: { x: -11, y: 12 }, neck: good ? { x: 0, y: nods * 2 } : { x: nods * 4 - 2, y: 0 }, eyes: good ? 'shut' : looks(guest.seat, ME), mouth: good ? 'grin' : 'flat' };
+         if (id === run.friend) return good
+-            ? { sway: id === LEFT_OF_ME ? 5 : -5, [id === LEFT_OF_ME ? 'right' : 'free']: { x: id === LEFT_OF_ME ? 25 : -25, y: 1 + nods * 2 }, eyes: 'side', mouth: 'grin' } // well done
+-            : { neck: { x: id === LEFT_OF_ME ? 3 : -3, y: 0 }, eyes: 'side', mouth: 'smirk' };
++            ? { sway: id === LEFT_OF_ME ? 5 : -5, [id === LEFT_OF_ME ? 'right' : 'free']: { x: id === LEFT_OF_ME ? 25 : -25, y: 1 + nods * 2 }, eyes: looks(guest.seat, ME), mouth: 'grin' } // well done
++            : { neck: { x: id === LEFT_OF_ME ? 3 : -3, y: 0 }, eyes: looks(guest.seat, ME), mouth: 'smirk' };
+         return { right: { x: 7, y: 6 }, free: { x: nods ? -7 : -4, y: 6 }, mouth: 'grin', bob: nods };
+     }
+     return { free: { x: -10, y: 16 }, right: { x: 10, y: 16 }, mouth: undefined, bob: flip(time + i * 0.37, 1.1), ...smallThing(run, id) };
+@@ -153,13 +168,25 @@ function mine(run) {
+             : { ...base, free: { x: -9, y: 17 }, right: { x: 9, y: 17 }, eyes: ['side', undefined, 'wide', undefined][Math.floor(time * 1.7) % 4], mouth: 'flat', sweat: toast.quiet > 1.6 };
+         if (does === DOES.CALL) return { ...base, free: { x: -9, y: 15 }, right: { x: 9, y: 15 }, eyes: 'wide', mouth: 'oh', brows: toast.age > 1 ? 'worried' : undefined };
+         if (does === DOES.WRONG) return { ...base, free: { x: -9, y: 15 }, right: { x: 4, y: -5 }, eyes: 'sad', mouth: 'wail', flush: 3 };
++        if (counts(toast)) { // the lower one of the two is the polite one
++            const low = toast.result?.what === 'custom';
++            return { ...base, up: low ? 0 : 4, right: { x: 13, y: low ? 3 : -3 - (toast.beat % 2) * 3 }, free: { x: -10, y: 10 }, holds: { turn: low ? 1 : 0, level: 1 }, neck: { x: 0, y: low ? 2 : 0 }, eyes: low ? 'shut' : 'wide', mouth: low ? 'smile' : 'yodel' };
++        }
++        if (does === DOES.LOOK) {
++            const low = Math.round(sinks(toast) * 9);
++            return { ...base, right: { x: 11, y: 4 + low }, free: { x: -10, y: 14 }, holds: { turn: 0, level: 0 }, eyes: 'up', mouth: 'oh', neck: { x: 0, y: 1 } }; // so busy with that glass
++        }
+         if (does === DOES.CLINK) return { ...base, up: 4, right: { x: 13, y: -5 }, free: { x: -10, y: 10 }, holds: { turn: toast.age > 0.15 ? 1 : 0, level: 1 }, eyes: 'wide', mouth: 'yodel' };
+         const turn = toast.drinks ? -2 - Math.round((1 - toast.left) * 3) : 0;
++        const missed = toast.result?.what === 'missed' && toast.clock - toast.result.clock < 0.5;
++        if (missed) return { ...base, right: { x: 12, y: 0 }, free: { x: -11, y: 2 }, holds: { turn: 0, level: toast.left }, eyes: 'dizzy', mouth: 'wail', neck: { x: -1, y: -1 }, iced: toast.plan.guest.vessel === 'tumbler' };
++        if (toast.hands === 2) return { ...base, ...bothHands(toast.left), eyes: 'wide', puff: flip(time, 6) + 1, gulp: { at: (time * 3) % 1 } };
+         if (toast.drinks) return { ...base, right: atLips(toast.plan.guest.vessel, turn), free: { x: -12, y: 15 }, holds: { turn, level: toast.left }, eyes: 'wide', mouth: 'flat', puff: flip(time, 6) + 1, gulp: { at: (time * 3) % 1 } };
+         return { ...base, right: { x: 11, y: 2 }, free: { x: -10, y: 14 }, holds: { turn: 0, level: toast.left }, eyes: 'open', mouth: 'oh' };
+     }
+     if (phase === 'DOWN' && run.last) {
+         const { good } = run.last;
++        if (run.last.met && age < 0.5) return { ...base, right: { x: 11, y: 14 }, free: { x: -10, y: 14 }, holds: { turn: 0, level: 0 }, eyes: 'mug', mouth: 'grin', neck: { x: 2, y: 0 } };
+         return good ? { ...base, right: { x: 12, y: 15 }, free: { x: -9, y: -4 }, eyes: 'shut', mouth: age < 0.4 ? 'oh' : 'grin', wipes: true } : { ...base, right: { x: 12, y: 15 }, free: { x: -10, y: 15 }, eyes: 'dizzy', mouth: 'flat', puff: 2 };
+     }
+     return { ...base, free: { x: -10, y: 16 }, right: { x: 10, y: 16 } };
+@@ -200,11 +227,24 @@ function drawInHand(ctx, look, pose, at, vessel) {
+     const { right, hand: free, head } = at;
+     const grip = pose.holds?.free ? free : right;
+     if (pose.holds && grip && vessel) {
+-        const { turn = 0, level = 1 } = pose.holds;
++        const { turn = 0, level = 1, both = false } = pose.holds;
++        if (both && free) { // between them, and most of the chin behind it
++            drawVessel(ctx, vessel, (free.x + right.x) >> 1, right.y + 1, { level });
++            for (const x of [free.x - 1, right.x - 3]) {
++                box(ctx, '#000000', x, right.y - 1, 6, 6);
++                box(ctx, skinOf(look), x + 1, right.y, 4, 4);
++            }
++            return;
++        }
+         drawVessel(ctx, vessel, grip.x, grip.y, { turn, level });
+         box(ctx, '#000000', grip.x - 2, grip.y - 1, 6, 5); // the fingers round it
+         box(ctx, skinOf(look), grip.x - 1, grip.y, 4, 3);
+     }
++    if (pose.iced) { // so that is what it is there for
++        box(ctx, '#000000', head.x + 4, head.y + 4, 8, 7);
++        box(ctx, [5, 7, 7], head.x + 5, head.y + 5, 6, 5);
++        box(ctx, '#FFFFFF', head.x + 5, head.y + 5, 3, 2);
++    }
+     if (pose.points && right) {
+         box(ctx, '#000000', right.x + 1, right.y - 6, 4, 7);
+         box(ctx, skinOf(look), right.x + 2, right.y - 5, 2, 6);
+@@ -231,6 +271,19 @@ function drawInHand(ctx, look, pose, at, vessel) {
+     if (pose.knocks && right) for (const dx of [-4, 5]) if (flip(at.time, 4)) box(ctx, '#FFFFFF', right.x + dx, right.y - 5, 1, 2);
+ }
+ 
++/** What did not go where it should have: it stays there until tomorrow. */
++const SPOTS = [[-1, 21], [6, 25], [-6, 26], [3, 29], [-3, 24]];
++function drawStains(ctx, stains, { head }) {
++    stains.forEach((tone, i) => {
++        const [dx, dy] = SPOTS[i % SPOTS.length];
++        const [x, y] = [head.x + 7 + dx, head.y + dy];
++        if (y > TOP - 3) return;
++        box(ctx, tone, x, y, 4, 2);
++        box(ctx, tone, x + 1, y - 1, 2, 4);
++        box(ctx, tone, x + 5, y + 2, 1, 1);
++    });
++}
++
+ /** Two hands on the wood: that is what "hands off" looks like. */
+ function drawOnWood(ctx, look, x, half = 10) {
+     for (const dx of [-half - 3, half - 2]) {
+@@ -283,6 +336,7 @@ function sit(ctx, run, seat, at, time) {
+     const pose = mine(run);
+     const comes = run.phase === 'COMES' ? Math.round(Math.max(0, 1 - run.age / 0.3) * 16) : 0;
+     seat('me', look, ME, { ...pose, up: (pose.up ?? 0) - comes, flush: Math.max(flush, pose.flush ?? 0), sway: (pose.sway ?? 0) + (run.arms ? 0 : sway) }, run.toast?.plan.guest.vessel);
++    drawStains(ctx, run.stains[run.current], at.get('me'));
+ }
+ 
+ /** What stands in front of each of them, unless they have it in their hand. */
+diff --git a/js/disciplines/table-four/customs.js b/js/disciplines/table-four/customs.js
+new file mode 100644
+index 0000000..e7a8ca0
+--- /dev/null
++++ b/js/disciplines/table-four/customs.js
+@@ -0,0 +1,28 @@
++// What belongs to it: each of the five has one thing that one does while drinking, or that one had better not forget
++// afterwards. All of them speak the same language: a barrel turns gold, there is a word on it, and it means that thumb,
++// now. If the thumb is up it goes down, if it is down it goes up. No pictures and no sound in here.
++//
++//   counts   s from the answer to each beat of the count; the last one is the moment for B, `early` and `lasts` around it
++//   moments  while drinking: opens when so much is `left`, `lasts` s, `thumb` 0 (A), 1 (B) or 2 (both of them),
++//            `up`: it has to be let go; `costs` s if nobody has noticed
++//   hands    how many thumbs hold the vessel; with one of two only a little runs
++//   after    the glass is empty, and it is not over yet
++
++export const CUSTOMS = {
++    // Korn and beer in one hand. As soon as there is room in the beer, the Korn runs into it from above, or down the sleeve
++    lage: { moments: [{ at: 0.64, lasts: 0.55, thumb: 1, word: 'KORN!', costs: 0.6 }] },
++    // One, two, three, and on the fourth beat the glasses meet, and one's own is the lower one. Then there is the ice
++    tumbler: {
++        counts: [0, 0.26, 0.52, 0.78], early: 0.14, lasts: 0.26, thumb: 1, word: 'DÔ!', costs: 0.5,
++        moments: [{ at: 0.4, lasts: 0.5, thumb: 0, up: true, word: 'STOP!', costs: 0.6 }]
++    },
++    // Air goes in where wine comes out. It has to be let through at the narrow end, three times
++    kantsi: { moments: [0.78, 0.5, 0.22].map((at) => ({ at, lasts: 0.52, thumb: 1, word: 'BLUBB!', costs: 0.45 })) },
++    // One looks at each other before and after, and only then the glass goes back on the table
++    shot: { moments: [], after: { lasts: 0.65, thumb: 1, word: 'LOOK!', costs: 0.6 } },
++    // Two hands, the flat side, and not down to the wood: the last drop belongs to the carpenter
++    masu: { hands: 2, moments: [{ at: 0.18, lasts: 0.5, thumb: 2, up: true, word: 'STOP!', costs: 0.5 }] }
++};
++
++/** How long a golden moment lasts for somebody whose hands do what they want so well: `technique` as bodyAt() has it. */
++export const patience = (technique) => 0.55 + 0.45 * technique;
+diff --git a/js/disciplines/table-four/guests.js b/js/disciplines/table-four/guests.js
+index 9561333..68be072 100644
+--- a/js/disciplines/table-four/guests.js
++++ b/js/disciplines/table-four/guests.js
+@@ -6,6 +6,7 @@ import { man, woman } from '../../shared/athlete/looks.js';
+ //   word      what they call, and what one has to answer; `twin`: a real toast from somewhere else that looks much the same
+ //   tongue    what they speak at home, for whoever has answered in it when somebody else had asked
+ //   vessel    drinks/vessels.js; `takes`: s until it is empty for somebody sober, `on`: where it stands, px from the seat
++//   hint      what they say when it is time for what belongs to it (customs.js)
+ //   seat      where they sit; `crown`: px that a hat or a bun is higher than the head
+ //   feint     what they do when they do not mean anybody (evening.js), and what they say meanwhile
+ //   voice     [vowel, Hz, s, s of pause after it], each
+@@ -13,7 +14,7 @@ import { man, woman } from '../../shared/athlete/looks.js';
+ export const GUESTS = [
+     {
+         id: 'hinnerk', name: 'HINNERK', tongue: 'GERMAN', from: 'de', seat: 35, crown: 13, on: 12,
+-        word: 'PROST!', twin: ['PROOST!', 'DUTCH'], vessel: 'lage', takes: 1.7,
++        word: 'PROST!', twin: ['PROOST!', 'DUTCH'], vessel: 'lage', takes: 1.7, hint: 'THEN THE KORN!',
+         feint: { how: 'hat', says: ['MOIN.', 'A FINE HAT.', 'SEVEN KNOTS OF WIND.'] },
+         voice: [['o', 147, 0.34, 0]],
+         look: {
+@@ -23,7 +24,7 @@ export const GUESTS = [
+     },
+     {
+         id: 'lan', name: 'LAN', tongue: 'VIETNAMESE', from: 'vn', seat: 77, crown: 9, on: 12,
+-        word: 'MỘT, HAI, BA, DÔ!', twin: ['UNO, DOS, TRES!', 'SPANISH'], vessel: 'tumbler', takes: 1.6,
++        word: 'MỘT, HAI, BA, DÔ!', twin: ['UNO, DOS, TRES!', 'SPANISH'], vessel: 'tumbler', takes: 1.6, hint: 'MIND THE ICE!',
+         feint: { how: 'counts', says: ['FIVE, SIX, SEVEN...', 'WHO HAS NOT PAID?', 'MORE ICE?'] },
+         voice: [['o', 330, 0.13, 0.04], ['a', 392, 0.13, 0.04], ['a', 349, 0.13, 0.05], ['o', 523, 0.4, 0]],
+         look: {
+@@ -33,7 +34,7 @@ export const GUESTS = [
+     },
+     {
+         id: 'giorgi', name: 'GIORGI', tongue: 'GEORGIAN', from: 'ge', seat: 119, crown: 9, on: 2,
+-        word: 'GAUMARJOS!', twin: ['GEIA MAS!', 'GREEK'], vessel: 'kantsi', takes: 2.4,
++        word: 'GAUMARJOS!', twin: ['GEIA MAS!', 'GREEK'], vessel: 'kantsi', takes: 2.4, hint: 'LET THE AIR IN!',
+         feint: { how: 'speech', says: ['TO THE VILLAGE...', 'TO THE BUS...', 'TO MY MOTHER...', 'TO THE GOAT...'] },
+         voice: [['a', 110, 0.16, 0.02], ['u', 117, 0.1, 0.02], ['a', 131, 0.2, 0.03], ['o', 165, 0.5, 0]],
+         look: {
+@@ -43,7 +44,7 @@ export const GUESTS = [
+     },
+     {
+         id: 'astrid', name: 'ASTRID', tongue: 'SWEDISH', from: 'se', seat: 205, crown: 3, on: 13,
+-        word: 'SKÅL!', twin: ['SLÁINTE!', 'IRISH'], vessel: 'shot', takes: 0.6,
++        word: 'SKÅL!', twin: ['SLÁINTE!', 'IRISH'], vessel: 'shot', takes: 0.6, hint: 'AND NOW LOOK!',
+         feint: { how: 'hums', says: ['HUM, HUM, HUM...', 'STILL SEVEN VERSES.', 'IS THERE HERRING?'] },
+         voice: [['o', 440, 0.12, 0], ['o', 587, 0.42, 0]],
+         look: {
+@@ -53,7 +54,7 @@ export const GUESTS = [
+     },
+     {
+         id: 'tanaka', name: 'MR TANAKA', tongue: 'JAPANESE', from: 'jp', seat: 246, crown: 3, on: 12,
+-        word: 'KANPAI!', twin: ['GAN BEI!', 'CHINESE'], vessel: 'masu', takes: 1.6,
++        word: 'KANPAI!', twin: ['GAN BEI!', 'CHINESE'], vessel: 'masu', takes: 1.6, hint: '...',
+         feint: { how: 'polishes', says: ['...', 'GOOD WOOD.', 'PINE, I THINK.'] },
+         voice: [['a', 196, 0.16, 0.02], ['a', 220, 0.12, 0], ['i', 208, 0.22, 0]],
+         look: {
+diff --git a/js/disciplines/table-four/hud.js b/js/disciplines/table-four/hud.js
+index 056df25..3420c8e 100644
+--- a/js/disciplines/table-four/hud.js
++++ b/js/disciplines/table-four/hud.js
+@@ -5,7 +5,8 @@ import { box, grain, piece } from '../../render/woodwork.js';
+ import { VESSELS, drawVessel } from '../../shared/athlete/drinks/vessels.js';
+ import { board, drawActionButtons } from '../../shared/Hud.js';
+ import { drawMat } from '../../shared/inn/paper.js';
+-import { drawBigVessel } from './bigVessels.js';
++import { getLook } from '../../shared/athlete/looks.js';
++import { drawBigVessel, drawCount } from './bigVessels.js';
+ import { drawn } from './table.js';
+ import { DOES } from './Toast.js';
+ 
+@@ -14,14 +15,16 @@ const SLATE = { x: 70, y: 189, w: 180, h: 10 };
+ const PANEL = { x: 80, y: 151, w: 160, h: 36 };
+ const DROPS = 0.16;             // s until a mat has fallen on the table
+ 
+-/** What it is called at home, and what is in it: two lines beside the picture. */
+-const LABELS = {
+-    lage: [['LÜTTJE', 'LAGE'], ['BEER+KORN', 'ONE HAND']],
+-    tumbler: [['BIA ĐÁ', 'ON ICE'], ['IT IS HOT', 'AT HOME']],
+-    kantsi: [['A HORN', 'OF RED'], ['IT HAS', 'NO FEET']],
+-    shot: [['AQUAVIT', 'A SMALL ONE'], ['THE SONG', 'IS LONGER']],
+-    masu: [['SAKE', 'IN A MASU'], ['HE HAS', 'MADE IT']]
++/** What it is called at home, and what belongs to it: on each side of the picture. */
++export const LABELS = {
++    lage: [['LÜTTJE', 'LAGE'], ['KORN IN', 'AT THE', 'LINE']],
++    tumbler: [['BIA ĐÁ', 'ON ICE'], ['LET GO', 'BEFORE ICE', 'MEETS NOSE']],
++    kantsi: [['A HORN', 'OF RED'], ['AIR IN', 'THE TIP?', 'LET IT OUT']],
++    shot: [['AQUAVIT', 'TINY'], ['THEN LOOK', 'AT HER']],
++    masu: [['SAKE', 'IN MASU'], ['BOTH HANDS', 'LEAVE ONE', 'DROP']]
+ };
++const COUNT = ['MỘT', 'HAI', 'BA', 'DÔ!'];
++const LINGERS = 0.55;           // s that one still sees how it has gone
+ 
+ /** "MỘT, HAI, BA, DÔ!" needs two lines; the others one. */
+ export const linesOf = (word) => {
+@@ -70,24 +73,37 @@ function drawMats(ctx, { phase, toast, time }) {
+     });
+ }
+ 
+-/** What is still in there, as big as it feels. */
+-function drawPanel(ctx, { toast, time }) {
++/** What is still in there, as big as it feels, and what has to be done with it. */
++function drawPanel(ctx, { toast, time, player }) {
+     const { x, y, w, h } = PANEL;
+-    piece(ctx, 'toast panel', x, y, w, h, (sheet) => {
++    const { does, custom, moment, result, hands, left, plan: { guest } } = toast;
++    const golden = moment && Math.floor(time * 10) % 2;
++    piece(ctx, `toast panel ${golden ? 'gold' : ''}`, x, y, w, h, (sheet) => {
+         box(sheet, '#000000', 0, 0, w, h);
+-        box(sheet, [6, 4, 1], 1, 1, w - 2, h - 2);
++        box(sheet, golden ? [7, 6, 1] : [6, 4, 1], 1, 1, w - 2, h - 2);
+         box(sheet, [4, 2, 0], 2, 2, w - 4, h - 4);
+         grain(sheet, 2, 3, w - 4, h - 5, [[5, 3, 1], [3, 1, 0]], 4);
+     });
+-    const { vessel } = toast.plan.guest;
+-    const slosh = toast.drinks ? Math.round(Math.sin(drawn(time) * 13) * 2) / 2 : 0;
+-    drawBigVessel(ctx, vessel, x + (w >> 1), y + 2, { left: toast.left, slosh, time: drawn(time) });
+-    ctx.font = 'bold 8px monospace';
++    const look = getLook(player.look);
++    const counted = Boolean(custom.counts) && (does === DOES.CLINK || (does === DOES.DRINK && toast.age < 0.22 && result?.during === DOES.CLINK));
++    const looks = does === DOES.LOOK || result?.during === DOES.LOOK;
++    const [line] = moment ? [moment] : toast.coming;
++    const now = result && (counted || result.during !== DOES.CLINK) ? result : null; // what was at the clink is over
++    const { vessel } = guest;
++    drawBigVessel(ctx, vessel, x + (w >> 1), y + 2, {
++        left, time: drawn(time), slosh: toast.drinks ? Math.round(Math.sin(drawn(time) * 13) * 2) / 2 : 0,
++        near: toast.near, gold: Boolean(moment), mark: line?.at ?? null, beat: counted ? toast.beat : null,
++        what: now?.what ?? null, since: now ? toast.clock - now.clock + (does === DOES.DONE ? toast.age : 0) : 9, kept: toast.kept,
++        hands, skin: look.skin.base, shade: look.skin.shade, own: look.hair[0], eyes: looks ? [guest.look.skin.base, [1, 4, 7], guest.look.hair[1]] : null
++    });
++    if (looks) return;
+     ctx.textAlign = 'center';
+-    LABELS[vessel].forEach((lines, side) => {
+-        ctx.fillStyle = side ? rgb([7, 5, 2]) : rgb([7, 7, 4]);
++    if (counted) drawCount(ctx, x + w - 34, y + 24, toast.beat, COUNT);
++    else LABELS[vessel].forEach((lines, side) => {
++        ctx.fillStyle = side ? (golden ? '#FFFFFF' : rgb([7, 5, 2])) : rgb([7, 7, 4]);
+         ctx.font = side ? '6px monospace' : 'bold 8px monospace';
+-        lines.forEach((line, i) => drawText(ctx, line, side ? x + w - 28 : x + 28, y + 16 + i * 10, 50));
++        ctx.textAlign = 'center';
++        lines.forEach((text, i) => drawText(ctx, text, side ? x + w - 24 : x + (vessel === 'masu' ? 21 : 25), y + 26 - lines.length * 5 + i * (lines.length > 2 ? 9 : 10), side || vessel !== 'masu' ? 46 : 40)); // hands take room
+     });
+     ctx.textAlign = 'left';
+ }
+@@ -113,25 +129,37 @@ function drawSlate(ctx, run) {
+     });
+ }
+ 
+-const label = { LURK: ['HANDS', 'OFF!'], CALL: ['THIS ONE?', 'THAT ONE?'], WRONG: ['OH...', 'OH...'], CLINK: ['CLINK!', '-'], DRINK: ['HOLD=DRINK', '-'], DONE: ['AAH!', '-'] };
++const label = { LURK: ['HANDS', 'OFF!'], CALL: ['THIS ONE?', 'THAT ONE?'], WRONG: ['OH...', 'OH...'], CLINK: ['CLINK!', ''], LOOK: ['', 'UP HERE!'], DONE: ['AAH!', ''] };
++
++/** What stands on the boards below the barrels while somebody drinks. */
++function drinking({ custom, hands, moment }) {
++    if (moment?.up) return ['LET GO!', custom.hands === 2 ? 'LET GO!' : ''];
++    if (custom.hands === 2) return hands === 2 ? ['HOLD', 'HOLD'] : ['BOTH!', 'BOTH!'];
++    return ['HOLD=DRINK', moment ? 'NOW!' : ''];
++}
+ 
+ export function drawHud(ctx, run) {
+-    const { phase, toast } = run;
++    const { phase, toast, time } = run;
+     if (phase === 'OVER') return;
+     const plays = phase === 'TOAST' && toast;
+     const does = plays ? toast.does : null;
+-    if (does === DOES.CLINK || does === DOES.DRINK || does === DOES.DONE) drawPanel(ctx, run);
++    if ([DOES.CLINK, DOES.DRINK, DOES.LOOK].includes(does) || (phase === 'DOWN' && run.age < LINGERS)) drawPanel(ctx, run);
+     else drawMats(ctx, run);
+     const { a, b } = view.buttons;
++    const drinks = does === DOES.CLINK || does === DOES.DRINK;
++    const { moment = null, custom = null } = plays ? toast : {};
++    const word = (thumb) => (moment && (moment.thumb === thumb || moment.thumb === 2) ? moment.word : null);
++    const calls = [word(0), word(1)];
++    const runsOut = moment ? moment.age / moment.lasts : 0;
++    const flash = (i) => (run.pressed[i] && time - run.pressed[i] < 0.1 ? 0.2 : 0);
++    const singing = run.arms;
+     drawActionButtons(ctx, {
+-        locked: !plays || does === DOES.LURK || does === DOES.WRONG,
+-        lockedLabel: does === DOES.LURK ? 'HUSH' : 'WAIT',
+-        flashA: run.pressed[0] && run.time - run.pressed[0] < 0.1 ? 0.2 : 0,
+-        flashB: run.pressed[1] && run.time - run.pressed[1] < 0.1 ? 0.2 : 0,
+-        mobile: run.isMobile(),
+-        lit: { a: does === DOES.CALL || does === DOES.CLINK || does === DOES.DRINK, b: does === DOES.CALL },
+-        subs: label[does] ?? ['A', 'B'],
+-        waiting: { a: does === DOES.DRINK ? toast.left : 0, b: 0 },
++        locked: !plays || does === DOES.LURK || does === DOES.WRONG || does === DOES.DONE,
++        lockedLabel: does === DOES.LURK ? 'HUSH' : singing ? 'SING' : 'WAIT',
++        flashA: flash(0), flashB: flash(1), mobile: run.isMobile(), calls,
++        lit: { a: does === DOES.CALL || (drinks && !(does === DOES.CLINK && custom.counts)), b: does === DOES.CALL || (drinks && custom?.hands === 2) },
++        subs: does === DOES.DRINK ? drinking(toast) : does === DOES.CLINK && custom.counts ? ['', 'ON DÔ!'] : label[does] ?? (singing ? ['TRINK,', 'TRINK!'] : ['', '']),
++        waiting: { a: calls[0] ? runsOut : does === DOES.DRINK ? toast.left : 0, b: calls[1] ? runsOut : 0 },
+         y: 167, places: { a: Math.min(40, a), b: Math.max(280, b) }
+     });
+     drawSlate(ctx, run);
+diff --git a/js/disciplines/table-four/index.js b/js/disciplines/table-four/index.js
+index 976c792..5048a6a 100644
+--- a/js/disciplines/table-four/index.js
++++ b/js/disciplines/table-four/index.js
+@@ -10,13 +10,14 @@ export default {
+     title: 'TABLE FOUR (5 TOASTS)',
+     table: 4,          // so many sit down together, and drink in turn
+     rules: [
+-        { text: 'GOLD WORD? ANSWER [A] OR [B]', color: rgb([7, 6, 1]) },
++        { text: 'GOLD WORD? ANSWER [A] OR [B]', color: '#FFFFFF' },
+         { text: 'NO GOLD? HANDS OFF!', color: rgb([7, 4, 0]) },
+         { text: 'THEN HOLD [A] = DRINK', color: '#00FF49' },
+-        { text: 'THE CLOCK RUNS FROM THE CALL', color: '#CCCCCC' }
++        { text: 'GOLD BARREL? DO AS IT SAYS!', color: rgb([7, 6, 1]) }
+     ],
+     metric: { label: 'TIME', unit: 's', decimals: 1, better: 'lower' },
+-    record: 11.0,      // world record to beat, in the metric's unit, until a player does better
++    recordId: 'zuprosten_2', // since there are customs to be observed
++    record: 12.2,      // world record to beat, in the metric's unit, until a player does better
+     mistakes: 'MIX-UPS',
+     promille: 0.3,     // five small ones
+     needs: ['stamina', 'technique'],
+diff --git a/js/disciplines/table-four/scene.js b/js/disciplines/table-four/scene.js
+index 6616c07..2af8dfb 100644
+--- a/js/disciplines/table-four/scene.js
++++ b/js/disciplines/table-four/scene.js
+@@ -8,6 +8,9 @@ import { ENDS, ME, drawTable, drawThings, drawn, standing } from './table.js';
+ import { DOES } from './Toast.js';
+ 
+ const SLIDES = 0.24;            // s for a full glass from the other end of the table
++const HINTS = 1.1;              // s that a guest says what belongs to it
++/** What it looks like once it is on somebody's shirt. */
++export const TONES = { lage: [6, 6, 5], tumbler: [7, 6, 1], kantsi: [5, 0, 2], shot: [6, 6, 4], masu: [5, 6, 6] };
+ 
+ /** What is in it comes over the table, like in a saloon. A horn has to fly. */
+ function drawServed(ctx, { toast, phase, last }) {
+@@ -41,6 +44,29 @@ function drawClink(ctx, { toast, phase }, at) {
+     }
+ }
+ 
++/** Wine on its way to somebody's shirt. */
++function drawSplash(ctx, { toast, phase }, at) {
++    if (phase !== 'TOAST' || toast?.result?.what !== 'missed') return;
++    const since = toast.clock - toast.result.clock;
++    const mouth = at.get('me')?.mouth;
++    if (since > 0.4 || !mouth) return;
++    const tone = TONES[toast.plan.guest.vessel];
++    for (let i = 0; i < 9; i++) {
++        const [vx, vy] = [((i * 29) % 15) - 7, -20 - (i % 3) * 14];
++        box(ctx, i % 4 ? tone : '#FFFFFF', mouth.x + Math.round(vx * since * 9), mouth.y + Math.round(vy * since + 170 * since * since), 2, 2);
++    }
++}
++
++/** From eye to eye: for half a second the tent is empty. */
++function drawGaze(ctx, { last, phase, age, time }, at) {
++    if (phase !== 'DOWN' || !last.met || age > 0.5) return;
++    const [from, to] = [at.get('me').head, at.get(last.guest.id).head];
++    for (let x = from.x + 17; x < to.x - 3; x += 5) {
++        const p = (x - from.x) / (to.x - from.x);
++        box(ctx, (Math.floor(time * 14) + ((x / 5) | 0)) % 2 ? '#FFFFFF' : [7, 6, 1], x, Math.round(from.y + 5 + (to.y - from.y) * p), 2, 2);
++    }
++}
++
+ /** Who says what: only ever one of them, and gold only if it is meant for you. */
+ function drawTalk(ctx, run, at) {
+     const { phase, toast, age } = run;
+@@ -55,6 +81,8 @@ function drawTalk(ctx, run, at) {
+         else if (does === DOES.CALL || (does === DOES.WRONG && toast.age > 0.75)) over(does === DOES.CALL ? plan.guest.id : run.friend, plan.guest.word, does === DOES.CALL, does === DOES.CALL && toast.age < 0.08 ? 3 : 0);
+         else if (does === DOES.WRONG) over('me', run.answered);
+         else if (does === DOES.CLINK) over('me', plan.guest.word, true);
++        else if (does === DOES.LOOK) over(plan.guest.id, plan.guest.hint);
++        else if (does === DOES.DRINK && !plan.guest.hint.startsWith('AND') && toast.age < HINTS) over(plan.guest.id, plan.guest.hint);
+     } else if (phase === 'DOWN' && run.last?.says && age < 0.95) over(run.last.guest.id, run.last.says);
+ }
+ 
+@@ -70,6 +98,8 @@ export function drawScene(ctx, run) {
+     drawServed(ctx, run);
+     hands.forEach((draw) => draw());
+     drawClink(ctx, run, at);
++    drawSplash(ctx, run, at);
++    drawGaze(ctx, run, at);
+     if (run.phase !== 'TOAST' && run.phase !== 'OVER') drawPeeper(ctx, 160, 187, time * 1.4 + 0.6, tent.doing); // has anybody dropped a pretzel?
+     if (view.left < ENDS[0]) { // the first row of the tent only goes on to both sides of the table
+         ctx.save();
+diff --git a/js/disciplines/table-four/sounds.js b/js/disciplines/table-four/sounds.js
+index 2c1bd86..e61a5cb 100644
+--- a/js/disciplines/table-four/sounds.js
++++ b/js/disciplines/table-four/sounds.js
+@@ -136,3 +136,75 @@ export function playStroke(synth) {
+     if (now === null) return;
+     for (let i = 0; i < 3; i++) synth.playNoise(now + i * 0.025, 0.03, 0.2, null, 2600 + i * 300, 'bandpass', 2.4);
+ }
++
++/** Gold: that thumb, now. */
++export function playNow(synth) {
++    const now = at(synth, 0);
++    if (now === null) return;
++    [1568, 2093].forEach((freq, i) => synth.playTone(freq, now + i * 0.03, 0.11, 0.16, 0, 'marimba', null, 0, dry));
++}
++
++/** One beat of the count, in her voice and on glass; the last one is where the glasses meet. */
++export function playBeat(synth, { voice, seat }, beat) {
++    const [vowel, pitch] = voice[beat];
++    shout(synth, 0, { pitch, to: beat === 3 ? pitch * 0.9 : pitch, length: beat === 3 ? 0.34 : 0.13, volume: beat === 3 ? 0.22 : 0.15, vowel, pan: panOf(seat) });
++    const now = at(synth, 0);
++    if (now === null) return;
++    synth.playTone(beat === 3 ? 1760 : 1175, now, beat === 3 ? 0.3 : 0.06, 0.12, 0, 'marimba', null, 0, dry);
++    synth.playNoise(now, 0.03, 0.26, null, beat === 3 ? 3600 : 900, 'bandpass', 1.6);
++}
++
++const KEPT = {
++    /** Korn runs into beer: up it goes, like everything that is poured. */
++    lage(synth, now) {
++        for (let i = 0; i < 9; i++) synth.playTone(660 * 2 ** (i / 9), now + i * 0.032, 0.035, 0.12, 0, 'whistle', null, 0, dry);
++        synth.playNoise(now, 0.3, 0.14, null, 2400, 'bandpass', 1.4);
++    },
++    /** The ice falls back where it belongs. */
++    tumbler(synth, now) {
++        [2349, 1865, 2637].forEach((freq, i) => synth.playTone(freq, now + i * 0.05, 0.12, 0.16, 0, 'marimba', null, 0, dry));
++        synth.playNoise(now + 0.08, 0.12, 0.22, null, 1300, 'bandpass', 1.2);
++    },
++    /** Blubb. There is no other word for it. */
++    kantsi(synth, now) {
++        [[196, 0], [247, 0.06], [330, 0.12]].forEach(([freq, after]) => {
++            synth.playTone(freq, now + after, 0.07, 0.24, 0, 'whistle', null, 0, dry);
++            synth.playTone(freq * 3, now + after + 0.02, 0.04, 0.13, 0, 'whistle', null, 0, dry);
++        });
++        synth.playNoise(now, 0.16, 0.24, null, 560, 'bandpass', 4);
++    },
++    /** Two pairs of eyes. */
++    shot(synth, now) {
++        [1319, 1661, 1976, 2637].forEach((freq, i) => synth.playTone(freq, now + (i >> 1) * 0.14 + (i % 2) * 0.02, 0.34, 0.13, 0, 'marimba'));
++    },
++    /** Wood on wood, and nothing to say about it. */
++    masu(synth, now) {
++        [0, 0.09].forEach((after, i) => {
++            synth.playTone(i ? 659 : 494, now + after, 0.08, 0.22, 0, 'marimba', null, 0, dry);
++            synth.playNoise(now + after, 0.03, 0.34, null, 1100, 'bandpass', 1.8);
++        });
++    }
++};
++/** It has been done as it is done at home. */
++export function playCustom(synth, vessel) {
++    const now = at(synth, 0);
++    if (now !== null) KEPT[vessel](synth, now);
++}
++
++/** Down the sleeve, on the shirt, against the nose. */
++export function playMissed(synth, vessel) {
++    const now = at(synth, 0);
++    if (now === null) return;
++    if (vessel === 'tumbler') [2637, 2489].forEach((freq, i) => synth.playTone(freq, now + i * 0.03, 0.08, 0.18, 0, 'marimba', null, 0, dry));
++    synth.playNoise(now, 0.24, 0.34, null, 1500, 'bandpass', 0.9);
++    for (let i = 0; i < 4; i++) synth.playTone(988 - i * 150, now + 0.05 + i * 0.05, 0.045, 0.14, 0, 'whistle', null, 0, dry);
++    shout(synth, 0.05, { pitch: 294, to: 220, length: 0.18, volume: 0.17, vowel: 'u' });
++}
++
++/** A thumb that nobody has asked for. */
++export function playFumble(synth) {
++    const now = at(synth, 0);
++    if (now === null) return;
++    synth.playTone(185, now, 0.07, 0.2, 0, 'brass', null, 0, dry);
++    synth.playNoise(now, 0.04, 0.3, null, 800, 'bandpass', 1.6);
++}
+diff --git a/js/render/PixelFont.js b/js/render/PixelFont.js
+index ee4f72f..3673772 100644
+--- a/js/render/PixelFont.js
++++ b/js/render/PixelFont.js
+@@ -67,7 +67,8 @@ function strips(face, char) {
+     if (bitmap === undefined) bitmap = face.glyphs['?'];
+ 
+     const rows = bitmap.split(' ');
+-    const rise = face.glyphs[char] === undefined ? 0 : RISE[char] ?? 0;
++    const rises = [RISE[char] ?? 0].flat();
++    const rise = face.glyphs[char] === undefined ? 0 : rises[face.glyphs === SMALL ? rises.length - 1 : 0];
+     const list = [];
+     rows.forEach((row, y) => {
+         for (const match of row.matchAll(/#+/g)) list.push([match.index, y - rise, match[0].length]);
+diff --git a/js/render/glyphs.js b/js/render/glyphs.js
+index 9429263..65e0650 100644
+--- a/js/render/glyphs.js
++++ b/js/render/glyphs.js
+@@ -123,9 +123,10 @@ export const LARGE = {
+ 
+ /**
+  * How many rows of a glyph stick out above the capitals: the capital umlauts need one for
+- * their dots, so that they do not look like small letters between their neighbours.
++ * their dots, so that they do not look like small letters between their neighbours. Two numbers
++ * where the large and the small face are not the same.
+  */
+-export const RISE = { 'Ä': 1, 'Ö': 1, 'Ü': 1, 'À': 1, 'Ì': 1, 'Á': 1, 'Å': 1, 'Ô': 3, 'Ộ': 3 };
++export const RISE = { 'Ä': 1, 'Ö': 1, 'Ü': 1, 'À': 1, 'Ì': 1, 'Á': 1, 'Å': 1, 'Ô': [3, 1], 'Ộ': [3, 1] };
+ 
+ /** Capitals only: lower case and accents use the capital (see PixelFont.js). Umlauts have their own. */
+ export const SMALL = {
+diff --git a/tests/e2e/audio.mjs b/tests/e2e/audio.mjs
+index c78cd89..e0e94ea 100644
+--- a/tests/e2e/audio.mjs
++++ b/tests/e2e/audio.mjs
+@@ -241,9 +241,11 @@ async function measure([files, fading]) {
+             [`toast: ${guest.id} calls`, (s) => four.playCall(s, guest)], [`toast: ${guest.id} means nothing by it`, (s) => four.playFeint(s, guest, guest.feint.how)],
+             [`toast: ${guest.id} is pleased`, (s) => four.playVerdict(s, guest, true)], [`toast: ${guest.id} is not`, (s) => four.playVerdict(s, guest, false)],
+             [`toast: a ${guest.vessel} comes over`, (s) => four.playServed(s, guest.vessel)], [`toast: ${guest.vessel} on ${guest.vessel}`, (s) => four.playClink(s, guest.vessel)],
++            [`toast: ${guest.id}'s custom`, (s) => four.playCustom(s, guest.vessel)], [`toast: ${guest.id}'s custom, missed`, (s) => four.playMissed(s, guest.vessel)],
+             [`toast: a ${guest.vessel} is empty`, (s) => four.playEmpty(s, guest.vessel)]
+         ])),
+-        ...Object.fromEntries(['Gold', 'Stop', 'Mats', 'Early', 'Wrong', 'Thump', 'Stroke'].map((name) => [`toast ${name.toLowerCase()}`, (s) => four[`play${name}`](s)])),
++        ...Object.fromEntries(['Gold', 'Now', 'Fumble', 'Stop', 'Mats', 'Early', 'Wrong', 'Thump', 'Stroke'].map((name) => [`toast ${name.toLowerCase()}`, (s) => four[`play${name}`](s)])),
++        ...Object.fromEntries([0, 1, 2, 3].map((beat) => [`toast: Lan counts ${beat + 1}`, (s) => four.playBeat(s, GUESTS[1], beat)])),
+         'toast: the neighbour whispers': (s) => four.playCall(s, GUESTS[2], { soft: true }),
+         'toast: gulp, full': (s) => four.playGulp(s, 1),
+         'toast: gulp, nearly empty': (s) => four.playGulp(s, 0.1),
+diff --git a/tests/e2e/smoke.mjs b/tests/e2e/smoke.mjs
+index c916f7e..db38f39 100644
+--- a/tests/e2e/smoke.mjs
++++ b/tests/e2e/smoke.mjs
+@@ -348,7 +348,7 @@ async function capsTurn(page, { shots = false } = {}) {
+     return sums;
+ }
+ 
+-/** Table four: the thumbs stay off until somebody means it, answer, and hold A until the glass is empty. */
++/** Table four: the thumbs stay off until somebody means it, answer, and then do what the barrels say until the glass is empty. */
+ async function toastTurn(page, { shots = false } = {}) {
+     await inState(page, 'PLAYING');
+     await turnPhase(page, 'INTRO');
+@@ -366,7 +366,9 @@ async function toastTurn(page, { shots = false } = {}) {
+             window.finger('ab'[i], wanted ? 'pointerdown' : 'pointerup', 71 + i);
+         };
+         const seen = new Set();
++        const golden = new Set();
+         window.toasts = seen;
++        window.golden = golden;
+         const tick = () => {
+             const { run, phase } = window.app.runner;
+             if (window.app.stateMachine.currentState !== 'PLAYING' || phase === 'FINISHED') { press(0, false); press(1, false); return; }
+@@ -380,7 +382,13 @@ async function toastTurn(page, { shots = false } = {}) {
+                 const wrong = run.turn === 2;
+                 if (toast.does === 'LURK') wants = [early, false];
+                 else if (toast.does === 'CALL' && toast.age > 0.4) wants = [toast.plan.side === (wrong ? 1 : 0), toast.plan.side === (wrong ? 0 : 1)];
+-                else if (toast.does === 'DRINK') wants = [true, false];
++                else if (toast.does !== 'WRONG') { // whatever is gold, and for this guest always both thumbs
++                    const { moment, custom } = toast;
++                    const acts = moment && moment.age > 0.15;
++                    if (moment) golden.add(moment.word);
++                    wants = [toast.does === 'DRINK', toast.does === 'DRINK' && custom.hands === 2];
++                    if (acts) wants = moment.up ? [false, false] : [wants[0], true];
++                }
+             }
+             wants.forEach((want, i) => press(i, want));
+             requestAnimationFrame(tick);
+@@ -412,19 +420,23 @@ async function toastTurn(page, { shots = false } = {}) {
+         await shot(page, '55_toast_excuse_me');
+         await does('WRONG');
+         await shot(page, '55_toast_wrong');
++        await page.waitForFunction(() => window.app.runner.run.toast?.moment?.word === 'STOP!', null, { timeout: 200000, polling: 20 }); // everybody has two of them
++        await shot(page, '55_toast_gold');
+         await page.waitForFunction(() => window.app.runner.run.round === 4 && window.app.runner.run.toast?.does === 'CALL', null, { timeout: 240000, polling: 30 });
+         await shot(page, '55_toast_last_round');
+     }
+     await turnPhase(page, 'FINISHED', 300000);
+     await toResultCard(page);
+     if (shots) await shot(page, '55_toast_result');
+-    const { times, drunk, seen } = await page.evaluate(() => {
++    const { times, drunk, seen, golden, kept } = await page.evaluate(() => {
+         const { runner } = window.app;
+-        return { times: runner.outcomes.map(({ value }) => value), drunk: runner.outcomes.map(({ toasts }) => new Set(toasts.map(({ guest }) => guest)).size), seen: [...window.toasts] };
++        return { golden: [...window.golden], kept: runner.outcomes.map(({ toasts }) => toasts.filter(({ custom }) => !custom).length), times: runner.outcomes.map(({ value }) => value), drunk: runner.outcomes.map(({ toasts }) => new Set(toasts.map(({ guest }) => guest)).size), seen: [...window.toasts] };
+     });
+     assert.deepEqual(drunk, Array(seats).fill(5), 'everybody has had all five guests');
+     assert.ok(times.every((seconds) => seconds > 6 && seconds < 40), `${times}`);
+     assert.ok(seen.includes('WRONG'), 'nobody can speak Dutch by mistake');
++    assert.deepEqual(golden.sort(), ['BLUBB!', 'DÔ!', 'KORN!', 'LOOK!', 'STOP!'], 'every custom has had its moment');
++    assert.ok(Math.min(...kept) >= 3, `the thumbs do not get through to the customs: ${kept}`);
+     await tapStart(page);
+     for (let left = seats; left > 0; left -= left % 2 || 2) {
+         await page.waitForFunction((n) => { const { tournament, scoringScreen, stateMachine } = window.app; return stateMachine.currentState === 'JUDGES_SCORING' && tournament.pending?.length - tournament.judged === n && scoringScreen.timer < 1; }, left);
+diff --git a/tests/table-four.test.mjs b/tests/table-four.test.mjs
+index a492708..ad22df9 100644
+--- a/tests/table-four.test.mjs
++++ b/tests/table-four.test.mjs
+@@ -10,9 +10,11 @@ import { LOOKS } from '../js/shared/athlete/looks.js';
+ import { COURSE, ROUNDS, seating, sides, toastFor } from '../js/disciplines/table-four/evening.js';
+ import { GUESTS, guestBy } from '../js/disciplines/table-four/guests.js';
+ import tableFour from '../js/disciplines/table-four/index.js';
+-import { linesOf } from '../js/disciplines/table-four/hud.js';
+-import { SAYS, scoreOf } from '../js/disciplines/table-four/TableFourRun.js';
+-import Toast, { DOES, EARLY, LOST, PATIENCE } from '../js/disciplines/table-four/Toast.js';
++import { LABELS, linesOf } from '../js/disciplines/table-four/hud.js';
++import { SAYS, SIGNS, scoreOf, stainsOf } from '../js/disciplines/table-four/TableFourRun.js';
++import { CUSTOMS, patience } from '../js/disciplines/table-four/customs.js';
++import Toast, { DOES, EARLY, FUMBLE, LOST, PATIENCE } from '../js/disciplines/table-four/Toast.js';
++import { bodyAt } from '../js/shared/promille.js';
+ import { seeded } from './bots.mjs';
+ import { evening } from './toast-bots.mjs';
+ 
+@@ -68,7 +70,7 @@ test('it gets a little meaner every round, and it is always possible to know bet
+ 
+ // --- One toast -----------------------------------------------------------------------------------
+ 
+-const planOf = (more = {}) => ({ ...toastFor({ guest: 'tanaka', round: 0, side: 0 }, seeded(5)), feints: [], callsAt: 1, ...more });
++const planOf = (guest, more = {}) => ({ ...toastFor({ guest, round: 0, side: 0 }, seeded(5)), feints: [], callsAt: 1, ...more });
+ /** Plays one toast: `hands(toast)` says what is down. */
+ function drink(plan, hands, { promille = 0, dt = DT, limit = 40 } = {}) {
+     const toast = new Toast(plan, { promille });
+@@ -76,69 +78,142 @@ function drink(plan, hands, { promille = 0, dt = DT, limit = 40 } = {}) {
+     for (let t = 0; t < limit && !toast.done; t += dt) news.push(...toast.update(dt, hands(toast)));
+     return { toast, news };
+ }
+-const knows = (after = 0.5) => (toast) => [(toast.does === DOES.CALL && toast.age >= after && toast.plan.side === 0) || [DOES.CLINK, DOES.DRINK].includes(toast.does), toast.does === DOES.CALL && toast.age >= after && toast.plan.side === 1];
++/** Somebody who has understood everything: `after` s for the answer, `sees` s for gold. Leaves the thumb on A where that helps. */
++const knows = (after = 0.5, sees = 0.2) => (toast) => {
++    const { does, age, plan, custom, moment } = toast;
++    if (does === DOES.LURK) return [false, false];
++    if (does === DOES.CALL) return [age >= after && plan.side === 0, age >= after && plan.side === 1];
++    const acts = Boolean(moment) && moment.age >= sees;
++    if (moment?.up) return acts ? [false, false] : [true, custom.hands === 2];
++    return [true, custom.hands === 2 || (acts && moment.thumb === 1)];
++};
+ 
+ test('the clock runs from the call to the empty glass, and not a moment longer', () => {
+-    const { toast, news } = drink(planOf(), knows());
+-    assert.deepEqual(news, ['call', 'right', 'clink', 'lifts', 'empty']);
++    const { toast, news } = drink(planOf('hinnerk'), knows());
++    assert.deepEqual(news, ['call', 'right', 'clink', 'lifts', 'gold', 'custom', 'empty']);
+     assert.equal(toast.mistakes, 0);
+     assert.ok(Math.abs(toast.reacted - 0.5) < 0.05);
+     assert.ok(Math.abs(toast.clock - (0.5 + 0.3 + toast.plan.guest.takes)) < 0.1, `${toast.clock}`);
+-    const later = drink(planOf({ callsAt: 4 }), knows());
++    const later = drink(planOf('hinnerk', { callsAt: 4 }), knows());
+     assert.ok(Math.abs(later.toast.clock - toast.clock) < 0.04, 'waiting costs nothing');
+-    const slower = drink(planOf(), knows(), { dt: 1 / 30 });
++    const slower = drink(planOf('hinnerk'), knows(), { dt: 1 / 30 });
+     assert.ok(Math.abs(slower.toast.clock - toast.clock) < 0.12, 'at any frame rate');
+ });
+ 
+ test('whoever answers with A and keeps it down drinks at once, whoever answers with B has to change thumbs', () => {
+-    const holds = drink(planOf(), (toast) => [toast.does !== DOES.LURK && (toast.does !== DOES.CALL || toast.age > 0.3), false]);
++    const holds = drink(planOf('hinnerk'), (toast) => [toast.does !== DOES.LURK && (toast.does !== DOES.CALL || toast.age > 0.3), false]);
+     assert.ok(holds.news.includes('lifts'));
+-    const forgets = drink(planOf(), (toast) => [toast.does === DOES.CALL && toast.age > 0.3, false], { limit: 6 });
++    const forgets = drink(planOf('hinnerk'), (toast) => [toast.does === DOES.CALL && toast.age > 0.3, false], { limit: 6 });
+     assert.equal(forgets.toast.left, 1, 'it does not drink itself');
+-    const other = drink(planOf({ side: 1, mats: planOf().mats.toReversed() }), knows());
+-    assert.equal(other.toast.mistakes, 0);
++    const thumbStays = drink(planOf('hinnerk', { side: 1, mats: planOf('hinnerk').mats.toReversed() }), (toast) => [toast.does === DOES.DRINK, toast.does !== DOES.LURK && (toast.does !== DOES.CALL || toast.age > 0.3)]);
++    assert.ok(!thumbStays.news.includes('fumble') && !thumbStays.news.includes('custom'), 'a thumb that is still on B from the answer is neither rude nor polite');
+ });
+ 
+ test('an answer before the question is on the clock at once, but not twice for the same excitement', () => {
+     const twitchy = (at) => (toast) => (toast.does === DOES.LURK ? [at.some((when) => Math.abs(toast.quiet - when) < 0.02), false] : knows()(toast));
+-    const good = drink(planOf(), knows()).toast.clock;
+-    const once = drink(planOf(), twitchy([0.4]));
++    const good = drink(planOf('hinnerk'), knows()).toast.clock;
++    const once = drink(planOf('hinnerk'), twitchy([0.4]));
+     assert.equal(once.toast.faults.early, 1);
+     assert.ok(Math.abs(once.toast.clock - good - EARLY) < 0.05);
+-    assert.equal(drink(planOf(), twitchy([0.2, 0.3, 0.4])).toast.faults.early, 1);
+-    assert.equal(drink(planOf(), twitchy([0.1, 0.85])).toast.faults.early, 2);
+-    const thumbStillDown = drink(planOf(), (toast) => (toast.does === DOES.LURK ? [toast.quiet < 0.5, false] : knows()(toast)));
++    assert.equal(drink(planOf('hinnerk'), twitchy([0.2, 0.3, 0.4])).toast.faults.early, 1);
++    assert.equal(drink(planOf('hinnerk'), twitchy([0.1, 0.85])).toast.faults.early, 2);
++    const thumbStillDown = drink(planOf('hinnerk'), (toast) => (toast.does === DOES.LURK ? [toast.quiet < 0.5, false] : knows()(toast)));
+     assert.equal(thumbStillDown.toast.faults.early, 0, 'a button from before does not count');
+ });
+ 
+ test('another language costs as much as it takes the neighbour to whisper the right one', () => {
+-    const good = drink(planOf(), knows()).toast.clock;
+-    const wrong = drink(planOf(), (toast) => (toast.does === DOES.CALL ? [false, toast.age >= 0.5] : knows()(toast)));
++    const good = drink(planOf('hinnerk'), knows()).toast.clock;
++    const wrong = drink(planOf('hinnerk'), (toast) => (toast.does === DOES.CALL ? [false, toast.age >= 0.5] : knows()(toast)));
+     assert.deepEqual(wrong.news.slice(0, 3), ['call', 'wrong', 'clink']);
+     assert.ok(Math.abs(wrong.toast.clock - good - LOST) < 0.06);
+-    const both = drink(planOf(), (toast) => (toast.does === DOES.CALL ? [toast.age >= 0.5, toast.age >= 0.5] : knows()(toast)));
++    const both = drink(planOf('hinnerk'), (toast) => (toast.does === DOES.CALL ? [toast.age >= 0.5, toast.age >= 0.5] : knows()(toast)));
+     assert.equal(both.toast.faults.wrong, 1, 'both at once is no language at all');
+-    const silent = drink(planOf(), (toast) => (toast.does === DOES.CALL ? [false, false] : knows()(toast)));
++    const silent = drink(planOf('hinnerk'), (toast) => (toast.does === DOES.CALL ? [false, false] : knows()(toast)));
+     assert.equal(silent.toast.faults.slow, 1);
+     assert.ok(silent.toast.clock > PATIENCE);
+ });
+ 
+ test('nobody gets rid of a toast by hammering', () => {
+-    const hammer = (toast) => { const on = Math.floor((toast.quiet + toast.clock) * 9) % 2 === 0; return [on, false]; };
++    const hammer = (both) => (toast) => { const on = Math.floor((toast.quiet + toast.clock) * 9) % 2 === 0; return [on || (both && toast.does !== DOES.LURK), both && on]; };
+     const sum = (hands) => { let all = 0; for (let seed = 1; seed <= 60; seed++) all += drink(toastFor({ guest: IDS[seed % 5], round: seed % 5, side: seed % 2 }, seeded(seed)), hands).toast.clock; return all / 60; };
+-    const [hammers, waits] = [sum(hammer), sum(knows(0.9))];
+-    assert.ok(hammers > waits + 2, `${hammers} ${waits}`);
++    const [one, two, waits] = [sum(hammer(false)), sum(hammer(true)), sum(knows(0.9, 0.35))];
++    assert.ok(one > waits + 2 && two > waits + 1.5, `${one} ${two} ${waits}`);
+ });
+ 
+ test('a glass that has been put down half full stays half full, and somebody who has had some drinks faster', () => {
+-    const pauses = drink(planOf(), (toast) => (toast.does === DOES.DRINK ? [Math.floor(toast.age * 4) % 2 === 0, false] : knows()(toast)));
+-    const goes = drink(planOf(), knows());
++    const pauses = drink(planOf('giorgi'), (toast) => (toast.does === DOES.DRINK && !toast.moment ? [Math.floor(toast.age * 4) % 2 === 0, false] : knows()(toast)));
++    const goes = drink(planOf('giorgi'), knows());
+     assert.ok(pauses.toast.clock > goes.toast.clock + 0.9);
+-    assert.ok(drink(planOf(), knows(), { promille: 1 }).toast.clock < goes.toast.clock - 0.3);
+-    const never = drink(planOf(), (toast) => (toast.does === DOES.DRINK ? [false, false] : knows()(toast)));
++    assert.ok(drink(planOf('giorgi'), knows(), { promille: 1 }).toast.clock < goes.toast.clock - 0.3);
++    const never = drink(planOf('giorgi'), (toast) => (toast.does === DOES.DRINK ? [false, false] : knows()(toast)));
+     assert.ok(never.toast.done, 'then the hen has it');
+ });
+ 
++// --- What belongs to it ----------------------------------------------------------------------------
++
++test('each of the five has a custom of its own, and whoever keeps it loses nothing', () => {
++    const golden = { hinnerk: 1, lan: 2, giorgi: 3, astrid: 1, tanaka: 1 };
++    for (const [id, times] of Object.entries(golden)) {
++        const { toast, news } = drink(planOf(id), knows());
++        assert.equal(news.filter((each) => each === 'gold').length, times, id);
++        assert.equal(toast.kept, times, id);
++        assert.ok(!news.includes('missed') && !news.includes('fumble') && toast.mistakes === 0, `${id}: ${news}`);
++        assert.equal(news.at(-1), 'empty');
++    }
++});
++
++test('whoever does not look at the barrels pays for it, but only once in front of the jury', () => {
++    const blind = (toast) => knows(0.5, Infinity)(toast);
++    for (const id of IDS) {
++        const [good, rude] = [drink(planOf(id), knows()), drink(planOf(id), blind)];
++        assert.equal(rude.toast.faults.custom, 1, id);
++        assert.ok(rude.news.includes('missed') && rude.toast.done);
++        const lost = rude.toast.clock - good.toast.clock;
++        assert.ok(lost > 0.3 && lost < 1.9, `${id}: ${lost}`);
++    }
++});
++
++test('a B that nobody has asked for costs a little, and is no custom', () => {
++    const tooSoon = drink(planOf('hinnerk'), (toast) => { const [a, b] = knows()(toast); return [a, b || (toast.does === DOES.DRINK && toast.age > 0.1 && toast.age < 0.2)]; });
++    assert.equal(tooSoon.news.filter((each) => each === 'fumble').length, 1);
++    assert.equal(tooSoon.toast.kept, 1, 'there is still time to do it properly');
++    assert.equal(tooSoon.toast.mistakes, 0, 'nobody writes that down');
++    assert.ok(Math.abs(tooSoon.toast.clock - drink(planOf('hinnerk'), knows()).toast.clock - FUMBLE) < 0.05);
++});
++
++test('Lan counts to four: B on the fourth beat, and not on the third', () => {
++    const at = (when) => drink(planOf('lan'), (toast) => (toast.does === DOES.CLINK ? [true, toast.age >= when && toast.age < when + 0.05] : knows()(toast)));
++    const beats = CUSTOMS.tumbler.counts;
++    assert.deepEqual(at(beats[3]).news.filter((each) => each === 'beat').length, 4);
++    for (const off of [-0.1, 0, 0.15]) assert.equal(at(beats[3] + off).toast.faults.custom, 0, `${off} s off the beat`);
++    assert.ok(at(beats[2]).news.includes('fumble'));
++    assert.equal(at(beats[2]).toast.faults.custom, 1);
++    assert.ok(at(beats[3] - 0.1).toast.clock < at(beats[3] + 0.15).toast.clock, 'whoever feels it drinks sooner');
++});
++
++test('a masu wants both hands; with one it takes four times as long', () => {
++    const one = drink(planOf('tanaka'), (toast) => { const [a] = knows()(toast); return [a, false]; });
++    const two = drink(planOf('tanaka'), knows());
++    assert.ok(one.toast.clock > two.toast.clock + 2.5 && one.toast.done, `${one.toast.clock} ${two.toast.clock}`);
++    assert.equal(two.toast.kept, 1);
++});
++
++test('the aquavit is not over before somebody has looked up', () => {
++    const { news, toast } = drink(planOf('astrid'), knows());
++    assert.deepEqual(news.slice(-4), ['look', 'gold', 'custom', 'empty']);
++    const faster = drink(planOf('astrid'), knows(0.5, 0.1));
++    assert.ok(faster.toast.clock < toast.clock - 0.05, 'and the clock runs until then');
++});
++
++test('no golden moment is shorter than a slow thumb, and drink makes it shorter', () => {
++    for (const [name, { moments, after, lasts, early }] of Object.entries(CUSTOMS)) {
++        for (const each of [...moments, after, lasts ? { lasts: lasts + early } : null].filter(Boolean)) {
++            assert.ok(each.lasts * patience(bodyAt(0.8).technique) > 0.28, name);
++            assert.ok(each.lasts * patience(bodyAt(1.6).technique) < each.lasts * patience(bodyAt(0.4).technique));
++        }
++    }
++});
++
+ // --- A whole table ---------------------------------------------------------------------------------
+ 
+ test('one toast each, then it is the next one, five times round', () => {
+@@ -151,7 +226,7 @@ test('one toast each, then it is the next one, five times round', () => {
+     runner.outcomes.forEach(({ value, toasts, mistakes }) => {
+         assert.deepEqual(toasts.map(({ guest }) => guest).sort(), IDS);
+         assert.ok(Math.abs(value - toasts.reduce((sum, { seconds }) => sum + seconds, 0)) < 0.01);
+-        assert.equal(mistakes, toasts.reduce((sum, { early, wrong }) => sum + early + wrong, 0));
++        assert.equal(mistakes, stainsOf(toasts.reduce((sum, { early, wrong, custom }) => sum + early + wrong + custom, 0)));
+     });
+     assert.deepEqual(runner.results.map(({ promille_added: added }) => added), [0.3, 0.15, 0.3], 'five small ones; an iron liver keeps half');
+ });
+@@ -186,7 +261,8 @@ test('the score falls with the seconds', () => {
+     let last = 11;
+     for (let s = 5; s < 60; s += 0.5) { assert.ok(scoreOf(s) <= last && scoreOf(s) >= 1 && scoreOf(s) <= 10); last = scoreOf(s); }
+     assert.equal(scoreOf(9), 10);
+-    assert.ok(scoreOf(tableFour.record) >= 9 && scoreOf(16) > 5 && scoreOf(16) < 6.5 && scoreOf(26) < 3);
++    assert.ok(scoreOf(tableFour.record) >= 9 && scoreOf(18) > 4.5 && scoreOf(18) < 6 && scoreOf(28) < 3);
++    assert.deepEqual([0, 1, 2, 3, 6, 20].map(stainsOf), [0, 1, 1, 2, 3, 3], 'the jury does not count everything twice');
+ });
+ 
+ test('the band stops before anybody calls, always at the end of a bar, and goes on where it has stopped', () => {
+@@ -234,7 +310,12 @@ test('everything they say fits: on the mats, in the bubbles, and on the sign', (
+             assert.ok(wide(word, 'bold 12px monospace') <= 296, word);
+         }
+         for (const tongue of [guest.tongue, guest.twin[1]]) assert.ok(wide(`THAT IS ${tongue}!`, 'bold 8px monospace') <= 114, tongue);
+-        for (const line of [...guest.feint.says, ...SAYS[guest.id]]) assert.ok(wide(line, 'bold 8px monospace') <= 130, line);
++        for (const line of SIGNS[guest.vessel]) assert.ok(wide(line, 'bold 8px monospace') <= 114, line);
++        for (const line of [...guest.feint.says, ...SAYS[guest.id], guest.hint]) assert.ok(wide(line, 'bold 8px monospace') <= 130, line);
++    }
++    for (const [names, how] of Object.values(LABELS)) {
++        for (const line of names) assert.ok(wide(line, 'bold 8px monospace') <= 46, line);
++        for (const line of how) assert.ok(wide(line, '6px monospace') <= 46, line);
+     }
+     for (const { text } of tableFour.rules) assert.ok(wide(text, '7px monospace') <= 124, text);
+ });
+@@ -255,12 +336,15 @@ test('every moment can be painted, for every figure, in whole pixels', () => {
+             levels: ['first', 'first', 'champion', 'first'], seed: 2 + i, promille: 0.4 * i / 4,
+             watch: (_, run) => {
+                 if (frame === 0) run.tent = { doing: 'watch', act: null, light: null, drawBack() {}, drawFront() {}, update() {}, react() {}, pulse() {}, hum: { stop() {}, setHeat() {} } };
+-                if (frame++ % 7) return;
+-                seen.add(run.phase).add(run.toast?.does).add(run.toast?.feint?.how);
++                const { toast } = run;
++                if (frame++ % 7 && !(toast?.moment && frame % 2)) return;
++                seen.add(run.phase).add(toast?.does).add(toast?.feint?.how).add(toast?.moment?.word).add(toast?.result && `${toast.plan.guest.id} ${toast.result.what}`);
++                if (toast?.hands === 1 && toast.custom.hands === 2) seen.add('corner');
++                if (run.last?.met) seen.add('met');
+                 if (run.shamed) seen.add('shamed');
+                 run.render(paint);
+             }
+         });
+     }
+-    for (const what of ['COMES', 'RITUAL', 'SWAY', 'DOWN', ...Object.values(DOES).filter((does) => does !== 'DONE'), 'shamed', 'hat', 'counts', 'speech', 'hums', 'polishes']) assert.ok(seen.has(what), what);
++    for (const what of ['COMES', 'RITUAL', 'SWAY', 'DOWN', ...Object.values(DOES).filter((does) => does !== 'DONE'), 'shamed', 'corner', 'met', 'KORN!', 'DÔ!', 'STOP!', 'BLUBB!', 'LOOK!', ...IDS.flatMap((id) => [`${id} custom`, `${id} missed`]), 'hat', 'counts', 'speech', 'hums', 'polishes']) assert.ok(seen.has(what), what);
+ });
+diff --git a/tests/toast-bots.mjs b/tests/toast-bots.mjs
+index e8782c3..19b1216 100644
+--- a/tests/toast-bots.mjs
++++ b/tests/toast-bots.mjs
+@@ -10,27 +10,34 @@ const silent = new Proxy({}, { get: (_, key) => (key === 'ctx' ? null : () => {}
+ const SKILLS = {
+     // `sees`: s from the call to the answer, and how unevenly; `mixes`: how often it is the wrong mat, `twins`: if they look the same;
+     // `falls`: how often for a feint; `slow`: s until the thumb is on A again
+-    first: { sees: [1.02, 0.24], mixes: 0.14, twins: 0.3, falls: 0.32, slow: 0.42 },
+-    guest: { sees: [0.78, 0.17], mixes: 0.07, twins: 0.2, falls: 0.18, slow: 0.3 },
+-    regular: { sees: [0.6, 0.11], mixes: 0.03, twins: 0.1, falls: 0.08, slow: 0.2 },
+-    champion: { sees: [0.47, 0.07], mixes: 0.012, twins: 0.045, falls: 0.02, slow: 0.13 }
++    // `gold`: s until a golden barrel has been noticed, and how unevenly; `forgets`: how often it has not; `counts`: s that they are
++    // off the beat; `both`: s until the second thumb is there as well
++    first: { sees: [1.02, 0.24], mixes: 0.14, twins: 0.3, falls: 0.32, slow: 0.42, gold: [0.42, 0.1], forgets: 0.22, counts: 0.15, both: 0.9 },
++    guest: { sees: [0.78, 0.17], mixes: 0.07, twins: 0.2, falls: 0.18, slow: 0.3, gold: [0.35, 0.07], forgets: 0.1, counts: 0.1, both: 0.45 },
++    regular: { sees: [0.6, 0.11], mixes: 0.03, twins: 0.1, falls: 0.08, slow: 0.2, gold: [0.29, 0.045], forgets: 0.03, counts: 0.06, both: 0.2 },
++    champion: { sees: [0.47, 0.07], mixes: 0.012, twins: 0.045, falls: 0.02, slow: 0.13, gold: [0.24, 0.03], forgets: 0.01, counts: 0.035, both: 0.08 }
+ };
+ export const LEVELS = Object.keys(SKILLS);
+ 
+ /** Two thumbs for one toast after the other: call it once a frame, it says what is down. */
+ export function thumbs(skill, dice) {
+-    const { sees, mixes, twins, falls, slow } = SKILLS[skill];
++    const { sees, mixes, twins, falls, slow, gold, forgets, counts, both } = SKILLS[skill];
+     const bell = () => (dice() + dice() + dice() + dice() - 2) * 1.73;
+     let toast = null;
+     let plan = null;
+     let feint = null;
+     let slips = false;
++    let moment = null;  // the golden one, and when it is answered
++    let again = 0;      // s until the thumb is down again after one that wanted it off
++    let last = 0;
+     return (now) => {
+         if (now !== toast) {
+-            [toast, feint] = [now, null];
++            [toast, feint, moment, again] = [now, null, null, 0];
+             const wrong = dice() < (now.plan.mats.some(({ vessel }) => !vessel) ? twins : mixes);
+-            plan = { at: Math.max(0.24, sees[0] + bell() * sees[1]), side: wrong ? 1 - now.plan.side : now.plan.side };
++            plan = { at: Math.max(0.24, sees[0] + bell() * sees[1]), side: wrong ? 1 - now.plan.side : now.plan.side, do: (now.custom.counts?.at(-1) ?? 0) + 0.02 + bell() * counts };
+         }
++        const dt = Math.max(0, now.clock - last);
++        last = now.clock;
+         if (now.does === DOES.LURK) {
+             if (now.feint && now.feint !== feint) slips = dice() < falls;
+             feint = now.feint;
+@@ -38,7 +45,16 @@ export function thumbs(skill, dice) {
+             return [taps, false];
+         }
+         if (now.does === DOES.CALL) return now.age >= plan.at ? [plan.side === 0, plan.side === 1] : [false, false];
+-        if (now.does === DOES.DRINK) return [plan.side === 0 && now.plan.side === 0 ? true : now.age >= slow, false];
++        if (now.does === DOES.CLINK && now.custom.counts) return [false, now.age >= plan.do && now.age < plan.do + 0.1]; // they have heard it before
++        if (now.does === DOES.DRINK || now.does === DOES.LOOK) {
++            if (now.moment && now.moment !== moment?.of) moment = { of: now.moment, at: dice() < forgets ? Infinity : Math.max(0.16, gold[0] + bell() * gold[1]) };
++            const acts = now.moment && now.moment.age >= moment.at;
++            if (acts && now.moment.up) again = 0.12 + slow * 0.5;
++            again = Math.max(0, again - dt);
++            const a = !(acts && now.moment.up) && !again && (plan.side === 0 && now.plan.side === 0 ? true : now.age >= slow);
++            const b = now.custom.hands === 2 ? !(acts && now.moment.up) && now.age >= both : Boolean(acts && now.moment.thumb === 1);
++            return [a, b];
++        }
+         return [plan.side === 0, false];
+     };
+ }
+-- 
+2.43.0
+

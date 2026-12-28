@@ -67,7 +67,8 @@ function strips(face, char) {
     if (bitmap === undefined) bitmap = face.glyphs['?'];
 
     const rows = bitmap.split(' ');
-    const rise = face.glyphs[char] === undefined ? 0 : RISE[char] ?? 0;
+    const rises = [RISE[char] ?? 0].flat();
+    const rise = face.glyphs[char] === undefined ? 0 : rises[face.glyphs === SMALL ? rises.length - 1 : 0];
     const list = [];
     rows.forEach((row, y) => {
         for (const match of row.matchAll(/#+/g)) list.push([match.index, y - rise, match[0].length]);

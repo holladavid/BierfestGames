@@ -8,6 +8,9 @@ import { ENDS, ME, drawTable, drawThings, drawn, standing } from './table.js';
 import { DOES } from './Toast.js';
 
 const SLIDES = 0.24;            // s for a full glass from the other end of the table
+const HINTS = 1.1;              // s that a guest says what belongs to it
+/** What it looks like once it is on somebody's shirt. */
+export const TONES = { lage: [6, 6, 5], tumbler: [7, 6, 1], kantsi: [5, 0, 2], shot: [6, 6, 4], masu: [5, 6, 6] };
 
 /** What is in it comes over the table, like in a saloon. A horn has to fly. */
 function drawServed(ctx, { toast, phase, last }) {
@@ -41,6 +44,29 @@ function drawClink(ctx, { toast, phase }, at) {
     }
 }
 
+/** Wine on its way to somebody's shirt. */
+function drawSplash(ctx, { toast, phase }, at) {
+    if (phase !== 'TOAST' || toast?.result?.what !== 'missed') return;
+    const since = toast.clock - toast.result.clock;
+    const mouth = at.get('me')?.mouth;
+    if (since > 0.4 || !mouth) return;
+    const tone = TONES[toast.plan.guest.vessel];
+    for (let i = 0; i < 9; i++) {
+        const [vx, vy] = [((i * 29) % 15) - 7, -20 - (i % 3) * 14];
+        box(ctx, i % 4 ? tone : '#FFFFFF', mouth.x + Math.round(vx * since * 9), mouth.y + Math.round(vy * since + 170 * since * since), 2, 2);
+    }
+}
+
+/** From eye to eye: for half a second the tent is empty. */
+function drawGaze(ctx, { last, phase, age, time }, at) {
+    if (phase !== 'DOWN' || !last.met || age > 0.5) return;
+    const [from, to] = [at.get('me').head, at.get(last.guest.id).head];
+    for (let x = from.x + 17; x < to.x - 3; x += 5) {
+        const p = (x - from.x) / (to.x - from.x);
+        box(ctx, (Math.floor(time * 14) + ((x / 5) | 0)) % 2 ? '#FFFFFF' : [7, 6, 1], x, Math.round(from.y + 5 + (to.y - from.y) * p), 2, 2);
+    }
+}
+
 /** Who says what: only ever one of them, and gold only if it is meant for you. */
 function drawTalk(ctx, run, at) {
     const { phase, toast, age } = run;
@@ -55,6 +81,8 @@ function drawTalk(ctx, run, at) {
         else if (does === DOES.CALL || (does === DOES.WRONG && toast.age > 0.75)) over(does === DOES.CALL ? plan.guest.id : run.friend, plan.guest.word, does === DOES.CALL, does === DOES.CALL && toast.age < 0.08 ? 3 : 0);
         else if (does === DOES.WRONG) over('me', run.answered);
         else if (does === DOES.CLINK) over('me', plan.guest.word, true);
+        else if (does === DOES.LOOK) over(plan.guest.id, plan.guest.hint);
+        else if (does === DOES.DRINK && !plan.guest.hint.startsWith('AND') && toast.age < HINTS) over(plan.guest.id, plan.guest.hint);
     } else if (phase === 'DOWN' && run.last?.says && age < 0.95) over(run.last.guest.id, run.last.says);
 }
 
@@ -70,6 +98,8 @@ export function drawScene(ctx, run) {
     drawServed(ctx, run);
     hands.forEach((draw) => draw());
     drawClink(ctx, run, at);
+    drawSplash(ctx, run, at);
+    drawGaze(ctx, run, at);
     if (run.phase !== 'TOAST' && run.phase !== 'OVER') drawPeeper(ctx, 160, 187, time * 1.4 + 0.6, tent.doing); // has anybody dropped a pretzel?
     if (view.left < ENDS[0]) { // the first row of the tent only goes on to both sides of the table
         ctx.save();

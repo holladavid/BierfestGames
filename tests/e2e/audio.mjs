@@ -241,9 +241,11 @@ async function measure([files, fading]) {
             [`toast: ${guest.id} calls`, (s) => four.playCall(s, guest)], [`toast: ${guest.id} means nothing by it`, (s) => four.playFeint(s, guest, guest.feint.how)],
             [`toast: ${guest.id} is pleased`, (s) => four.playVerdict(s, guest, true)], [`toast: ${guest.id} is not`, (s) => four.playVerdict(s, guest, false)],
             [`toast: a ${guest.vessel} comes over`, (s) => four.playServed(s, guest.vessel)], [`toast: ${guest.vessel} on ${guest.vessel}`, (s) => four.playClink(s, guest.vessel)],
+            [`toast: ${guest.id}'s custom`, (s) => four.playCustom(s, guest.vessel)], [`toast: ${guest.id}'s custom, missed`, (s) => four.playMissed(s, guest.vessel)],
             [`toast: a ${guest.vessel} is empty`, (s) => four.playEmpty(s, guest.vessel)]
         ])),
-        ...Object.fromEntries(['Gold', 'Stop', 'Mats', 'Early', 'Wrong', 'Thump', 'Stroke'].map((name) => [`toast ${name.toLowerCase()}`, (s) => four[`play${name}`](s)])),
+        ...Object.fromEntries(['Gold', 'Now', 'Fumble', 'Stop', 'Mats', 'Early', 'Wrong', 'Thump', 'Stroke'].map((name) => [`toast ${name.toLowerCase()}`, (s) => four[`play${name}`](s)])),
+        ...Object.fromEntries([0, 1, 2, 3].map((beat) => [`toast: Lan counts ${beat + 1}`, (s) => four.playBeat(s, GUESTS[1], beat)])),
         'toast: the neighbour whispers': (s) => four.playCall(s, GUESTS[2], { soft: true }),
         'toast: gulp, full': (s) => four.playGulp(s, 1),
         'toast: gulp, nearly empty': (s) => four.playGulp(s, 0.1),

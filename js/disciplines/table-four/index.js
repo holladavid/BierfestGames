@@ -10,13 +10,14 @@ export default {
     title: 'TABLE FOUR (5 TOASTS)',
     table: 4,          // so many sit down together, and drink in turn
     rules: [
-        { text: 'GOLD WORD? ANSWER [A] OR [B]', color: rgb([7, 6, 1]) },
+        { text: 'GOLD WORD? ANSWER [A] OR [B]', color: '#FFFFFF' },
         { text: 'NO GOLD? HANDS OFF!', color: rgb([7, 4, 0]) },
         { text: 'THEN HOLD [A] = DRINK', color: '#00FF49' },
-        { text: 'THE CLOCK RUNS FROM THE CALL', color: '#CCCCCC' }
+        { text: 'GOLD BARREL? DO AS IT SAYS!', color: rgb([7, 6, 1]) }
     ],
     metric: { label: 'TIME', unit: 's', decimals: 1, better: 'lower' },
-    record: 11.0,      // world record to beat, in the metric's unit, until a player does better
+    recordId: 'zuprosten_2', // since there are customs to be observed
+    record: 12.2,      // world record to beat, in the metric's unit, until a player does better
     mistakes: 'MIX-UPS',
     promille: 0.3,     // five small ones
     needs: ['stamina', 'technique'],
