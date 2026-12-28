@@ -1010,6 +1010,8 @@ async function landscapeTournament(browser, base) {
     await inState(page, 'SUMMARY');
     await sleep(900);
     await shot(page, '53_lift_table');
+    await emptyBattery(page, '53');
+    await sleep(900);
     await tapCanvas(page, 40, 100); // the overall table
     await page.waitForFunction(() => window.app.standingsPage === 'overall');
     await sleep(1000);
@@ -1043,6 +1045,7 @@ async function landscapeTournament(browser, base) {
         await page.waitForFunction(() => ['BREAK', 'PLAYING'].includes(window.app.stateMachine.currentState));
         const thirsty = await page.evaluate(() => window.app.tournament.activePlayers.filter(({ drinks }) => drinks > 0).length);
         for (let n = 0; n < thirsty; n++) await takeBreak(page, 0);
+        if (turn === 1) await emptyBattery(page, '58');
         const pair = await page.evaluate(() => window.app.tournament.turnName);
         const wins = await duelTurn(page, { shots: turn === 0 });
         log(`Finger Pull ${turn + 1}/${duels}: ${pair} ${wins.join(':')}`);
@@ -1104,6 +1107,7 @@ async function landscapeTournament(browser, base) {
         });
         if (turn === PLAYERS - 1) assert.equal(name, last, 'the leader runs last');
         for (let n = 0; n < thirsty; n++) await takeBreak(page, 0);
+        if (turn === 1) await emptyBattery(page, '79'); // the course, and the shadow of the first one
         log(`Fair Run ${turn + 1}/${PLAYERS}: ${name} ${await fairTurn(page, { shots: turn === 1, first: turn === 0 })}`);
     }
     await inState(page, 'SUMMARY');
@@ -1152,8 +1156,9 @@ async function landscapeTournament(browser, base) {
         await tapCanvas(page, 160, 108); // SKIP PLAYER
         await sleep(400);
         await tapCanvas(page, 225, 108); // SKIP
-        await inState(page, 'PLAYING');
-        assert.equal(await page.evaluate(() => window.app.tournament.index), 1);
+        // if the fly has chosen Table Four and nobody else is left for a second table, that was the whole event
+        await page.waitForFunction(() => ['BREAK', 'PLAYING'].includes(window.app.stateMachine.currentState));
+        assert.ok(await page.evaluate(() => { const { index, eventIndex } = window.app.tournament; return index + eventIndex === 1; }));
         log('skip moves on to the next player');
     }
     await sleep(500);
@@ -1178,6 +1183,32 @@ async function landscapeTournament(browser, base) {
     assert.deepEqual(await page.evaluate(() => window.app.records.entries), kept);
     log('world records are still there after a reload');
     await page.context().close();
+}
+
+/** What is on the tab, without the time it was written. */
+const tabOf = (page) => page.evaluate(() => {
+    const note = JSON.parse(localStorage.getItem('bierfest-games.tab'));
+    if (note) delete note.at;
+    return JSON.stringify(note);
+});
+
+/** In the middle of the tournament the battery is empty: the page is gone. It comes back, and everything is where it was. */
+async function emptyBattery(page, name) {
+    const [before, screen] = [await tabOf(page), await state(page)];
+    assert.notEqual(before, 'null', 'nothing has been written');
+    await page.reload();
+    await page.waitForFunction(() => window.app?.isLoaded, null, { timeout: 15000 });
+    await tapCanvas(page, 160, 100);
+    await inState(page, 'START_SCREEN'); // not the show again
+    await sleep(500);
+    await shot(page, `${name}_tab`);
+    assert.equal(await page.evaluate(() => window.app.title.choice), 'carry');
+    await tapCanvas(page, 160, 60); // anywhere
+    await inState(page, screen);
+    assert.equal(await tabOf(page), before, 'something is different');
+    assert.ok(await page.evaluate(() => window.app.lobby.players === window.app.tournament.players), 'and they are in the book again');
+    await sleep(500);
+    log(`the battery was empty: ${await page.evaluate(() => window.app.tab.players.length)} players carry on in ${screen}`);
 }
 
 // --- 2. phone, portrait ----------------------------------------------------
@@ -1798,8 +1829,60 @@ async function frontDoor(browser, base) {
     await page.evaluate(() => window.app.menu.close());
     await page.keyboard.press('KeyJ');
     await inState(page, 'JUKEBOX');
-    await context.close();
     log('title screen: a click is a click, whatever the arrow keys say');
+
+    // a whole table is skipped before anybody has a score: there are other events
+    const begin = (first, second) => page.evaluate(async ([a, b]) => {
+        const { app } = window;
+        const { DISCIPLINES } = await import('/js/disciplines/registry.js');
+        app.lobby.players = ['vroni', 'xaver'].map((look, i) => ({ id: `p${i}`, name: ['ANNA', 'BEN'][i], look, sponsor: app.sponsors[i], promille: 0 }));
+        app.startTournament([DISCIPLINES[a], DISCIPLINES[b]]);
+        app.tournament.skipPlayer();
+        app.showNextTurn();
+    }, [first, second]);
+    await begin(2, 3);
+    assert.deepEqual([await state(page), await page.evaluate(() => window.app.tournament.eventNumber)], ['BREAK', 2]);
+    await page.evaluate(() => { window.app.tournament.skipPlayer(); window.app.showNextTurn(); });
+    assert.deepEqual([await state(page), await tabOf(page)], ['LOBBY', 'null'], 'nobody wants anything: then not');
+    log('nobody wants the first event: on to the next one');
+
+    // a tournament, and then somebody closes the window
+    await title();
+    assert.equal(await tabOf(page), 'null');
+    await begin(0, 1);
+    const written = await tabOf(page);
+    const closed = async () => {
+        await page.reload();
+        await page.waitForFunction(() => window.app?.isLoaded, null, { timeout: 15000 });
+        await sleep(200);
+    };
+    await closed();
+    await shot(page, '81_boot_with_tab');
+    await page.keyboard.press('Space', { delay: 50 });
+    await inState(page, 'START_SCREEN');
+    await sleep(400);
+    await shot(page, '82_title_with_tab');
+    await page.keyboard.press('KeyN'); // somebody else wants to play; that alone tears up nothing
+    await inState(page, 'LOBBY');
+    assert.deepEqual([await tabOf(page), await page.evaluate(() => window.app.lobby.players.length)], [written, 0]);
+    await title();
+    await click(110, 152);
+    await inState(page, 'PLAYING');
+    assert.deepEqual([await tabOf(page), await page.evaluate(() => window.app.runner.player.name)], [written, 'BEN']);
+    await sleep(300);
+    await page.keyboard.press('Escape'); // and now it is really over
+    await sleep(400);
+    await click(250, 108);
+    await sleep(400);
+    await shot(page, '83_closing_time');
+    await click(225, 108);
+    await inState(page, 'LOBBY');
+    assert.equal(await tabOf(page), 'null');
+    await closed();
+    await page.keyboard.press('Space', { delay: 50 });
+    await inState(page, 'INTRO');
+    log('the tab: closed in the middle, taken up again, paid');
+    await context.close();
 }
 
 const server = await serve();

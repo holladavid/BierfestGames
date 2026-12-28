@@ -1,5 +1,5 @@
 import { rgb } from '../../render/palette.js';
-import FairRun from './FairRun.js';
+import FairRun, { memory } from './FairRun.js';
 import { COACH } from './coach.js';
 import { TRICKS, TRICK_TEXTS } from './tricks.js';
 
@@ -10,6 +10,7 @@ export default {
     short: 'RUN',
     title: 'THE FAIR RUN',
     chase: true,       // the last one of the overall table starts first
+    memory,            // the course of this evening, and whose shadow runs along
     rules: [
         { text: 'HOLD [A] = RUN. LET GO = REST', color: '#CCCCCC' },
         { text: '[B] = JUMP. WHAT WALKS: LET IT', color: '#00FF49' },

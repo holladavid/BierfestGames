@@ -44,6 +44,11 @@ export const stainsOf = ({ hits, stitches, slips }) => Math.min(STAINS.most, Mat
  */
 let evening = null;
 const newEvening = () => ({ seed: 1 + Math.floor(Math.random() * 100000), ghost: null, field: [] });
+/** For the tab (core/SavedGame.js): whoever has yet to run shall meet the same drunks after an empty battery. */
+export const memory = {
+    take: () => evening,
+    give: (kept) => { evening = Number.isFinite(kept?.seed) && Array.isArray(kept.field) ? kept : null; }
+};
 
 /** One run across the whole fair. The rules are in Runner.js, the way is in course.js. */
 export default class FairRun extends DisciplineRun {

@@ -87,6 +87,7 @@ Alles, was Text trägt, ist ein Gegenstand aus dem Zelt. Die Bauteile stehen in 
 | Tasten | Bierdeckel | `drawMat()` |
 | Was gespielt wird | Bierdeckel auf der Tafel des Wirts. Was nicht gespielt wird, steht nur mit Kreide da: `drawIcon()` mit `CHALK` | `ui/ProgrammeScreen.js` |
 | Abrechnung | Striche auf dem Bierdeckel | `drawTally()` |
+| Ein Turnier, das noch nicht zu Ende ist | Der offene Deckel: *Your tab is still open.* Ein Strich für jede Disziplin, und wer alles draufsteht | `drawTab()` in `ui/TitleScreen.js` |
 | Getränke | Glas, Krug, Dose, Schöpflöffel: Der Inhalt bleibt waagrecht, egal wie man sie hält | `drawVessel()` in `athlete/drinks/vessels.js` |
 | Knopfleiste unten | ein Regalbrett | `drawShelf()`, `drawShelfHint()` |
 | Gesprochenes | Sprechblase | `bubble()` in `js/shared/tent/pixelMaps.js` |

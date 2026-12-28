@@ -67,6 +67,7 @@ export default {
     },
     promille: -0.1,              // what a run does to the blood: above 0 only where somebody drinks
     counts: 2,                   // optional: how often its scores count in the overall table; for a finale
+    memory: { take, give },      // optional: what all turns of an evening share, as plain data; it is on the tab (core/SavedGame.js) and comes back after an empty battery
     needs: ['strength', 'stamina', 'balance'], // what it is about, of TRAITS in shared/promille.js
     party: 'bier_her',           // optional: the song for a good result, instead of the waltz
     tricks: {},                  // optional: what the figures' tricks do here (section 7)

@@ -14,7 +14,7 @@ import { drawGetReady } from '../shared/Overlays.js';
 import { hitPractice } from '../shared/training/PracticeCard.js';
 import { drawEventTable, drawOverallTable, writingTime } from '../ui/Standings.js';
 import { ANNOUNCEMENTS, playAnnouncement } from '../shared/inn/announcements.js';
-import { playChalk } from '../shared/inn/sounds.js';
+import { playChalk, playDeal } from '../shared/inn/sounds.js';
 import ScoringScreen from '../ui/ScoringScreen.js';
 import VictoryPodium from '../ui/VictoryPodium.js';
 import BreakScreen from '../ui/BreakScreen.js';
@@ -29,6 +29,7 @@ import Tournament from './Tournament.js';
 import Programme from './Programme.js';
 import Training from './Training.js';
 import Records from './Records.js';
+import SavedGame from './SavedGame.js';
 import { reportError } from './ErrorBanner.js';
 import { drawText } from '../render/PixelFont.js';
 import Transition from '../render/Transition.js';
@@ -39,6 +40,14 @@ import { drawFullScreenTip, homeScreenCard } from '../ui/fullScreenHelp.js';
 
 /** What is to be heard from the little house while the game is paused. */
 const FROM_THE_HOUSE = ['OCCUPIED!', 'NO PAPER!!', 'WHO TOOK THE LIGHT?', 'IS IT MY TURN?', 'THERE IS A GOOSE IN HERE!'];
+
+/** For whoever only has to catch a bus. */
+const GO_ON_LATER = 'THIS WIPES THE TAB. TO GO ON LATER, JUST CLOSE THE GAME.';
+
+/** Where the tab is written, and what is on it then: the place at which they carry on (SavedGame.js). */
+const RESUMED_AT = {
+    [STATES.PLAYING]: 'turn', [STATES.BREAK]: 'turn', [STATES.JUDGES_SCORING]: 'judges', [STATES.SUMMARY]: 'standings', [STATES.PODIUM]: 'ceremony'
+};
 
 /** A letter on its own: with Ctrl or Cmd it belongs to the browser. */
 const isPlain = (e) => !e.ctrlKey && !e.metaKey && !e.altKey;
@@ -75,11 +84,14 @@ class App {
             if (previous === STATES.PROGRAMME) this.programmeScreen.leave();
             if (previous === STATES.JUDGES_SCORING) this.scoringScreen.leave();
             if (next !== STATES.INTRO) this.transition.start(); // the intro has blinds of its own
+            if (RESUMED_AT[next] && !this.training.active) this.savedGame.save(this.tournament, RESUMED_AT[next]);
         };
         this.tournament = new Tournament();
         this.records = new Records(browserStorage());
         this.training = new Training(DISCIPLINES, browserStorage());
         this.programme = new Programme(DISCIPLINES, browserStorage());
+        this.savedGame = new SavedGame({ storage: browserStorage(), disciplines: DISCIPLINES, sponsors: () => this.sponsors });
+        this.tab = null;         // what the title screen says of it: SavedGame.peek()
         this.menu = new OverlayMenu(this.renderer, this.synth, this.input);
         this.resumeTimer = 0; // short "get ready" after closing the pause menu
 
@@ -125,8 +137,8 @@ class App {
                 return true;
             }
             if (this.stateMachine.currentState !== STATES.START_SCREEN) return false;
-            // one of the small signs, or anywhere else: the big one, whatever the arrow keys have chosen
-            this.openFromTitle(this.title.signAt(vx, vy) ?? 'signup');
+            // one of the other signs, or anywhere else: the big one, whatever the arrow keys have chosen
+            this.openFromTitle(this.title.signAt(vx, vy) ?? this.title.main);
             return true;
         };
 
@@ -141,7 +153,8 @@ class App {
                 } else if (this.isLoaded) { // wait for explicit user input once loading hits 100%
                     this.synth.resume();
                     this.synth.playConfirmSFX();
-                    this.stateMachine.transitionTo(STATES.INTRO);
+                    // nobody who wants to go on with it has to see the show again
+                    this.stateMachine.transitionTo(this.tab?.fresh ? STATES.START_SCREEN : STATES.INTRO);
                 }
             },
             render: () => {
@@ -178,7 +191,8 @@ class App {
                     { label: 'TENT POLES', state: 'STANDING', done: true },
                     { label: 'BEER', state: 'COLD', done: progress >= 0.5 && !this.sendAgain, not: 'STILL IN TOWN' },
                     { label: 'BRASS BAND', state: 'NEARLY IN TUNE', done: progress >= 1 },
-                    { label: '3 JUDGES', state: 'BRIBED', done: this.sponsors.length > 0, not: 'NOBODY PAYS THEM' }
+                    { label: '3 JUDGES', state: 'BRIBED', done: this.sponsors.length > 0, not: 'NOBODY PAYS THEM' },
+                    ...(this.tab ? [{ label: 'YOUR TAB', state: 'STILL OPEN', done: true }] : [])
                 ];
                 checks.forEach((chk, i) => {
                     const y = 70 + i * 9;
@@ -353,7 +367,9 @@ class App {
 
         this.stateMachine.registerState(STATES.START_SCREEN, {
             onEnter: () => {
-                this.title.enter();
+                this.tab = this.savedGame.peek();
+                this.title.enter(this.tab);
+                if (this.tab) playDeal(this.synth, 1);
                 this.playTitleMusic();
             },
             update: (dt, input) => {
@@ -491,13 +507,15 @@ class App {
                     this.podium.exitAction = null;
                     this.confirmRematch();
                 } else if (this.podium.exitAction === 'LOBBY') {
-                    this.stateMachine.transitionTo(STATES.LOBBY);
+                    this.endTournament();
                 }
+                if (this.podium.phase === 'CELEBRATE' && this.savedGame.isOpen) this.savedGame.clear(); // everybody has seen it
             },
             render: () => this.podium.render()
         });
 
         // Assets & System Ready! Activate Press Start Prompt on BOOT Screen
+        this.tab = this.savedGame.peek();
         this.isLoaded = true;
     }
 
@@ -556,7 +574,7 @@ class App {
     /** The letters on the small signs of the title screen. */
     initTitleShortcuts() {
         window.addEventListener('keydown', (e) => {
-            const sign = { KeyI: 'intro', KeyJ: 'jukebox', KeyT: 'training' }[e.code];
+            const sign = { KeyI: 'intro', KeyJ: 'jukebox', KeyT: 'training', ...(this.title.tab && { KeyN: 'signup', KeyC: 'carry' }) }[e.code];
             if (!sign || !isPlain(e) || this.menu.isOpen || this.stateMachine.currentState !== STATES.START_SCREEN) return;
             e.preventDefault();
             this.synth.resume();
@@ -567,7 +585,29 @@ class App {
     /** SIGN UP, or one of the small signs below it. */
     openFromTitle(sign) {
         this.synth.playConfirmSFX();
-        this.stateMachine.transitionTo({ signup: STATES.LOBBY, training: STATES.TRAINING, jukebox: STATES.JUKEBOX, intro: STATES.INTRO }[sign]);
+        if (sign === 'carry' && this.carryOn()) return;
+        this.stateMachine.transitionTo({ signup: STATES.LOBBY, training: STATES.TRAINING, jukebox: STATES.JUKEBOX, intro: STATES.INTRO }[sign] ?? STATES.LOBBY);
+    }
+
+    /** The tab is still open: the tournament goes on where it was. False if there is nothing to go on with. */
+    carryOn() {
+        const game = this.savedGame.load();
+        if (!game) return false;
+        const { stage, state, memory } = game;
+        this.training.leave();
+        this.musicPlayer.stop();
+        this.tournament.resume(state);
+        this.tournament.event.memory?.give(memory);
+        this.lobby.players = state.players; // and they are in the sign-up book again
+        if (stage === 'turn') this.startTurn();
+        else this.stateMachine.transitionTo(Object.keys(RESUMED_AT).find((name) => RESUMED_AT[name] === stage));
+        return true;
+    }
+
+    /** It is over, or has been called off: the tab is torn up, and it is back to the book. */
+    endTournament() {
+        this.savedGame.clear();
+        this.stateMachine.transitionTo(STATES.LOBBY);
     }
 
     /** Training: another go at once, or back to the slate. */
@@ -773,7 +813,7 @@ class App {
         const several = this.tournament.events.length > 1;
         this.menu.open({
             title: 'CLOSING TIME?',
-            note: several ? 'ALL SCORES ARE WIPED, BACK TO THE SIGN-UP BOOK' : 'THE SCORES ARE WIPED, BACK TO THE SIGN-UP BOOK',
+            note: this.savedGame.isOpen ? GO_ON_LATER : several ? 'ALL SCORES ARE WIPED, BACK TO THE SIGN-UP BOOK' : 'THE SCORES ARE WIPED, BACK TO THE SIGN-UP BOOK',
             caller: { who: 'host', says: 'AND WHO PAYS FOR ALL THIS?' },
             options: [
                 { label: 'ONE MORE ROUND', run: back },
@@ -782,7 +822,7 @@ class App {
                     bad: true,
                     run: () => {
                         this.tournament.abortEvent();
-                        this.stateMachine.transitionTo(STATES.LOBBY);
+                        this.endTournament();
                     }
                 }
             ],
@@ -842,17 +882,17 @@ class App {
     /** B on the tables. With events still to come this ends the tournament, so ask. */
     leaveStandings() {
         if (!this.tournament.hasNextEvent) {
-            this.stateMachine.transitionTo(STATES.LOBBY);
+            this.endTournament();
             return;
         }
         const left = this.tournament.events.length - this.tournament.eventNumber;
         this.menu.open({
             title: 'CLOSING TIME?',
-            note: `${left} ${left === 1 ? 'EVENT' : 'EVENTS'} STILL TO PLAY`,
+            note: `${left} ${left === 1 ? 'EVENT' : 'EVENTS'} STILL TO PLAY.${this.savedGame.isOpen ? ' TO DO SO LATER, JUST CLOSE THE GAME.' : ''}`,
             caller: { who: 'host', says: 'BUT THE ROAST IS NOT EVEN OUT YET!' },
             options: [
                 { label: 'NO, STAY', run: () => {} },
-                { label: 'END IT', run: () => this.stateMachine.transitionTo(STATES.LOBBY), bad: true }
+                { label: 'END IT', run: () => this.endTournament(), bad: true }
             ]
         });
     }
@@ -946,8 +986,11 @@ class App {
             this.startTurn();
         } else if (this.tournament.finishedEvents > 0) {
             this.stateMachine.transitionTo(STATES.SUMMARY);
+        } else if (this.tournament.hasNextEvent) { // nobody wanted this one, and nobody has a score yet: there are others
+            this.tournament.nextEvent();
+            this.startTurn();
         } else {
-            this.stateMachine.transitionTo(STATES.LOBBY); // everybody was skipped
+            this.endTournament(); // everybody was skipped
         }
     }
 

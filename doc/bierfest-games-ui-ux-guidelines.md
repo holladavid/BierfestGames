@@ -140,7 +140,8 @@ All physical input devices map onto four virtual actions with edge detection (`i
 ### Pause, Skip, Abort, Rematch
 * `PAUSE` works while playing and while the judges score. Hiding the tab or turning the phone upright pauses too.
 * The pause menu offers **Resume** (preselected), **Skip Player** (**Skip Duel** where two are playing, **Skip Table** for a whole table; only while a run is unfinished) and **Abort Event** (`END GAME` when there are several events). Resuming mid-run counts in for 1.5 s.
-* With several events, leaving early (**Abort**, or **Sign-Up** on a table) asks `CLOSING TIME?`.
+* With several events, leaving early (**Abort**, or **Sign-Up** on a table) asks `CLOSING TIME?`, and says that nobody has to do that who only wants to go on later: closing the game is enough.
+* **The tab** (`js/core/SavedGame.js`): on entering a turn, the judges, a table or the prize-giving the tournament is written to the browser. While there is one, the title screen shows it on a beer mat, the big sign says `CARRY ON` (and so does a tap anywhere), a smaller one `NEW SIGN-UP` (`N`), and the first screen leads there without the intro. After twelve hours it is the other way round: the big sign is for signing up, `CARRY ON` (`C`) the smaller one. Signing up tears up nothing yet; that takes a new tournament, `END IT`, or the end of the prize-giving. A turn that was being played starts again.
 * **Skip**, **Abort** and **Rematch** ask first, with the harmless answer preselected. A tap on a result screen only ever means "continue".
 * In training the menu offers **Resume**, **Start Over** and **Enough**, and asks nothing: there is nothing to lose.
 * A new menu ignores input for `0.25s`, so the press that opened it cannot pick an option.

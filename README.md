@@ -47,6 +47,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 * **Boot Loader:** centered, TOS-style (`SYSTEM REVISION v0.8.0`), with checks (beer: cold, judges: bribed) and a 20-block bar. The title screen has three small boards to click, **`TRAINING [T]`**, **`MUSIC BOX [J]`** and **`INTRO [I]`**, which taps the first keg once more, and the announcements running past, and the waltz plays on from the intro.
 * **8-Player Pass-and-Play Lobby:** the sixteen figures hang on a wall of old photographs, and only the chosen one has colour; 2x4 roster with mini flags; behind the highlighted figure stands the place its story talks about, from the circus to the bus stop, moving with the music; the figure brings its name, and `RENAME` opens a German QWERTZ keyboard if wanted (up to 10 characters, umlauts, `ß` and spaces), direct canvas hitboxes, optional `START!` return menu, `CROSS OUT` with a red pencil, a way back to the title (`< TITLE` or `Esc`), live 9-bit palette swap, big waving sponsor flags, each crest a joke on the name (a grin, cloned sheep, a glued elk, a soft-boiled egg), Chorus-start looping anthem preview, and a real **8-band FFT equalizer**.
 * **A Feast That Fits the Evening:** after the sign-up the innkeeper hangs up his slate. A **short feast** (chosen unless you want something else) is two events and the finale; a fly draws them by sitting down, because she is the only one in the village who has never been bribed. The **whole feast** is everything there is, and **your choice** is whatever beer mats you put down. The slate says how long it will take with so many people. Whoever has played an event before gets a shorter rules card, with their own best to beat.
+* **Your Tab Is Still Open:** the tournament is written down after every turn, in the browser of the device that plays. An empty battery, a phone call or a closed window costs nobody more than the turn that was being played: the title screen has a beer mat with everybody on it, a stroke for every event, and whose turn it is, and `CARRY ON` goes on from there, down to who is behind the tent and which drunks are in the way at the Fair Run. The tab is torn up after the prize-giving, or with `END IT`.
 * **Event 1 — Chug Siphon (*Trichter-Exen*):** on the stage of the tent, between two maypoles, the guests' table on the left, *Die Blechschädel* on the right.
   * The tent counts in: *Oans, zwoa, drei, g'suffa!* Then `A` and `B` in turn: red is swallowing (`WAIT`), green is the moment to tap, and tapping in the red ends in coughing (`1.25s`). **You drink a song:** every gulp plays the next note of *Trink, trink, Brüderlein trink* and is as long as that note, and a long note is a big gulp.
   * The band moves to what you drink: a clean run is a whole song, a cough sends it back to the start of its line.
@@ -235,7 +236,7 @@ bierfest-games/
 ├── tools/                            # Zero-dependency Node generators: music, icons
 ├── js/
 │   ├── audio/                        # Ym2149, YmReplayer + instruments (music), MusicPlayer, ChiptuneSynth (effects)
-│   ├── core/                         # App, Tournament, Programme, Training, Records, StateMachine, GameLoop, AssetLoader, fetchJson, FullScreen, ErrorBanner
+│   ├── core/                         # App, Tournament, SavedGame, Programme, Training, Records, StateMachine, GameLoop, AssetLoader, fetchJson, FullScreen, ErrorBanner
 │   ├── disciplines/                  # registry, DisciplineRunner, DisciplineRun, one folder per event
 │   ├── input/                        # UnifiedInput.js
 │   ├── render/                       # AtariRenderer, view (wide screens), PixelFont + glyphs, Picture + painted, Transition, palette, light (the same things by night), raster (shadows and glow made of dots)
@@ -267,7 +268,6 @@ bierfest-games/
 
 ## What's Next (Roadmap)
 
-* **A tournament that survives an empty battery:** saved after every turn
 * Whatever real evenings on real phones turn up, and what [does not quite fit in yet](./doc/bierfest-games-dorfkolorit.md#12-noch-nicht-aus-einem-guss) (the list is empty just now)
 * GitHub Pages, and playable without a network
 * Another discipline, but only after an evening with real people
