@@ -14,9 +14,10 @@ import { WRITTEN, drawSlate, reads } from './inn/slate.js';
 
 /**
  * Rules before a turn, so whoever takes the phone knows who and what. Below them the
- * player's own trick (shared/athlete/perks.js), if it counts in this event.
+ * player's own trick (shared/athlete/perks.js), if it counts in this event. With `bests` it is the short
+ * card: two lines in large letters for somebody who has played it before, and what there is to beat.
  */
-export function drawRulesCard(ctx, { player, heading, title, rules, perk = null, mobile, blink, time = 0, houseRule = 0 }) {
+export function drawRulesCard(ctx, { player, heading, title, rules, bests = null, perk = null, mobile, blink, time = 0, houseRule = 0 }) {
     const accent = player.sponsor?.ui_accent || '#FFDB00';
     board(ctx, 30, 40, 260, 137);
     chalkDust(ctx, 30, 40, 260, 137);
@@ -36,11 +37,16 @@ export function drawRulesCard(ctx, { player, heading, title, rules, perk = null,
     ctx.font = 'bold 8px monospace';
     drawText(ctx, `${heading}: ${title}`, 42, 71, 186);
 
-    ctx.font = '7px monospace';
+    ctx.font = bests ? 'bold 8px monospace' : '7px monospace';
     rules.forEach((rule, i) => {
         ctx.fillStyle = rule.color;
-        drawText(ctx, rule.text, 42, 85 + i * 11, 186);
+        drawText(ctx, rule.text, 42, bests ? 88 + i * 13 : 85 + i * 11, bests ? 178 : 186);
     });
+    if (bests) {
+        ctx.font = '7px monospace';
+        ctx.fillStyle = '#AAAAAA';
+        drawText(ctx, `YOU KNOW THE REST. BEAT YOUR ${bests[0]}!`, 42, 118, 178);
+    }
 
     const [number, ...order] = HOUSE_RULES[houseRule % HOUSE_RULES.length];
     drawNote(ctx, 196, 135, 88, 29);

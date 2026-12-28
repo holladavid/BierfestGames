@@ -1,4 +1,5 @@
 import { rgb } from '../../render/palette.js';
+import { drawn } from '../../render/phases.js';
 import { view } from '../../render/view.js';
 import { box } from '../../render/woodwork.js';
 import { drawCrate } from '../../shared/athlete/footing.js';
@@ -7,7 +8,7 @@ import { FIREMEN, HOST_LOOK } from '../../shared/athlete/looks.js';
 import { drawWaldi } from '../../shared/Waldi.js';
 import { LIMIT } from './Bout.js';
 import { drawCowbell } from './effects.js';
-import { FLOOR, SEATS, drawPretzel, drawn, ease, part } from './stage.js';
+import { FLOOR, SEATS, drawPretzel, ease, part } from './stage.js';
 import { firemanReacts, hostReacts } from './trickPoses.js';
 
 // Everybody at the table who does not pull: the innkeeper as referee, whose Mass is the clock, the

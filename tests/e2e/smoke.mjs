@@ -83,6 +83,7 @@ async function tapStart(page) {
         const { menu, stateMachine, lobby: room } = window.app;
         const middle = (r) => [r.x + r.w / 2, r.y + r.h / 2];
         if (menu.isOpen) return middle(menu.buttonRect(menu.index));
+        if (stateMachine.currentState === 'PROGRAMME') return [160, 189];
         if (stateMachine.currentState !== 'LOBBY') return [160, 100];
         if (room.mode === 'NEXT') return [60 + 100 * room.nextChoice, 136];
         return [290, 189]; // PICK
@@ -941,6 +942,38 @@ async function landscapeTournament(browser, base) {
     await shot(page, '04_lobby_full');
     await tapCanvas(page, 260, 136); // START!
 
+    // the slate: a short feast unless somebody wants more; the fly takes about three seconds to choose
+    await inState(page, 'PROGRAMME');
+    assert.equal(await song(page), 'funiculi', 'the tune of the desk goes on');
+    await page.waitForFunction(() => window.app.programmeScreen.sat === 2);
+    await sleep(400);
+    await assertPictureFree(page, 'slate');
+    await shot(page, '04b_slate_short');
+    const feast = () => page.evaluate(() => [window.app.programme.kind, window.app.programme.events.length]);
+    assert.deepEqual(await feast(), ['short', 3]);
+    await tapCanvas(page, 270, 189); // ASK HER AGAIN
+    assert.equal(await page.evaluate(() => window.app.programmeScreen.sat), 0);
+    await tapCanvas(page, 260, 70); // YOUR CHOICE
+    await tapCanvas(page, 293, 110); // no finale, and then it is back
+    assert.deepEqual(await feast(), ['own', 2]);
+    await sleep(300);
+    await shot(page, '04c_slate_own');
+    await tapCanvas(page, 293, 110);
+    assert.deepEqual(await feast(), ['own', 3]);
+    await tapCanvas(page, 50, 189); // SIGN-UP: somebody has come late
+    await inState(page, 'LOBBY');
+    await sleep(400);
+    await tapCanvas(page, 260, 136);
+    await inState(page, 'PROGRAMME');
+    assert.deepEqual(await feast(), ['short', 3]);
+    await sleep(600);
+    await tapCanvas(page, 160, 70); // WHOLE FEAST
+    await sleep(700);
+    await shot(page, '04d_slate_whole');
+    assert.deepEqual(await feast(), ['whole', 7]);
+    await tapStart(page);
+    log('the slate: short, whole, or what you like');
+
     for (let turn = 0; turn < PLAYERS; turn++) {
         await playTurn(page, { pauseOnce: turn === 0, shots: turn === 0 });
         log(`turn ${turn + 1}/${PLAYERS} done`);
@@ -1100,10 +1133,16 @@ async function landscapeTournament(browser, base) {
     await inState(page, 'LOBBY');
     log('rematch asks first; a tap leaves the ceremony for the lobby');
 
-    // New tournament: sober again; skip one player, then abort
+    // New tournament: a short feast this time, sober again, and nobody has to read everything; skip one player, then abort
     await sleep(500);
     await tapCanvas(page, 260, 136);
+    await inState(page, 'PROGRAMME');
+    await sleep(600);
+    await tapStart(page);
     await inState(page, 'PLAYING');
+    assert.deepEqual(await page.evaluate(() => [window.app.tournament.events.length, window.app.runner.heading, window.app.runner.rules.rules.length]), [3, 'EVENT 1/3', 2]);
+    await sleep(300);
+    await shot(page, '16_short_card');
     assert.ok(await page.evaluate(() => window.app.lobby.players.every((p) => p.promille === 0)),
         'promille not reset for a new tournament');
     if (PLAYERS > 1) {
@@ -1202,7 +1241,23 @@ async function desktopKeyboard(browser, base) {
     await key('ArrowRight');
     await key('ArrowRight'); // ADD -> DEL -> START!
     await key('Space', 700);
+    await inState(page, 'PROGRAMME');
+    await key('ArrowRight');
+    await key('ArrowRight'); // SHORT -> WHOLE -> YOUR CHOICE
+    await key('ArrowDown');
+    await key('ArrowLeft'); // once round to the finale
+    await key('Space'); // no
+    assert.deepEqual(await page.evaluate(() => [window.app.programme.kind, window.app.programme.events.map(({ counts = 1 }) => counts)]), ['own', [1, 1]]);
+    await shot(page, '30b_desktop_slate');
+    await key('Escape'); // back to the book, and again: it is remembered
+    await inState(page, 'LOBBY');
+    await key('Space', 700);
+    await inState(page, 'PROGRAMME');
+    await key('ArrowLeft');
+    assert.deepEqual(await page.evaluate(() => [window.app.programme.kind, window.app.programme.events.length]), ['own', 2]);
+    await key('Space', 700);
     await inState(page, 'PLAYING');
+    assert.equal(await page.evaluate(() => window.app.runner.heading), 'EVENT 1/2');
     await key('Space');
     await key('Escape');
     assert.ok(await page.evaluate(() => window.app.menu.isOpen), 'Escape does not pause');

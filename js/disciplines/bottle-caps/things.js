@@ -1,4 +1,5 @@
 import { rgb } from '../../render/palette.js';
+import { drawn } from '../../render/phases.js';
 import { box } from '../../render/woodwork.js';
 import { drawGrandpasBack, drawSleepingArm, drawSleepingHead } from '../../shared/tent/grandpa.js';
 import { drawTheHen } from '../../shared/tent/tableLife.js';
@@ -8,8 +9,6 @@ import { EDGE, disc, project } from './perspective.js';
 // What lies, stands, snores and walks on the table, and the caps between all of that. Every drawing
 // stands on the point of the table that project() gives.
 
-const PHASES = 12;
-export const drawn = (seconds) => Math.floor(seconds * PHASES + 1e-6) / PHASES;
 const flip = (time, rate) => Math.floor(time * rate) % 2;
 
 function stamp(ctx, rows, x, y, colours, turned = false) {

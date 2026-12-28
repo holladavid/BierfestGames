@@ -15,7 +15,6 @@ export const ENDS = [-16, STAGE.width + 16]; // of the table, on a wide screen
 const STANDS = 143;             // what stands on it stands there
 const BELT = 30;                // px from the ground to the belt, for a plain figure
 
-export const drawn = (seconds) => Math.floor(seconds * 12 + 1e-6) / 12;
 /** The ground under somebody who sits there: everybody's belt is behind the edge. */
 export const floorOf = (look) => TOP + BELT + look.build.legs;
 

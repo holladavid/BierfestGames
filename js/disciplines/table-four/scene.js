@@ -1,10 +1,11 @@
+import { drawn } from '../../render/phases.js';
 import { STAGE, view } from '../../render/view.js';
 import { box } from '../../render/woodwork.js';
 import { lipOf } from '../../shared/athlete/drinks/vessels.js';
 import { drawPeeper } from '../../shared/tent/tableLife.js';
 import { drawCompany, drawSpeech, drawVessels } from './company.js';
 import { guestBy } from './guests.js';
-import { ENDS, ME, drawTable, drawThings, drawn, standing } from './table.js';
+import { ENDS, ME, drawTable, drawThings, standing } from './table.js';
 import { DOES } from './Toast.js';
 import { drawTrick, trickTalk } from './trickViews.js';
 

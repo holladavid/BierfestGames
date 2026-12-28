@@ -1,5 +1,6 @@
 import { inLight, litStyle } from '../../render/light.js';
 import { rgb } from '../../render/palette.js';
+import { drawn } from '../../render/phases.js';
 import { plate } from '../../render/plate.js';
 import { box, grainAt } from '../../render/woodwork.js';
 import { athleteSheet } from '../../shared/athlete/sheet.js';
@@ -19,7 +20,6 @@ import { disc, lettering, line } from './stalls.js';
 export const LANE = 177;
 const BACK = 159;
 const flip = (time, pace) => Math.floor(time * pace) % 2;
-const drawn = (time) => Math.floor(time * 12) / 12;
 const ease = (p) => p * p * (3 - 2 * p);
 
 /** 0: back at the stalls, 1: on the lane. `p` is roundOf(): in the way from 0 to `busy`. */

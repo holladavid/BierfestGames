@@ -1,9 +1,10 @@
 import { leanAt, leaning } from '../../render/leaning.js';
 import { box } from '../../render/woodwork.js';
 import { rgb } from '../../render/palette.js';
+import { drawn } from '../../render/phases.js';
 import { drawFrontFigure } from '../../shared/athlete/front.js';
 import { stanceAt } from '../../shared/promille.js';
-import { FLOOR, SEAT, SEATS, STRAP, drawn, ease, part } from './stage.js';
+import { FLOOR, SEAT, SEATS, STRAP, ease, part } from './stage.js';
 import { trickPose } from './trickPoses.js';
 
 // The two on their stools: what the hands, the back and the face do while they pull and breathe.

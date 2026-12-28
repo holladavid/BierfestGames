@@ -1,5 +1,5 @@
+import { drawn } from '../../render/phases.js';
 import { TRICKS } from './tricks.js';
-import { drawn } from './table.js';
 import { DOES } from './Toast.js';
 
 // What a trick does to whoever has it, and to the others at the table. The pictures that come with it are in trickViews.js;

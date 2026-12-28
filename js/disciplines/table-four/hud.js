@@ -1,5 +1,6 @@
 import { rgb } from '../../render/palette.js';
 import { drawText } from '../../render/PixelFont.js';
+import { drawn } from '../../render/phases.js';
 import { view } from '../../render/view.js';
 import { box, grain, piece } from '../../render/woodwork.js';
 import { VESSELS, drawVessel } from '../../shared/athlete/drinks/vessels.js';
@@ -8,7 +9,6 @@ import { drawMat } from '../../shared/inn/paper.js';
 import { getLook } from '../../shared/athlete/looks.js';
 import { drawBigVessel, drawCount } from './bigVessels.js';
 import { drawTheFly } from './fly.js';
-import { drawn } from './table.js';
 import { DOES } from './Toast.js';
 import { hopOf } from './trickPoses.js';
 

@@ -20,6 +20,38 @@ export function playStrike(synth, delay = 0) {
     });
 }
 
+/** The fly of the house takes off, on her way from one side to the other (`from`, `to`: -1 to 1). An octave above a real one: a phone would not know that there is a fly. */
+export function playBuzz(synth, from = -0.2, to = 0.2, seconds = 0.45) {
+    const now = at(synth, 0.05);
+    if (now === null) return;
+    const many = Math.max(3, Math.round(seconds / 0.05));
+    for (let i = 0; i < many; i++) {
+        const p = i / (many - 1);
+        synth.playTone(494 + Math.sin(i * 1.3) * 52 + p * 150, now + i * 0.05, 0.05, 0.13 - p * 0.055, 0, 'lead', null, 0, { echo: 0, pan: from + (to - from) * p });
+    }
+}
+
+/** So many beer mats are put on the table, one after the other. */
+export function playDeal(synth, many = 3, apart = 1 / 12) {
+    const now = at(synth, 0.04);
+    if (now === null) return;
+    for (let i = 0; i < many; i++) {
+        synth.playNoise(now + i * apart, 0.03, 0.26, null, 1500 + (i % 3) * 260, 'bandpass', 1.3);
+        synth.playTone(196 + i * 9, now + i * apart, 0.035, 0.2, 0, 'woodblock');
+    }
+}
+
+/** A heavy slate comes down on two ropes: they run over the beam, and `lands` seconds later it hangs. */
+export function playHang(synth, lands = 0.35) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    for (let i = 0; i < 6; i++) synth.playNoise(now + (i / 6) * lands, 0.04, 0.12 + i * 0.02, null, 700 + (i % 2) * 260, 'bandpass', 5);
+    synth.playDrum(96, now + lands, 0.16, 0.25, null, 'kick');
+    synth.playTone(147, now + lands, 0.09, 0.24, 0, 'woodblock');
+    synth.playNoise(now + lands, 0.05, 0.2, null, 520, 'bandpass', 1.4);
+    for (let i = 0; i < 7; i++) synth.playTone(330 - Math.abs(3 - i) * 22, now + lands + 0.14 + i * 0.035, 0.035, 0.09 - i * 0.008, 0, 'horn', null, 0, { echo: 0 }); // the ropes complain
+}
+
 /** Chalk on slate for so many seconds: strokes, now and then one that goes through your teeth. */
 export function playChalk(synth, delay = 0, seconds = 0.6) {
     const now = at(synth, delay);

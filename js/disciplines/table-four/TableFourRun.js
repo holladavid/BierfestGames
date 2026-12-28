@@ -4,6 +4,7 @@ import * as voices from '../../shared/tent/tentSounds.js';
 import * as trickSounds from '../../shared/trickSounds.js';
 import WarmUp from '../../shared/WarmUp.js';
 import { getLook } from '../../shared/athlete/looks.js';
+import { playBuzz } from '../../shared/inn/sounds.js';
 import { perkIdOf } from '../../shared/athlete/perks.js';
 import { whoShouts } from './company.js';
 import { ROUNDS, seating, sides, toastFor } from './evening.js';
@@ -286,7 +287,7 @@ export default class TableFourRun extends DisciplineRun {
             sounds.playCall(synth, guest);
             sounds.playServed(synth, guest.vessel);
             if (late) sounds.playMats(synth);
-            if (toast.plan.fly !== null) sounds.playBuzz(synth, toast.plan.fly);
+            if (toast.plan.fly !== null) playBuzz(synth, toast.plan.fly ? 0.2 : -0.2, 0.6);
             if (this.round >= TIPSTERS && !toast.asleep && toast.trick !== 'yodel') this.shoutFrom(hearsay(toast.plan.side), 0.55 + Math.random() * 0.25, 0.8);
             if (toast.asleep) sounds.playMumble(synth, 0.15);
         } else if (news === 'hic') {

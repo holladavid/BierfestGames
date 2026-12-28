@@ -74,6 +74,12 @@ Nach dem Start gelangt die Party-Gruppe in die Lobby. Das Spiel ist als **sequen
     *   Sobald ein Spieler auf einem Sponsor verweilt, lädt die Chiptune-Audio-Engine den jeweiligen Song und spielt ein kurzes, prägnantes **5-Sekunden-Intro-Sample** der Nationalhymne des Sponsors ab [26].
 4.  **Spieler hinzufügen:**
     *   Nach Bestätigung des Sponsors wird der Spieler in die Liste eingetragen, und Spieler 2 ist an der Reihe. Der gesamte Prozess wird wiederholt, bis alle Spieler registriert sind und das Turnier über den Start-Button freigegeben wird.
+5.  **Die Tafel des Wirts (`js/ui/ProgrammeScreen.js`):**
+    *   Nach `START!` hängt der Wirt eine Schiefertafel auf: *What will it be?* Drei Schilder, darunter für jede Disziplin ein Platz. Was gespielt wird, liegt als **Bierdeckel** da, alles andere steht nur mit Kreide. So sieht man auf einen Blick, was kommt, und liest keine Liste.
+    *   **Kurzes Fest** (vorausgewählt): Eine Fliege kommt herein und setzt sich zweimal hin, und wo sie sitzt, liegt ein Deckel. Dazu das Finale. `ASK HER AGAIN` lost neu aus. Was beim letzten Mal dran war, kommt nicht gleich wieder.
+    *   **Ganzes Fest:** alles, was es gibt. **Eigene Auswahl:** Deckel antippen; das geht auch direkt vom Kurzen oder Ganzen Fest aus. Der Browser merkt sie sich.
+    *   Darunter steht, wie lange es etwa dauert, gerechnet aus den Mitspielern und dem `takes` jeder Disziplin.
+    *   Links oben steht für jeden Angemeldeten ein Krug auf dem Regal, in den Farben seines Sponsors.
 
 ---
 

@@ -19,7 +19,7 @@ The system uses a highly modular **Three-Tier Architecture** implemented entirel
                                     v
        +-------------------------------------------------------+
        |                      LOGIC LAYER                      |
-       |  - Tournament State Machine (BOOT -> LOBBY -> PLAY)   |
+       |  - State Machine (BOOT -> LOBBY -> PROGRAMME -> PLAY)  |
        |  - Unified Input Controller (Gamepad, Keyboard, Touch)|
        |  - Modular Discipline Loader (Strategy Pattern)       |
        +----------------------------+--------------------------+

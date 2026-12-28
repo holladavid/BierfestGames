@@ -85,6 +85,7 @@ Alles, was Text trägt, ist ein Gegenstand aus dem Zelt. Die Bauteile stehen in 
 | Amtliches | Stempelabdruck; ein Weltrekord bekommt eine Urkunde mit Hopfenrand, auf der schon jemand sein Bier abgestellt hat | `drawPrint()`, `drawRecordCard()` |
 | Was ein Knopf gerade tut | ein Holzschild unter dem Fass; wird das **Fass golden, heißt das: jetzt** | `drawActionButtons()` mit `subs` und `calls` |
 | Tasten | Bierdeckel | `drawMat()` |
+| Was gespielt wird | Bierdeckel auf der Tafel des Wirts. Was nicht gespielt wird, steht nur mit Kreide da: `drawIcon()` mit `CHALK` | `ui/ProgrammeScreen.js` |
 | Abrechnung | Striche auf dem Bierdeckel | `drawTally()` |
 | Getränke | Glas, Krug, Dose, Schöpflöffel: Der Inhalt bleibt waagrecht, egal wie man sie hält | `drawVessel()` in `athlete/drinks/vessels.js` |
 | Knopfleiste unten | ein Regalbrett | `drawShelf()`, `drawShelfHint()` |
@@ -138,7 +139,7 @@ Wer schon da ist, wird wiederverwendet. Ein bekanntes Gesicht an einem neuen Ort
 | **Die Kuh** | Eröffnung, hinter dem Zelt, und im Training ganz (`tent/cow.js`) | Hat bezahlt. Beim Dosenstechen steht sie neben dem Anhänger und muht, wenn alle auf die Hupe warten. Wer ihr ein Bussi schickt, zu dem stellt sie sich auf den Anhänger, mit Blumenkranz, und holt sich ihres ab. Bei der Eröffnung sieht man, was vorne ist, hinter dem Zelt den Rest. Am Vormittag ist sie die Jury: Sie kaut, muht je nach Leistung, trägt bei einer sehr guten Blumen, und bei einer schlechten dreht sie sich um. |
 | **Das Eichhörnchen** | Startbild und Balken des Titelbilds (`ui/company.js`) | Es ist die Firma: Albhörnchen. Knabbert an einer Eichel und mischt sich nicht ein. |
 | **Die Katze** | auf der Ergebnistafel | Schläft. |
-| **Die Fliege** | Titelbild, Gästebuch, Regelkarte, Frau Hubers Brot, Tisch vier (`table-four/fly.js`) | Auf dem Titelbild hat sie einen Schwimmreifen. An Tisch vier sieht man sie zum ersten Mal aus der Nähe: Sie prüft die Bierdeckel, wäscht sich die Hände, und wenn es laut wird, setzt sie sich auf Opas Nase. Dort verscheucht sie keiner. |
+| **Die Fliege** | Titelbild, Gästebuch, Regelkarte, Frau Hubers Brot, Tisch vier (`table-four/fly.js`), die Tafel des Wirts; aus der Nähe `inn/fly.js` | Auf dem Titelbild hat sie einen Schwimmreifen. An Tisch vier sieht man sie zum ersten Mal aus der Nähe: Sie prüft die Bierdeckel, wäscht sich die Hände, und wenn es laut wird, setzt sie sich auf Opas Nase. Dort verscheucht sie keiner. Beim Kurzen Fest hat sie ein Amt: Wo sie sich hinsetzt, das wird gespielt. |
 | **Die Wespe** | In der Dose beim Dosenstechen (`can-stab/wasp.js`) | Bei jedem Bier ist eine. Sie hat einen Schwimmring dabei und ist damit die einzige Tankuhr im Dorf, die stechen kann. Ist die Dose voll, taucht sie mit Schnorchel. Bis die Dose platt ist, sitzt sie längst auf der nächsten. Niemand hat je eine Wespe verschluckt. |
 | **Zwei Spatzen** | Balken des Zelts | Fliegen auf, wenn es laut wird. |
 | **Kuckuck und Wolpertinger** | Uhr und Pfosten | Der eine verspottet Fehlschläge, der andere schaut zu. Hinter dem Zelt sieht man ab und zu seinen Schatten hüpfen, und beim Dosenstechen kommt er heraus: der Schatten ein Riese, er selbst so groß wie ein Brotlaib. |
@@ -172,6 +173,7 @@ Ein laufender Witz wird **weitergedreht, nicht wiederholt**: Jede neue Stelle er
 | **Das Kettenkarussell** | Auf dem Zaun steht *Splash zone*, dahinter stehen alle und schauen mit offenem Mund hinauf. Der Mann am Hebel hat den Rückwärtsgang gefunden, und die Musik fährt mit. Die Balalaikas kommen von den *3 Cheeses* auf dem Wagen daneben | Unten hängen alle beieinander ein und schunkeln, und jeder hat einen Schirm dabei. Auf dem Kirchturm ist der Wetterhahn eine Henne. |
 | **Das Gras hinter dem Ziel** | Da liegen alle, die schon da sind, unter karierten Tischdecken aus dem Festzelt. Die Feuerwehr bringt sie mit der Schubkarre | Auf jeder Decke ist noch der Ring von einem Masskrug. Alle atmen. |
 | **Der halbe Meter** | Die Wurst ist einen halben Meter lang, die Semmel nicht. Der Koch hält das andere Ende mit der Gabel | Der Koch kennt nur die lange: Wer sich nicht entscheidet, bekommt sie. |
+| **Bestechlich** | Beim Hochfahren heißt es: *3 judges: bribed.* Darum lost beim Kurzen Fest die Fliege aus: *She is honest.* Fragt man sie noch einmal, ist sie beleidigt | Bestochen ist jeder, nur sie nicht. Sie weiß nichts davon. |
 | **Der Bürgermeister** | Darf nicht gefüttert werden, muss kehren | Er kommt nie selbst ins Bild. |
 | **Das Unterdorf** | Hält seit vier Uhr das Tau fest, obwohl das Tauziehen vorbei ist | Es lässt nicht los. Lange hörte man nur von ihm, jetzt steht es vor der Jury und zieht. Beim Fingerhakeln schickt es seinen Schmied, der nur den kleinen Finger nimmt. Beim Volksfestlauf liegt das Tau quer über den Weg, und am Hau den Lukas steht der Schmied. Wer die Glocke gar nicht trifft, dem hilft er, mit einem Finger. |
 

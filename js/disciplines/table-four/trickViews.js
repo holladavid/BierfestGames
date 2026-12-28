@@ -1,9 +1,10 @@
+import { drawn } from '../../render/phases.js';
 import { box } from '../../render/woodwork.js';
 import { drawFrontFigure } from '../../shared/athlete/front.js';
 import { lipOf } from '../../shared/athlete/drinks/vessels.js';
 import { DIETER_LOOK } from '../../shared/athlete/looks.js';
 import { angel, billow, heart, ironLiver, nightcap, note, snoreBubble, sparks } from '../../shared/trickArt.js';
-import { ME, drawn, floorOf } from './table.js';
+import { ME, floorOf } from './table.js';
 import { DOES } from './Toast.js';
 import { BEATS, ease, echoOf, liftOf, part, showOf } from './trickPoses.js';
 import { CHARMED } from './tricks.js';

@@ -55,6 +55,10 @@ export default {
     rules: [                     // 1 to 4 lines
         { text: '1. HOLD [A] = LIFT, LET GO = SINK', color: '#CCCCCC' }  // fits up to 186px (about 46 characters)
     ],
+    brief: [                     // two lines in large letters for whoever has played it before: up to 178px, in a duel 104, at a table 126
+        { text: '[A] = LIFT. STAY AT THE CORD', color: '#00FF49' }
+    ],
+    takes: 40,                   // seconds for each player, from the card to the result: the slate of the innkeeper adds them up
     metric: { label: 'HOLD', unit: 's', decimals: 1, better: 'higher' },
     record: 32,                  // world record to beat until a player does better, in the metric's unit
     mistakes: 'SPILLS',          // what the judges call them

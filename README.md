@@ -46,6 +46,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
   * The regulars: one who sleeps through it all, a grandmother whose scarf gets longer and longer, feet in a tub with a duck, a Gamsbart the size of a broom, a child with a balloon, a dachshund under the *no dogs* sign who howls at the end of every phrase, two sparrows, a cow behind the canvas, a man with a snorkel in the rinsing tub, a cuckoo clock that mocks whoever misses the tap, and on wide screens a Wolpertinger that watches you.
 * **Boot Loader:** centered, TOS-style (`SYSTEM REVISION v0.8.0`), with checks (beer: cold, judges: bribed) and a 20-block bar. The title screen has three small boards to click, **`TRAINING [T]`**, **`MUSIC BOX [J]`** and **`INTRO [I]`**, which taps the first keg once more, and the announcements running past, and the waltz plays on from the intro.
 * **8-Player Pass-and-Play Lobby:** the sixteen figures hang on a wall of old photographs, and only the chosen one has colour; 2x4 roster with mini flags; behind the highlighted figure stands the place its story talks about, from the circus to the bus stop, moving with the music; the figure brings its name, and `RENAME` opens a German QWERTZ keyboard if wanted (up to 10 characters, umlauts, `ß` and spaces), direct canvas hitboxes, optional `START!` return menu, `CROSS OUT` with a red pencil, a way back to the title (`< TITLE` or `Esc`), live 9-bit palette swap, big waving sponsor flags, each crest a joke on the name (a grin, cloned sheep, a glued elk, a soft-boiled egg), Chorus-start looping anthem preview, and a real **8-band FFT equalizer**.
+* **A Feast That Fits the Evening:** after the sign-up the innkeeper hangs up his slate. A **short feast** (chosen unless you want something else) is two events and the finale; a fly draws them by sitting down, because she is the only one in the village who has never been bribed. The **whole feast** is everything there is, and **your choice** is whatever beer mats you put down. The slate says how long it will take with so many people. Whoever has played an event before gets a shorter rules card, with their own best to beat.
 * **Event 1 — Chug Siphon (*Trichter-Exen*):** on the stage of the tent, between two maypoles, the guests' table on the left, *Die Blechschädel* on the right.
   * The tent counts in: *Oans, zwoa, drei, g'suffa!* Then `A` and `B` in turn: red is swallowing (`WAIT`), green is the moment to tap, and tapping in the red ends in coughing (`1.25s`). **You drink a song:** every gulp plays the next note of *Trink, trink, Brüderlein trink* and is as long as that note, and a long note is a big gulp.
   * The band moves to what you drink: a clean run is a whole song, a cough sends it back to the start of its line.
@@ -104,7 +105,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 * **The Same Tent Everywhere:** in all events inside a hen walks up and down the table (and falls over when Hias does his trick), one guest sleeps nearest to the stage, a grandmother knits, the waitress squeezes through the aisle, Waldi looks out from under the cloth, shoes tap below it, and there are notes pinned to it (*Lost: teeth, still chewing*). While nothing happens on the stage somebody calls out what he thinks of it. How much there is room for depends on the screen.
 * **World Records:** every discipline has one; Chug Siphon's starts at `9.00 s`. A run that beats it is saved at once with name, figure, result, date and time, and gets a certificate with a border of hops, which Frau Huber stamps while *Ein Prosit* plays. The record to beat is on the rules card and in a corner during play. Records are kept in the browser of the device (`localStorage`, key `bierfest-games.records`); clearing the site's data resets them.
 * **Pause, Skip, Abort:** `Esc` / `P` / the `PAUSE` button (or switching away from the game) stops the clock. From there: resume (with a short count-in), skip the player (or the duel), or abort the event. Skip, abort and rematch ask first.
-* **Tournament & Promille:** everyone starts a tournament (`START!` in the lobby) at `0.0‰` and plays every registered discipline in turn. Promille only go up where somebody drinks (Chug Siphon and Can Stab: `+0.4‰`, the wheat beer of the Fair Run: `+0.5‰`, half of it with an iron liver); holding a Mass or pulling fingers sweats out `0.1‰`, and flicking caps changes nothing. A rematch carries it on, and going back to the lobby ends the tournament.
+* **Tournament & Promille:** everyone starts a tournament at `0.0‰` and plays what is on the innkeeper's slate, one event after the other. Promille only go up where somebody drinks (Chug Siphon and Can Stab: `+0.4‰`, the wheat beer of the Fair Run: `+0.5‰`, half of it with an iron liver); holding a Mass or pulling fingers sweats out `0.1‰`, and flicking caps changes nothing. A rematch carries it on, and going back to the lobby ends the tournament.
 * **Behind the Tent:** between two events everybody can have some of what they have brought along: sixteen favourite drinks, each with a scene of its own (Sepp keeps his in a chair leg, Gretl drinks standing on her head, Gertrud goes first), enough for three times a tournament. Promille make you stronger and tougher, and worse at balance and technique; the slate shows what the next one would change for the next event. Nobody has to: one tap leads straight on.
 * **Overall Table:** with two or more disciplines, each event's table is followed by the standings (judges' scores added up, the finale twice; a tie goes to whoever won more events), and the podium honours the overall ranking.
 * **16 Figures to Choose From:** 8 Bavarians in Lederhosen and 8 in Dirndl, each an oddball with a build, a clothing colour, a face and a trademark of its own. There are barrels, beanpoles, wardrobes and half pints (who get a crate of beer to stand on when the hose hangs too high): Sepp carries his chair on his back, Hias wears a cabbage, Toni sleeps behind her shades, a goat looks over Liesl's shoulder. The whole cast: [`doc/bierfest-games-characters.md`](./doc/bierfest-games-characters.md). Picked first in the lobby, never twice; the player takes over the figure's name. Seen again at the Stammtisch, in the tables, above the judges and on the podium.
@@ -154,7 +155,7 @@ See [`doc/bierfest-games-ui-ux-guidelines.md`](./doc/bierfest-games-ui-ux-guidel
 2. Start **Live Server** (configured in `.vscode/settings.json` for port **`5501`**).
 3. Open `http://127.0.0.1:5501` in your browser (or your machine's local IP with `:5501` on your phone).
 
-Add `?event=3` to the address to play only the third event, or `?event=3,1` for two of them in that order.
+Add `?event=3` to the address to play only the third event, or `?event=3,1` for two of them in that order, without being asked.
 
 ### Option 2: Vite Dev Server
 ```bash
@@ -234,12 +235,12 @@ bierfest-games/
 ├── tools/                            # Zero-dependency Node generators: music, icons
 ├── js/
 │   ├── audio/                        # Ym2149, YmReplayer + instruments (music), MusicPlayer, ChiptuneSynth (effects)
-│   ├── core/                         # App, Tournament, Training, Records, StateMachine, GameLoop, AssetLoader, fetchJson, FullScreen, ErrorBanner
+│   ├── core/                         # App, Tournament, Programme, Training, Records, StateMachine, GameLoop, AssetLoader, fetchJson, FullScreen, ErrorBanner
 │   ├── disciplines/                  # registry, DisciplineRunner, DisciplineRun, one folder per event
 │   ├── input/                        # UnifiedInput.js
 │   ├── render/                       # AtariRenderer, view (wide screens), PixelFont + glyphs, Picture + painted, Transition, palette, light (the same things by night), raster (shadows and glow made of dots)
 │   ├── shared/                       # what every event draws and plays: athletes, judges, the tent (guests, band, voices, the morning before), training, HUD, cards, flags, particles
-│   └── ui/                           # Intro, TitleScreen, Lobby, TrainingScreen, Jukebox, Scoring, Standings, VictoryPodium, menus & buttons
+│   └── ui/                           # Intro, TitleScreen, Lobby, ProgrammeScreen, TrainingScreen, Jukebox, Scoring, Standings, VictoryPodium, menus & buttons
 ├── tests/                            # node --test unit tests (slow.mjs marks the long ones), e2e/ browser run
 └── doc/
     ├── bierfest-games-*.md           # Specs incl. judges & UI/UX guidelines
@@ -266,7 +267,6 @@ bierfest-games/
 
 ## What's Next (Roadmap)
 
-* **A short feast:** choose three events, all of them, or your own; until then `?event=` in the address does it
 * **A tournament that survives an empty battery:** saved after every turn
 * Whatever real evenings on real phones turn up, and what [does not quite fit in yet](./doc/bierfest-games-dorfkolorit.md#12-noch-nicht-aus-einem-guss) (the list is empty just now)
 * GitHub Pages, and playable without a network

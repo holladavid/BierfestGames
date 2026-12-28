@@ -16,6 +16,11 @@ export default {
         { text: '[B] = BLOW WHILE IT SLIDES', color: rgb([7, 6, 1]) },
         { text: 'CHALKED UP IS CHALKED UP', color: rgb([7, 4, 0]) }
     ],
+    brief: [            // for whoever has played it before
+        { text: 'LONGER = FARTHER', color: '#00FF49' },
+        { text: '[B] = BLOW', color: rgb([7, 6, 1]) }
+    ],
+    takes: 40,         // s for each player, from the card to the result: for the slate of the innkeeper
     metric: { label: 'POINTS', unit: '', decimals: 0, better: 'higher' },
     record: 37,        // world record to beat, in the metric's unit, until a player does better
     mistakes: 'LOST',

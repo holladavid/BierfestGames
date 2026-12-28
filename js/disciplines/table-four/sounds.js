@@ -228,15 +228,6 @@ export function playMumble(synth, delay = 0) {
     ['u', 'o', 'a', 'u'].forEach((vowel, i) => shout(synth, delay + i * 0.15, { pitch: 110 - i * 5, to: 98 - i * 4, length: 0.13, volume: 0.12, vowel, pan: 0.65 }));
 }
 
-/** The fly takes off from one of the mats. */
-export function playBuzz(synth, side) {
-    const now = at(synth, 0.05);
-    if (now === null) return;
-    for (let i = 0; i < 9; i++) { // an octave above a real one: a phone would not know that there is a fly
-        synth.playTone(494 + Math.sin(i * 1.3) * 52 + i * 18, now + i * 0.05, 0.05, 0.13 - i * 0.007, 0, 'lead', null, 0, { echo: 0, pan: (side ? 0.2 : -0.2) + i * 0.05 });
-    }
-}
-
 /** From behind the bench, and they all know better. */
 export function playShout(synth, text) {
     const syllables = Math.min(4, Math.max(1, Math.round(text.length / 4)));

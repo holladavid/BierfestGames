@@ -18,6 +18,11 @@ export default {
         { text: 'THEY LET GO? BARREL GOLD?', color: rgb([7, 6, 1]) },
         { text: 'PRESS AFRESH = JERK!', color: rgb([7, 4, 0]) }
     ],
+    brief: [            // for whoever has played it before
+        { text: 'HOLD = PULL', color: '#00FF49' },
+        { text: 'GOLD = JERK!', color: rgb([7, 6, 1]) }
+    ],
+    takes: 35,         // s for each player, from the card to the result: for the slate of the innkeeper
     metric: { label: 'JERK', unit: 'kg', decimals: 1, better: 'higher' },
     record: 110,       // world record to beat, in the metric's unit, until a player does better
     mistakes: 'FAULTS',

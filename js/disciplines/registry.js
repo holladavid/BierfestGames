@@ -15,11 +15,11 @@ export const DISCIPLINES = [chugSiphon, massLift, tableFour, fingerPull, bottleC
 export const findDiscipline = (id) => DISCIPLINES.find((discipline) => discipline.id === id) || null;
 
 /**
- * What a tournament consists of: everything, or what the link asks for. `?event=3` plays only the
- * third one, `?event=3,1` two of them in that order: for trying something out.
+ * The events a link asks for, or null if it leaves that to the innkeeper's slate (core/Programme.js):
+ * `?event=3` plays only the third one, `?event=3,1` two of them in that order: for trying something out.
  */
 export function eventsFor(search = '') {
     const wanted = (new URLSearchParams(search).get('event') ?? '').split(',').map((n) => DISCIPLINES[Number(n) - 1]);
     const known = [...new Set(wanted.filter(Boolean))];
-    return known.length ? known : DISCIPLINES;
+    return known.length ? known : null;
 }

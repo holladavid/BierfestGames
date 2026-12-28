@@ -1,11 +1,12 @@
 import { painted } from '../../render/painted.js';
 import { rgb } from '../../render/palette.js';
 import { drawText } from '../../render/PixelFont.js';
+import { drawn } from '../../render/phases.js';
 import { box } from '../../render/woodwork.js';
 import { drawFrontFigure } from '../../shared/athlete/front.js';
 import { DIETER_LOOK } from '../../shared/athlete/looks.js';
 import { GREENS, angel, billow, bubble, clink, heart, ironLiver, mug, nightcap, note, padlock, snoreBubble, sparks } from '../../shared/trickArt.js';
-import { FLOOR, SEATS, STRAP, TABLE, drawn, ease, part, settle } from './stage.js';
+import { FLOOR, SEATS, STRAP, TABLE, ease, part, settle } from './stage.js';
 import { BEATS, isPoker, showOf } from './trickPoses.js';
 import { TRICKS } from './tricks.js';
 

@@ -16,6 +16,11 @@ export default {
         { text: 'HEART IN THE RED = A STITCH', color: rgb([7, 4, 0]) },
         { text: 'WHEAT WANTS OUT: [B] AT A WC SIGN', color: rgb([7, 6, 1]) }
     ],
+    brief: [            // for whoever has played it before
+        { text: '[A] = RUN. [B] = JUMP', color: '#00FF49' },
+        { text: 'HEART IN THE RED = A STITCH', color: rgb([7, 4, 0]) }
+    ],
+    takes: 110,         // s for each player, from the card to the result: for the slate of the innkeeper
     metric: { label: 'TIME', unit: 's', decimals: 1, better: 'lower' },
     counts: 2,         // it is the finale
     recordId: 'volksfestlauf_4', // since the chairoplane sways to a slower waltz; hearts to be won since 3

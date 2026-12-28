@@ -16,6 +16,11 @@ export default {
         { text: 'THEN HOLD [A] = DRINK', color: '#00FF49' },
         { text: 'GOLD BARREL? DO AS IT SAYS!', color: rgb([7, 6, 1]) }
     ],
+    brief: [            // for whoever has played it before
+        { text: 'GOLD WORD? ANSWER!', color: rgb([7, 6, 1]) },
+        { text: 'NO GOLD? HANDS OFF!', color: rgb([7, 4, 0]) }
+    ],
+    takes: 40,         // s for each player, from the card to the result: for the slate of the innkeeper
     metric: { label: 'TIME', unit: 's', decimals: 1, better: 'lower' },
     recordId: 'zuprosten_2', // since there are customs to be observed
     record: 12.2,      // world record to beat, in the metric's unit, until a player does better

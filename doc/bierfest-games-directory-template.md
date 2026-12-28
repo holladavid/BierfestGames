@@ -43,6 +43,7 @@ bierfest-games/
 │   │   ├── AssetLoader.js       # Asynchroner Preloader für Grafiken und Fonts
 │   │   ├── GameLoop.js          # Präzises Delta-Time-Timing (Atari ST 50Hz/60Hz V-Sync)
 │   │   ├── FullScreen.js        # Vollbild: was der Browser kann, hinein, hinaus, Querformat
+│   │   ├── Programme.js         # Was gespielt wird: Kurzes Fest, Ganzes Fest, eigene Auswahl (ohne Bild und Ton)
 │   │   ├── Training.js          # Eine Disziplin üben: Auswahl, Versuche, Bestwert (ohne Bild und Ton)
 │   │   └── StateMachine.js      # Globaler Zustands-Manager (Lobby -> Spieldurchlauf)
 │   ├── disciplines/             # siehe doc/ADDING_A_DISCIPLINE.md
@@ -62,6 +63,7 @@ bierfest-games/
 │   │   ├── AtariRenderer.js     # Canvas-Renderer mit Scanline-Rasterung & Palette-Splits
 │   │   ├── PixelFont.js         # Eigene Bitmap-Schrift (Zeichen in glyphs.js)
 │   │   ├── view.js              # Wie viel vom Zelt ein breiter Schirm neben der Bühne zeigt
+│   │   ├── phases.js            # Zwölf Bilder in der Sekunde: drawn()
 │   │   ├── painted.js           # Einmal gemalte, danach nur noch kopierte Bilder
 │   │   ├── light.js             # Licht = andere Palette: inLight(), Lichtkegel inCone(), litPainted(), litWide()
 │   │   ├── raster.js            # Schatten und Schein aus Punkten statt Durchsichtigkeit
@@ -85,6 +87,8 @@ bierfest-games/
 │       ├── FullScreenButton.js  # Knopf neben SOUND, Taste F, „TURN IT FOR ME“
 │       ├── opening/             # Eröffnung: Drehbuch (script.js), die zwei Hauptrollen (leads.js, Actor.js), Bühnenlicht (painting.js), Saal (hall.js), Herzen (feelings.js), Kauziges (oddities.js), Tierstimmen
 │       ├── backdrops/           # Woher die Figuren kommen: die Kulissen in der Auswahl
+│       ├── ProgrammeScreen.js   # Die Tafel des Wirts dazu, mit der Fliege als Losfee
+│       ├── photos.js            # Kopf und Schultern jeder Figur, für Fotowand und Mannschaft
 │       ├── TrainingScreen.js    # Training: Disziplin, Figur, Pegel und Gegner aussuchen
 │       ├── BreakScreen.js       # Zwischen den Disziplinen: trinken oder weiter
 │       ├── behindTheTent.js     # Der Ort dazu: Zeltplane von hinten, Schatten, Kuh, Kiste

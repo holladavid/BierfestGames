@@ -1,4 +1,5 @@
 import { inLight } from '../../render/light.js';
+import { drawn } from '../../render/phases.js';
 import { view } from '../../render/view.js';
 import { box } from '../../render/woodwork.js';
 import { drawHouse } from '../../shared/inn/callers.js';
@@ -8,7 +9,7 @@ import { drawFerrisWheel } from '../../ui/fairground.js';
 import { drawCow, drawDieter, cowIsOut, trickSays } from './trickViews.js';
 import { BURP, drawDrinker, drawPile, excuseOf } from './drinkers.js';
 import { drawSays } from './hud.js';
-import { SAYS, doorOf, drawDoorway, drawGiant, drawLight, drawVisitor, drawn } from './visitors.js';
+import { SAYS, doorOf, drawDoorway, drawGiant, drawLight, drawVisitor } from './visitors.js';
 import { DOOR, FLOOR, SPOTS, drawBulbs, drawFire, drawFireflies, drawForbidden, drawGlow, drawPoles, drawShootingStar, drawTractor, drawTrailer, drawYard, inTheDark } from './yard.js';
 import { drawAtTheFire, drawBacks, drawBoots, drawDriver, drawNest, drawPallet } from './youth.js';
 

@@ -21,10 +21,12 @@ import BreakScreen from '../ui/BreakScreen.js';
 import JukeboxScreen from '../ui/JukeboxScreen.js';
 import TitleScreen from '../ui/TitleScreen.js';
 import { drawCompany, drawSquirrel } from '../ui/company.js';
+import ProgrammeScreen from '../ui/ProgrammeScreen.js';
 import TrainingScreen from '../ui/TrainingScreen.js';
 import OverlayMenu from '../ui/OverlayMenu.js';
 import { summaryButtons, PODIUM_BUTTONS, hitFooterButton } from '../shared/FooterButtons.js';
 import Tournament from './Tournament.js';
+import Programme from './Programme.js';
 import Training from './Training.js';
 import Records from './Records.js';
 import { reportError } from './ErrorBanner.js';
@@ -70,12 +72,14 @@ class App {
             if (previous === STATES.PLAYING) this.runner.leave();
             if (previous === STATES.BREAK) this.musicPlayer.stop();
             if (previous === STATES.TRAINING) this.trainingScreen.leave();
+            if (previous === STATES.PROGRAMME) this.programmeScreen.leave();
             if (previous === STATES.JUDGES_SCORING) this.scoringScreen.leave();
             if (next !== STATES.INTRO) this.transition.start(); // the intro has blinds of its own
         };
         this.tournament = new Tournament();
         this.records = new Records(browserStorage());
         this.training = new Training(DISCIPLINES, browserStorage());
+        this.programme = new Programme(DISCIPLINES, browserStorage());
         this.menu = new OverlayMenu(this.renderer, this.synth, this.input);
         this.resumeTimer = 0; // short "get ready" after closing the pause menu
 
@@ -115,6 +119,7 @@ class App {
                 return this.jukebox.handleCanvasTap(vx, vy);
             }
             if (this.stateMachine.currentState === STATES.TRAINING) return this.trainingScreen.handleCanvasTap(vx, vy);
+            if (this.stateMachine.currentState === STATES.PROGRAMME) return this.programmeScreen.handleCanvasTap(vx, vy);
             if (this.stateMachine.currentState === STATES.PLAYING && this.runner.practiceCard?.opened && hitPractice(vx, vy) === 'enough') {
                 this.runner.choose('enough');
                 return true;
@@ -373,12 +378,28 @@ class App {
             update: (dt, input) => {
                 this.lobby.update(dt, input);
                 if (this.lobby.isReadyToStart) {
-                    this.startTournament();
+                    const asked = eventsFor(window.location.search);
+                    if (asked) this.startTournament(asked);
+                    else this.stateMachine.transitionTo(STATES.PROGRAMME);
                 } else if (this.lobby.wantsTitle) {
                     this.stateMachine.transitionTo(STATES.START_SCREEN);
                 }
             },
             render: () => this.lobby.render()
+        });
+
+        this.programmeScreen = new ProgrammeScreen({
+            renderer: this.renderer, synth: this.synth, musicPlayer: this.musicPlayer, programme: this.programme,
+            isMobile: () => this.input.isMobileMode(), tune: () => ({ track: this.lobby.tune, beat: this.lobby.tuneBeat })
+        });
+        this.stateMachine.registerState(STATES.PROGRAMME, {
+            onEnter: () => this.programmeScreen.enter(this.lobby.players),
+            update: (dt, input) => {
+                this.programmeScreen.update(dt, input);
+                if (this.programmeScreen.choice === 'go') this.startTournament(this.programmeScreen.events);
+                else if (this.programmeScreen.choice === 'back') this.stateMachine.transitionTo(STATES.LOBBY);
+            },
+            render: () => this.programmeScreen.render()
         });
 
         this.stateMachine.registerState(STATES.BREAK, {
@@ -403,8 +424,8 @@ class App {
                     this.runner.start(this.training.discipline, this.training.activePlayers, 0, null, this.training);
                     return;
                 }
-                const { event, activePlayers, eventNumber, leader, players } = this.tournament;
-                this.runner.start(event, activePlayers, eventNumber, leader, null, players.length);
+                const { event, activePlayers, eventNumber, leader, players, events } = this.tournament;
+                this.runner.start(event, activePlayers, eventNumber, leader, null, { field: players.length, events: events.length });
             },
             update: (dt, input) => {
                 this.runner.update(dt, input);
@@ -640,6 +661,7 @@ class App {
             if (document.hidden && cardMusic) this.musicPlayer.stop();
             if (this.stateMachine.currentState === STATES.LOBBY) this.lobby.setHidden(document.hidden);
             if (this.stateMachine.currentState === STATES.TRAINING) this.trainingScreen.setHidden(document.hidden);
+            if (this.stateMachine.currentState === STATES.PROGRAMME) this.programmeScreen.setHidden(document.hidden);
             if (this.stateMachine.currentState !== STATES.START_SCREEN) return;
             if (document.hidden) this.musicPlayer.stop();
             else this.playTitleMusic();
@@ -901,9 +923,9 @@ class App {
         }
     }
 
-    /** START! in the lobby: a new tournament, everybody sober again. */
-    startTournament() {
-        this.tournament.begin(this.lobby.players, eventsFor(window.location.search));
+    /** What the slate says is what is played: a new tournament, everybody sober again. */
+    startTournament(events = DISCIPLINES) {
+        this.tournament.begin(this.lobby.players, events);
         this.startTurn();
     }
 
@@ -968,6 +990,9 @@ class App {
             } else {
                 set('split', { a: '◀', start: 'OK', b: '▶' });
             }
+        } else if (s === STATES.PROGRAMME) {
+            const { mode, labels } = this.programmeScreen.controls();
+            set(mode, labels);
         } else if (s === STATES.BREAK) {
             set('start', this.breakScreen.controls());
         } else if (s === STATES.PLAYING) {

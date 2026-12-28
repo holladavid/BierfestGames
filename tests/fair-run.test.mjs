@@ -481,7 +481,7 @@ test('points: the faster the more', () => {
 /** A turn with the whole screen around it; `best` as in a tournament: null for whoever starts. */
 function turn(look, { best = null, level = 'champion', seed = 4, field = 1 } = {}) {
     const runner = new DisciplineRunner({ synth });
-    runner.start(fairRun, { id: look, name: look.toUpperCase(), sponsor: null, look, promille: 0 }, 6, best, null, field);
+    runner.start(fairRun, { id: look, name: look.toUpperCase(), sponsor: null, look, promille: 0 }, 6, best, null, { field });
     const bot = legs(level, seeded(seed));
     let was = {};
     const step = (held = []) => {
