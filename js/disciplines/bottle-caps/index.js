@@ -3,7 +3,7 @@ import BottleCapsRun from './BottleCapsRun.js';
 import { COACH } from './coach.js';
 import { TRICKS, TRICK_TEXTS } from './tricks.js';
 
-/** Discipline 4: Bottle Caps ("Kronkorkenschnippen"), up to four at one table, one cap each in turn. */
+/** Discipline 5: Bottle Caps ("Kronkorkenschnippen"), up to four at one table, one cap each in turn. */
 export default {
     id: 'kronkorken',
     name: 'BOTTLE CAPS',

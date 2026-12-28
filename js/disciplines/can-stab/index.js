@@ -4,7 +4,7 @@ import CanStabRun from './CanStabRun.js';
 import { COACH } from './coach.js';
 import { TRICKS, TRICK_TEXTS } from './tricks.js';
 
-/** Discipline 5: Can Stab ("Dosenstechen"), behind the tent, because cans are forbidden inside. */
+/** Discipline 6: Can Stab ("Dosenstechen"), behind the tent, because cans are forbidden inside. */
 export default {
     id: 'dosenstechen',
     name: 'CAN STAB',

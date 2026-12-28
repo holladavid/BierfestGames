@@ -3,6 +3,7 @@ import { BLACK, CX, FEET, WHITE, ball, box, isPale, rect, shift } from './frontP
 import { QUIRKS, clover } from './quirks.js';
 import { legsOf, puffOf } from './builds.js';
 import { levelled } from './footing.js';
+import { drawCoat } from './coats.js';
 import {
     EFFORT_EYES, EFFORT_MOUTHS, LIFTS_MOUSTACHE, angleFor, drawBrows, drawFreeArm, drawStretchedArm, fistAt
 } from './effort.js';
@@ -477,6 +478,16 @@ const HATS = {
         rect(ctx, rgb([4, 4, 4]), x + 3, y - 11, 1, 5);
         clover(ctx, x + 7, y - 9);
     },
+    fleece(ctx, look, x, y) { // a sheep that has been to every feast in the mountains
+        box(ctx, rgb([6, 6, 5]), x - 3, y - 8, 21, 9);
+        rect(ctx, BLACK, x - 3, y - 9, 1, 1);
+        rect(ctx, BLACK, x + 17, y - 9, 1, 1);
+        for (let row = 0; row < 3; row++) for (let i = 0; i < 5; i++) {
+            const [cx, cy] = [x - 2 + i * 4 + (row % 2) * 2 - (i === 4 && row % 2 ? 2 : 0), y - 7 + row * 3];
+            rect(ctx, WHITE, cx, cy, 2, 1);
+            rect(ctx, rgb([4, 4, 4]), cx + 1, cy + 1, 2, 1);
+        }
+    },
     headband(ctx, look, x, y) {
         box(ctx, rgb(look.accent), x, y + 1, 15, 2);
         box(ctx, rgb(look.accent), x - 2, y + 3, 2, 6);
@@ -676,7 +687,7 @@ const MOUTHS = {
 
 function drawFace(ctx, look, pose, hx, hy, puff) {
     const { mood } = pose;
-    const dirndl = look.body === 'dirndl';
+    const dirndl = look.body === 'dirndl' || look.lady;
     const brow = rgb(isPale(look.hair[0]) ? look.hair[1] : look.hair[0]);
     const lips = rgb([6, 0, 1]);
 
@@ -876,7 +887,8 @@ export function drawFrontFigure(ctx, look, x, y, state = {}) {
     } else {
         if (!seat) drawLederhosen(ctx, look, waist);
         drawShirt(ctx, look, ty, belly, waist);
-        drawSuspenders(ctx, look, ty, belly);
+        if (look.coat) drawCoat(ctx, look, { ty, rows: rowsOf(look), half: (dy) => chestAt(look, dy, belly) }); // not from here
+        else drawSuspenders(ctx, look, ty, belly);
     }
 
     quirk.body?.(ctx, at);

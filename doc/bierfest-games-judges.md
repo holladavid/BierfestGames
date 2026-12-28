@@ -122,6 +122,14 @@ Promille does not decide Svetlana's card: a perfect run must be able to score 10
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Base** | `2.5` | `4.0` | `6.0` | `8.0` | `8.4` | `10.0` |
 
+### Base Score for *Table Four* (`scoreOf` in `TableFourRun.js`)
+
+`1.4 + 8.6 * e^(-(t - 10.5) / 7.5)` for the seconds of all five toasts together, never more than `10.0`.
+
+| Five toasts | `10.5 s` | `12 s` | `14 s` | `16 s` | `19 s` | `25 s` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Base** | `10.0` | `8.4` | `6.8` | `5.5` | `4.2` | `2.6` |
+
 ### Base Score for *Finger Pull* (`FingerPullRun.outcome`)
 
 The winner starts at `7.3` (`+0.9` for 2:0), the loser at `3.0` (`+1.6` for a round won, up to `+2.0` for holding out long and getting close). The strongest jerk adds up to `1.6` for the winner and `1.2` for the loser, from `60 kg` to `110 kg`.
@@ -178,6 +186,7 @@ Every upcoming discipline automatically integrates by returning `score` and `mis
 | :--- | :--- | :--- |
 | **Chug Siphon** (*Trichter-Exen*) | Finish time (`s`) | Early swallow / wrong key / bubble chokes |
 | **Mass Lift** (*Masskrug-Stemmen*) | Held duration (`s`) | Beer over the rim: the mug above the red end of the post, or jerked |
+| **Table Four** (*Zuprosten*) | Seconds from the call to the empty glass, five times (`s`) | Answering before anybody has called, and in another language |
 | **Finger Pull** (*Fingerhakeln*) | Rounds won, how long the others lasted, strongest jerk (`kg`) | Pulling before the call |
 | **Bottle Caps** (*Kronkorkenschnippen*) | Points of five caps | Caps lost over the edge |
 | **Can Stab** (*Dosenstechen*) | Time for three cans (`s`), and who was faster | Too soon, coughing, seen by the innkeeper |

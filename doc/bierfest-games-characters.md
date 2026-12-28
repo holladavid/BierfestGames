@@ -130,6 +130,7 @@ Rules for a drink: it exists, it fits the story and it takes 4 to 5.5 seconds. S
 | `js/shared/athlete/footing.js` | the crate and the bent knees in the events |
 | `js/shared/athlete/stories.js` | job, tale (three lines), reason to enter |
 | `js/shared/athlete/effort.js` | arms that hold and hands that do something, and the faces of people at work |
+| `js/shared/athlete/coats.js` | what people wear who are not from the village (`look.coat`; so far the five at Table Four) |
 | `js/shared/athlete/quirks.js` | trademarks in the front view (lobby, disciplines), and what drifts up beside the figure in the lobby |
 | `js/shared/athlete/rituals/` | what they do before a turn: `men.js`, `women.js`, `props.js` with the things, `sounds.js` |
 | `js/shared/athlete/drinks/` | their favourite drinks: `men.js`, `women.js`, `vessels.js` with whatever they drink from, `sounds.js` |

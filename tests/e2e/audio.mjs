@@ -55,6 +55,8 @@ async function measure([files, fading]) {
     const mass = await import('/js/disciplines/mass-lift/sounds.js');
     const pull = await import('/js/disciplines/finger-pull/sounds.js');
     const caps = await import('/js/disciplines/bottle-caps/sounds.js');
+    const four = await import('/js/disciplines/table-four/sounds.js');
+    const { GUESTS } = await import('/js/disciplines/table-four/guests.js');
     const favours = await import('/js/disciplines/bottle-caps/trickNoises.js');
     const cans = await import('/js/disciplines/can-stab/sounds.js');
     const outside = await import('/js/disciplines/can-stab/trickNoises.js');
@@ -235,6 +237,16 @@ async function measure([files, fading]) {
         ...Object.fromEntries([['applause', (s) => tent.playOvation(s, 0.5)], ['groan', tent.playGroan], ['chant', (s) => tent.playChant(s)]]
             .map(([name, play]) => [`morning: ${name}`, (s) => { tent.setAudience(true); play(s); tent.setAudience(false); }])),
         ...Object.fromEntries(Object.entries(favours).map(([name, play]) => [`caps trick: ${name.slice(4).toLowerCase()}`, (s) => play(s, name === 'playTrot' ? 0.6 : 0)])),
+        ...Object.fromEntries(GUESTS.flatMap((guest) => [
+            [`toast: ${guest.id} calls`, (s) => four.playCall(s, guest)], [`toast: ${guest.id} means nothing by it`, (s) => four.playFeint(s, guest, guest.feint.how)],
+            [`toast: ${guest.id} is pleased`, (s) => four.playVerdict(s, guest, true)], [`toast: ${guest.id} is not`, (s) => four.playVerdict(s, guest, false)],
+            [`toast: a ${guest.vessel} comes over`, (s) => four.playServed(s, guest.vessel)], [`toast: ${guest.vessel} on ${guest.vessel}`, (s) => four.playClink(s, guest.vessel)],
+            [`toast: a ${guest.vessel} is empty`, (s) => four.playEmpty(s, guest.vessel)]
+        ])),
+        ...Object.fromEntries(['Gold', 'Stop', 'Mats', 'Early', 'Wrong', 'Thump', 'Stroke'].map((name) => [`toast ${name.toLowerCase()}`, (s) => four[`play${name}`](s)])),
+        'toast: the neighbour whispers': (s) => four.playCall(s, GUESTS[2], { soft: true }),
+        'toast: gulp, full': (s) => four.playGulp(s, 1),
+        'toast: gulp, nearly empty': (s) => four.playGulp(s, 0.1),
         'caps: finger half bent': (s) => caps.playBend(s, 0.5),
         'caps: flick, soft': (s) => caps.playFlick(s, 0.4),
         'caps: flick, hard': (s) => caps.playFlick(s, 1.6),

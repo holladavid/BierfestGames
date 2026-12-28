@@ -34,9 +34,9 @@ interface IDiscipline {
 
 ## 2. Spezifikation der Disziplinen
 
-> **Fahrplan:** Alle sechs Disziplinen sind spielbar: Trichter-Exen, Masskrug-Stemmen und Fingerhakeln seit `v0.6.0`, dazu mit `v0.7.0` das Kronkorkenschnippen, das Dosenstechen und das Finale, der Volksfestlauf. `v0.8.0` war der Feinschliff: goldene Momente, Lebkuchenherzen, Kreidestriche. Ein bis zwei weitere Disziplinen kommen als Nächstes vor das Finale.
+> **Fahrplan:** Alle sieben Disziplinen sind spielbar: Trichter-Exen, Masskrug-Stemmen und Fingerhakeln seit `v0.6.0`, dazu mit `v0.7.0` das Kronkorkenschnippen, das Dosenstechen und das Finale, der Volksfestlauf. `v0.8.0` war der Feinschliff: goldene Momente, Lebkuchenherzen, Kreidestriche. Danach kam das Zuprosten dazu, an dritter Stelle; Bräuche und Tricks folgen.
 >
-> **Training:** Jede Disziplin lässt sich einzeln üben (Titelbild, `TRAINING` oder Taste `T`): Figur, Pegel (nüchtern, 0,8 ‰, 1,6 ‰) und bei Fingerhakeln, Kronkorken und Dosenstechen ein Freund sind frei wählbar. Gewertet wird mit denselben Punkten wie am Abend, aber ohne Jury. Weltrekorde zählen nicht, der eigene Bestwert schon. Logik in `js/core/Training.js`, geprüft in `tests/training.test.mjs`.
+> **Training:** Jede Disziplin lässt sich einzeln üben (Titelbild, `TRAINING` oder Taste `T`): Figur, Pegel (nüchtern, 0,8 ‰, 1,6 ‰) und bei Zuprosten, Fingerhakeln, Kronkorken und Dosenstechen ein Freund sind frei wählbar. Gewertet wird mit denselben Punkten wie am Abend, aber ohne Jury. Weltrekorde zählen nicht, der eigene Bestwert schon. Logik in `js/core/Training.js`, geprüft in `tests/training.test.mjs`.
 >
 > **Schauplatz und Kolorit** des Finales: [Dorfkolorit, Orte](./bierfest-games-dorfkolorit.md#orte).
 
@@ -85,7 +85,43 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 *   **Wie lange halten sie?** Simulierte Spieler (Mittel bei 0,4 ‰, dem Rest vom Trichter): erste Runde 13 s, Partygast 19 s, Stammgast 30 s, Champion 39 s. Wer nur festhält, schafft 9 bis 10 s, wer nur hämmert, 15 s.
 *   **Alkohol-Auswirkung:** **−0,1 ‰**. Hier wird nur gehalten, ein Teil wird ausgeschwitzt. Gefragt sind **Kraft**, **Ausdauer** und **Balance** (das Zittern): Am besten hält man mit etwa 0,8 bis 1,0 ‰, ab 1,6 ‰ schlechter als vorher.
 
-### Disziplin 3: „Fingerhakeln“ (*Finger Pull*)
+### Disziplin 3: „Zuprosten“ (*Table Four*)
+*Fünf Gäste, fünf Sprachen, ein Daumen, der warten muss: zuhören, antworten, austrinken.*
+
+> **Stand:** spielbar, `js/disciplines/table-four/`, **im Aufbau**. Was ein Trinkspruch ist, steht ohne Bild und Ton in `Toast.js`, wer wen wann ruft in `evening.js`, die fünf in `guests.js`, der Ablauf in `TableFourRun.js`. Was sie nebenbei miteinander treiben, ist `company.js`, Holz und Tischtuch `table.js`, die Gefäße aus der Nähe `bigVessels.js`. Geprüft in `tests/table-four.test.mjs`, die simulierten Spieler sind in `tests/toast-bots.mjs`. Es fehlen noch: der Brauch, der zu jedem der fünf gehört (dann bekommt BUTTON_B beim Trinken etwas zu tun), die Fliege und die acht Tricks.
+
+*   **Wer da sitzt:** Fünf Fahrgäste aus dem Bus von 1962. Er hat wie immer nicht gehalten, sie sind trotzdem ausgestiegen. Sie wissen genau, was sie tun; Mühe geben muss sich das Dorf. Jeder trägt, was er von daheim mitgebracht hat, und niemand spricht gebrochen.
+
+    | Gast | Ruft | Ausgetrunken wird | Was er macht, wenn er niemanden meint |
+    | :--- | :--- | :--- | :--- |
+    | **Hinnerk**, Bruchmeister aus Hannover | *Prost!* | eine Lüttje Lage: Bier und Korn in einer Hand | lüpft den Zylinder |
+    | **Lan**, hat selbst einen Bierstand | *Một, hai, ba, dô!* | Bier auf Eis | zählt die Gäste |
+    | **Giorgi**, Tischmeister | *Gaumarjos!* | ein Horn Roten. Es hat keine Füße, also stellt er es nie ab | hält eine Rede, im Aufstehen |
+    | **Astrid** aus Småland | *Skål!* | einen sehr kleinen Aquavit | summt |
+    | **Herr Tanaka**, Zimmermann | *Kanpai!* | Sake aus einem Holzkästchen, selbst gemacht | poliert es |
+
+*   **Am Tisch:** Bis zu vier spielen reihum, fünf Trinksprüche für jeden. Bei fünf bis acht Leuten gibt es zwei Tische. Jeder hat am Ende alle fünf Gäste gehabt, und in einer Runde hat keiner denselben wie ein anderer (`seating()`, ein lateinisches Quadrat). Wer wartet, steht hinter der Bank und lernt auswendig.
+*   **Ein Trinkspruch:**
+    1.  **Schunkeln.** Die Kapelle spielt *Trink, trink, Brüderlein trink*, alle sind untergehakt, auch Opa, der schläft. Dann hört sie mitten im Lied auf, aber immer am Ende eines Taktes. Nach dem Trinken geht es dort weiter.
+    2.  **Lauern.** Keiner rührt sich, das Licht geht herunter. Wer jetzt etwas sagt oder den Hut lüpft, meint nichts damit: **Weiß ist Gerede.** Wer trotzdem drückt, bekommt 1,2 s dazu (`EXCUSE ME!`), höchstens einmal in 0,6 s.
+    3.  **Der Ruf.** Jemand steht auf, die Sprechblase ist **golden**, beide Fässer sind grün. Ab jetzt läuft die Uhr. Vor einem liegen zwei Bierdeckel mit zwei Wörtern: BUTTON_A ist der linke, BUTTON_B der rechte. Der falsche war eine andere Sprache (`THAT IS GREEK!`), dann flüstert der Nachbar nach 1,5 s den richtigen. Wer gar nichts sagt, dem hilft er nach 5 s.
+    4.  **Austrinken.** Was dazugehört, kommt über den Tisch gerutscht, das Horn fliegt. Angestoßen wird mit allen, dann **BUTTON_A halten**, bis es leer ist. Wer mit A geantwortet hat und den Daumen liegen lässt, trinkt sofort. Die Uhr hält an, wenn das Glas auf dem Tisch steht.
+*   **Von Runde zu Runde** wird es gemeiner, für alle gleich (`COURSE`):
+
+    | Runde | Finten | Bierdeckel |
+    | :--- | :--- | :--- |
+    | 1 | keine | Wort und Bild |
+    | 2 | eine | Wort und Bild |
+    | 3 | eine oder zwei | nur noch das Wort, das Bild hat das Bier weggewaschen |
+    | 4 | eine oder zwei | fallen erst mit dem Ruf auf den Tisch |
+    | 5 | eine bis drei | dazu ein echter Trinkspruch von anderswo, der fast genauso aussieht: *Proost, Gan bei, Geia mas, Sláinte, Uno, dos, tres* |
+
+*   **Geselligkeit:** Solange nichts zu tun ist, brechen die fünf Brezen und teilen sie, stoßen miteinander an, erzählen sich den Witz mit dem Bus, füttern Opa mit Hering und prüfen das Holz. Ist ein Glas leer, wird genickt, auf die Schulter geklopft und auf den Tisch gehauen, dass alles hüpft. Bei einem Patzer macht Opa ein Auge auf. Unterm Tischtuch schaut Waldi nach, ob eine Breze herunterfällt.
+*   **Wertung:** `1,4 + 8,6 · e^(−(t − 10,5) / 7,5)` für die Summe aller fünf, höchstens 10,0. Zu früh und falsch sind je ein Fehler für die Jury. Startwert des Weltrekords: 11,0 s.
+*   **Wie lange brauchen sie?** Simulierte Spieler (Mitte, nüchtern / mit 0,5 ‰): erste Runde 19,0 / 17,6 s, Partygast 16,1 / 14,8 s, Stammgast 13,5 / 12,2 s, Champion 12,2 / 10,9 s. Wer nur hämmert, zahlt für jede Runde mehr als zwei Sekunden drauf. Ein Trinkspruch dauert mit allem Drum und Dran etwa acht Sekunden, ein voller Tisch gut zweieinhalb Minuten, einer allein eine Dreiviertelminute.
+*   **Alkohol-Auswirkung:** **+0,3 ‰**, fünf kleine. Gefragt sind **Ausdauer** (es läuft schneller) und **Technik**; Letztere merkt man erst, wenn die Bräuche dazukommen.
+
+### Disziplin 4: „Fingerhakeln“ (*Finger Pull*)
 *Ein Duell: Zwei Finger, ein Lederriemen. Wer den anderen über den Tisch zieht, gewinnt.*
 
 > **Stand:** spielbar, `js/disciplines/finger-pull/`. Die Regeln einer Runde stehen ohne Bild und Ton in `Bout.js`, der Kopf des Schmieds in `smith.js`. Wer zieht, steht in `pullers.js`, wer sonst am Tisch ist, in `crew.js`, das Ende einer Runde in `finale.js`. Die Zahlen der Tricks sind in `tricks.js`, ihre Posen in `trickPoses.js`, ihre Bilder in `effects.js`. Geprüft in `tests/duel.test.mjs`, die Ausgewogenheit in `tests/duel-balance.test.mjs`.
@@ -124,7 +160,7 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 *   **Wer gewinnt?** Simuliert, je Runde: Wer auf den anderen schaut, schlägt alle, die nur halten, hämmern oder raten, in über 90 % der Fälle (2 bis 11 s). Ob man auf die Lücke wartet oder beim Ziehen kurz loslässt und neu drückt, ist gleich gut. Zwei gleich Gute brauchen meist gut 10 s. Gegen den Schmied gewinnt ein Anfänger jede dritte Runde, wer schaut, fast jede. Mit einem Trick gewinnt man gegen einen gleich Guten ohne Trick bei den meisten Spielweisen 50 bis 60 % der Duelle. Am meisten helfen Turbo, Furz und Schlaf denen, die nur halten oder raten (bis knapp 70 %). Was die Eisenleber verbirgt, kann die Simulation nicht bewerten: Ihre Spieler schauen nur, ob der andere zieht.
 *   **Alkohol-Auswirkung:** **−0,1 ‰**, denn beide Hände haben zu tun. Gefragt sind **Kraft**, **Ausdauer** (längerer Atem) und **Technik** (der Ruck, und wie lange der Finger wehrlos ist): Bis gut 1 ‰ hilft es ein wenig (52 bis 60 % statt 50 % der Runden), ab 2 ‰ verliert man öfter als nüchtern, und wer sich auf seinen Blick verlässt, schon ab 1,6 ‰.
 
-### Disziplin 4: „Kronkorkenschnippen“ (*Bottle Caps*)
+### Disziplin 5: „Kronkorkenschnippen“ (*Bottle Caps*)
 *Zielen, spannen, schnippen, pusten: Jeder einen Korken, dann ist der Nächste dran.*
 
 > **Stand:** spielbar, `js/disciplines/bottle-caps/`. Was auf dem Tisch passiert, steht ohne Bild und Ton in `Table.js`, die Hand in `Finger.js`, der Ablauf in `BottleCapsRun.js`. Die Tricks: Zahlen und Texte in `tricks.js`, wann einer kommt in `moments.js`, was dann passiert in `acts.js`, was man sieht in `trickPoses.js` und `trickViews.js`. Geprüft in `tests/bottle-caps.test.mjs`, `tests/caps-tricks.test.mjs` und `tests/caps-balance.test.mjs`.
@@ -167,7 +203,7 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 *   **Was die Tricks bringen:** Simuliert, je 200 Abende zu dritt gegen zwei ohne Trick: ein bis dreieinhalb Punkte mehr auf dem Tisch. Mit dem, was die Jury dafür gibt oder nimmt, sind das 0,4 bis 0,9 in der Wertung für eine erste Runde, ähnlich viel für einen Partygast und 0,1 bis 0,6 für einen Champion. Am wenigsten hat der Champion von der schlafenden Hand: Er war schon vorher ruhig. Engel und Turboschlund helfen in Wirklichkeit mehr, denn die simulierten Spieler pusten nie und verlieren darum selten einen Korken. Ein Trick dauert zwei bis drei Sekunden.
 *   **Alkohol-Auswirkung:** **0,0 ‰**, denn hier wird nicht getrunken. Gefragt ist **Technik**: Je mehr jemand hat, desto mehr zittert die Hand, auch noch beim Spannen.
 
-### Disziplin 5: „Dosenstechen“ (*Can Stab*)
+### Disziplin 6: „Dosenstechen“ (*Can Stab*)
 *Dosenbier hat im Festzelt Hausverbot. Also trifft man sich dahinter, und der Wirt weiß es, denn er sieht die Schatten.*
 
 > **Stand:** spielbar, `js/disciplines/can-stab/`. Die Regeln stehen ohne Bild und Ton in `Drinker.js` (einer und seine Dose), `Patrol.js` (wer vorbeikommt) und `Round.js` (eine Dose für beide), Burgls Kopf in `burgl.js`, der Ablauf in `CanStabRun.js`. Was man sieht: `yard.js` (der Ort), `visitors.js` (Schatten und Zeltausgang), `youth.js` (die Landjugend), `drinkers.js` (die zwei), `can.js`, `pool.js` (wie das Bier in der großen Dose schwappt), `wasp.js`, `hud.js`. Die Tricks: Zahlen und Texte in `tricks.js`, wann einer kommt in `Round.js`, was man sieht in `trickPoses.js` und `trickViews.js`, was man hört in `trickNoises.js`. Geprüft in `tests/can-stab.test.mjs`, `tests/can-tricks.test.mjs` und `tests/can-balance.test.mjs`.
@@ -215,7 +251,7 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 *   **Was die Tricks bringen:** Simuliert, je 500 Duelle gegen jemanden, der gleich gut ist und keinen Trick hat: Mit Trick gewinnt man 52 bis 71 von 100 Duellen statt etwa 50. Mit dem, was die Jury dafür gibt oder nimmt, sind das 0,1 bis 0,9 Punkte. Am meisten bringen einem Anfänger Dieter und der Engel, einem Champion die Kuh und Dieter. Jodler und Eisenstirn bringen Zeit, aber wenig Punkte.
 *   **Eine Sprechblase nach der anderen:** Der Wirt hat das erste Wort. Solange er redet oder schimpft, sagt sonst keiner etwas, der Schluckauf steht dann nur am Fass.
 
-### Disziplin 6, das Finale: „Der Volksfestlauf“ (*The Fair Run*)
+### Disziplin 7, das Finale: „Der Volksfestlauf“ (*The Fair Run*)
 *Laufen, stehen bleiben, ruhige Hand beweisen, weiterlaufen: wie der Biathlon in „Winter Games“, nur mit Weißbier. Los geht es um Mitternacht, im Ziel geht die Sonne auf.*
 
 > **Stand:** Der Lauf ist spielbar, `js/disciplines/fair-run/`. Die Regeln stehen ohne Bild und Ton in `course.js` (Strecke, lang und kurz, Hindernisse) und `Runner.js` (Beine, Puls, Missgeschicke), der Ablauf in `FairRun.js`. Was man sieht: `js/shared/fair/backdrop.js` (Himmel, Alpen, Dorf; auch hinter der Siegerehrung), `rides.js` (Fahrgeschäfte), `stalls.js` und `sights.js` (Buden und Sehenswürdigkeiten), `ground.js` (der Weg), `things.js` (was im Weg ist), `folk.js` (alle Figuren von der Seite), `scene.js` (alles zusammen), `finish.js` (hinter der Ziellinie), `hud.js`. Die Stationen liegen in `stations/`. Die acht Tricks: `tricks.js` (Zahlen und Texte), `trickViews.js` und `stations/heavenView.js` (Bilder), `trickNoises.js` (Geräusche). Geprüft in `tests/fair-run.test.mjs` und `tests/run-tricks.test.mjs`, simulierte Läufer in `tests/run-bots.mjs`.
@@ -343,6 +379,7 @@ Kraft und Ausdauer steigen anfangs und dann kaum noch, Balance und Technik falle
 | :--- | :--- | :--- | :--- |
 | Trichter-Exen | Ausdauer, Technik | +0,4 | – (erste Disziplin) |
 | Masskrug-Stemmen | Kraft, Ausdauer, Balance | −0,1 | hilft, aber nur einer oder zwei |
+| Zuprosten | Ausdauer, Technik | +0,3 | einer oder zwei helfen: Es läuft schneller |
 | Fingerhakeln | Kraft, Ausdauer, Technik | −0,1 | hilft ein wenig, aber nur einer |
 | Kronkorkenschnippen | Technik | 0 | schadet, je mehr, desto deutlicher |
 | Dosenstechen | Ausdauer, Technik | +0,4 | einer oder zwei helfen ein wenig |

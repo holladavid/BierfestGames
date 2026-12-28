@@ -348,6 +348,91 @@ async function capsTurn(page, { shots = false } = {}) {
     return sums;
 }
 
+/** Table four: the thumbs stay off until somebody means it, answer, and hold A until the glass is empty. */
+async function toastTurn(page, { shots = false } = {}) {
+    await inState(page, 'PLAYING');
+    await turnPhase(page, 'INTRO');
+    await sleep(450);
+    if (shots) await shot(page, '55_toast_rules');
+    const seats = await page.evaluate(() => window.app.tournament.activePlayers.length);
+    await tapCanvas(page, 160, 120);
+    await turnPhase(page, 'PLAYING');
+    await giveFingers(page);
+    await page.evaluate(() => {
+        const down = [false, false];
+        const press = (i, wanted) => {
+            if (down[i] === wanted) return;
+            down[i] = wanted;
+            window.finger('ab'[i], wanted ? 'pointerdown' : 'pointerup', 71 + i);
+        };
+        const seen = new Set();
+        window.toasts = seen;
+        const tick = () => {
+            const { run, phase } = window.app.runner;
+            if (window.app.stateMachine.currentState !== 'PLAYING' || phase === 'FINISHED') { press(0, false); press(1, false); return; }
+            const { toast } = run;
+            const busy = window.app.menu.isOpen || window.app.resumeTimer > 0;
+            let wants = [false, false];
+            if (!busy && run.phase === 'RITUAL') wants = [Math.floor(performance.now() / 120) % 2 === 0, false]; // seen it
+            else if (!busy && run.phase === 'TOAST' && toast) {
+                seen.add(toast.does);
+                const early = run.turn === 1 && !toast.mistakes && toast.quiet > 0.5; // somebody always is
+                const wrong = run.turn === 2;
+                if (toast.does === 'LURK') wants = [early, false];
+                else if (toast.does === 'CALL' && toast.age > 0.4) wants = [toast.plan.side === (wrong ? 1 : 0), toast.plan.side === (wrong ? 0 : 1)];
+                else if (toast.does === 'DRINK') wants = [true, false];
+            }
+            wants.forEach((want, i) => press(i, want));
+            requestAnimationFrame(tick);
+        };
+        tick();
+    });
+    const does = (what, timeout = 60000) => page.waitForFunction((want) => window.app.runner.run.phase === 'TOAST' && window.app.runner.run.toast?.does === want, what, { timeout, polling: 30 });
+    if (shots) {
+        await page.waitForFunction(() => window.app.runner.run.phase === 'SWAY');
+        assert.equal(await song(page), 'title_waltz', 'arm in arm, and no band?');
+        await shot(page, '55_toast_schunkeln');
+        await does('LURK');
+        assert.equal(await song(page), null, 'the band has not noticed');
+        await assertPictureFree(page, 'while nobody moves');
+        await shot(page, '55_toast_lurk');
+        await does('CALL');
+        await shot(page, '55_toast_call');
+        await does('DRINK');
+        await shot(page, '55_toast_drink');
+        await tapButton(page, 'btn-pause');
+        await sleep(400);
+        const clock = () => page.evaluate(() => window.app.runner.run.secondsOf(window.app.runner.run.current));
+        const before = await clock();
+        await sleep(500);
+        assert.equal(await clock(), before, 'the clock runs while paused');
+        await tapStart(page);
+        await page.waitForFunction(() => window.app.resumeTimer <= 0 && !window.app.menu.isOpen);
+        await page.waitForFunction(() => window.app.runner.run.shamed, null, { timeout: 60000, polling: 30 });
+        await shot(page, '55_toast_excuse_me');
+        await does('WRONG');
+        await shot(page, '55_toast_wrong');
+        await page.waitForFunction(() => window.app.runner.run.round === 4 && window.app.runner.run.toast?.does === 'CALL', null, { timeout: 240000, polling: 30 });
+        await shot(page, '55_toast_last_round');
+    }
+    await turnPhase(page, 'FINISHED', 300000);
+    await toResultCard(page);
+    if (shots) await shot(page, '55_toast_result');
+    const { times, drunk, seen } = await page.evaluate(() => {
+        const { runner } = window.app;
+        return { times: runner.outcomes.map(({ value }) => value), drunk: runner.outcomes.map(({ toasts }) => new Set(toasts.map(({ guest }) => guest)).size), seen: [...window.toasts] };
+    });
+    assert.deepEqual(drunk, Array(seats).fill(5), 'everybody has had all five guests');
+    assert.ok(times.every((seconds) => seconds > 6 && seconds < 40), `${times}`);
+    assert.ok(seen.includes('WRONG'), 'nobody can speak Dutch by mistake');
+    await tapStart(page);
+    for (let left = seats; left > 0; left -= left % 2 || 2) {
+        await page.waitForFunction((n) => { const { tournament, scoringScreen, stateMachine } = window.app; return stateMachine.currentState === 'JUDGES_SCORING' && tournament.pending?.length - tournament.judged === n && scoringScreen.timer < 1; }, left);
+        await throughJury(page);
+    }
+    return times;
+}
+
 async function throughJury(page, { shots = false } = {}) {
     await inState(page, 'JUDGES_SCORING');
     if (await page.evaluate(() => Boolean(window.app.scoringScreen.tug))) {
@@ -882,6 +967,26 @@ async function landscapeTournament(browser, base) {
     await shot(page, '54_overall');
     await tapCanvas(page, 40, 100);
 
+    // Table Four: up to four at a table, and five guests who have come with the bus
+    const groups = Math.ceil(PLAYERS / 4);
+    for (let turn = 0; turn < groups; turn++) {
+        await page.waitForFunction(() => ['BREAK', 'PLAYING'].includes(window.app.stateMachine.currentState));
+        const thirsty = await page.evaluate(() => window.app.tournament.activePlayers.filter(({ drinks }) => drinks > 0).length);
+        for (let n = 0; n < thirsty; n++) await takeBreak(page, 0);
+        const group = await page.evaluate(() => window.app.tournament.turnName);
+        const times = await toastTurn(page, { shots: turn === 0 });
+        log(`Table Four ${turn + 1}/${groups}: ${group} ${times.join(' ')}`);
+    }
+    await inState(page, 'SUMMARY');
+    await sleep(900);
+    await shot(page, '55_toast_table');
+    assert.equal(await page.evaluate(() => window.app.tournament.results.length), PLAYERS);
+    await tapCanvas(page, 40, 100);
+    await page.waitForFunction(() => window.app.standingsPage === 'overall');
+    await sleep(1000);
+    await shot(page, '55_toast_overall');
+    await tapCanvas(page, 40, 100);
+
     // Finger Pull: two at a time, and both have been behind the tent before
     const duels = Math.ceil(PLAYERS / 2);
     for (let turn = 0; turn < duels; turn++) {
@@ -904,7 +1009,6 @@ async function landscapeTournament(browser, base) {
     await tapCanvas(page, 40, 100);
 
     // Bottle Caps: up to four at a table, one cap each in turn
-    const groups = Math.ceil(PLAYERS / 4);
     for (let turn = 0; turn < groups; turn++) {
         await page.waitForFunction(() => ['BREAK', 'PLAYING'].includes(window.app.stateMachine.currentState));
         const thirsty = await page.evaluate(() => window.app.tournament.activePlayers.filter(({ drinks }) => drinks > 0).length);
@@ -962,8 +1066,8 @@ async function landscapeTournament(browser, base) {
     await shot(page, '79i_overall');
     await tapCanvas(page, 40, 100);
     await inState(page, 'PODIUM');
-    assert.equal(await page.evaluate(() => window.app.tournament.finishedEvents), 6);
-    log('six events, the overall table and the ceremony');
+    assert.equal(await page.evaluate(() => window.app.tournament.finishedEvents), 7);
+    log('seven events, the overall table and the ceremony');
     await sleep(1500);
     await shot(page, '13_podium_hoist');
     await sleep(4500);
@@ -1391,7 +1495,7 @@ async function training(browser, base) {
     await inState(page, 'TRAINING');
     await sleep(700);
     await assertPictureFree(page, 'on the training screen');
-    await tapSign('mat3');
+    await tapSign('mat4');
     await tapSign('friend');
     await tapSign('look');
     await tapSign('head');
@@ -1449,8 +1553,7 @@ async function training(browser, base) {
     await desk.evaluate(() => window.app.stateMachine.transitionTo('START_SCREEN'));
     await key('t', 900);
     await inState(desk, 'TRAINING');
-    await key('ArrowRight');
-    await key('ArrowRight'); // Finger Pull
+    for (let i = 0; i < 3; i++) await key('ArrowRight'); // Finger Pull
     await key('ArrowDown');
     await key('ArrowLeft'); // the last figure
     await key('ArrowUp');

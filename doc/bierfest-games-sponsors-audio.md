@@ -197,7 +197,7 @@ The tracks in `data/music/` are written by `tools/generate_music.mjs`. They are 
 | Track | Tune | Origin | Notes checked against |
 | :--- | :--- | :--- | :--- |
 | Entrance | *Einzug der Gladiatoren* (*Entry of the Gladiators*, op. 68) | Julius Fučík (1872-1916), 1897, no words; free in the EU since 1987 | a MIDI file supplied with the project (melody and chords only; the file itself carries a notice by its maker, R. S. Ritchie, 2000, so nothing else was taken from it) |
-| Title waltz | *Trink, trink, Brüderlein trink* | Wilhelm Lindemann (1882-1941), words and music; free in the EU since 2012 | a MIDI file from liederkiste.com (melody and chords only) |
+| Title waltz, Table Four, its result card | *Trink, trink, Brüderlein trink* | Wilhelm Lindemann (1882-1941), words and music; free in the EU since 2012 | a MIDI file from liederkiste.com (melody and chords only) |
 | Lobby (the wall of photographs), jukebox | *Funiculì, Funiculà* (`funiculi`) | Luigi Denza (1846-1922), 1880, for the opening of the funicular on Vesuvius; words by Peppino Turco (1846-1903), not used. Free in the EU since 1993 and everywhere else, too | ABC by John Chambers on folktunefinder.com (melody, chords and the thirds of the refrain); phrases of eight bars, build-up, canon, the dark verse and the way up a tone are ours |
 | Jukebox (until December 2026 the lobby) | *Bossa Noagerl* | our own; its chorus quotes the refrain of *Trink, trink, Brüderlein trink* (see title waltz) | the quote: `title_waltz.json`, by a test |
 | Jukebox | *Drunken Sailor* | traditional sea shanty | thesession.org |

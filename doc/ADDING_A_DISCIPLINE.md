@@ -393,7 +393,7 @@ never let one player's fault cost the other anything.
 ## 11. A whole table
 
 With `table: 4` in the description a turn belongs to up to four players, who take turns inside the run
-(`bottle-caps/`). `Tournament` makes as few tables as possible, all of about the same size; whoever is last
+(`bottle-caps/`, `table-four/`). `Tournament` makes as few tables as possible, all of about the same size; whoever is last
 in the overall table begins, and the best table comes last. What is different for the run:
 
 *   The constructor receives `players` in the order they play. One player alone is possible.

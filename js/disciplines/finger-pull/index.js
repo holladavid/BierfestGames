@@ -4,7 +4,7 @@ import { COACH } from './coach.js';
 import { SMITH } from './smith.js';
 import { TRICKS, TRICK_TEXTS } from './tricks.js';
 
-/** Discipline 3: Finger Pull ("Fingerhakeln"), the first one for two at a time. */
+/** Discipline 4: Finger Pull ("Fingerhakeln"), the first one for two at a time. */
 export default {
     id: 'fingerhakeln',
     name: 'FINGER PULL',

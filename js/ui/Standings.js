@@ -4,7 +4,7 @@ import { getLook } from '../shared/athlete/looks.js';
 import { drawPortrait } from '../shared/athlete/portrait.js';
 import { formatValue } from '../shared/metrics.js';
 import { drawFooterButtons, summaryButtons } from '../shared/FooterButtons.js';
-import { drawText } from '../render/PixelFont.js';
+import { drawText, textWidth } from '../render/PixelFont.js';
 import { view } from '../render/view.js';
 import { chalkLine } from '../render/woodwork.js';
 import { SLATE, drawAnnouncement, drawColumns, drawDoodles, drawSlate, drawTentWall } from './standingsBoard.js';
@@ -210,10 +210,12 @@ export function drawEventTable(renderer, { discipline, results, players, time, m
  */
 export function drawOverallTable(renderer, { events, rows, played, time, mobile, next, news = 0 }) {
     const { ctx } = renderer;
-    const totalRight = 262;
+    const totalRight = 267;
     const bacRight = 298;
-    const wide = Math.min(28, Math.floor(140 / Math.max(1, events.length - 0.6))); // the names need room as well
-    const eventRight = (i) => 232 - (events.length - 1 - i) * wide;
+    const wide = Math.min(28, Math.floor(134 / Math.max(1, events.length - 0.6))); // the names need room as well
+    const widths = events.map(({ short }) => Math.max(wide, textWidth(short, 'bold 7px monospace') + 4));
+    const eventRight = (i) => 237 - widths.slice(i + 1).reduce((sum, w) => sum + w, 0);
+    const nameRoom = Math.min(62, eventRight(0) - 17 - 55); // "10.0", and a little air
 
     drawBoard(renderer, {
         title: 'THE BIG SLATE',
@@ -234,7 +236,8 @@ export function drawOverallTable(renderer, { events, rows, played, time, mobile,
         if (player.sponsor) drawMiniFlag(ctx, player.sponsor, 41, ry + 2);
         ctx.font = 'bold 7px monospace';
         ctx.fillStyle = idx === 0 ? GOLD : (player.sponsor?.ui_accent || '#FFFFFF');
-        drawText(ctx, player.name.slice(0, 10), 55, ry + 8);
+        drawText(ctx, player.name.slice(0, 10), 55, ry + 8, nameRoom);
+        ctx.font = 'bold 7px monospace';
 
         ctx.textAlign = 'right';
         events.forEach((_, i) => {

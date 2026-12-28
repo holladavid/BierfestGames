@@ -33,6 +33,18 @@ export const VESSELS = {
     ladle: { rows: ['s...........oo', 's~~~~~~~~~~so.', 'S~~~~~~~~~~So.', '.S~~~~~~~~So..', '..SSSSSSSSo...'], hold: [13, 0], lip: [0, 0], ink: { s: c(7, 7, 7), S: c(4, 4, 5), o: c(5, 3, 1), '~': c(3, 3, 4) }, drink: [c(4, 1, 0), c(6, 3, 0)] },
     medicine: { rows: ['..ww..', '..ww..', '.n~~n.', 'n~~~~n', 'nwwwwn', 'nwRRwn', 'nRRRRn', 'nwRRwn', 'nwwwwn', 'nnnnnn'], hold: [2, 6], lip: [3, 0], ink: { n: c(4, 2, 0), w: WHITE, R: c(6, 0, 1), '~': c(2, 1, 0) }, drink: [c(4, 1, 0), c(6, 3, 0)] },
     eggflask: { rows: ['..g~~g..', '..g~~g..', '.g~~~~g.', 'g~~~~~~g', 'gwwwwwwg', 'gwYYYYwg', 'gwYwwYwg', 'gwYYYYwg', 'gwwwwwwg', 'g~~~~~~g', 'gggggggg'], hold: [4, 6], lip: [4, 0], ink: { g: c(5, 5, 4), w: WHITE, Y: c(7, 5, 0), '~': c(4, 4, 3) }, drink: [c(7, 6, 1), c(7, 7, 4)] },
+    // what the five from the bus have brought to table four (disciplines/table-four)
+    lage: { rows: ['........gKKKg', '........gKKKg', '........gKKKg', 'gffffffggKKKg', 'g~~~~~~gggggg', 'g~~~~~~g.....', 'g~~~~~~g.....', 'g~~~~~~g.....', 'g~~~~~~g.....', 'g~~~~~~g.....', 'gggggggg.....'], hold: [6, 7], lip: [0, 3], ink: { ...GLASS, K: c(6, 7, 7), f: null }, drink: [c(7, 5, 0), c(7, 7, 4), WHITE] },
+    tumbler: { rows: ['g~~~~~~w', 'g~IIII~w', 'gIwIIIIw', 'gIIIIiIw', 'g~IIii~w', 'g~~~~~~w', 'g~~~~~~w', 'g~~~~~~w', 'g~~~~~~w', 'g~~~~~~w', '.g~~~~w.', '.gggggg.'], hold: [4, 7], lip: [0, 0], ink: { ...GLASS, I: c(5, 7, 7), i: c(4, 6, 7) }, drink: [c(7, 6, 1), c(7, 7, 4), WHITE] },
+    kantsi: {
+        rows: [
+            '.s~~~~~~~s................', 'ss~~~~~~~ss...............', 'sssssssssss...............', '.dhhhhhhhhhH..............',
+            '.dhhhhhhhhhhH.............', '..dhhhhhhhhhhH............', '...dhhhhhhhhhhH.......ss..', '....dhhhhhhhhhhHH...HHss..',
+            '.....ddhhhhhhhhhhHHHhhs...', '.......ddhhhhhhhhhhhhH....', '.........ddddhhhhhddH.....', '.............ddddH........'
+        ],
+        hold: [11, 7], lip: [0, 0], ink: { h: c(5, 3, 1), H: c(7, 5, 2), d: c(3, 1, 0), s: c(6, 6, 7), '~': c(2, 1, 0) }, drink: [c(5, 0, 2), c(7, 2, 3)]
+    },
+    masu: { rows: ['OwwwOOOOOOOOO', 'O~~~~~~~~~~~O', 'O~~~~~~~~~~~O', 'OOOOOOOOOOOOO', 'oOOOOOOOOOOOo', 'OoOOOOOOOOOoO', 'oOOOOOOOOOOOo', 'OoOOOOOOOOOoO', '.ooooooooooo.'], hold: [6, 5], lip: [0, 0], ink: { O: c(7, 5, 2), o: c(5, 3, 1), w: WHITE, '~': c(4, 2, 1) }, drink: [c(6, 7, 7), WHITE] },
     teapot: { rows: ['.....rr.....', '...RRRRRR...', 'R.RRRRRRRR.R', 'RRRwRwRwRRR.', '.RRRRRRRRR..', '..RRRRRRRR..', '...rrrrrr...'], hold: [6, 4], lip: [0, 2], ink: { r: c(5, 2, 1), R: c(3, 1, 4), w: c(7, 6, 1) } }
 };
 
