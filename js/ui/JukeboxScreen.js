@@ -307,9 +307,7 @@ export default class JukeboxScreen {
                 const idx = Math.min(freqData.length - 1, i * 2);
                 const val = freqData[idx] / 255;
                 const h = Math.max(1, Math.floor(val * (bh - 10)));
-                ctx.fillStyle = isChorus
-                    ? (i < 4 ? 'rgba(255, 146, 0, 0.42)' : 'rgba(255, 219, 36, 0.36)')
-                    : 'rgba(0, 146, 36, 0.34)';
+                ctx.fillStyle = this.rgb(isChorus ? (i < 4 ? [3, 1, 0] : [3, 2, 0]) : [0, 2, 1]);
                 ctx.fillRect(startX + i * (barW + gap), by + bh - 2 - h, barW, h);
             }
         }

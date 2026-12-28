@@ -54,6 +54,7 @@ const STRETCHES = [
 const FIRST = 84;               // px from the start to the first thing beside the way: until there it is the arch
 const CLEAR = 150;              // px without anything in the way after the start and after a station
 const APART = 50;               // px between two of them, if they have to make room
+const RUN_UP = [52, 100];       // px after a sign without anything to jump over, or one would turn off instead; and for what comes towards one
 const FINISH = 150;             // px from the carousel to the line
 export const START = 14;        // the middle of the arch at the start; that at the finish stands on the line
 const LEG = 46;                 // px from there to its legs
@@ -138,9 +139,10 @@ class Course {
                     one.x = Math.min(one.x, Math.floor(edge - one.w / 2));
                     edge = one.x - one.w / 2 - APART;
                 }
-                edge = sign.to + 12;
+                edge = sign.to;
                 for (const one of there.filter(({ x }) => x >= sign.at)) {
-                    one.x = Math.max(one.x, Math.ceil(edge + one.w / 2));
+                    const { low, comes } = KINDS[one.kind];
+                    one.x = Math.max(one.x, Math.ceil(edge + one.w / 2), Math.ceil(sign.to + (low ? RUN_UP[comes ? 1 : 0] : 12) + one.w / 2));
                     edge = one.x + one.w / 2 + APART;
                 }
             }

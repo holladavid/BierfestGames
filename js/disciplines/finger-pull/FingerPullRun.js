@@ -7,7 +7,7 @@ import { perkIdOf } from '../../shared/athlete/perks.js';
 import Bout, { LIMIT, chanceOf } from './Bout.js';
 import { levelAt } from './crew.js';
 import { BACK } from './finale.js';
-import { drawCloseUp, drawGauge, drawHud, drawScore } from './hud.js';
+import { drawCloseUp, drawGauge, drawHud, drawScore, lungRoom } from './hud.js';
 import { drawScene } from './scene.js';
 import SmithsHead from './smith.js';
 import * as sounds from './sounds.js';
@@ -369,7 +369,7 @@ export default class FingerPullRun extends DisciplineRun {
         this.withShake(ctx, () => {
             this.tent.drawBack(ctx);
             this.tent.absent = drawScene(ctx, this) ? ['dog'] : [];
-            this.tent.drawFront(ctx);
+            this.tent.drawFront(ctx, this.started ? lungRoom() : null);
         });
         this.particles.draw(ctx);
         if (!this.started) return;

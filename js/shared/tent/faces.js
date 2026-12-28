@@ -4,6 +4,8 @@
  */
 import { rgb } from '../../render/palette.js';
 import { heart } from '../trickArt.js';
+import { stamp } from './pixelMaps.js';
+import { HEADS } from './schunkelSprites.js';
 
 /** Where eyes and mouth are in the heads of schunkelSprites.js. */
 const FACES = {
@@ -44,13 +46,18 @@ export function drawHands(ctx, { headX, headY, bodyX, bodyY, colours }, { hands,
     });
 }
 
+const greens = new WeakMap(); // whose colours -> the same with a green face
+const sick = (colours) => {
+    if (!greens.has(colours)) greens.set(colours, { ...colours, f: rgb([4, 6, 2]), F: rgb([3, 5, 1]) });
+    return greens.get(colours);
+};
+
 /** eyes: 'wide' | 'tall' | 'shut' | 'hearts', mouth: 'open' | 'o', cheeks: 0 to 1 full of air. */
-export function drawFace(ctx, { headX, headY, head }, { eyes, mouth, green, cheeks }, time) {
+export function drawFace(ctx, { headX, headY, head, colours }, { eyes, mouth, green, cheeks }, time) {
     const face = FACES[head];
     const [mx, my] = [headX + face.mouth[0], headY + face.mouth[1]];
     if (green) {
-        ctx.fillStyle = 'rgba(90, 200, 40, 0.45)';
-        ctx.fillRect(headX + 2, headY + face.eyes[0][1] - 1, 6, 4);
+        stamp(ctx, HEADS.big[head], headX, headY, sick(colours));
     }
     if (cheeks !== undefined) { // full of air, and turning red
         ctx.fillStyle = rgb([7, 3 - Math.round(cheeks * 2), 2 + Math.round(cheeks * 2)]);

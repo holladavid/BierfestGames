@@ -72,10 +72,12 @@ export function legs(skill, dice, { sausage = null, loo = null } = {}) {
     const minds = new Map(); // what it will do about each of them
     let rests = false;
     const turns = loo ?? (dice() < 0.5 ? [2] : [3]); // the signs at which it would turn off
+    let frames = 0; // a thumb goes up and down frame by frame. By the clock it would never move on a machine that only manages every other frame
     return (runner) => {
+        const taps = frames++ % 2 === 0;
         if (runner.does === DOES.STOPS) return atStation(runner);
         const n = runner.course.signs.findIndex(({ from, to }) => runner.x > from + 8 && runner.x < to);
-        if (n >= 0 && runner.sign && (turns.includes(n + 1) || (n >= 1 && runner.presses && turns.length && skill !== 'first'))) return { runs: true, jumps: Math.floor(runner.time * 60) % 2 === 0 };
+        if (n >= 0 && runner.sign && (turns.includes(n + 1) || (n >= 1 && runner.presses && turns.length && skill !== 'first'))) return { runs: true, jumps: taps };
         const ahead = runner.course.station('lukas').at - runner.x;
         if (runner.pulse > heart) rests = true;
         else if (runner.pulse < 0.35 || (ahead > 0 && ahead < plans)) rests = false;
@@ -89,7 +91,7 @@ export function legs(skill, dice, { sausage = null, loo = null } = {}) {
         const speed = Math.max(20, runner.speed + (kind.comes ?? 0));
         if (kind.low) {
             const jump = 0.13 + mind.off; // s before
-            return { runs: !rests, jumps: !mind.sleeps && gap / speed < jump && gap > -4 && !runner.flies && Math.floor(runner.time * 60) % 2 === 0 };
+            return { runs: !rests, jumps: !mind.sleeps && gap / speed < jump && gap > -4 && !runner.flies && taps };
         }
         if (!mind.careful) return { runs: !rests, jumps: false };
         if (kind.high) return { runs: !rests && gap > 44, jumps: false };

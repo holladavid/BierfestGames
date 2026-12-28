@@ -94,11 +94,15 @@ const LOW = 0.25;                                       // of a breath: time to 
 /** What each of the two could do about the other one just now (Bout.js); nobody can tell with somebody who shows nothing. */
 export const chancesOf = (run) => (run.phase === 'PULL' ? run.bout.pullers.map((me, i) => (isPoker(run, 1 - i) ? null : chanceOf(me, run.bout.pullers[1 - i]))) : [null, null]);
 
+const lungAt = (i) => Math.max(view.left + 30, Math.min(view.right - 30, i ? view.buttons.b : view.buttons.a));
+/** Nobody in the first row sits behind an accordion without a head: [from, to] of both, for Festzelt.drawFront(). */
+export const lungRoom = () => [0, 1].map((i) => [lungAt(i) - 22, lungAt(i) + 30]);
+
 /** The lungs of the two, as the band has them: pulled out when they are full, and squeezed together when there is nothing left. */
 export function drawLungs(ctx, run) {
     const { y, h, least, most } = LUNGS;
     run.bout.pullers.forEach((puller, i) => {
-        const x = Math.max(view.left + 30, Math.min(view.right - 30, i ? view.buttons.b : view.buttons.a));
+        const x = lungAt(i);
         const hidden = isPoker(run, i);
         const full = hidden ? 0.5 : puller.breath;
         const wide = Math.round((least + (most - least) * full) / 2) * 2;

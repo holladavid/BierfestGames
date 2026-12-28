@@ -337,6 +337,20 @@ test('from five on it is the short course: the same stations, nothing that stand
     assert.ok(scoreOf(80, SHORT) < scoreOf(80, LONG));
 });
 
+test('B at a sign means the loo, so nobody ever has to jump there', () => {
+    for (const course of [LONG, SHORT]) for (let seed = 1; seed < 80; seed++) {
+        const way = course.obstacles(dice(seed));
+        const runner = new Runner({ promille: 3 }, way, { random: seeded(seed), course });
+        runner.start();
+        for (const { from, to } of course.signs) {
+            runner.speed = RUNS;
+            for (runner.x = from; runner.x <= to; runner.x += 4) assert.ok(!runner.hop?.now, `${way[runner.hop?.i]?.kind} at a sign, seed ${seed}`);
+        }
+        const last = (at) => way.filter(({ x }) => x < at).at(-1);
+        course.stations.forEach(({ at }) => assert.ok(at - last(at).x - last(at).w / 2 >= 40, 'and there is room left before the station'));
+    }
+});
+
 test('a lap round the heap for every can, and the goose sees to it', () => {
     const runner = new Runner({}, [], { random: seeded(2) });
     runner.start();

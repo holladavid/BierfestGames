@@ -7,7 +7,7 @@ import { getLook } from '../../shared/athlete/looks.js';
 import { perkIdOf } from '../../shared/athlete/perks.js';
 import { bodyAt } from '../../shared/promille.js';
 import { LINES, SHOWERS, TRICKS } from './tricks.js';
-import { drawTrickEffects } from './effects.js';
+import { drawTrickEffects, tintOf } from './effects.js';
 import { LEAVES_AT, drawKarl, drawLeap } from './karl.js';
 import { drawScaffold, drawFunnelAndHose, drawChugger, drawBurpBubble } from './scene.js';
 import { drawTelemetry, drawSwallowBar } from './hud.js';
@@ -746,6 +746,7 @@ export default class ChugSiphonRun extends DisciplineRun {
 
     render(ctx) {
         this.withShake(ctx, () => {
+            this.tent.tint = tintOf(this);
             this.tent.drawBack(ctx);
             drawScaffold(ctx);
             drawFunnelAndHose(ctx, this);

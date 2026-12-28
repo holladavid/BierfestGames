@@ -103,6 +103,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 * **Sixteen Habits Before the Start:** between the rules and the countdown everybody does what they always have to do first. Sepp tests the cushion for his chair, Xaver has his sword for dessert, Alois waits for the bus, and Gustl eats Liesl's winning ticket. Then a hand from close up plays with its fingers, each in its own way, and closes them one after the other round the handle or the hose. About seven seconds with noises of their own, and a tap skips it.
 * **Disciplines as Modules:** an event is a folder under `js/disciplines/` plus one line in the registry; rules card, countdown, result card, judges and tables come for free. See [`doc/ADDING_A_DISCIPLINE.md`](./doc/ADDING_A_DISCIPLINE.md).
 * **Everybody Pulls:** while the jury thinks, the phone lies on the table and the whole round plays a **tug of war**: tap left to cheer the contestant on, tap right to boo with the Lower Village. As many fingers as there is room for, up to three tenths either way, and the last second decides. On a computer each half of the keyboard is one end of the rope.
+* **The front row knows you:** twelve originals of the village sit in front of the stage, seen from behind: a hat with a sparrows' nest, a perm of the wrong colour, the captain of the fire brigade, curlers that should have been out an hour ago. They toast, clap, hide their faces, and scratch themselves when nothing happens.
 * **Animated 3-Judge Scoring Panel:** on a stand in the tent, crowd behind and in front, drawn in code, pixel by pixel: `Clara` (35%), the sporty one; `Dieter` (35%), beard, red nose and a *Maß*; `Svetlana` (30%), the diva with a fan. They think it over in their own ways (Dieter may nod off), look at each other's cards, say one of 130 lines (most events have some of their own) in voices of their own and react to what they gave: a yellow or red card from Clara, a Prost from Dieter, a kiss from Svetlana, or two red heels in the air after she has fainted. The band plays what each card is worth, and the total climbs a **high striker** (*Hau den Lukas*) with a bell at the top. From the second event on they come to the point faster. See [`doc/bierfest-games-judges.md`](./doc/bierfest-games-judges.md).
 * **Festive Standings & Epyx-Style Victory Podium:** A big slate with medals, confetti, scribbles in the free space and a cat asleep on the frame; a ceremony on the fairground on the morning after (`js/ui/ceremonyStage.js`), before the same Alps as at the finish of the run, with the string of lights still on and Waldi below the table where the beer drips. The three best stand there in full size, as they were picked in the lobby, the winner with a Ferris wheel for a halo. Medals are handed over from bronze to gold and stay on the chest; the winner puts a hand on the heart while the flag goes up and a band plays the anthem note for note (`VERSE -> CHORUS`, looping, the more slurred the more promille), and raises two mugs when it has arrived. In front of the band stand four mugs of liquid gold. Fewer than three players? A full Mass and a pretzel take the empty places, with medals. `REMATCH` is its own button and asks before it clears the table.
 
@@ -220,7 +221,7 @@ bierfest-games/
 │   ├── core/                         # App, Tournament, Training, Records, StateMachine, GameLoop, AssetLoader, FullScreen, ErrorBanner
 │   ├── disciplines/                  # registry, DisciplineRunner, DisciplineRun, one folder per event
 │   ├── input/                        # UnifiedInput.js
-│   ├── render/                       # AtariRenderer, view (wide screens), PixelFont + glyphs, Picture + painted, Transition, palette, light (the same things by night)
+│   ├── render/                       # AtariRenderer, view (wide screens), PixelFont + glyphs, Picture + painted, Transition, palette, light (the same things by night), raster (shadows and glow made of dots)
 │   ├── shared/                       # what every event draws and plays: athletes, judges, the tent (guests, band, voices, the morning before), training, HUD, cards, flags, particles
 │   └── ui/                           # Intro, TitleScreen, Lobby, TrainingScreen, Jukebox, Scoring, Standings, VictoryPodium, menus & buttons
 ├── tests/                            # node --test unit tests, e2e/ browser run
@@ -242,14 +243,14 @@ bierfest-games/
 * [`doc/bierfest-games-disciplines.md`](./doc/bierfest-games-disciplines.md) — specs of the disciplines: all six are playable, the finale included
 * [`doc/bierfest-games-sponsors-audio.md`](./doc/bierfest-games-sponsors-audio.md) — parody branding rules & YM2149 Lall-Effekt
 * [`doc/bierfest-games-spritesheet-rules.md`](./doc/bierfest-games-spritesheet-rules.md) — Aseprite JSON & pivot guidelines
-* [`doc/bierfest-games-programming-conventions.md`](./doc/bierfest-games-programming-conventions.md) — code style & Conventional Commits
+* [`doc/bierfest-games-programming-conventions.md`](./doc/bierfest-games-programming-conventions.md) — the **Scout Rule** (leave every place a little prettier than you found it), what an ST can and cannot do, code style & Conventional Commits
 * [`doc/releases/HOWTO-release.md`](./doc/releases/HOWTO-release.md) — step-by-step release process
 
 ---
 
 ## What's Next (Roadmap)
 
-* **`v0.8.0`, the fine tuning:** what [does not quite fit in yet](./doc/bierfest-games-dorfkolorit.md#12-noch-nicht-aus-einem-guss) (what is left of the see-through light effects), and whatever real evenings on real phones turn up
+* **`v0.8.0`, the fine tuning:** what [does not quite fit in yet](./doc/bierfest-games-dorfkolorit.md#12-noch-nicht-aus-einem-guss) (the list is short by now), and whatever real evenings on real phones turn up
 * **One or two more disciplines** before the finale
 * Event selector (`DISCIPLINE_SELECT`); until then `?event=` in the address does it
 * GitHub Pages deploy

@@ -6,6 +6,7 @@
 import { rgb } from '../render/palette.js';
 import { drawText } from '../render/PixelFont.js';
 import { painted } from '../render/painted.js';
+import { halo } from '../render/raster.js';
 import { STAGE, view } from '../render/view.js';
 import { box as fill } from '../render/woodwork.js';
 import { drawMiniFlag } from '../shared/Flags.js';
@@ -169,12 +170,14 @@ function drawCrate(ctx, x) {
     box([3, 0, 0], -7, -5, 14, 3); // the handle
 }
 
+const redness = painted(29, 29, (ctx) => halo(ctx, 14, 14, [[14, [3, 0, 0], 4], [10, [5, 1, 0], 2]]));
+
 function drawLantern(ctx, x, y, glow) {
     const box = (colour, dx, dy, w, h) => {
         ctx.fillStyle = colour;
         ctx.fillRect(x + dx, y + dy, w, h);
     };
-    if (glow) disc(ctx, 'rgba(255, 36, 0, 0.22)', x, y + 9, 13);
+    if (glow) ctx.drawImage(redness(), x - 14, y - 5);
     box(rgb([5, 5, 5]), -1, -5, 2, 5);
     box('#000000', -5, 0, 10, 18);
     box(rgb([4, 4, 4]), -4, 1, 8, 2);

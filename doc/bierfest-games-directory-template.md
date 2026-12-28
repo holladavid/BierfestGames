@@ -61,6 +61,8 @@ bierfest-games/
 │   │   ├── PixelFont.js         # Eigene Bitmap-Schrift (Zeichen in glyphs.js)
 │   │   ├── view.js              # Wie viel vom Zelt ein breiter Schirm neben der Bühne zeigt
 │   │   ├── painted.js           # Einmal gemalte, danach nur noch kopierte Bilder
+│   │   ├── light.js             # Licht = andere Palette: inLight(), Lichtkegel inCone(), litPainted(), litWide()
+│   │   ├── raster.js            # Schatten und Schein aus Punkten statt Durchsichtigkeit
 │   │   ├── plate.js             # Bilder aus Farbnummern: anderes Licht = andere Palette, einmal gemalt
 │   │   ├── woodwork.js          # Woraus die Menüs sind: Balken, Bretter, Schiefer, Holzwand
 │   │   ├── spun.js              # Gedrehte Bilder in ganzen Pixeln
@@ -73,7 +75,7 @@ bierfest-games/
 │   │   ├── athlete/             # Die 16 Figuren: Aussehen, vier Körperformen (builds.js), Markenzeichen, Macken (rituals/), Lieblingsgetränke (drinks/), Hand (closeUp.js)
 │   │   ├── promille.js          # Was Alkohol mit Kraft, Ausdauer, Balance und Technik macht
 │   │   ├── inn/                 # Das Wirtshaus: Papier & Bierdeckel, Frau Huber, Wirt & Häusl, Durchsagen, Töne
-│   │   ├── tent/                # Das Festzelt (outside.js = Plane, Himmel und Wiese von draußen): Tisch (frontTable.js), Gäste, Stammgäste (regulars.js), Leben an den Tischen (tableLife.js), Zwischenrufe, Bedienung, Blaskapelle, Stimmen (Festzelt.js = Bühne der Disziplinen, morning.js = dasselbe am Vormittag, grandpa.js, cow.js)
+│   │   ├── tent/                # Das Festzelt (outside.js = Plane, Himmel und Wiese von draußen): Tisch (frontTable.js), Gäste, Stammgäste (regulars.js), Leben an den Tischen (tableLife.js), erste Reihe von hinten (firstRow.js), das Volk hinten im Dunkeln (farCrowd.js), Zwischenrufe, Bedienung, Blaskapelle, Stimmen (Festzelt.js = Bühne der Disziplinen, morning.js = dasselbe am Vormittag, grandpa.js, cow.js)
 │   │   ├── judges/              # Die drei Schiedsrichter: im Code gezeichnet, Regie, Sprüche, Töne, ihr Stand im Zelt
 │   │   ├── training/            # Das Training: Karte nach jedem Versuch, Bierdeckel-Bilder, Töne
 │   │   └── tug/                 # Das Tauziehen vor der Jury: Regeln, die beiden Mannschaften, Szene, Töne

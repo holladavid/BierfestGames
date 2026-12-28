@@ -2,7 +2,7 @@
  * Other light on things that are drawn, the way an ST does it: with another palette. Everything drawn inside
  * inLight() gets the colours of that light, whether it is painted box by box or copied from a stamp.
  */
-import { painted } from './painted.js';
+import { painted, paintedWide } from './painted.js';
 import { rgb } from './palette.js';
 
 const clamp = (v) => Math.max(0, Math.min(7, Math.round(v)));
@@ -12,7 +12,15 @@ export const LIGHTS = {
     night: ([r, g, b]) => [r * 0.62, g * (g < 6 ? 0.48 : 0.52), b * 0.52 + (r + g + b > 3 ? 0.3 : 0)], // bluish, but nobody turns into a ghost
     lantern: ([r, g, b]) => [r * 0.86, g * 0.82, b * 0.72], // outside, a few coloured bulbs and one lamp
     shadow: ([r, g, b]) => (r + g + b ? [1, 1, 4] : [0, 0, 2]),              // somebody who is not there any more
-    gold: ([r, g, b]) => [r + (r > 1 ? 0.6 : 0), g, b * 0.86]            // all lamps on
+    gold: ([r, g, b]) => [r + (r > 1 ? 0.6 : 0), g, b * 0.86],           // all lamps on
+    // the lamps of the tent go down: one step, and another one. Dark brown must not turn into olive when it is rounded (and a 3 comes back from CSS as 2.99)
+    low: ([r, g, b]) => [r * 0.86, g * (g < 2.9 ? 0.7 : 0.84), b * 0.88],
+    lower: ([r, g, b]) => [r * 0.72, g * (g < 2.9 ? 0.45 : 0.68), b * 0.74 + (r + g + b > 3 ? 0.3 : 0)],
+    hush: ([r, g, b]) => [r * 0.52, g * (g < 2.9 ? 0.4 : 0.5), b * 0.58 + (r + g + b ? 0.7 : 0)],
+    beam: ([r, g, b]) => (r + g + b ? [r + 1, g + (r < 2.9 ? 0.4 : 0.7), b + 0.2] : [0, 0, 0]), // where a lamp points
+    blue: ([r, g, b]) => (r + g + b ? [r * 0.5, g * 0.66, b * 0.75 + 2] : [0, 0, 0]),   // what the fire brigade has on its roof
+    red: ([r, g, b]) => (r + g + b ? [r * 0.85 + 1.4, g * 0.6, b * 0.55] : [0, 0, 0]),
+    taken: ([r, g, b]) => Array(3).fill((r * 0.3 + g * 0.5 + b * 0.2) * 0.55) // somebody else has it: a grey photograph
 };
 
 /**
@@ -94,6 +102,37 @@ export function inLight(ctx, name, draw) {
         delete ctx.fillStyle;
         if (own) Object.defineProperty(ctx, 'fillStyle', own);
     }
+}
+
+/** paintedWide() in whatever light it is just now: one picture for each. */
+export function litWide(height, paint) {
+    const pictures = new Map();
+    return (target, y = 0) => {
+        const name = light;
+        if (!pictures.has(name)) pictures.set(name, paintedWide(height, (ctx, from, to) => inLight(ctx, name, () => paint(ctx, from, to))));
+        pictures.get(name)(target, y);
+    };
+}
+
+/**
+ * A lamp: draws once more, in the light `name`, but only inside a cone from (x, top), `narrow` to each side, down to
+ * (to, bottom), `wide` to each side. There is no veil over anything: it is the same picture in other colours.
+ */
+export function inCone(ctx, { x, top, narrow = 6, to = x, bottom, wide }, name, draw) {
+    ctx.save();
+    ctx.beginPath();
+    for (let y = top; y < bottom; y++) {
+        const [from, half] = coneAt({ x, top, narrow, to, bottom, wide }, y);
+        ctx.rect(from - half + (y % 2), y, (half - (y % 2)) * 2, 1); // a rough edge, as with everything that is made of dots
+    }
+    ctx.clip();
+    inLight(ctx, name, draw);
+    ctx.restore();
+}
+/** [middle, half width] of the cone in row y. */
+export function coneAt({ x, top, narrow = 6, to = x, bottom, wide }, y) {
+    const p = (y - top) / (bottom - top);
+    return [Math.round(x + (to - x) * p), Math.round(narrow + (wide - narrow) * p)];
 }
 
 /** painted() for something that is seen in more than one light: one picture for each, made when it is needed. */

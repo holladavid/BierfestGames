@@ -3,7 +3,7 @@
  * comes in through the canvas, the benches are upside down on the tables, and somebody sweeps up
  * what is left of yesterday. Festzelt.js uses this instead of its evening if it is `early`.
  */
-import { paintedWide } from '../../render/painted.js';
+import { litWide } from '../../render/light.js';
 import { STAGE, view } from '../../render/view.js';
 import { box, grain, piece } from '../../render/woodwork.js';
 import { athleteSheet } from '../athlete/sheet.js';
@@ -21,7 +21,7 @@ const [WOOD, LIGHT, DARK] = [[5, 3, 1], [7, 5, 2], [3, 1, 0]];
 const CELL = 48;
 
 /** The same tent, but day: pale stripes, and no dark behind them. */
-export const morningTent = (floor) => paintedWide(STAGE.height, (ctx, from, to) => {
+export const morningTent = (floor) => litWide(STAGE.height, (ctx, from, to) => {
     const paint = boxOn(ctx);
     paint([2, 2, 3], from, 24, to - from, 148);
     canvasRoof(paint, from, to, { stripes: [[6, 6, 5], [3, 4, 6]], shade: [2, 2, 3] });
@@ -106,7 +106,7 @@ export function upturnedAt(wing, row) {
     return places.map((x) => ({ x, w }));
 }
 
-const plank = paintedWide(13, (ctx, from, to) => {
+const plank = litWide(13, (ctx, from, to) => {
     box(ctx, '#000000', from, 0, to - from, 13);
     box(ctx, WOOD, from, 1, to - from, 6);
     box(ctx, LIGHT, from, 1, to - from, 1);
@@ -119,10 +119,10 @@ const plank = paintedWide(13, (ctx, from, to) => {
 });
 
 /** An empty bench in the first row, and what somebody has forgotten on it; nothing lies between the two of `free`. */
-export function drawEmptyBench(ctx, free = null) {
+export function drawEmptyBench(ctx, gaps = []) {
     plank(ctx, 187);
     for (const x of [38, 270]) { // a hat with a feather, a single shoe
-        if (free && x > free[0] && x < free[1]) continue;
+        if (gaps.some(([from, to]) => x > from && x < to)) continue;
         if (x < 100) {
             box(ctx, '#000000', x - 1, 182, 20, 7);
             box(ctx, '#000000', x + 3, 177, 12, 6);

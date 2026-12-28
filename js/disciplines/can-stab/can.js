@@ -1,4 +1,5 @@
 import { drawText } from '../../render/PixelFont.js';
+import { inLight } from '../../render/light.js';
 import { rgb } from '../../render/palette.js';
 import { box } from '../../render/woodwork.js';
 import { drawMiniFlag } from '../../shared/Flags.js';
@@ -104,6 +105,10 @@ const HALF = (BIG.w - GLASS.from * 2) >> 1;
  * @param {number} [state.shakes] px
  */
 export function drawBigCan(ctx, player, x, y, { left, bubble = null, at = 0, hole = null, flat = false, shakes = 0, hidden = false, time = 0 }) {
+    if (hidden) { // behind the back it is dark
+        inLight(ctx, 'night', () => drawBigCan(ctx, player, x, y, { left, bubble, at, hole, flat, shakes, time }));
+        return;
+    }
     const { main, dark } = coloursOf(player);
     const shrunk = flat ? 0 : Math.round((1 - left) * 20);
     const middle = x + (BIG.w >> 1) + shakes;
@@ -157,10 +162,6 @@ export function drawBigCan(ctx, player, x, y, { left, bubble = null, at = 0, hol
         const hx = middle + Math.round(at * reach * 0.9);
         box(ctx, '#000000', hx - 2, y + BIG.h - 6, 5, 4);
         box(ctx, hole > 0.75 ? [7, 6, 1] : hole > 0.4 ? [7, 3, 0] : RED, hx - 2, y + BIG.h - 7, 5, 1);
-    }
-    if (hidden) { // behind the back
-        ctx.fillStyle = 'rgba(0, 0, 20, 0.45)';
-        ctx.fillRect(middle - half, y, half * 2, BIG.h);
     }
 }
 

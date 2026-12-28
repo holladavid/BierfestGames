@@ -1,19 +1,19 @@
 # Bierfest Games - Sponsors & Audio Specification (Version 3)
 ## Legally Safe Brand Parodies & Procedural Chiptune Audio Engine
 
-This document defines the data structures and emulation engines for the game's **Drink Sponsors** and its real-time **Chiptune Audio Engine** [cite: 39]. To protect intellectual property while retaining maximum retro humor and recognizability, all real-world brands are represented through legally safe **Verballhornungen (parodies/spoonerisms)**, altered logos, and modified flag designs [cite: 14]. 
+This document defines the data structures and emulation engines for the game's **Drink Sponsors** and its real-time **Chiptune Audio Engine**. To protect intellectual property while retaining maximum retro humor and recognizability, all real-world brands are represented through legally safe **Verballhornungen (parodies/spoonerisms)**, altered logos, and modified flag designs. 
 
-Music and sound effects are fully synthesized in real time via the browser's **Web Audio API**, simulating the legendary **Yamaha YM2149 sound chip** of the Atari ST without loading external audio assets [cite: 26, 39].
+Music and sound effects are fully synthesized in real time via the browser's **Web Audio API**, simulating the legendary **Yamaha YM2149 sound chip** of the Atari ST without loading external audio assets.
 
 ---
 
 ## 1. Legally Safe Brand Parodies (Verballhornungen)
 
-To prevent trademark and copyright violations, the game employs the following parodied sponsors. Each is designed to be instantly recognizable to players through color associations and beverage types, while remaining completely distinct on a legal level [cite: 14, 40].
+To prevent trademark and copyright violations, the game employs the following parodied sponsors. Each is designed to be instantly recognizable to players through color associations and beverage types, while remaining completely distinct on a legal level.
 
 ### A. grinness (Parody of *Guinness*)
-*   **Beverage Sorte:** Irish Dry Stout [cite: 4].
-*   **Visual Associations:** Deep ruby-black body, creamy ivory head, antique gold accents [cite: 4].
+*   **Beverage Sorte:** Irish Dry Stout.
+*   **Visual Associations:** Deep ruby-black body, creamy ivory head, antique gold accents.
 *   **Logo Parody:** A *grin* from ear to ear with one gold tooth, under a moustache of stout foam. No harp.
 *   **Flag Design:** Black as the stout, with a cream hem.
 *   **Atari ST 9-bit Palette Map:**
@@ -22,7 +22,7 @@ To prevent trademark and copyright violations, the game employs the following pa
     *   `Color 2 (Antique Gold):` `#651` (Atari ST 9-bit: R:6, G:5, B:1)
 
 ### B. Heineklon (Parody of *Heineken*)
-*   **Beverage Sorte:** Dutch Premium Lager [cite: 3].
+*   **Beverage Sorte:** Dutch Premium Lager.
 *   **Visual Associations:** Smaragd-green, polar white, and cherry red.
 *   **Logo Parody:** One sheep, *cloned*: the same face twice, the same tulip twice. No star.
 *   **Flag Design:** Meadow green with a white hem.
@@ -32,7 +32,7 @@ To prevent trademark and copyright violations, the game employs the following pa
     *   `Color 2 (Green):` `#070` (Atari ST 9-bit: R:0, G:7, B:0)
 
 ### C. Jägerkleister (Parody of *Jägermeister*)
-*   **Beverage Sorte:** Alpine Herbal Liqueur (Kräuterlikör) [cite: 11].
+*   **Beverage Sorte:** Alpine Herbal Liqueur (Kräuterlikör).
 *   **Visual Associations:** Dark forest green, warm amber orange, golden brown.
 *   **Logo Parody:** A cross-eyed elk whose *paste* brush will not come off his mouth. No stag, no cross.
 *   **Flag Design:** Amber orange, dark green paste running down from the top.
@@ -42,7 +42,7 @@ To prevent trademark and copyright violations, the game employs the following pa
     *   `Color 2 (Gold Brown):` `#531` (Atari ST 9-bit: R:5, G:3, B:1)
 
 ### D. Mack Damion’s Old No. 8 (Parody of *Jack Daniel's Old No. 7*)
-*   **Beverage Sorte:** Charcoal Mellowed Tennessee Whiskey [cite: 129].
+*   **Beverage Sorte:** Charcoal Mellowed Tennessee Whiskey.
 *   **Visual Associations:** Coal-black and silver-white filigree.
 *   **Logo Parody:** A barrel head with a white *8* and a white cowboy hat. No filigree, no label.
 *   **Flag Design:** Black with four stars and a grey hem.
@@ -52,7 +52,7 @@ To prevent trademark and copyright violations, the game employs the following pa
     *   `Color 2 (Slate Grey):` `#334` (Atari ST 9-bit: R:3, G:3, B:4)
 
 ### E. Caronas Extra (Parody of *Corona Extra*)
-*   **Beverage Sorte:** Mexican Beach Cerveza (Lager with lime) [cite: 3].
+*   **Beverage Sorte:** Mexican Beach Cerveza (Lager with lime).
 *   **Visual Associations:** Sky blue, sand yellow, neon green (lime), white.
 *   **Logo Parody:** A lime on holiday, with shades and a sombrero. No crown.
 *   **Flag Design:** Sky, surf and beach.
@@ -62,7 +62,7 @@ To prevent trademark and copyright violations, the game employs the following pa
     *   `Color 2 (Lime Green):` `#370` (Atari ST 9-bit: R:3, G:7, B:0)
 
 ### F. Budweicher (Parody of *Budweiser*)
-*   **Beverage Sorte:** American Adjunct Lager [cite: 3].
+*   **Beverage Sorte:** American Adjunct Lager.
 *   **Visual Associations:** Crimson red, navy blue, antique silver.
 *   **Logo Parody:** A *soft*-boiled egg ("weich") in a blue egg cup, asleep, its yolk running. No bow tie.
 *   **Flag Design:** Red with white stripes that have gone soft.
@@ -85,7 +85,7 @@ To prevent trademark and copyright violations, the game employs the following pa
 
 ## 2. Dynamic JSON Configuration (`Sponsors.json`)
 
-To enable seamless extensibility without editing game code, sponsors are loaded from a standard JSON configuration. Note that color values utilize hexadecimal syntax but represent exact retro 9-bit palettes (mapped to Atari ST hardware colors `0-7` per channel) [cite: 1457]:
+To enable seamless extensibility without editing game code, sponsors are loaded from a standard JSON configuration. Note that color values utilize hexadecimal syntax but represent exact retro 9-bit palettes (mapped to Atari ST hardware colors `0-7` per channel):
 
 ```json
 {
@@ -174,9 +174,9 @@ A snare roll leads into each chorus, and songs in 4/4 get offbeat hi-hats there.
 
 ## 4. The Drunken Anthem Engine ("Lall-Effekt")
 
-When the tournament winner climbs the podium, their sponsor's anthem is played. If their character has a high **Promillewert (BAC)**, the audio engine dynamically distorts the sound in real-time, creating an amusingly "slurred" and "pitch-bended" performance [cite: 349].
+When the tournament winner climbs the podium, their sponsor's anthem is played. If their character has a high **Promillewert (BAC)**, the audio engine dynamically distorts the sound in real-time, creating an amusingly "slurred" and "pitch-bended" performance.
 
-The Lall-Effekt acts on two distinct physical vectors [cite: 349]:
+The Lall-Effekt acts on two distinct physical vectors:
 1.  **Pitch Bending (Schwankende Tonhöhe):** every note is detuned a little and slides up, then sags, like a tape slipping.
 2.  **Speed Bending (Lallendes Tempo):** the song is stretched by up to 65 % and its notes wobble in length, like a musician losing the rhythm.
 

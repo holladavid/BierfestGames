@@ -1,6 +1,7 @@
 import { drawText } from '../../render/PixelFont.js';
 import { inLight, litPainted } from '../../render/light.js';
-import { paintedWide } from '../../render/painted.js';
+import { painted, paintedWide } from '../../render/painted.js';
+import { halo, raster } from '../../render/raster.js';
 import { box, grain, grainAt } from '../../render/woodwork.js';
 import { GRASS, mod, paintCanvas, paintHills, paintMeadow, paintSky } from '../../shared/tent/outside.js';
 
@@ -191,29 +192,30 @@ export function drawTractor(ctx, { time, hoots = null, lamp = 1 }) {
     }
 }
 
-/** What the lamp does to the night around it, and to the grass in front. */
+/** What the lamp does to the night around it, and to the grass in front: dots, fewer and fewer of them. Painted once for each of three strengths. */
+const REACH = 18;
+const glows = [
+    { rings: [[13, [3, 2, 1], 4], [8, [4, 3, 1], 4]], ray: 7 },
+    { rings: [[15, [3, 3, 1], 4], [10, [5, 4, 1], 4], [7, [6, 5, 2], 2]], ray: 10 },
+    { rings: [[17, [4, 3, 1], 4], [12, [6, 5, 2], 4], [8, [7, 6, 3], 2]], ray: 14 }
+].map(({ rings, ray }) => painted(REACH * 2 + 1, REACH * 2 + 1, (ctx) => {
+    halo(ctx, REACH, REACH, rings);
+    for (let d = 5; d <= ray; d += d < 9 ? 1 : 2) for (const [dx, dy] of [[d, 0], [-d, 0], [0, d], [0, -d]]) box(ctx, [7, 7, 4], REACH + dx, REACH + dy, 1, 1); // a star of four rays
+}));
+const pools = [4, 2].map((every) => painted(82, 26, (ctx) => { // on the meadow
+    for (let y = 0; y < 26; y++) {
+        const half = Math.round(40 * Math.sqrt(1 - ((y - 17) / 18) ** 2));
+        raster(ctx, [3, 4, 1], 41 - half, y, half * 2, 1, 4);
+        if (half > 14) raster(ctx, [4, 5, 1], 41 - half + 12, y, half * 2 - 24, 1, every);
+    }
+}));
+
 export function drawGlow(ctx, { lamp = 1, day = false }) {
     if (lamp <= 0) return;
     const at = lampAt();
-    const strong = day ? 0.35 : lamp;
-    for (const [r, alpha] of [[17, 0.12], [12, 0.14], [8, 0.2]]) {
-        ctx.fillStyle = `rgba(255, 230, 130, ${(alpha * strong).toFixed(3)})`;
-        for (let dy = -r; dy <= r; dy++) {
-            const half = Math.floor(Math.sqrt(r * r - dy * dy));
-            ctx.fillRect(at.x - half, at.y + dy, half * 2 + 1, 1);
-        }
-    }
-    const ray = lamp > 0.5 ? 13 : 9; // a star of four rays
-    ctx.fillStyle = `rgba(255, 245, 190, ${(0.5 * strong).toFixed(2)})`;
-    ctx.fillRect(at.x - ray, at.y, ray * 2 + 1, 1);
-    ctx.fillRect(at.x, at.y - ray, 1, ray * 2 + 1);
-    if (day) return;
-    ctx.fillStyle = `rgba(255, 230, 120, ${(0.13 * lamp).toFixed(3)})`;
-    for (let y = 174; y < 200; y++) { // a pool of light on the meadow
-        const half = Math.round(40 * Math.sqrt(1 - ((y - 191) / 18) ** 2));
-        ctx.fillRect(at.x - 4 - half, y, half * 2, 1);
-        if (half > 14) ctx.fillRect(at.x - 4 - half + 12, y, half * 2 - 24, 1);
-    }
+    const strong = day || lamp < 0.3 ? 0 : lamp < 0.65 ? 1 : 2;
+    ctx.drawImage(glows[strong](), at.x - REACH, at.y - REACH);
+    if (!day) ctx.drawImage(pools[strong > 1 ? 1 : 0](), at.x - 45, 174);
 }
 
 // --- The trailer --------------------------------------------------------------------------------------
@@ -298,9 +300,7 @@ export function drawBulbs(ctx, { beat, day, dark = false }) {
             box(ctx, on ? colour : colour.map((c) => Math.round(c * 0.45)), x, y + 2, 2, 3);
             if (!on) continue;
             box(ctx, [7, 7, 6], x, y + 3, 1, 1);
-            ctx.fillStyle = 'rgba(255, 220, 120, 0.16)';
-            ctx.fillRect(x - 3, y + 1, 8, 5);
-            ctx.fillRect(x - 2, y, 6, 7);
+            for (const [dx, dy] of [[-3, 3], [4, 3], [-2, 6], [3, 6], [0, 8], [1, 0]]) box(ctx, colour.map((c) => Math.round(c * 0.6)), x + dx, y + dy, 1, 1);
         }
     }
 }
@@ -349,14 +349,12 @@ const drum = litPainted(26, 34, (ctx) => { // an oil drum with a fire in it: fee
     for (const [x, y] of [[6, 14], [13, 15], [20, 14], [9, 26], [17, 26]]) box(ctx, [7, 4, 0], x, y, 2, 4);
 });
 
+const warmth = [0, 2].map((more) => painted(77, 59, (ctx) => halo(ctx, 38, 38, [[34 + more, [2, 1, 0], 4], [25 + more, [4, 1, 0], 4], [17 + more, [5, 2, 0], 2]])));
+
 /** The fire is as high as it was five beers ago; `day`: it is only warm now. */
 export function drawFire(ctx, x, y, time, day) {
     if (!day) {
-        ctx.fillStyle = 'rgba(255, 150, 40, 0.09)';
-        for (const reach of [34, 25, 17]) {
-            const r = reach + flip(time + reach, 7) * 2;
-            for (let dy = -r; dy <= Math.min(r, 20); dy++) { const half = Math.floor(Math.sqrt(r * r - dy * dy)); ctx.fillRect(x - half, y - 38 + dy, half * 2, 1); }
-        }
+        ctx.drawImage(warmth[flip(time, 7)](), x - 38, y - 76);
         for (let i = 0; i < 9; i++) {
             const high = 6 + Math.round(8 * Math.abs(Math.sin(i * 1.7 + Math.floor(time * 10) * 0.9))) - Math.abs(i - 4);
             const at = x - 11 + i * 2.5;

@@ -106,6 +106,8 @@ Wer schon da ist, wird wiederverwendet. Ein bekanntes Gesicht an einem neuen Ort
 | **Frau Huber** | Festbüro (`inn/clerk.js`), Weltrekordurkunde | Stempelt, streicht durch, hat zu jeder Figur etwas zu sagen. Hasst Papierkram. Ein Weltrekord gilt erst, wenn sie ihn abgestempelt hat (`RecordViews.js`). |
 | **Der Wirt** | Rückfragen (`inn/callers.js`), Schiedsrichter beim Fingerhakeln (`finger-pull/crew.js`) | Glatze, Schnauzer, beide Hände am Schild. Denkt ans Geschäft. Beim Dosenstechen macht er seine Runde (`can-stab/visitors.js`), mit Schlüsselbund und Hand über den Augen, und tut so, als ginge er: Dann schaut der Schnauzer noch aus der Plane. Fliegt jemand über den Tisch, rettet er sein Bier und sonst nichts. Wer beim Hakeln einschläft, bekommt die Kuhglocke. |
 | **Die Feuerwehr** | Fingerhakeln (`finger-pull/crew.js`) | Zwei Mann, ein langer und ein runder, mit den Helmen ihrer Großväter. Fangen den Sieger auf. Einer von beiden schläft immer im Stehen. Im Ziel des Volksfestlaufs leisten sie Erste Hilfe (`fair-run/finish.js`): eine Mass, durch den Trichter, langsam. |
+| **Die erste Reihe** | Vor der Bühne und vor der Jury, von hinten (`tent/firstRow.js`) | Zwölf Originale, jedes mit eigenem Rücken und einer Macke: Gust mit dem Gamsbart setzt die Mass an, Lena wiegt sich, der kleine Blasi hat einen Propeller auf der Kappe und statt der Mass ein Windrad, der Metzger kratzt sich, auf Ignaz' Hut nisten zwei Spatzen, die Tante (frisch blondiert, leider lila) muss der Nachbarin etwas erzählen, der Kommandant nickt mit dem Helm, der Torwart mit der Elf raucht, Erna trägt noch die Lockenwickler. Dazu Hochwürden, der Vokuhila, die Hopfenkönigin, die mit dem Taschentuch winkt, und die Oma mit der Stricknadel im Dutt. |
+| **Das ferne Volk** | Hinten im Dunkeln (`tent/farCrowd.js`) | Klein, aber mit Hut, Schnauzer oder Dutt. Schunkelt bankweise gegeneinander. |
 | **Burgl** | Gegnerin beim Dosenstechen (`can-stab/burgl.js`), sonst am Steuer (`youth.js`) | Von der Landjugend. Ihr gehört der grüne Bulldog. Heu im Haar, Gummistiefel, in einem davon wohnt ein Frosch. |
 | **Vitus** | Am Feuer; am Steuer, wenn Burgl trinkt | Auch Landjugend, und zwar länger, als er zugibt. Vereinsmütze verkehrt herum. |
 | **Korbi** | Dosenstechen | Nimmt sich nichts von der Palette: Er hat immer eine Dose dabei. |
@@ -242,7 +244,8 @@ M, N und W sind breiter als der Rest.
 *   **Was getragen wird, bewegt sich mit.** Medaille, Krug, Hut und Blume hängen an der Figur.
 *   **Wenige, gezeichnete Phasen und ganze Pixel.** Macken laufen mit zwölf Bildern pro Sekunde, die Fahrgeschäfte mit acht. Weiches Gleiten sieht nicht nach Atari ST aus.
 *   **Niemand steht ganz still**, aber jeder hat seinen eigenen, langsamen Takt.
-*   **Licht ist ein Palettenwechsel**, kein durchsichtiger Schleier ([Pixel-Art 1.4](./bierfest-games-pixel-art-specifications.md)).
+*   **Licht ist ein Palettenwechsel**, kein durchsichtiger Schleier, und Schatten sind Punkte ([Pixel-Art 1.3 und 1.4](./bierfest-games-pixel-art-specifications.md#13-raster-statt-durchsichtigkeit)).
+*   **Jeden Ort etwas schöner hinterlassen, als man ihn vorgefunden hat:** die [Pfadfinder-Regel](./bierfest-games-programming-conventions.md#1-the-scout-rule-pfadfinder-regel).
 *   **Regie führt das Licht.** Erst die Bühne, dann der Saal: Wer die Szene hat, steht am hellsten. Beim Trommelwirbel ist es Nacht bis auf das Fass, nach dem Anstich gehen alle Lampen an.
 *   **Das Publikum spielt mit:** Es klatscht zum Einmarsch, hält beim Trommelwirbel die Luft an, schlägt beim Fehlschlag die Hände vors Gesicht, wirft beim Anstich die Hüte und hakt sich dann zum Schunkeln unter. Wer aufsteht, prostet, trinkt, hat Schaum auf der Lippe und setzt sich wieder.
 *   **Bier ist flüssiges Gold:** sattes Gelb, helle Kante, weißer Schaum. Nie blass.
@@ -314,13 +317,15 @@ Viel ist nur dort gut, wo man Zeit zum Schauen hat.
 - [ ] Einmal ohne Ton und einmal ohne Lesen gespielt.
 - [ ] Neue Texte in `tests/inn.test.mjs`, neue Geräusche in `tests/e2e/audio.mjs`.
 - [ ] Neue Bewohner, Orte und laufende Witze hier eingetragen.
+- [ ] Pfadfinder-Runde gemacht: Etwas, das nicht zur Disziplin gehört, ist jetzt schöner als vorher.
 
 ---
 
 ## 12. Noch nicht aus einem Guss
 
-Stand 27.12.2026, im Code gefunden; das ist die Liste für den Feinschliff in `v0.8.0`. Die rechte Spalte ist jeweils ein **Vorschlag**. Erledigt sind: die Jury (vor ihr ziehen das Dorf mit Waldi und das Unterdorf mit Geiß am Tau), die Siegerehrung, die Weltrekordkarte, die Musikbox, die Schilder unter den Fässern und an der Tafel, die Schluckbahn und die `LOBBY`, die jetzt überall `SIGN-UP` heißt.
+Hier landet, was jemand im Vorbeigehen gesehen, aber nicht gleich erledigt hat ([Pfadfinder-Regel](./bierfest-games-programming-conventions.md#1-the-scout-rule-pfadfinder-regel)). Die rechte Spalte ist jeweils ein **Vorschlag**. Stand 28.12.2026: Die Liste vom 27.12. ist abgearbeitet, zuletzt das Licht (keine durchsichtigen Schleier mehr) und die erste Reihe (zwölf Dorforiginale statt Kästen mit Hut).
 
 | Wo | Was nicht passt | Vorschlag |
 | :--- | :--- | :--- |
-| **Licht** | Durchsichtige Schleier bei Jury, Scheinwerfern und Abdunklung der Disziplinen, Geruchswolken, Musikbox und vergebenen Figuren | Palettenwechsel und Raster wie in der Eröffnung |
+| **Die Leute an den Tischen links** | Sie sind kleiner als die erste Reihe und haben nur zwei Macken: Oma strickt, Hansi schläft | Zwei, drei weitere Gewohnheiten: Karten spielen, dem Nachbarn die Breze klauen |
+| **Karten nach dem Durchgang** | Ergebniskarte und Rekordtafel sind Schiefertafeln ohne Ereignis | Der Wirt wischt mit dem Schwamm darüber, bevor die Zahl erscheint |

@@ -1,81 +1,101 @@
-# Bierfest Games - Technical & Programming Conventions (v4)
+# Bierfest Games - Technical & Programming Conventions (v5)
 
-This document establishes the official programming conventions, hardware limitations, and workflow guidelines for the 'Bierfest Games' WebApp development. All developers must adhere to these standards to ensure a cohesive retro experience and a clean, maintainable codebase.
-
----
-
-## 1. Documentation & Specification Policy (NEW v4)
-*   **Continuous Documentation:** All newly established rules, technical discoveries, design conventions, or architectural decisions must be documented in detail within the appropriate existing Markdown files or in new dedicated Markdown files.
-*   **Updating Specifications:** When specifications or features change, the corresponding documentation must be updated immediately to prevent outdated documentation. Do not let code and specifications drift apart.
-*   **Version Control for Docs:** Changes to documentation must be committed using clear commit messages (e.g., `docs(specs): update audio engine pitch bending specifications`).
+What everybody who works on Bierfest Games agrees on. It is short on purpose; the details are in the documents it links to.
 
 ---
 
-## 2. Retro-Style Capabilities & Simulation Standards
+## 1. The Scout Rule (Pfadfinder-Regel)
 
-### 2.1 Atari ST Video Hardware Simulation (Shifter & Glue)
-To faithfully recreate the late 1980s aesthetic, the rendering engine must emulate the hardware limitations of the Atari ST:
-*   **Resolutions:**
-    *   *Active Gameplay / Minisports:* Low-Resolution Mode (320 × 200 pixels) with a maximum of 16 concurrent colors from a 512-color hardware palette [cite: 16].
-    *   *Menus, Selection Screens & Leaderboards:* Medium-Resolution Mode (640 × 200 pixels) with a maximum of 4 concurrent colors [cite: 39].
-*   **9-Bit Hardware Palette Emulation:**
-    *   All colors must be mapped to 9-bit RGB space (values 0–7 for Red, Green, and Blue) [cite: 39].
-    *   No modern true-color gradients are permitted [cite: 16]. Gradients must be simulated using dither patterns or hardware raster tricks [cite: 39].
-*   **Raster-Interrupts (Scanline Palette-Splits):**
-    *   To display more than 16 colors on a single screen, implement scanline-based palette swapping [cite: 39].
-    *   The `AtariSTRenderer` will swap palettes on horizontal interrupts (simulated via horizontal scanline rendering with `ImageData` in HTML5 Canvas) [cite: 16, 39].
-*   **Flicker Masking via Pillarbox:**
-    *   Flicker during palette switching must be hidden in the black side margins (Pillarbox-margins) [cite: 39]. Register 0 of the active palette must be set to black during the border refresh so that hardware color transitions are invisible [cite: 39].
+> **Leave every place a little prettier than you found it.**
 
-### 2.2 Chiptunes Sound-Engine (YM2149 Emulation)
-*   **Native Procedural Synthesis:** No external audio formats (like `.mp3`, `.wav`, or tracker files like `.mod` / `.xm`) may be loaded over the network. All sounds must be dynamically synthesized in real-time using the Web Audio API [cite: 26].
-*   **Hardware Emulation Constraints (Yamaha YM2149):**
-    *   Simulate 3 independent square-wave oscillator channels (`OscillatorNode`, `type: "square"`).
-    *   Include 1 pseudo-random noise generator channel for percussion and sound effects (synthesized via an `AudioBuffer` filled with random white noise).
-    *   Include volume envelopes modeled after the 16-level (4-bit) logarithmic DAC of the original chip.
-*   **"Drunken" Audio Effects (Pitch & Speed Bending):**
-    *   To represent a character's in-game intoxication (Promille value), the audio engine must modulate pitch and tempo in real-time.
-    *   Apply a low-frequency oscillator (LFO) to the master pitch to simulate a "wobbly", detuned tape-like pitch bending (lallender Sound).
-    *   Dynamically scale the note sequencer speed (tempo bending) proportional to the active character's sobriety.
+Whoever comes by somewhere, because of a feature, a bug or a test, looks around and puts at least one thing right that catches the eye. Nobody needs an order for that. Most of what makes the village feel like one place has come about this way.
 
-### 2.3 Pixel-Art & Spritesheet Guidelines
-*   **Retro Sprite Blitting:** All animations must be packed into unified spritesheets [cite: 16]. Frame rendering must be done using a custom blitter that reads coordinates from a sheet and writes pixels directly to the Canvas to ensure retro-accurate transparency masking and rendering speeds [cite: 16].
-*   **CRT Scanline Filter:** A post-processing shader or software filter must scan the viewport and darken every second horizontal line of pixels to simulate a CRT monitor [cite: 16].
+### 1.1 What to look at
 
----
+| Question | Found this way |
+| :--- | :--- |
+| **Is it clear?** Does somebody who sees it for the first time know what to do? | The barrel turns gold when it is time to press, instead of a rule nobody can remember |
+| **Does it belong to the village?** Or could it be in any other game? | Black boxes became wooden boards, a progress bar became a throat, `LOBBY` became `SIGN-UP` |
+| **Would an ST do it like that?** Whole pixels, nine bits, few phases, nothing see-through ([section 3](#3-the-look-and-the-sound-of-an-st)) | Veils over the tent became other palettes |
+| **Is anybody at home?** One small movement, one habit, one sound | The first row were boxes with hats; now somebody has sparrows nesting on his |
+| **Is anything cut off, covered or floating?** On 4:3 and on a wide phone | Prize cows stand *on* the podium, not next to it |
+| **Does it sound right?** Every special thing has a picture *and* a sound | The certificate is stamped, and one can hear it |
+| **Is the code still true?** Dead code, copies, a comment about yesterday | Six ways to draw a shadow became `castShadow()` |
+| **Is the document still true?** | This file: it described raster interrupts that nobody had ever built |
 
-## 3. UI, Texts & Localization
-*   **English Language Requirement:** All in-game text, dialogue, instructions, and user interfaces must be exclusively in **English** to match the classic international release style of the 1980s.
-*   **Brand Parody & Copyright Safety:**
-    *   All drinks, sponsors, logos, and national flags must be parodied to avoid copyright infringement [cite: 14].
-    *   Use phonetically similar but legally distinct names (e.g., *Grinness* for Guinness [cite: 4], *Heineklon* for Heineken [cite: 3], *Jägerkleister* for Jägermeister [cite: 11], *Mack Damion's Old No. 8* for Jack Daniel's [cite: 129]).
-    *   Modify logos humorously (e.g., a squinting elk balancing a beer glass on its antlers instead of a majestic stag with a cross) [cite: 11, 14].
+### 1.2 How far it goes
+
+*   **On the way, not a journey.** Something that lies beside what you are doing anyway, and that is done in a sitting. Anything bigger goes on the list in [`bierfest-games-dorfkolorit.md`, section 12](./bierfest-games-dorfkolorit.md#12-noch-nicht-aus-einem-guss), with a suggestion.
+*   **A commit of its own.** Never hidden in the feature: `style`, `refactor`, `docs` or `feat(ui)`, so that it can be read, and taken back, by itself.
+*   **Prettier, not different.** Rules, balance, world records, saved data and the meaning of buttons stay as they are. If one of them has to change, that is a feature and has to be said.
+*   **Look at it before and after**, as a picture, on 4:3 (1000 × 800) and wide (1600 × 640). The tests stay green; what can be tested gets a test.
+*   **Say so.** The report or the pull request names what was tidied up, and what was seen and left alone.
+
+### 1.3 Before every commit
+
+- [ ] I have looked round where I was working, and one thing there is better than before.
+- [ ] It is in a commit of its own.
+- [ ] What I have seen but not done is on the list.
+- [ ] Documents and comments say what the code does now.
 
 ---
 
-## 4. Software Architecture & Clean Code
-*   **State-Machine Architecture:** The global application flow must be driven by a rigid, deterministic State-Machine (e.g., `BOOT` -> `INTRO` -> `LOBBY` -> `DISCIPLINE_SELECT` -> `PLAYING` -> `JUDGES_SCORING` -> `LEADERBOARD` -> `PODIUM`) [cite: 42]. Direct jumps or loosely coupled states are prohibited.
-*   **Strategy Pattern (`IDiscipline`):**
-    *   Each sport event (discipline) must implement the `IDiscipline` interface.
-    *   Minigames must be fully decoupled from the core framework, making it trivial to drop in a new discipline (e.g., a new sport event) by registering its class.
+## 2. Documentation
+
+*   New rules, findings and decisions go into the document they belong to, in the same pull request as the code. Code and documents do not drift apart.
+*   In-game texts and most documents are in English, the design documents about the village in German.
+*   Documentation has commits of its own: `docs(specs): describe the light in the tent`.
 
 ---
 
-## 5. GitHub Workflow & Conventional Commits
-To keep the repository history clean and support automated changelog generation, **every commit** must follow the **Conventional Commits** specification:
+## 3. The look and the sound of an ST
+
+The game is new, the look is from 1988. The full specification is in [`bierfest-games-pixel-art-specifications.md`](./bierfest-games-pixel-art-specifications.md) and [`bierfest-games-sponsors-audio.md`](./bierfest-games-sponsors-audio.md).
+
+*   **320 × 200 pixels**, up to 110 more on both sides of a wide screen (`js/render/view.js`). Only whole ones: every `fillRect` and `drawImage` has integers, and the tests insist on it.
+*   **Nine bits:** a colour is `rgb([r, g, b])` with 0 to 7 each (`js/render/palette.js`). No gradients: two colours are mixed by dithering.
+*   **Nothing is see-through.** An ST has no alpha channel. `rgba()`, `globalAlpha`, blur and shadows of the canvas are not allowed; `tests/light.test.mjs` finds them. Instead there is:
+    | What it should look like | What to use |
+    | :--- | :--- |
+    | Lamps up or down, night, blue light, somebody turning green | another palette: `inLight(ctx, 'lower', draw)` |
+    | The cone of a lamp | the same picture in another palette, inside a cone: `inCone()` |
+    | A shadow on the ground | `castShadow()`, every second dot |
+    | The glow round a lamp | `halo()` and `raster()`, every second or fourth dot, painted once |
+*   **Two exceptions**, both of them about the whole screen: the lines of the monitor (`AtariRenderer.js`), and the screen going dark behind a dialog (`drawNight()`), which is nothing but the whole palette being turned down.
+*   **Few phases.** Two to four drawn pictures per movement, switched, not faded or turned.
+*   **Paint once, copy often:** `painted()`, `litPainted()`, `litWide()`, `piece()` and `stamp()` keep what does not change.
+*   **All sound comes out of the YM2149** (`js/audio/Ym2149.js`) or out of short Web Audio effects in its spirit (`ChiptuneSynth.js`). No audio files are loaded.
+
+---
+
+## 4. Texts and parody
+
+*   Everything in the game is in **English**, with the Bavarian words everybody knows. Short, dry, and never at the expense of somebody who cannot help it.
+*   Drinks, sponsors, crests and flags are parodies: a similar sound, never the real name, logo or motif. No political or religious signs, and no red cross.
+*   Melodies are in the public domain or our own. The table of rights is in the audio specification.
+
+---
+
+## 5. Architecture
+
+*   **One state machine** (`js/core/StateMachine.js`, the states are registered in `js/core/App.js`) decides which screen is on. Screens do not call each other.
+*   **An event is a folder** in `js/disciplines/` with a description and a run, entered in `registry.js`. It knows nothing about the tournament: [`ADDING_A_DISCIPLINE.md`](./ADDING_A_DISCIPLINE.md). What two events need moves to `js/shared/`.
+*   **Rules without a canvas.** What decides about winning is in classes of its own that a test can run without a page; drawing only reads them.
+*   **No build step.** The browser loads the modules as they are.
+*   `npx eslint js tests tools --max-warnings 0` and `node --test` are clean before every commit.
+
+---
+
+## 6. Commits
+
+**Conventional Commits**, checked by a hook:
 
 ```
 <type>(<scope>): <description>
 ```
 
-### Allowed Types:
-*   `feat`: A new feature (e.g., `feat(disciplines): add Schlangenlinien-Lauf mini-game`)
-*   `fix`: A bug fix (e.g., `fix(audio): resolve WebAudio scheduler sync lag`)
-*   `docs`: Documentation changes (e.g., `docs(specs): document new documentation guidelines in v4`)
-*   `style`: Formatting, missing semi-colons, etc. (no production code change)
-*   `refactor`: Refactoring production code without behavior change
-*   `perf`: Performance improvement (e.g., `perf(renderer): optimize scanline pixel blitter`)
-*   `test`: Adding missing tests or correcting existing tests
-*   `chore`: Maintainance tasks, package updates, etc.
+*   `feat`: something new (`feat(disciplines): add the Fair Run`)
+*   `fix`: a bug (`fix(audio): keep the title track playing`)
+*   `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`: what they say
 
-*Developers must verify their commit messages before pushing. Non-conforming commits will be rejected by the pre-commit hooks.*
+The scope is in lower case. The body says why, if the first line does not.

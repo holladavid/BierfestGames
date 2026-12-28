@@ -1,5 +1,6 @@
 import { STEPS, inLight, litStyle } from '../../render/light.js';
 import { rgb } from '../../render/palette.js';
+import { castShadow } from '../../render/raster.js';
 import { view } from '../../render/view.js';
 import { box } from '../../render/woodwork.js';
 import { getLook } from '../../shared/athlete/looks.js';
@@ -96,7 +97,7 @@ function drawContestant(ctx, run, x, light) {
     const iron = runner.station?.id === 'lukas' && runner.station.rules.iron ? runner.station.rules : null;
     if (iron) drawSpareMallet(ctx, x, c);
     if (runner.does === DOES.ROCKET) drawTrail(ctx, runner, x, time);
-    if (runner.does !== DOES.RIDES) box(ctx, 'rgba(0, 0, 0, 0.35)', x - 9, ground - 1, 19, 2);
+    if (runner.does !== DOES.RIDES) castShadow(ctx, x, ground - 1);
     if (cape) drawCape(ctx, x, ground - up, light, time);
     inLight(ctx, light, () => drawRunner(ctx, run.player.look, pose, x, ground + (flat ? 1 : 0) - up, { flip: left }));
     const face = faceOf(pose);

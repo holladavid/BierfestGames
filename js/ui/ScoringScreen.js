@@ -376,10 +376,9 @@ export default class ScoringScreen {
 
     render() {
         const ctx = this.renderer.ctx;
-        stage.drawBackdrop(ctx, this.tent);
+        stage.drawBackdrop(ctx, this.tent, this.lamps());
         this.renderer.renderStatusHeader('JUDGES PANEL', this.discipline?.name ?? '');
         this.renderPlayerStrip(ctx);
-        this.renderLamps(ctx);
 
         // what every judge is doing right now
         const reveals = this.judges.map((judge) => judge.since);
@@ -460,18 +459,11 @@ export default class ScoringScreen {
     }
 
     /** The lamps search while they think, then stay on whoever holds up a card. */
-    renderLamps(ctx) {
-        if (this.finalRevealed) {
-            this.judges.forEach((judge) => stage.drawLamp(ctx, judge.x, 0.8));
-            return;
-        }
+    lamps() {
+        if (this.finalRevealed) return this.judges.map(({ x }) => ({ x }));
         const latest = this.judges[this.revealedCount - 1];
-        if (latest && this.timer - latest.since < HOLD) {
-            stage.drawLamp(ctx, latest.x, 1.3);
-            return;
-        }
-        stage.drawLamp(ctx, Math.round(160 + Math.sin(this.timer * 2.1) * 92), 0.9);
-        stage.drawLamp(ctx, Math.round(160 - Math.sin(this.timer * 1.6 + 0.6) * 92), 0.9);
+        if (latest && this.timer - latest.since < HOLD) return [{ x: latest.x, strong: true }];
+        return [[2.1, 0, 1], [1.6, 0.6, -1]].map(([pace, late, way]) => ({ x: 160 + way * Math.round(Math.sin(this.timer * pace + late) * 46) * 2 }));
     }
 
     /** The card a judge is holding up, (x, y) is its corner; after a duel the other one sits beside it, away from the face. */

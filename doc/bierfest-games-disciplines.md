@@ -232,6 +232,7 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 
     Ein Missgeschick kostet 1,5 bis 2,4 s, und ausgeruht ist man danach nicht. Wer in einer Lücke schon drin ist, wird durchgelassen. Den Tieren passiert nie etwas.
 *   **Wann man stolpert:** Was am Boden liegt, trifft nur in der Mitte. `wide` in `course.js` ist schmaler als das Bild, und die Zehen stehen nur 5 px vor (`TOES`). Bei Waldi zählt der Hund mit dem gespannten Stück Leine, nicht das Herrchen dahinter.
+*   **Am WC-Schild springt niemand:** Dort heißt B abbiegen. Deshalb liegt vom Schild bis gut 50 px dahinter nichts, wofür man springen müsste (`RUN_UP` in `course.js`).
 *   **Wann man springt:** Über dem Nächsten, das einen Sprung braucht, hängt ein **B**. Solange ein Sprung jetzt darüber hinweg reicht, leuchtet es grün, und das Fass B auch (`runner.hop`). Für alles, was man laufen lassen muss, sagt Fass A `LET GO!` (`runner.trouble`), und die Bedienung ruft „DUCK!“.
 *   **Jeden Abend neu, für alle gleich:** Was im Weg liegt, würfelt der Erste aus (`dice(seed)`), alle anderen laufen dieselbe Strecke.
 *   **Der Schatten:** Der bisher Schnellste läuft als Schatten mit. An jeder Station gibt es eine Zwischenzeit mit dem Abstand zu ihm.
@@ -240,7 +241,7 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 *   **Licht:** neun Stufen von Mitternacht bis Sonnenaufgang, jede nur eine andere Palette (`fair0` bis `fair8`, `far0` bis `far8` in `render/light.js`, Bilder in `render/plate.js`). Beim Training ist es Vormittag.
 *   **Musik:** Offenbachs *Höllengalopp*, so schnell wie der Puls (`MusicPlayer.setPace()`). Im Karussell die Drehorgel mit *Über den Wellen*, und im Rückwärtsgang von hinten nach vorn (`wellen_retour`).
 *   **Wertung:** `1 + 8,8 · e^(−(Zeit − 91) / 21,5)`: 91 s sind 9,8, 97 s 7,7, 103 s 6,0, 117 s 3,6 Punkte; auf der kurzen Strecke mit 70,5 und 16,5. Wer im Karussell nicht alles bei sich behält: ein Punkt Abzug. **Das Finale zählt doppelt** (`counts: 2`). **Fehler zählen als Flecken:** Jeder Zusammenstoß, jedes Seitenstechen und jeder Patzer hat schon Zeit gekostet. Die Jury sieht nur, was davon auf dem Hemd geblieben ist: je vier einen Fleck, höchstens zwei (`stainsOf`). **Weltrekord:** 86,0 s.
-*   **Wie viele schaffen sie?** Simulierte Läufer (Mitte): Anfänger 114 s, Partygast 101 s, Stammgast 98 s, Champion 97 s (kurze Strecke: 88, 80, 77, 77 s). Auf beide Knöpfe hämmern: 145 s. Nur den Knopf halten: 175 s. Nichts tun: 213 s, und auch so kommt man ins Ziel.
+*   **Wie viele schaffen sie?** Simulierte Läufer (Mitte): Anfänger 113 s, Partygast 101 s, Stammgast 98 s, Champion 96 s (kurze Strecke: 87, 78, 76, 75 s). Auf beide Knöpfe hämmern: 145 s. Nur den Knopf halten: 175 s. Nichts tun: 213 s, und auch so kommt man ins Ziel.
 *   **Alkohol-Auswirkung:** +0,5 ‰, das Weizen. Ausdauer lässt den Puls langsamer steigen, schlechte Balance macht das Tempo kleiner, schlechte Technik den Ring beim Dosenwerfen größer, und Kraft hilft am Lukas.
 
 **Die fünf Stationen** (Regeln ohne Bild in `stations/`, die Uhr läuft weiter, der Puls sinkt derweil):

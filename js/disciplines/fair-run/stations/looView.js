@@ -1,5 +1,6 @@
 import { inLight } from '../../../render/light.js';
 import { plate } from '../../../render/plate.js';
+import { castShadow } from '../../../render/raster.js';
 import { box, grain, grainAt } from '../../../render/woodwork.js';
 import { drawFrontFigure } from '../../../shared/athlete/front.js';
 import { getLook } from '../../../shared/athlete/looks.js';
@@ -79,7 +80,7 @@ function drawRunning(ctx, run, rules, time, light) {
     const x = X + 62;
     const pose = door ? (rules.age < 0.42 ? `pinch_${Math.floor(time * 14) % 4}` : `squirm_${flip(time, 7)}`) : `pinch_${Math.floor(at / 13) % 4}`;
     const knocks = door && rules.age < 0.42 ? 8 : 0;
-    box(ctx, 'rgba(0, 0, 0, 0.35)', x - 9 + knocks, FLOOR - 1, 19, 2);
+    castShadow(ctx, x + knocks, FLOOR - 1);
     inLight(ctx, light, () => drawRunner(ctx, run.player.look, pose, x + knocks, FLOOR));
     if (!door) for (let i = 0; i < 4; i++) { const a = (at / 46 + i / 4) % 1; box(ctx, [6, 5, 3], Math.round(x - 11 - a * 26), Math.round(FLOOR - 1 - a * 8 + (i % 2) * 2), 2 + (i % 2), 2); }
     for (let i = 0; i < 3; i++) { const a = (time * 2.4 + i / 3) % 1; box(ctx, [4, 6, 7], Math.round(x + knocks - 8 - a * 12), Math.round(FLOOR - 36 + (i - 1) * 4 - Math.sin(a * Math.PI) * 5 + a * 7), 2, 1); }

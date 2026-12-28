@@ -72,7 +72,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
   | Title | More beer, and a longer bench | `ui/TitleScreen.js` |
   | Lobby | The team: a seat for each of the eight, nodding to the music. In `DELETE` mode they can be tapped | `ui/wings.js` |
   | Jukebox | Loudspeakers that move with treble, middle and bass | `ui/wings.js` |
-  | Events, judging | Tables, guests, hearts and pretzels | `shared/tent/Festzelt.js`, `hangings.js` |
+  | Events, judging | Tables, guests, more of the first row, hearts and pretzels | `shared/tent/Festzelt.js`, `firstRow.js`, `hangings.js` |
   | Tables | The best on a beer crate, the last with the red lantern | `ui/wings.js` |
   | Ceremony | The fairground in the morning: swing carousel, a beer tent, more lights and onlookers | `ui/fairground.js`, `ui/ceremonyStage.js` |
 * Turning the phone or resizing the window takes effect at once.
