@@ -1,5 +1,6 @@
 import { inLight } from '../../../render/light.js';
 import { plate } from '../../../render/plate.js';
+import { castShadow } from '../../../render/raster.js';
 import { box, grain } from '../../../render/woodwork.js';
 import { drawFrontFigure } from '../../../shared/athlete/front.js';
 import { getLook } from '../../../shared/athlete/looks.js';
@@ -73,14 +74,14 @@ export function drawAngelComes(ctx, run, rules, field, { time, light }) {
     const hover = Math.round(Math.sin(time * 5) * 2);
     const ay = top - 25 + hover;
     for (const d of [18, 56]) { line(ctx, '#000000', left + d, top + 9, AT + (d - 37) * 0.3, ay + 12, 2, 2); line(ctx, [7, 7, 6], left + d, top + 9, AT + (d - 37) * 0.3, ay + 12, 1, 2); }
-    if (p > 0.9) box(ctx, 'rgba(0, 0, 0, 0.35)', AT - 34, FLOOR - 1, 68, 3);
+    if (p > 0.9) castShadow(ctx, AT, FLOOR - 1, 34, 3);
     ctx.drawImage(small(light), left, top);
     angel(ctx, AT - 10, ay, flip(time, 7), 1, true);
     if (lands > 0 && lands < 1) for (let i = 0; i < 10; i++) box(ctx, [6, 5, 3], Math.round(AT + (i - 4.5) * (7 + lands * 4)), Math.round(FLOOR - 3 - lands * (4 + (i % 3) * 4)), 4, 3);
     // whoever it is for has nearly given up hope
     const goes = part(rules.age, TRICKS.lucky.comes - 0.35, TRICKS.lucky.comes);
     const x = Math.round(X + 46 + goes * 44);
-    box(ctx, 'rgba(0, 0, 0, 0.35)', x - 9, FLOOR - 1, 19, 2);
+    castShadow(ctx, x, FLOOR - 1);
     inLight(ctx, light, () => drawRunner(ctx, run.player.look, goes > 0 ? `pinch_${Math.floor(goes * 6) % 4}` : `squirm_${flip(time, 7)}`, x, FLOOR));
     if (rules.age > 0.2 && goes <= 0) { box(ctx, '#000000', x - 6, FLOOR - 68, 13, 14); box(ctx, [7, 6, 1], x - 5, FLOOR - 67, 11, 12); lettering(ctx, '!', x + 1, FLOOR - 57, '#000000'); }
 }

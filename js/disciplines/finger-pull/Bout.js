@@ -4,7 +4,8 @@ import { APART, TRICKS } from './tricks.js';
 /**
  * One round of finger pulling, without a picture or a sound: two of them, a strap, and one button
  * each. Whoever holds it pulls, and that costs breath; whoever lets go breathes, and is weak
- * meanwhile. To pull at the very moment the other one lets go is a jerk, and jerks win rounds. The
+ * meanwhile. To start pulling while the other one breathes is a jerk, and jerks win rounds: one for every
+ * breath, and the sooner the harder. Whoever is pulling already lets go for a moment and pulls again. The
  * first one is there for whoever has the better ears: both start with their hands still.
  */
 const PACE = 0.68;          // of the way to the edge, a second, for one unit of force
@@ -13,8 +14,8 @@ const REFILL = 0.62;        // ...and while breathing
 const BOUNCE = 0.14;        // breath that it costs to start pulling against somebody who pulls
 const GASP = 0.7;           // s: whoever has run dry can do nothing at all
 const SLACK = 0.32;         // s after letting go in which the finger is hardly in the strap
-const OPEN = 0.64;          // s after letting go in which a jerk goes home
-const JERK = { force: 1.5, seconds: 0.32, least: 0.45, more: 0.7, fades: 0.25, locked: 0.35 }; // the sooner it comes, the harder it is
+export const OPEN = 0.9;    // s after letting go in which a jerk goes home
+const JERK = { force: 1.5, seconds: 0.32, least: 0.45, more: 0.7, fades: 0.32, locked: 0.35 }; // the sooner it comes, the harder it is
 const LOCKED = 0.62;        // of the strength holds while somebody breathes
 const TIGHTER = { from: 5, by: 0.2 }; // s, and per second: later on everything goes faster
 const IDLE = { after: 2.2, force: 0.9 }; // whoever does not pull at all is pulled
@@ -38,6 +39,8 @@ class Puller {
         this.gasp = 0;          // s until there is air again
         this.jerk = 0;          // extra force, for a short time after `since` was 0
         this.idle = 0;
+        this.breaths = 0;       // how often this one has let go
+        this.taken = -1;        // which breath of the other one has been answered with a jerk
         this.gasps = steel ? GASP * TRICKS.liver.gasp : GASP;
         // what the tricks do to somebody, all in s from now
         this.asleep = 0;        // the finger stays locked, whatever is pressed
@@ -56,7 +59,7 @@ class Puller {
 
     /**
      * @param {boolean} pressed
-     * @param {{holding: boolean, since: number, gasp: number}} other as things stood before this step
+     * @param {{holding: boolean, since: number, gasp: number, breaths: number}} other as things stood before this step
      * @returns {{act: string, kilos?: number, home?: boolean}|null} what has just happened
      */
     update(dt, pressed, other) {
@@ -75,6 +78,7 @@ class Puller {
         }
         if (pulls !== this.holding) {
             this.limp = !pulls;
+            if (!pulls) this.breaths++;
             this.holding = pulls;
             this.since = 0;
             done = pulls ? this.start(other) : { act: 'breathe' };
@@ -84,6 +88,7 @@ class Puller {
             if (this.breath <= 0) {
                 this.holding = false;
                 this.limp = true;
+                this.breaths++;
                 this.since = 0;
                 this.gasp = this.gasps;
                 done = { act: 'gasp' };
@@ -96,6 +101,7 @@ class Puller {
 
     /** The hand is off the strap, whatever is pressed. */
     letGo(limp) {
+        if (this.holding) this.breaths++;
         this.holding = false;
         this.limp = limp;
         this.since = 0;
@@ -107,11 +113,23 @@ class Puller {
             this.breath = Math.max(0, this.breath - BOUNCE);
             return { act: 'pull' };
         }
+        if (this.taken === other.breaths) return { act: 'pull', spent: true }; // hammering is no technique
+        this.taken = other.breaths;
         const home = other.since < OPEN || other.gasp > 0;
         const reach = home ? JERK.least + JERK.more * Math.exp(-other.since / JERK.fades) : JERK.locked;
         this.jerk = JERK.force * this.breath * reach * this.timing;
         return { act: 'jerk', home, kilos: KILOS * this.force };
     }
+}
+
+/**
+ * What `me` could do about `other` just now: 'now' (pull, and it is a jerk), 'again' (the same, but the button has to come up
+ * first), or null. `left`: how much of the moment there still is, 1 to 0.
+ */
+export function chanceOf(me, other) {
+    if (other.holding || other.asleep > 0 || (other.since >= OPEN && other.gasp <= 0)) return null;
+    if (me.taken === other.breaths || me.gasp > 0 || me.asleep > 0 || me.startled > 0 || me.breath < 0.15) return null;
+    return { how: me.holding ? 'again' : 'now', left: Math.max(1 - other.since / OPEN, Math.min(1, other.gasp / GASP), 0.05) };
 }
 
 export default class Bout {
@@ -220,7 +238,7 @@ export default class Bout {
             return [null, null];
         }
         this.time += dt;
-        const before = this.pullers.map(({ holding, since, gasp }) => ({ holding, since, gasp }));
+        const before = this.pullers.map(({ holding, since, gasp, breaths }) => ({ holding, since, gasp, breaths }));
         const done = this.pullers.map((puller, i) => puller.update(dt, pressed[i], before[1 - i]));
         this.quiet = Math.max(0, this.quiet - dt);
         this.playTricks(done);

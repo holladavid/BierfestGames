@@ -6,12 +6,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import DisciplineRunner from '../js/disciplines/DisciplineRunner.js';
 import Tournament from '../js/core/Tournament.js';
-import Bout, { LIMIT } from '../js/disciplines/finger-pull/Bout.js';
+import Bout, { LIMIT, OPEN, chanceOf } from '../js/disciplines/finger-pull/Bout.js';
 import fingerPull from '../js/disciplines/finger-pull/index.js';
 import SmithsHead, { SMITH } from '../js/disciplines/finger-pull/smith.js';
 import { levelAt } from '../js/disciplines/finger-pull/crew.js';
 import { BACK, momentOf } from '../js/disciplines/finger-pull/finale.js';
-import { breathOf } from '../js/disciplines/finger-pull/hud.js';
+import { breathOf, chancesOf } from '../js/disciplines/finger-pull/hud.js';
 import { drawSeated, seated } from '../js/disciplines/finger-pull/pullers.js';
 import { drawScene } from '../js/disciplines/finger-pull/scene.js';
 import { SEAT, STRAP } from '../js/disciplines/finger-pull/stage.js';
@@ -241,7 +241,7 @@ test('A pulls, B sleeps: two rounds, and both results are there', () => {
     assert.ok(winner.raw_value > 40 && loser.raw_value === 0);
     assert.deepEqual(submitted.map(({ player_name: name, value }) => [name, value]), [['P0', winner.raw_value]], 'one entry, for the better one');
     until(() => runner.card === 'result');
-    step(1);
+    step(1.5);
     assert.ok(!runner.done);
     step(0.1, ['BUTTON_B']);
     assert.ok(runner.done, 'the one on the right can tap it away, too');
@@ -280,6 +280,28 @@ function round(tricks, held, seconds, look = () => {}) {
     return { bout, played };
 }
 const both = () => [true, true];
+
+test('a jerk: whoever starts to pull while the other one breathes, once for every breath, and the sooner the harder', () => {
+    const jerks = (held, seconds = 2.4) => {
+        const list = [];
+        const chances = [];
+        round([null, null], held, seconds, (bout, done) => {
+            if (done[0]?.act === 'jerk' && bout.time > 0.5) list.push(done[0]); // the first one is about who has the better ears
+            chances.push([bout.time, chanceOf(bout.pullers[0], bout.pullers[1])?.how ?? null]);
+        });
+        return { list, toldAt: (t) => chances.find(([time]) => time >= t)[1] };
+    };
+    const breathes = (t) => t < 1; // the other one lets go after a second
+    const answer = (after) => jerks((t) => [t < 0.8 || t > 1 + after, breathes(t)]);
+    const [soon, later, late] = [0.1, 0.6, OPEN + 0.15].map(answer);
+    assert.deepEqual([soon, later, late].map(({ list }) => list.map(({ home }) => home)), [[true], [true], [false]]);
+    assert.ok(soon.list[0].kilos > later.list[0].kilos + 10, `${soon.list[0].kilos} and ${later.list[0].kilos}`);
+    assert.deepEqual([late.toldAt(0.9), late.toldAt(1.1), late.toldAt(1.02 + OPEN)], [null, 'now', null], 'the barrel is gold as long as it works');
+    assert.equal(jerks((t) => [true, breathes(t)]).toldAt(1.1), 'again', 'whoever is pulling has to let go first');
+    const again = jerks((t) => [t < 1.1 || t > 1.2, breathes(t)]);
+    assert.deepEqual(again.list.map(({ home }) => home), [true], 'and then it is as good as any other');
+    assert.equal(jerks((t) => [t < 1 || Math.floor(t * 12) % 2 === 0, breathes(t)]).list.length, 1, 'hammering is no technique');
+});
 
 test('a schnapps is as good as a breath, and three hiccups later it is paid for', () => {
     let breath = null;
@@ -358,7 +380,15 @@ test('whoever has an iron liver keeps the breath to himself, all evening', () =>
     steel.breath = plain.breath = 0.1;
     steel.holding = plain.holding = true;
     assert.deepEqual([seated(run, 0).pose.red, seated(run, 0).pose.sweat, seated(run, 1).pose.sweat], [0, false, true]);
-    assert.deepEqual(breathOf(run), [[0, '? ? ?'], [0.9, 'PULLING']], 'nor do the barrels say anything');
+    assert.deepEqual(breathOf(run), [[0, '? ? ?'], [0.9, 'LET GO!']], 'nor do the barrels say anything');
+    assert.deepEqual(chancesOf(run), [null, null]);
+    plain.gasp = 0.5;
+    plain.holding = steel.holding = false;
+    plain.breath = steel.breath = 0.5;
+    plain.since = steel.since = 0.1;
+    assert.deepEqual([chancesOf(run)[0]?.how, chancesOf(run)[1]], ['now', null], 'the other one is an open book');
+    [plain.gasp, steel.gasp] = [0, 0.5];
+    assert.deepEqual(chancesOf(run), [null, null], 'and nobody is told when he puffs');
 });
 
 test('every trick can be seen from the first to the last picture, on either side', () => {

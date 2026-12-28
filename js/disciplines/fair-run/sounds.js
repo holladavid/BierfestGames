@@ -15,7 +15,7 @@ const tones = (synth, now, notes, voice, volume, options = dry) => notes.forEach
 export function playFoot(synth, n, fast) {
     const now = at(synth, 0);
     if (now === null) return;
-    synth.playNoise(now, 0.035, fast ? 0.38 : 0.28, null, n % 2 ? 1500 : 1250, 'bandpass', 1.4);
+    synth.playNoise(now, 0.035, fast ? 0.38 : 0.33, null, n % 2 ? 1500 : 1250, 'bandpass', 1.4);
     if (fast) synth.playNoise(now + 0.025, 0.03, 0.14, null, 3400, 'bandpass', 1.6);
 }
 

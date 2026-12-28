@@ -189,6 +189,8 @@ sides, see [Wide screens](#wide-screens); what you draw stays at x 0 to 319 all 
 
     Text wider than `maxWidth` is set in the next smaller face, and shortened as a last resort.
 *   **Colours:** `rgb([r, g, b])` from `render/palette.js`, each channel 0 to 7.
+*   **Nothing is see-through:** no `rgba()`, no `globalAlpha`. Light is another palette (`inLight`, `inCone` from `render/light.js`),
+    shadows and glow are dots (`castShadow`, `halo` from `render/raster.js`). `tests/light.test.mjs` finds whatever is not.
 *   **Shared parts** in `js/shared/`: the tent (below), `board` (the slate every readout is
     written on), `drawActionButtons`, `drawMiniFlag`, `drawWavingFlag`, `this.particles`.
 *   **Many pixels that never change:** `painted(width, height, paint)` from `render/painted.js`
@@ -239,6 +241,7 @@ destroy() { this.tent.hum.stop(); }
 *   `tent.pulse()`: something was done well. They clap, nod and chant on it.
 *   `tent.react(act, seconds, 'WHOA!!')`: something happened. `ACTS` lists what they can do, from
     `toast` to `count`; the text is optional. The matching voices are in `tentSounds.js`.
+*   `tent.tint = 'blue'`: another light for the whole tent, whoever is on the stage excepted. `null` turns it off.
 *   `tent.absent = ['waitress', 'dog']`: whoever is on the stage cannot be at the tables as well.
 *   An event outside does without `Festzelt` and brings a place of its own; `shared/tent/outside.js` has the sky, the meadow and
     the canvas with the shadows on it, by night and by day (`can-stab/yard.js`). The band is then heard through the canvas: `playTrack(..., { muffled: 750 })` and `setMuffled()`.
@@ -344,6 +347,7 @@ how loud they are.
     clock. See `tests/chug.test.mjs`: it checks the score curve, a perfect run, a poor run
     and that the frame rate makes no difference.
 *   `tests/runner.test.mjs` checks every registered description for completeness.
+*   Last of all comes the round of the [Scout Rule](./bierfest-games-programming-conventions.md#1-the-scout-rule-pfadfinder-regel): look about where you have been working, and leave one thing prettier than it was.
 *   `npm run test:e2e` clicks through the whole game in a browser. It plays each turn with
     the steps written for Chug Siphon, so a new event needs its own steps in
     `tests/e2e/smoke.mjs`.
@@ -423,7 +427,7 @@ about it. It is the same run in the same tent, only in the morning, before it op
 
 ```js
 export const COACH = {
-    icon: ['.....kkk.....', ...],                   // 17 x 17 pixels on the beer mat, colours in shared/training/icons.js
+    icon: ['.....kkk.....', ...],                   // 17 rows of 17 to 21 pixels on the beer mat, colours in shared/training/icons.js
     boast: ['IN 58 I HELD IT', 'UNTIL 59.'],       // on the training screen, two lines up to 92 px
     mistakes: [['SHORT PRESSES.', 'QUICK BEER IS WET BEER.']], // after a go with mistakes, up to 104 px
     low: [['STAY AT THE CORD.', 'THERE IT WEIGHS LESS.']],     // below a score of 7

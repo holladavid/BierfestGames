@@ -102,6 +102,8 @@ export const LARGE = {
     'Ä': '.#.#. ..... .###. #...# #...# ##### #...# #...#',
     'Ö': '.#.#. ..... .###. #...# #...# #...# #...# .###.',
     'Ü': '.#.#. ..... #...# #...# #...# #...# #...# .###.',
+    'À': '.##.. ..... .###. #...# #...# ##### #...# #...#',
+    'Ì': '.##.. ..... .###. ..#.. ..#.. ..#.. ..#.. .###.',
     'ä': '.#.#. ..... .###. ....# .#### #...# .####',
     'ö': '.#.#. ..... .###. #...# #...# #...# .###.',
     'ü': '.#.#. ..... #...# #...# #...# #..## .##.#',
@@ -118,7 +120,7 @@ export const LARGE = {
  * How many rows of a glyph stick out above the capitals: the capital umlauts need one for
  * their dots, so that they do not look like small letters between their neighbours.
  */
-export const RISE = { 'Ä': 1, 'Ö': 1, 'Ü': 1 };
+export const RISE = { 'Ä': 1, 'Ö': 1, 'Ü': 1, 'À': 1, 'Ì': 1 };
 
 /** Capitals only: lower case and accents use the capital (see PixelFont.js). Umlauts have their own. */
 export const SMALL = {
@@ -194,6 +196,8 @@ export const SMALL = {
     'Ä': '#.# ... .#. #.# ### #.#',
     'Ö': '#.# ... .#. #.# #.# .#.',
     'Ü': '#.# ... #.# #.# #.# ###',
+    'À': '#.. ... .#. #.# ### #.#',
+    'Ì': '#.. ... ### .#. .#. ###',
     'ß': '.#. #.# ##. #.# ##.',
     '‰': '##..#... ##.#.... ..#..... .#.##.## #..##.##',
     '—': '... ... ### ... ...',

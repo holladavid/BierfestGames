@@ -10,14 +10,13 @@ Um das authentische visuelle Gefühl der späten 1980er Jahre zu erreichen, muss
 
 ### 1.1 Auflösung & Aspect Ratio
 *   **Aktives Spielfeld (Low-Res):** **320 x 200 Pixel**. Das Canvas wird im Browser ohne Weichzeichnung (CSS: `image-rendering: pixelated;`) vergrößert, nie verzerrt. In den Disziplinen und bei der Jury zeigen breitere Schirme links und rechts der Bühne bis zu 110 Pixel mehr vom Zelt (`js/render/view.js`).
-*   **Statusleiste & Menüs (Medium-Res):** **640 x 200 Pixel** (simuliert durch Verdopplung der horizontalen Pixelauflösung). Dies wird für gestochen scharfe Texte verwendet.
-*   **Virtueller Bildwiederholungs-Takt:** Das Rendering is auf **50 Hz (PAL)** synchronisiert, um butterweiches Scrolling und flackerfreie Animationen zu garantieren.
+*   **Statusleiste & Menüs:** dieselben Pixel wie das Spielfeld, mit eigener Pixelschrift (`js/render/PixelFont.js`). Es gibt keinen zweiten Bildmodus.
 
 ### 1.2 Die 9-Bit Farbpalette (Master Palette)
 Der Atari ST Shifter verfügt über einen Farbraum von **512 Farben**.
 *   Jeder Farbkanal (Rot, Grün, Blau) besitzt **3 Bit** Tiefe (Wertebereich von `0` bis `7`).
-*   **Maximale gleichzeitige Farben:** Streng **16 Farben** auf dem Bildschirm im Low-Res-Modus.
-*   Die Farbpalette im Code wird als Array von 16 Elementen im Format `[R, G, B]` (0-7) deklariert.
+*   **16 Farben** sind die Richtschnur für ein einzelnes Bild (Figur, Wappen, Hintergrund), nicht für den ganzen Schirm. Mehr schaffte ein ST mit Raster-Interrupts.
+*   Im Code steht jede Farbe als `rgb([R, G, B])` (0-7). Die Tabelle zeigt die Töne, mit denen alles angefangen hat:
 
 ```javascript
 // Beispiel für eine Atari ST Master-Farbpalette (Low-Res)
@@ -41,12 +40,14 @@ const masterPalette = [
 ];
 ```
 
-### 1.3 Scanline Palette-Splits (Raster-Interrupts)
-Um die 16-Farben-Grenze pro Bildschirm zu sprengen, nutzen wir die historische Demoszene-Technik der **Raster-Interrupts**:
-*   Der Bildschirm wird horizontal in vertikale Segmente unterteilt.
-*   **Obere Statuszeile (Pixel-Zeile 0–24):** Verwendet eine kontrastreiche Palette für Text (Blau, Weiß, Schwarz).
-*   **Spielfeld & Judges (Pixel-Zeile 25–170):** Schaltet die Palette auf die Master-Spielfeldpalette um (Hauttöne, Holz, Sponsor-Farben).
-*   **Podest- & Siegerehrung (Pixel-Zeile 171–200):** Schaltet dynamisch auf die Nationalfarben des Sieger-Sponsors um, um dessen Flagge prachtvoll darzustellen.
+### 1.3 Raster statt Durchsichtigkeit
+Ein ST kennt nur ganze Farben. Halb durchsichtige Schleier (`rgba()`, `globalAlpha`) gibt es deshalb nirgends; `tests/light.test.mjs` passt auf. Was weich wirken soll, besteht aus Punkten (`js/render/raster.js`):
+
+| Funktion | Wofür | Raster |
+| :--- | :--- | :--- |
+| `castShadow()` | Schatten unter Läufern, Kuh und Klohäuschen | jeder zweite Punkt; das Muster wandert mit der Figur, sonst flimmert es |
+| `halo()` | Schein um Traktorlampe, Feuertonne und rote Laterne | Ringe: außen jeder vierte, innen jeder zweite Punkt |
+| `raster()` | Lichtfleck auf der Wiese, Licht aus dem Zelteingang | jeder zweite oder vierte Punkt |
 
 ### 1.4 Licht ist ein Palettenwechsel
 Kein `globalAlpha`, keine Verläufe: Geht irgendwo Licht an oder aus, werden die Farben des Bildes gegen ihre wärmeren, helleren oder dunkleren Geschwister getauscht (9-Bit), und wo zwei Lichter aneinanderstoßen, wird gerastert. Vorbild: `js/ui/opening/painting.js` (das gemalte Zelt der Eröffnung in vier Stimmungen, einmal gemalt und danach nur kopiert).
@@ -60,6 +61,13 @@ Für alles, was im Code gezeichnet wird, gibt es dasselbe als Hülle: `inLight(c
 | `dusk` | Saal und Kapelle, solange die Bühne wichtiger ist; die Kulisse immer | etwa 20 % dunkler, Braun bleibt Braun |
 | `night` | alles außer Fass und Spotlicht beim Trommelwirbel | halb so hell, bläulich, Haut bleibt Haut |
 | `gold` | der Saal nach dem Anstich | wärmer, sonst nichts |
+| `low`, `lower` | das Zelt, wenn alle die Luft anhalten, in zwei Schritten; der Saal hinter der Jury | dunkler; dunkles Braun wird rötlich, nie oliv |
+| `hush` | „Psst!“ | halb so hell und violett, nur die Bühne nicht |
+| `beam` | wo ein Scheinwerfer hinzeigt | eine Stufe heller und wärmer |
+| `blue`, `red` | Blaulicht der Feuerwehr, im Wechsel | alles blau, alles rot |
+| `photo` | die Fotowand bei der Figurenwahl | ein altes Foto: Creme bis Dunkelbraun, vom Bunten bleibt nur ein Hauch |
+
+**Lichtkegel:** `inCone(ctx, cone, 'beam', draw)` malt dasselbe Bild noch einmal in hellerem Licht, aber nur innerhalb des Kegels. Es liegt also kein Schleier über den Leuten, sondern das Licht fällt auf Dach und Bretter hinter ihnen. Was sich nicht bewegt, wird fertig beleuchtet einmal gemalt (`tentInSpot` in `Festzelt.js`).
 
 **Wie im Theater:** Die Bühne ist vor dem Anstich die hellste Stelle im Bild, der Saal bekommt, was übrig bleibt. Ein **Verfolger** (`renderSpotlights()`, `inOval()`) geht mit dem mit, der gerade die Szene hat: ein Fleck auf den Dielen und ein Kreis auf der Kulisse, beide aus ganzen Pixeln, der weiche Rand aus einer zweiten Stufe. Wer auf der Bühne steht, hat einen **Schatten unter den Füßen** (`shadow()`, aus dem dunklen Bild kopiert). Hauptrollen stehen immer in vollem Licht oder einer Stufe darunter, nie zwei.
 
@@ -186,28 +194,8 @@ class RetroSprite {
 }
 ```
 
-### 5.2 CRT-Scanline & Dither-Filter (Atari ST Look)
-Um den typischen Röhrenmonitor-Effekt (CRT) softwareseitig zu simulieren, wird nach dem Haupt-Rendering ein einfacher Scanline-Shader über das Canvas gelegt, der jede zweite Pixelzeile leicht abdunkelt.
-
-```javascript
-function applyRetroCRTFilter(context, width, height) {
-    const imageData = context.getImageData(0, 0, width, height);
-    const data = imageData.data;
-
-    for (let y = 0; y < height; y++) {
-        // Jede zweite Zeile (Scanline-Effekt) um 15% abdunkeln
-        if (y % 2 === 0) {
-            for (let x = 0; x < width; x++) {
-                const index = (y * width + x) * 4;
-                data[index]     = Math.max(0, data[index] * 0.85);     // Rot
-                data[index + 1] = Math.max(0, data[index + 1] * 0.85); // Grün
-                data[index + 2] = Math.max(0, data[index + 2] * 0.85); // Blau
-            }
-        }
-    }
-    context.putImageData(imageData, 0, 0);
-}
-```
+### 5.2 Die Zeilen des Monitors
+Als letzten Schritt dunkelt `applyScanlineFilter()` in `js/render/AtariRenderer.js` den unteren Rand jeder Pixelzeile ab, wie es der Elektronenstrahl eines Röhrenmonitors tut. Ist der Schirm zu klein dafür, entfällt es, weil es das Bild nur dunkel und unscharf machen würde.
 
 ---
 

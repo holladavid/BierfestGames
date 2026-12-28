@@ -1,8 +1,10 @@
 import { box } from '../../../render/woodwork.js';
 import { GUESTS, drawFolk, idlePose } from '../folk.js';
 import { lettering } from '../stalls.js';
+import { drawHope } from '../hearts.js';
 import { LANE, drawGoose } from '../things.js';
 import { TRICKS } from '../tricks.js';
+import { LONGEST } from './Striker.js';
 import { QUEUE } from './Wheat.js';
 
 // What happens at the stations beside the way, where everybody is as small as they are when they run: the queue, the
@@ -91,6 +93,25 @@ export function drawChase(ctx, runner, cam, { time, light, behind }) {
 
 // --- The high striker ----------------------------------------------------------------------------------------------------
 
+/** How long the mallet has been up, and the golden part in which it has to come down. The hotter the heart, the wider. */
+function drawPower(ctx, rules, x, time) {
+    const [y, h] = [LANE - 82, 66];
+    const row = (s) => Math.round(y + h - Math.min(1, s / LONGEST) * h);
+    const [from, to] = rules.zone.map(row);
+    box(ctx, '#000000', x - 2, y - 2, 14, h + 4);
+    box(ctx, [6, 4, 2], x - 1, y - 1, 12, h + 2);
+    box(ctx, '#000000', x, y, 10, h);
+    box(ctx, [2, 2, 3], x + 1, from, 8, y + h - from - 1);
+    box(ctx, [4, 0, 0], x + 1, y + 1, 8, to - y - 1);
+    box(ctx, rules.now && flip(time, 16) ? '#FFFFFF' : [7, 6, 0], x + 1, to, 8, from - to);
+    const up = rules.does === 'RAISES' ? rules.raised : rules.does === 'READY' ? 0 : rules.raised * Math.max(0, 1 - rules.age / 0.15);
+    const at = row(up) - (rules.does === 'READY' ? 2 : 0);
+    if (rules.does === 'RAISES') box(ctx, [7, 7, 5], x + 3, at, 4, y + h - at - 1);
+    box(ctx, '#000000', x - 5, at - 3, 20, 6);
+    box(ctx, rules.raised > rules.zone[1] && rules.does === 'RAISES' ? [7, 2, 0] : '#FFFFFF', x - 4, at - 2, 18, 4);
+    drawHope(ctx, rules.hopes, x + 5, y - 11, time);
+}
+
 /** The stump that is hit, in front of the tower; pressed down while the weight is on its way. */
 export function strikerParts(ctx, { course, station }, cam, { time, colour }) {
     const { x, at } = course.station('lukas');
@@ -109,15 +130,7 @@ export function strikerParts(ctx, { course, station }, cam, { time, colour }) {
     if (!rules) return parts;
     parts.push([LANE + 2, () => {
         const px = at - cam;
-        if (rules.does === 'RAISES') { // what it would be worth
-            const [bx, by, h] = [px - 33, LANE - 50, 44];
-            const full = Math.round(rules.charge * h);
-            const best = rules.charge > 0.94;
-            box(ctx, '#000000', bx - 1, by - 1, 9, h + 2);
-            box(ctx, [1, 1, 1], bx, by, 7, h);
-            box(ctx, best ? (flip(time, 14) ? '#FFFFFF' : [2, 7, 2]) : rules.raised > 0.7 ? [7, 2, 0] : [7, 6, 1], bx, by + h - full, 7, full);
-            box(ctx, '#FFFFFF', bx - 3, by + 2, 13, 1);
-        }
+        if (!rules.iron && !rules.helped && rules.ends === null) drawPower(ctx, rules, px - 34, time);
         if (rules.does === 'RISES' && rules.age < 0.14 && !rules.helped) for (let i = 0; i < 6; i++) { // splinters
             const a = rules.age / 0.14;
             box(ctx, i % 2 ? [7, 6, 1] : '#FFFFFF', Math.round(mid + (i - 2.5) * 6 * a), Math.round(LANE - 19 - (6 + (i * 5) % 9) * a), 2, 2);

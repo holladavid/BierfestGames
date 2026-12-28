@@ -11,20 +11,20 @@ export const PER_METRE = 5;     // px
 /**
  * What is in the way. `low`: jump over it. `high`: whoever trots ducks in time, whoever runs does not. `moves`:
  * it is in the way only now and then; whoever trots waits until it is gone, whoever runs into it has himself to
- * blame. `wide`: px, `costs`: what happens then (Runner.js), `comes`: px a second towards the runner.
+ * blame. `wide`: px that cost something, which is less than one sees of it, `costs`: what happens then (Runner.js), `comes`: px a second towards the runner.
  * moves: [s for one round, how much of it (0..1) it is in the way].
  */
 export const KINDS = {
-    puddle: { low: true, wide: 28, costs: 'slide', says: 'SLIPPERY WHEN GOLDEN!' },
-    hen: { low: true, wide: 12, costs: 'fall', says: 'THE HEN IS FINE.' },
-    crate: { low: true, wide: 18, costs: 'fall', says: 'EMPTIES!' },
-    leash: { low: true, wide: 32, costs: 'fall', says: 'WALDI! HEEL!' },
-    floss: { low: true, wide: 16, costs: 'sticks', says: 'STICKY!' },
-    bale: { low: true, wide: 26, costs: 'fall', says: 'SOFT, AT LEAST.' },
-    goose: { low: true, wide: 14, costs: 'fall', comes: 34, says: 'THE GOOSE IS NOT SORRY.' },
+    puddle: { low: true, wide: 18, costs: 'slide', says: 'SLIPPERY WHEN GOLDEN!' },
+    hen: { low: true, wide: 10, costs: 'fall', says: 'THE HEN IS FINE.' },
+    crate: { low: true, wide: 16, costs: 'fall', says: 'EMPTIES!' },
+    leash: { low: true, wide: 18, costs: 'fall', says: 'WALDI! HEEL!' },
+    floss: { low: true, wide: 12, costs: 'sticks', says: 'STICKY!' },
+    bale: { low: true, wide: 18, costs: 'fall', says: 'SOFT, AT LEAST.' },
+    goose: { low: true, wide: 12, costs: 'fall', comes: 34, says: 'THE GOOSE IS NOT SORRY.' },
     rope: { low: true, wide: 10, costs: 'fall', says: 'LET GO, LOWER VILLAGE!' },
-    hose: { low: true, wide: 12, costs: 'slide', says: 'THERE IS THE HOSE!' },
-    sleeper: { low: true, wide: 30, costs: 'fall', says: 'SHHH! HE SLEEPS.' },
+    hose: { low: true, wide: 10, costs: 'slide', says: 'THERE IS THE HOSE!' },
+    sleeper: { low: true, wide: 18, costs: 'fall', says: 'SHHH! HE SLEEPS.' },
     tray: { high: true, wide: 14, costs: 'foam', comes: 26, says: 'FIVE MASS, ON THE HOUSE.' },
     drunks: { moves: [2.6, 0.42], wide: 34, costs: 'hug', says: 'ONE MORE SONG!' },
     band: { moves: [4.4, 0.45], wide: 40, costs: 'bounce', says: 'BOING! A TUBA.' },
@@ -54,6 +54,7 @@ const STRETCHES = [
 const FIRST = 84;               // px from the start to the first thing beside the way: until there it is the arch
 const CLEAR = 150;              // px without anything in the way after the start and after a station
 const APART = 50;               // px between two of them, if they have to make room
+const RUN_UP = [52, 100];       // px after a sign without anything to jump over, or one would turn off instead; and for what comes towards one
 const FINISH = 150;             // px from the carousel to the line
 export const START = 14;        // the middle of the arch at the start; that at the finish stands on the line
 const LEG = 46;                 // px from there to its legs
@@ -138,9 +139,10 @@ class Course {
                     one.x = Math.min(one.x, Math.floor(edge - one.w / 2));
                     edge = one.x - one.w / 2 - APART;
                 }
-                edge = sign.to + 12;
+                edge = sign.to;
                 for (const one of there.filter(({ x }) => x >= sign.at)) {
-                    one.x = Math.max(one.x, Math.ceil(edge + one.w / 2));
+                    const { low, comes } = KINDS[one.kind];
+                    one.x = Math.max(one.x, Math.ceil(edge + one.w / 2), Math.ceil(sign.to + (low ? RUN_UP[comes ? 1 : 0] : 12) + one.w / 2));
                     edge = one.x + one.w / 2 + APART;
                 }
             }

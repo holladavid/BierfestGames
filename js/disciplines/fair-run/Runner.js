@@ -16,9 +16,11 @@ const PULSE = { runs: 0.105, trots: 0.21, jumps: 0.025 }; // a second, and a jum
 const STITCH = { lasts: 1.9, speed: 30, leaves: 0.5 };
 const JUMP = { up: 168, falls: 560, far: 98 }; // px/s, px/s²: 0.6 s, 25 px high; and whoever trots gets on that fast in the air
 const CLEARS = 6;               // px above the ground that are enough
+const HOPS = { from: 130, up: 0.05, lasts: 0.55 };     // px ahead that one gets ready; s until that is high enough, and until it no longer is
 const DUCKS = 84;               // px/s: whoever is slower ducks in time
 const SEES = 210;               // px: then what comes towards somebody starts to come
-const FEET = 7;                 // px that they are wide, to each side
+const FEET = 7;                 // px that they are wide, to each side...
+const TOES = 5;                 // ...and for what one jumps over
 /** Of a full bladder: at the start, more for every promille, a second, and what a wheat beer adds, in so many seconds. */
 const BLADDER = { starts: 0.12, drunk: 0.1, most: 0.4, fills: 0.007, wheat: 0.45, takes: 30 };
 export const PRESSES = 0.72;    // from here on one runs with the knees together...
@@ -26,6 +28,8 @@ export const CROSSED = 0.9;            // ...and here one does not lift a leg an
 const SQUEEZED = 0.9;           // of the speed
 export const WORTH = 0.3;              // below that nobody turns off
 const REELS = { least: 0.5, most: 2.4, speed: 36 };     // s and px/s after the ride: the world still goes round
+/** Of the pulse, for a gingerbread heart: a good belch gives room, and those who have rung the bell are carried for a while. */
+const HEARTENS = { wheat: 0.4, lukas: 0.3 };
 export const SAFE = 0.9;               // s after a mishap in which nothing else happens
 
 /** What a mishap costs: s, and the speed during that. */
@@ -75,6 +79,9 @@ export default class Runner {
         this.wasA = false;
         this.station = null;    // { id, rules } while one is at one of them
         this.slips = 0;         // what has gone wrong there
+        this.tried = [];        // where there was a gingerbread heart to be won, by id...
+        this.hearts = [];       // ...where it was,
+        this.heartAt = {};      // and at which place of the way that has been
         this.snack = null;      // 'short' or 'long'
         this.cans = null;       // how many were left standing
         this.laps = 0;          // still to run round the heap
@@ -101,6 +108,30 @@ export default class Runner {
     /** The sign at which one could turn off just now, or null. */
     get sign() { return this.does === DOES.RUNS && !this.flies && this.bladder >= WORTH && this.open.includes('loo') ? this.course.signs.find(({ from, to }) => this.x >= from && this.x <= to) ?? null : null; }
     get flies() { return this.z > 0 || this.rise > 0; }
+    /**
+     * The next thing to jump over: { i, now }, or null if it is still far away. `now`: whoever jumps in this moment gets over it.
+     */
+    get hop() {
+        const i = this.does === DOES.RUNS && !this.flies ? this.nearest('low', HOPS.from) : null;
+        if (i === null) return null;
+        const one = this.way[i];
+        const gap = this.at(i) - one.w / 2 - this.x - TOES;
+        const comes = Math.max(this.speed, JUMP.far) + (KINDS[one.kind].comes ?? 0);
+        return { i, now: gap >= comes * HOPS.up && gap <= comes * HOPS.lasts - one.w - TOES * 2 };
+    }
+
+    /** Something that whoever runs on will run into: a tray, or somebody who will be in the way by then. Its number, or null. */
+    get trouble() {
+        const i = this.does === DOES.RUNS && !this.flies ? this.way.findIndex((one, n) => !KINDS[one.kind].low && this.met[n] === null && !this.through[n] && this.at(n) + one.w / 2 > this.x) : -1;
+        if (i < 0) return null;
+        const one = this.way[i];
+        const kind = KINDS[one.kind];
+        const gap = this.at(i) - one.w / 2 - this.x - FEET;
+        if (gap > (kind.high ? 90 : 120)) return null;
+        const [from, to] = [this.time + Math.max(0, gap) / RUNS, this.time + Math.max(0, gap + one.w + FEET * 2) / RUNS];
+        return kind.high || [from, (from + to) / 2, to].some((at) => blocks(one, at)) ? i : null;
+    }
+
     get ducks() { return this.does === DOES.RUNS && !this.flies && this.speed < DUCKS && this.nearest('high', 46) !== null; }
 
     enter(does) {
@@ -347,6 +378,13 @@ export default class Runner {
         if (!rules.over) return;
         this.slips += rules.slips ?? 0;
         this.station = null;
+        if (rules.golden !== null) this.tried.push(id); // a trick is a trick, and wins nothing
+        if (rules.golden) {
+            this.hearts.push(id);
+            this.heartAt[id] = this.x;
+            this.pulse *= HEARTENS[id] ?? 1;
+            news.push('heart');
+        }
         this.safe = SAFE;
         this.age = 0;
         if (id === 'wheat') {
@@ -355,7 +393,7 @@ export default class Runner {
             this.kidneys += BLADDER.wheat;
         } else if (id === 'carousel') {
             this.spat = rules.spat;
-            this.reels = REELS.least + REELS.most * rules.queasy;
+            this.reels = rules.golden ? 0 : REELS.least + REELS.most * rules.queasy;
             news.push('leaves');
             this.enter(rules.asleep ? DOES.DREAMS : DOES.REELS);
             return;
@@ -415,7 +453,8 @@ export default class Runner {
                 this.waitsFor = i; // after you
                 return;
             }
-            if (left > this.x + FEET || this.safe || this.does === DOES.DOWN) return;
+            const feet = kind.low ? TOES : FEET;
+            if (left > this.x + feet || right < this.x - feet || this.safe || this.does === DOES.DOWN) return;
             if (kind.low && this.z >= CLEARS) return;
             if (kind.high && this.speed < DUCKS && !this.flies) return;
             if (kind.moves && !blocks(one, this.time)) this.through[i] = true;

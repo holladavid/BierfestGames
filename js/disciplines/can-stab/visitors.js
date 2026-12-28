@@ -1,3 +1,4 @@
+import { raster } from '../../render/raster.js';
 import { box } from '../../render/woodwork.js';
 import { drawFrontFigure } from '../../shared/athlete/front.js';
 import { GRANDPA_LOOK, HOST_LOOK, WAITRESS_LOOK } from '../../shared/athlete/looks.js';
@@ -162,10 +163,9 @@ export function drawDoorway(ctx, open, { beat, day }) {
 /** What falls out of it onto the trailer, and onto everybody who is just doing nothing at all. */
 export function drawLight(ctx, open, day) {
     if (open <= 0 || day) return;
-    ctx.fillStyle = `rgba(255, 215, 110, ${(0.3 * open).toFixed(2)})`;
     for (let y = 150; y < 162; y++) {
         const half = Math.round((DOOR.half + (y - 150) * 2.4) * open);
-        ctx.fillRect(DOOR.x - half, y, half * 2, 1);
+        raster(ctx, [6, 5, 2], DOOR.x - half, y, half * 2, 1, open > 0.5 ? 2 : 4);
     }
 }
 

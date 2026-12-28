@@ -76,11 +76,17 @@ const HOST_COLOURS = {
     k: '#000000', f: rgb([7, 5, 3]), F: rgb([6, 4, 2]), r: rgb([7, 3, 2]), h: rgb([4, 2, 0]), H: rgb([6, 3, 1]), w: rgb([7, 7, 7]), g: rgb([0, 4, 1])
 };
 
-/** The innkeeper: no hair, all moustache, both hands on the sign. */
-function drawHost(ctx, x, y, time) {
+export const HOST_SIZE = { w: HOST[0].length, h: HOST.length };
+/** The innkeeper: no hair, all moustache. `y` is the lowest row there is of him. */
+export function drawHostHead(ctx, x, y, time) {
     const lift = flip(time, 1.1);
     stamp(ctx, HOST, x, y - HOST.length + 1 - lift, HOST_COLOURS);
     if (time % 3.3 < 0.12) for (const dx of [13, 21]) box(ctx, HOST_COLOURS.F, x + dx, y - 15 - lift, 3, 1);
+}
+
+/** With both hands on the sign. */
+function drawHost(ctx, x, y, time) {
+    drawHostHead(ctx, x, y, time);
     for (const dx of [-3, 29]) { // his fingers
         box(ctx, '#000000', x + dx - 1, y - 4, 11, 7);
         for (let i = 0; i < 3; i++) {

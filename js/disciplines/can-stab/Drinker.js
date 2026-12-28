@@ -19,7 +19,11 @@ const FLOW = 0.2;               // cans a second out of a perfect hole
 const DRIPS = 0.3;              // so much of that is lost with the worst one
 const SEEPS = 0.05;             // cans a second that go down while it runs in
 const MOUTHFUL = 0.16;          // cans that fit into two cheeks
-export const FULL = 0.72;       // of a mouthful: from here on it goes down in one
+export const FULL = 0.72;       // of a mouthful: from here on it goes down in one, and that is worth a stroke of chalk...
+export const BRIM = 0.9;        // ...and from here on two
+export const STROKES = 5;       // more than that nobody can count
+const THROAT = 0.04;            // of the flow for each of them: a gullet that has got the hang of it
+export const LAST = 0.1;        // of the can: the last sip
 const GULP = 0.5;               // cans a second, for whoever has waited that long...
 const SIPS = 0.17;              // ...and for everybody else
 const RAISE = 0.12;             // s from behind the back to the mouth
@@ -49,6 +53,8 @@ export default class Drinker {
         this.mouth = 0;         // of what fits in
         this.up = 0;            // 0 behind the back, 1 at the mouth
         this.gulping = null;    // 'quick' or 'slow' while it goes down
+        this.strokes = 0;       // of chalk: gulps in one go, as long as nothing goes wrong
+        this.sighs = false;     // "aaah!", as soon as it is down
         this.cough = 0;         // s left of each of these
         this.scolded = 0;
         this.shower = 0;
@@ -94,6 +100,9 @@ export default class Drinker {
 
     get busy() { return this.cough > 0 || this.scolded > 0 || this.shower > 0; }
 
+    /** "Now": the cheeks are as full as they should be. */
+    get golden() { return this.up >= 1 && !this.asleep && !this.drains && !this.rises && this.mouth >= FULL; }
+
     get mistakes() { return this.faults.early + this.faults.coughs + this.faults.caught; }
 
     enter(does) {
@@ -110,7 +119,7 @@ export default class Drinker {
     /**
      * One frame.
      * @param {boolean} pressed
-     * @returns {string[]} what has happened: 'stab', 'early', 'lift', 'hide', 'gulp', 'sip', 'cough', 'empty', 'crush'
+     * @returns {string[]} what has happened: 'stab', 'early', 'lift', 'hide', 'gulp', 'brim', 'sip', 'aah', 'cough', 'empty', 'crush'
      */
     update(dt, pressed) {
         const fresh = pressed && !this.was;
@@ -181,10 +190,19 @@ export default class Drinker {
                 this.up = 0;
                 if (this.mouth > 0) news.push('hide');
                 this.gulping = this.mouth >= FULL ? 'quick' : 'slow';
-                if (this.mouth > 0.15) news.push(this.gulping === 'quick' ? 'gulp' : 'sip');
+                if (this.gulping === 'quick') this.score(news);
+                else if (this.mouth > 0.15) news.push('sip');
             }
-            this.swallow(dt);
+            this.swallow(dt, news);
         }
+    }
+
+    /** All of it at once: chalk it up. */
+    score(news) {
+        const brim = this.mouth >= BRIM;
+        this.strokes = Math.min(STROKES, this.strokes + (brim ? 2 : 1));
+        this.sighs = true;
+        news.push(brim ? 'brim' : 'gulp');
     }
 
     pour(dt, news) {
@@ -192,7 +210,7 @@ export default class Drinker {
         this.up = Math.min(1, this.up + dt / this.raise);
         if (this.up < 1) return;
         this.gulping = null;
-        const runs = Math.min(this.left, FLOW * (1 - DRIPS * (1 - this.hole)) * dt);
+        const runs = Math.min(this.left, FLOW * (1 - DRIPS * (1 - this.hole)) * (1 + THROAT * this.strokes) * dt);
         this.left -= runs;
         this.mouth = Math.max(0, this.mouth + (runs - SEEPS * dt) / this.room);
         if (this.left <= 1e-9) {
@@ -206,6 +224,7 @@ export default class Drinker {
         } else if (this.mouth >= 1) {
             this.faults.coughs++;
             this.cough = COUGH;
+            this.strokes = 0;
             this.mouth = 0;
             this.up = 0;
             news.push('cough');
@@ -292,16 +311,20 @@ export default class Drinker {
         this.lent = it;
     }
 
-    swallow(dt) {
+    swallow(dt, news = null) {
         if (this.mouth <= 0) return;
         const pace = this.gulping === 'quick' ? GULP : SIPS;
         this.mouth = Math.max(0, this.mouth - (pace * dt) / this.room);
-        if (this.mouth === 0) this.gulping = null;
+        if (this.mouth > 0) return;
+        this.gulping = null;
+        if (this.sighs) news?.push('aah');
+        this.sighs = false;
     }
 
     /** Seen: the can goes behind the back, what is in the mouth goes down for sheer fright. */
     catch() {
         this.faults.caught++;
+        this.strokes = 0;
         if (this.does === DOES.DONE) { // flattened under his eyes: that was loud
             this.time += SCOLDED;
             return;

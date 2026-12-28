@@ -1,5 +1,7 @@
 import { HOUSE_RULES, drawRulesCard, drawCountdown, drawResultCard, drawTwoWarmUps, drawWarmUpPlate } from '../shared/Overlays.js';
-import { drawRecordPlate, drawRecordTag, drawRecordCard } from '../shared/RecordViews.js';
+import { STAMPS_AT, drawRecordPlate, drawRecordTag, drawRecordCard } from '../shared/RecordViews.js';
+import { WRITTEN, playSlate } from '../shared/inn/slate.js';
+import { playStamp } from '../shared/inn/sounds.js';
 import Particles from '../shared/Particles.js';
 import WarmUp from '../shared/WarmUp.js';
 import { drawDuelCard, drawDuelResult } from '../shared/DuelViews.js';
@@ -259,7 +261,7 @@ export default class DisciplineRunner {
     /** The finish plays out, then the cards: the toast for a record first. */
     afterRun(dt, input) {
         this.run.celebrate(dt, this.phaseTimer);
-        if (this.card) this.cardTimer += dt;
+        if (this.card) this.runCard(dt);
         else if (this.phaseTimer >= (this.run.finale ?? CARD_AFTER)) {
             if (this.newRecord) this.openRecordCard();
             else this.openResultCard();
@@ -274,6 +276,10 @@ export default class DisciplineRunner {
         }
 
         if (!this.confirmed(input)) return;
+        if (this.card === 'result' && this.cardTimer < WRITTEN) { // somebody cannot wait: the numbers first, and then on
+            this.cardTimer = WRITTEN;
+            return;
+        }
         this.synth.playConfirmSFX();
         if (this.card === 'record') {
             this.openResultCard();
@@ -296,6 +302,7 @@ export default class DisciplineRunner {
         this.cardTimer = 0;
         this.actionLock = RECORD_LOCK;
         this.nextBurst = 3; // beats: confetti on "Ein", then every other bar
+        playStamp(this.synth, STAMPS_AT + 0.12);
         if (this.recordTrack) this.musicPlayer?.playTrack(this.recordTrack, 0, { loop: false });
     }
 
@@ -310,7 +317,16 @@ export default class DisciplineRunner {
             this.run.coached();
             this.actionLock = PRACTICE.lock;
             this.practiceCard.open();
-        } else if (this.halved()) playClang(this.synth, 0.2); // the iron liver lands on it
+            return;
+        }
+        playSlate(this.synth);
+    }
+
+    runCard(dt) {
+        const before = this.cardTimer;
+        this.cardTimer += dt;
+        const lands = WRITTEN + 0.2; // the iron liver on the slate
+        if (this.card === 'result' && !this.practice && this.players.length === 1 && before < lands && this.cardTimer >= lands && this.halved()) playClang(this.synth);
     }
 
     /** Beats of the record song since its card opened. */
@@ -502,6 +518,7 @@ export default class DisciplineRunner {
                 event: discipline.name,
                 player: players[this.champion],
                 beat: this.recordBeat(),
+                age: this.cardTimer,
                 mobile: this.isMobile(),
                 blink: blink && this.actionLock <= 0
             });
@@ -515,6 +532,8 @@ export default class DisciplineRunner {
                 metric: discipline.metric,
                 loses: discipline.loses,
                 record: this.newRecord ? this.champion : null,
+                age: this.cardTimer,
+                notice: this.houseRule,
                 mobile: this.isMobile(),
                 blink
             });
@@ -524,6 +543,8 @@ export default class DisciplineRunner {
                 outcomes: this.outcomes,
                 metric: discipline.metric,
                 record: this.newRecord ? this.champion : null,
+                age: this.cardTimer,
+                notice: this.houseRule,
                 mobile: this.isMobile(),
                 blink
             });
@@ -537,6 +558,7 @@ export default class DisciplineRunner {
                 record: Boolean(this.newRecord),
                 halved: this.halved(),
                 age: this.cardTimer,
+                notice: this.houseRule,
                 mobile: this.isMobile(),
                 blink
             });

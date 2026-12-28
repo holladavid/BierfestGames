@@ -57,6 +57,15 @@ test('all sixteen fit on every place: below the headline, off the flag, inside t
     }
 });
 
+test('the beam says who gets the next medal, from bronze to gold; what stands in for somebody is announced as well', () => {
+    const says = (looks, since) => ceremony(looks, { since }).announcement();
+    const three = LOOKS.slice(0, 3);
+    assert.deepEqual([-1, ...[2, 1, 0].map((rank) => AWARD_AT[rank] + 0.01), 60].map((since) => says(three, since)),
+        ['GOOD MORNING!', `THIRD: ${three[2].name}`, `SECOND: ${three[1].name}`, `FIRST: ${three[0].name}`, `FIRST: ${three[0].name}`]);
+    assert.equal(says(LOOKS.slice(0, 1), AWARD_AT[2] + 0.01), 'THIRD: A PRETZEL');
+    assert.ok(textWidth('THE PRIZE-GIVING', '8px monospace') + textWidth('SECOND: MAXIMILIAN', '8px monospace') < 220, 'both fit on the beam');
+});
+
 test('the medal stays where it is on the chest, whatever the chest does', () => {
     const middle = ({ x, y, w, h }) => [x + w / 2, y + h / 2];
     for (const look of LOOKS) {

@@ -16,11 +16,12 @@ export default {
     rules: [
         { text: 'TAP = STAB THE BUBBLE', color: '#CCCCCC' },
         { text: 'AT THE HORN: HOLD = DRINK', color: '#00FF49' },
-        { text: 'CHEEKS FULL: LET GO = GULP', color: rgb([7, 6, 1]) },
+        { text: 'BARREL GOLD: LET GO = GULP', color: rgb([7, 6, 1]) },
         { text: 'HOST LOOKS? HANDS OFF!', color: rgb([7, 4, 0]) }
     ],
+    recordId: 'dosenstechen_2', // since a gullet gets the hang of it: whoever is good is faster
     metric: { label: 'BEST CAN', unit: 's', decimals: 2, better: 'lower' },
-    record: 7.5,       // world record to beat, in the metric's unit, until a player does better
+    record: 7.0,       // world record to beat, in the metric's unit, until a player does better
     mistakes: 'MISHAPS',
     promille: 0.4,     // three small ones are a Mass and a half
     needs: ['stamina', 'technique'],

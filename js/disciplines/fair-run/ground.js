@@ -1,7 +1,7 @@
 import { plate } from '../../render/plate.js';
 import { view } from '../../render/view.js';
 import { box, grain, grainAt } from '../../render/woodwork.js';
-import { dithered } from './backdrop.js';
+import { dithered } from '../../shared/fair/backdrop.js';
 import { GROUND } from './stalls.js';
 
 // The way itself: trodden earth, straw, bottle caps, and what the evening has left on it.

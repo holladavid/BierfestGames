@@ -1,4 +1,4 @@
-# Bierfest Games — UI/UX & Multi-Device Control Guidelines (`v0.7.0`)
+# Bierfest Games — UI/UX & Multi-Device Control Guidelines (`v0.8.0`)
 
 This document defines the binding UI/UX and input design standards for *Bierfest Games* across **Desktop (Keyboard + Mouse)**, **Mobile (Portrait & Landscape Touch)**, and **Gamepad**. Every existing screen and every future discipline must follow these rules so the game stays effortless to pick up — true to the *Epyx Summer Games* spirit of **"Easy to Learn, Hard to Master"**.
 
@@ -72,9 +72,9 @@ All physical input devices map onto four virtual actions with edge detection (`i
   | Title | More beer, and a longer bench | `ui/TitleScreen.js` |
   | Lobby | The team: a seat for each of the eight, nodding to the music. In `DELETE` mode they can be tapped | `ui/wings.js` |
   | Jukebox | Loudspeakers that move with treble, middle and bass | `ui/wings.js` |
-  | Events, judging | Tables, guests, hearts and pretzels | `shared/tent/Festzelt.js`, `hangings.js` |
+  | Events, judging | Tables, guests, more of the first row, hearts and pretzels | `shared/tent/Festzelt.js`, `firstRow.js`, `hangings.js` |
   | Tables | The best on a beer crate, the last with the red lantern | `ui/wings.js` |
-  | Ceremony | The fairground: swing carousel, a beer tent, more lights and onlookers | `ui/fairground.js`, `ui/ceremonyStage.js` |
+  | Ceremony | The fairground in the morning: swing carousel, a beer tent, more lights and onlookers | `ui/fairground.js`, `ui/ceremonyStage.js` |
 * Turning the phone or resizing the window takes effect at once.
 * Nobody and nothing in the wings may be cut in two by the edge: `neighbours()` in `Festzelt.js` seats only as many guests as fit whole, and `placesFor(width)` in `ui/wings.js` gives a place only to what fits.
 * On a monitor the barrels stay near the stage, because there they are signals and not buttons.
@@ -106,7 +106,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 | **`INTRO` (entrance)** | `'split'` | `SKIP` | **`TAP KEG`** | `SKIP` | Anywhere jumps to keg tap |
 | **`INTRO` (`TAP_CHALLENGE`)** | `'split'` | **`SWING`** | **`HIT!`** | **`SWING`** | Anywhere swings mallet |
 | **`INTRO` (`FOUNTAIN`/`FINALE`)** | `'start'` | *(hidden)* | **`ENTER`** | *(hidden)* | Anywhere enters Start Screen |
-| **`START_SCREEN`** | `'start'` | **`PLAY`** | **`START`** | **`PLAY`** | The two small signs open the training and the Jukebox, anywhere else enters Lobby |
+| **`START_SCREEN`** | `'start'` | **`PLAY`** | **`START`** | **`PLAY`** | The three small signs open the training, the Jukebox and the intro once more, anywhere else enters Lobby |
 | **`TRAINING`** | `'split'` | **`◀`** | **`TRAIN!`** | **`▶`** | A beer mat picks the event; the arrows beside the name, the head and the friend change them; a tap on the figure does the same; `TRAIN!`, `< TITLE`. Taps elsewhere are ignored. On a keyboard up and down choose the line |
 | **`JUKEBOX`** | `'split'` | **`PREV`** | **`+0.8 BAC`** | **`NEXT`** | Track card, SFX pads, `BAC`, `EXIT` |
 | **`LOBBY` (`FIGURE`)** | `'split'` | **`<`** | **`PICK`** | **`>`** | Tap a figure, tap it again (or the big one) to take it |
@@ -121,21 +121,21 @@ All physical input devices map onto four virtual actions with edge detection (`i
 | **`PLAYING` (active *Mass Lift*)** | `'split'` | **`LIFT`** (hold) | *(hidden)* | **`BREATHE`** / `WAIT` *(dim)* | Left half held = lift, right half = breathe |
 | **`PLAYING` (rules card of a duel)** | `'two'` | **`READY?`** | *(hidden)* | **`READY?`** | Each player taps their half; it starts when both have |
 | **`PLAYING` (`WARMUP` of a duel, both rituals at once)** | `'start'` | *(hidden)* | **`SKIP`** | *(hidden)* | Anywhere goes on to the table |
-| **`PLAYING` (active *Finger Pull*)** | `'two'` | **`PULL`** (hold) / `WAIT` *(dim)* | *(hidden)* | **`PULL`** (hold) / `WAIT` *(dim)* | Each player holds down their half; both at once are not `START`. On a computer each has a half of the keyboard |
+| **`PLAYING` (active *Finger Pull*)** | `'two'` | **`PULL`** (hold) / `WAIT` *(dim)* | *(hidden)* | **`PULL`** (hold) / `WAIT` *(dim)* | Each player holds down their half; both at once are not `START`. The barrel turns gold while a jerk is possible (`JERK!`, or `AGAIN!` if the button has to come up first); the accordion below it is the breath. On a computer each has a half of the keyboard |
 | **`PLAYING` (active *Bottle Caps*)** | `'split'` | **`HOLD`** (hold) / `WAIT` *(dim)* | *(hidden)*, **`SKIP`** during a ritual | **`BLOW`** *(dim while nothing slides)* | Left half held and let go = flick, right half = blow. The phone goes round after every cap, or stays in the middle of the table |
 | **`PLAYING` (active *Can Stab*)** | `'two'` | **`STAB`**, **`DRINK`** (hold), **`CRUSH`** / `STILL`, `WAIT`, `DONE` *(dim)* | *(hidden)* | the same | Each player has a half, as at *Finger Pull*. Below the barrels it says what the thumb should do now |
-| **`PLAYING` (active *The Fair Run*)** | `'split'` | **`RUN`** (hold) | *(hidden)* | **`JUMP`** | The rim of barrel A is the pulse, that of barrel B the bladder, below them is what the thumb should do. Near a WC sign a green B hops on top of it, for as long as turning off makes sense. On a narrow screen both barrels hang in the sky at the sides, so that nothing on the way hides behind them. At the wheat beer, the cans, the sausage and on the chairoplane a frame opens in the middle (`stations/panel.js`), below the board with the news and between the barrels; the words below the barrels are the only instructions there are |
+| **`PLAYING` (active *The Fair Run*)** | `'split'` | **`RUN`** (hold) | *(hidden)* | **`JUMP`** | The rim of barrel A is the pulse, that of barrel B the bladder, below them is what the thumb should do. A `B` hangs above the next thing to jump over and turns green, as does the barrel, for as long as a jump gets over it. Near a WC sign a green B hops on top of it, for as long as turning off makes sense. On a narrow screen both barrels hang in the sky at the sides, so that nothing on the way hides behind them. At the wheat beer, the cans, the sausage and on the chairoplane a frame opens in the middle (`stations/panel.js`), below the board with the news and between the barrels; the words below the barrels are the only instructions there are |
 | **`PLAYING` (in training, after a go)** | `'start'` | **`AGAIN`** | **`AGAIN`** | **`ENOUGH`** | Anywhere = again, `ENOUGH` in the picture = back to the training screen. While the finish still plays a tap opens the card, and the card ignores taps for its first 0.7 s |
 | **`JUDGES_SCORING` (two or more players, cards going up)** | `'many'` | **`CHEER`** | *(hidden)* | **`BOO`** | Left half = pull for the contestant, right half = against; after a duel each half is for one of the two and carries the name. Every finger counts. `Space` shows all scores at once |
 | **`JUDGES_SCORING` (alone, or the total is up)** | `'start'` | *(hidden)* | **`REVEAL` / `NEXT`** | *(hidden)* | Fast-forwards reveal / continues |
-| **`SUMMARY`** | `'start'` | **`REMATCH`** | **`PODIUM`** (with several events also `TOTALS` / `NEXT`) | **`LOBBY`** | `REMATCH` / `LOBBY` buttons in the picture; anywhere else continues |
-| **`PODIUM`** | `'start'` | **`REMATCH`** | **`LOBBY`** | *(hidden)* | `REMATCH` button in the picture; anywhere else returns to the lobby |
+| **`SUMMARY`** | `'start'` | **`REMATCH`** | **`PODIUM`** (with several events also `TOTALS` / `NEXT`) | **`SIGN-UP`** | `REMATCH` / `SIGN-UP` buttons in the picture; anywhere else continues |
+| **`PODIUM`** | `'start'` | **`REMATCH`** | **`SIGN-UP`** | *(hidden)* | `REMATCH` button in the picture; anywhere else returns to the sign-up desk |
 | **Menu / Question open** | `'start'` | **`<`** | **`OK`** | **`>`** | Tap a choice; taps elsewhere are ignored |
 
 ### Pause, Skip, Abort, Rematch
 * `PAUSE` works while playing and while the judges score. Hiding the tab or turning the phone upright pauses too.
 * The pause menu offers **Resume** (preselected), **Skip Player** (**Skip Duel** where two are playing, **Skip Table** for a whole table; only while a run is unfinished) and **Abort Event** (`END GAME` when there are several events). Resuming mid-run counts in for 1.5 s.
-* With several events, leaving early (**Abort**, or **Lobby** on a table) asks `CLOSING TIME?`.
+* With several events, leaving early (**Abort**, or **Sign-Up** on a table) asks `CLOSING TIME?`.
 * **Skip**, **Abort** and **Rematch** ask first, with the harmless answer preselected. A tap on a result screen only ever means "continue".
 * In training the menu offers **Resume**, **Start Over** and **Enough**, and asks nothing: there is nothing to lose.
 * A new menu ignores input for `0.25s`, so the press that opened it cannot pick an option.
@@ -153,6 +153,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
    * **Good / Ready / High Score (`>= 8.0`):** Bright Atari green (`[0, 7, 1]` / `#00FF00`)
    * **Primary / Highlight / Medium Score (`5.0–7.9`):** Gold / Amber (`[7, 6, 1]` / `[7, 5, 0]`)
    * **Warning / Penalty / Low Score (`< 5.0`):** Red (`[7, 0, 0]` / `[7, 2, 2]`)
+   * **Now or never:** a **gold barrel** with a word in it (`JERK!`, `NOW!`, `GULP!`), through `calls` of `drawActionButtons()`. Gold means the same everywhere, so nothing else may turn a barrel gold. What the button does otherwise is on the wooden board below it (`subs`).
    * **Disabled / Wait Controls:** Dimmed (`opacity: 0.35`, `#555555`)
 6. **Subtle Tactile Polish:** Gentle haptic tick (`navigator.vibrate?.(8)`) on mobile button press (silently skipped where unsupported).
 

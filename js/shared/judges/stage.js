@@ -2,8 +2,9 @@
  * The jury's stand in the tent and everything on it that is not a judge: the desk with the
  * cards, their speech bubbles, and the high striker that shows the total.
  */
-import { rgb } from '../../render/palette.js';
+import { inCone, inLight, litWide } from '../../render/light.js';
 import { paintedWide } from '../../render/painted.js';
+import { rgb } from '../../render/palette.js';
 import { drawText } from '../../render/PixelFont.js';
 import { board } from '../Hud.js';
 import { boxOn, bunting, canvasRoof, post, stageFloor, tableCloth } from '../tent/scenery.js';
@@ -18,16 +19,16 @@ const STRIKER = { x: 58, y: 163, w: 204, h: 15, from: 66, to: 191, bell: 198 };
 /** After a duel there is one for each of the two. */
 export const PAIR = [6, 176].map((x) => ({ x, y: 163, w: 138, h: 15, from: x + 7, to: x + 85, bell: x + 92 }));
 
-const backdrop = paintedWide(200, (ctx, from, to) => {
+const hall = litWide(DESK, (ctx, from, to) => {
     const box = boxOn(ctx);
-    box([1, 0, 1], from, 24, to - from, 148);
+    box([1, 0, 1], from, 24, to - from, DESK - 24);
     canvasRoof(box, from, to);
     bunting(box, from, to);
-    // the lamps are on the judges: roof and crowd stay in the dark behind them
-    ctx.fillStyle = 'rgba(10, 4, 40, 0.42)';
-    ctx.fillRect(from, 46, to - from, 62);
     [-52, 18, 112, 204, 298, 368].forEach((x) => post(box, x, 24, DESK));
-    stageFloor(box, DESK_FOOT, from, to);
+});
+const floor = paintedWide(200 - DESK_FOOT, (ctx, from, to) => {
+    ctx.translate(0, -DESK_FOOT);
+    stageFloor(boxOn(ctx), DESK_FOOT, from, to);
 });
 
 const desk = paintedWide(DESK_FOOT - DESK, (ctx, from, to) => {
@@ -35,22 +36,20 @@ const desk = paintedWide(DESK_FOOT - DESK, (ctx, from, to) => {
     tableCloth(box, from, 0, to - from, DESK_FOOT - DESK);
 });
 
-export function drawBackdrop(ctx, tent) {
-    backdrop(ctx);
-    tent.drawFarCrowd(ctx, { up: 8, bottom: DESK });
+/**
+ * The lamps are on the judges: roof and crowd stay in the dark behind them, except where a lamp passes.
+ * `lamps`: [{ x, strong }], from the roof onto whoever is at x.
+ */
+export function drawBackdrop(ctx, tent, lamps = []) {
+    const behind = () => {
+        hall(ctx);
+        tent.drawFarCrowd(ctx, { up: 8, bottom: DESK });
+    };
+    inLight(ctx, 'lower', behind);
+    for (const { x, strong } of lamps) inCone(ctx, { x, top: 24, narrow: 7, bottom: DESK, wide: 43 }, strong ? 'beam' : null, behind);
+    floor(ctx, DESK_FOOT);
     tent.drawHangings(ctx);
     tent.drawBulbs(ctx);
-}
-
-/** A lamp from the roof onto whoever is at x. */
-export function drawLamp(ctx, x, strength = 1) {
-    ctx.fillStyle = `rgba(255, 225, 120, ${(0.17 * strength).toFixed(3)})`;
-    ctx.beginPath();
-    ctx.moveTo(x - 7, 24);
-    ctx.lineTo(x + 7, 24);
-    ctx.lineTo(x + 43, DESK);
-    ctx.lineTo(x - 43, DESK);
-    ctx.fill();
 }
 
 /** What visitors have pinned to the cloth beside the jury, as far as there is room for it. */

@@ -3,16 +3,17 @@
  * painted on a beam, buttons are boards with two nails, tables are written on slate. Whatever
  * never changes is painted once and copied from then on.
  */
+import { litPainted } from './light.js';
 import { rgb } from './palette.js';
 import { drawText } from './PixelFont.js';
-import { painted, paintedWide } from './painted.js';
+import { paintedWide } from './painted.js';
 import { view } from './view.js';
 
 export const HEADER = 24;
 export const SHELF = { top: 178, h: 22 };
 
 const pieces = new Map();
-/** Something of a fixed size, painted at the first use; `key` says what it is. */
+/** Something of a fixed size, painted at the first use, once for every light it is seen in; `key` says what it is. */
 export function piece(ctx, key, x, y, w, h, paint) {
     if (typeof document === 'undefined') { // a test without a page
         ctx.save();
@@ -21,7 +22,7 @@ export function piece(ctx, key, x, y, w, h, paint) {
         ctx.restore();
         return;
     }
-    if (!pieces.has(key)) pieces.set(key, painted(w, h, paint));
+    if (!pieces.has(key)) pieces.set(key, litPainted(w, h, paint));
     ctx.drawImage(pieces.get(key)(), x, y);
 }
 

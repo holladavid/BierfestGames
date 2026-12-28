@@ -12,7 +12,8 @@
  * A note is "NAME:beats" (beats are quarter notes), a note without ":beats" lasts as long as
  * the one before it, "R" is a rest and "~" holds the note before it over the bar line.
  * "*NAME" is played by the part's `answer` instrument instead of its lead. A part's `vel` below 1
- * makes its melody quieter.
+ * makes its melody quieter. A part's `second` is a second voice written out, bar by bar, with
+ * `secondInst` as its instrument.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -29,7 +30,7 @@ const BAR_BEATS = { '2/4': 2, '4/4': 4, '3/4': 3, '6/8': 3 };
 const CHORDS = {
     Bb: [10, 'maj'], C: [0, 'maj'], C7: [0, '7'], D: [2, 'maj'], D7: [2, '7'], Dm: [2, 'min'],
     E: [4, 'maj'], Em: [4, 'min'], F: [5, 'maj'], G: [7, 'maj'], G7: [7, '7'],
-    A7: [9, '7'], Am: [9, 'min'], B7: [11, '7'], Gm: [7, 'min'],
+    A7: [9, '7'], Am: [9, 'min'], B7: [11, '7'], Gm: [7, 'min'], E7: [4, '7'], Fm: [5, 'min'], Db: [1, 'maj'],
     Dm9: [2, 'min7', [-9, -2, 2]], Dm7: [2, 'min7', [-9, -5, -2]],
     Gm9: [7, 'min7', [3, 10, 14]], Gm7: [7, 'min7', [3, 7, 10]],
     C13: [0, '7', [-2, 4, 9]], C9: [0, '7', [-2, 2, 4]],
@@ -65,6 +66,18 @@ const COMPING = {
         [0, 0.5, 'root'], [0.5, 0.5, 'chord'], [1, 0.5, 'chord'],
         [1.5, 0.5, 'fifth'], [2, 0.5, 'chord'], [2.5, 0.5, 'chord']
     ],
+    // a tarantella that somebody has given spurs: low on the beat, and two quick ones an octave above it
+    gallop: [
+        [0, 0.5, 'under'], [0, 0.5, 'chord'], [0.5, 0.25, 'over'], [0.75, 0.25, 'over'], [1, 0.5, 'over'],
+        [1.5, 0.5, 'under'], [1.5, 0.5, 'chord'], [2, 0.25, 'over'], [2.25, 0.25, 'over'], [2.5, 0.5, 'over']
+    ],
+    // and at full speed there is no room for a breath
+    gallopFull: [
+        [0, 0.25, 'under'], [0, 0.5, 'chord'], [0.25, 0.25, 'under'], [0.5, 0.25, 'over'], [0.75, 0.25, 'under'], [1, 0.25, 'over'], [1.25, 0.25, 'over'],
+        [1.5, 0.25, 'under'], [1.5, 0.5, 'chord'], [1.75, 0.25, 'under'], [2, 0.25, 'over'], [2.25, 0.25, 'under'], [2.5, 0.25, 'over'], [2.75, 0.25, 'over']
+    ],
+    tiptoe6: [[0, 0.5, 'root'], [1, 0.25, 'chord'], [1.5, 0.5, 'fifth'], [2.5, 0.25, 'chord']],
+    held6: [[0, 1.5, 'under'], [0, 0.5, 'chord'], [1.5, 1.5, 'under'], [1.5, 0.5, 'chord']],
     // four chords to the bar, as a Dixieland banjo does it
     banjo: [
         [0, 1, 'root'], [0, 0.5, 'chord'], [1, 0.5, 'chord'],
@@ -80,6 +93,9 @@ const COMPING = {
     tiptoe: [[0, 0.25, 'root'], [1, 0.25, 'fifth']],
     pulse: [[0, 0.25, 'root'], [0.5, 0.25, 'root']],
     tiptoe3: [[0, 0.5, 'root'], [2, 0.25, 'chord']],
+    // as they do it in Vienna: the second beat cannot wait, the third one can
+    lilt3: [[0, 0.85, 'root'], [0.88, 0.6, 'chord'], [2.04, 0.45, 'chord']],
+    held3: [[0, 3, 'under']],
     // pah, pah, oom
     retour3: [[0, 0.5, 'chord'], [1, 0.5, 'chord'], [2, 1, 'root']]
 };
@@ -113,6 +129,10 @@ const DRUMS = {
     capsQuick: [[0, 'kick'], [1, 'cap'], [1.5, 'rim'], [2, 'cap'], [2.5, 'cap']],
     capsClap: [[0, 'kick'], [1, 'clap'], [1.5, 'cap'], [2, 'clap'], [2.5, 'cap']],
     capsAlone: [[0, 'stick'], [2, 'cap'], [2.5, 'cap']],
+    sway3: [[0, 'surdo'], [0.88, 'hat'], [2.04, 'cap']],
+    sway3b: [[0, 'surdo'], [0.88, 'hat'], [2.04, 'cap'], [2.5, 'hat']],
+    swayClap: [[0, 'kick'], [0.88, 'clap'], [1.5, 'cap'], [2.04, 'clap']],
+    swayClapB: [[0, 'kick'], [0.88, 'clap'], [1.5, 'cap'], [2.04, 'clap'], [2.5, 'cap']],
     toms3: [[0, 'kick'], [1, 'tomHigh'], [1.5, 'tomHigh'], [2, 'tomMid'], [2.5, 'tomLow']],
     retour: [[0, 'cap'], [1, 'cap'], [2, 'kick']],
     hemiola: [[0, 'kick'], [2, 'kick']],
@@ -141,7 +161,16 @@ const DRUMS = {
         .map((name, i) => [2 + i * 0.25, name])],
     // 6/8
     jig: hits(0.5, 'kick', 'shaker', 'shaker', 'kick', 'shaker', 'shaker'),
-    jigClap: hits(0.5, 'kick', 'shaker', 'shaker', 'clap', 'shaker', 'shaker')
+    jigClap: hits(0.5, 'kick', 'shaker', 'shaker', 'clap', 'shaker', 'shaker'),
+    toes6: [[0, 'stick'], [1.5, 'stick'], [2.5, 'cap']],
+    heart6: [[0, 'surdo'], [2.5, 'surdo']],
+    ride6: [[0, 'kick'], [0.5, 'hat'], [1, 'hat'], [1.5, 'snare'], [2, 'hat'], [2.5, 'hat']],
+    ride6b: [[0, 'kick'], [0.5, 'hat'], [1, 'kick'], [1.5, 'snare'], [2, 'hat'], [2.5, 'kick']],
+    party6: [[0, 'kick'], [0.5, 'cap'], [1, 'kick'], [1.5, 'clap'], [2, 'cap'], [2.5, 'kick']],
+    knocks6: hits(0.5, 'tomLow', '', 'tomLow', 'tomMid', '', 'tomMid'),
+    snare6: [...hits(0.5, 'kick', 'snare', 'snare', 'kick', 'snare'), [2.5, 'snare'], [2.75, 'snare']],
+    toms6: [[0, 'kick'], [0.5, 'tomHigh'], [0.75, 'tomHigh'], [1, 'tomHigh'], [1.5, 'tomMid'], [2, 'tomMid'], [2.25, 'tomLow'], [2.5, 'tomLow'], [2.75, 'tomLow']],
+    roll6: [[0, 'kick'], ...hits(0.25, '', '', 'snare', 'snare', 'snare', 'snare', 'snare', 'snare', 'snare', 'snare', 'snare', 'snare')]
 };
 
 const DRUM_NOTES = {
@@ -150,6 +179,33 @@ const DRUM_NOTES = {
 };
 
 const MIX = { lead: 0.22, bass: 0.2, chords: 0.075, harmony: 0.1, drums: 0.13 };
+
+// ---------------------------------------------------------------------------
+// Names of notes, and lines of them
+// ---------------------------------------------------------------------------
+const SHARPS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const FLATS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+const pitchClass = (midi) => ((midi % 12) + 12) % 12;
+
+function midiOf(name) {
+    const [, letter, accidental, octave] = name.match(/^([A-G])([#b]?)(\d)$/);
+    const step = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[letter];
+    return (Number(octave) + 1) * 12 + step + (accidental === '#' ? 1 : accidental === 'b' ? -1 : 0);
+}
+
+const nameOf = (midi, flats) => `${(flats ? FLATS : SHARPS)[pitchClass(midi)]}${Math.floor(midi / 12) - 1}`;
+
+function parseBar(text, beats, where) {
+    let length = 1;
+    const notes = text.trim().split(/\s+/).map((token) => {
+        const [name, value] = token.split(':');
+        if (value) length = Number(value);
+        return { name, beats: length };
+    });
+    const sum = notes.reduce((total, note) => total + note.beats, 0);
+    if (Math.abs(sum - beats) > 1e-6) throw new Error(`${where}: "${text}" has ${sum} of ${beats} beats`);
+    return notes;
+}
 
 // ---------------------------------------------------------------------------
 // The tunes
@@ -316,6 +372,10 @@ const WELLEN = [ // starts on the first beat
     ['G7', 'F4:3'], ['G7', 'E4:1 F4 G4'], ['G7', 'B4:3'], ['G7', '~:1 Bb4 B4'],
     ['G7', 'C5:1 B4 Bb4'], ['G7', 'B4:1 F4 B4'], ['C', 'E4:3'], ['C', '~:2 R:1']
 ];
+const WELLEN_ZWEITE = [ // whoever sits next to them, a third or a sixth below
+    'C4:3', '~:1 C4 E4', 'E4:3', '~:1 D4 E4', 'F4:1 E4 D4', 'E4:1 C4 E4', 'F4:3', '~:2 R:1',
+    'D4:3', 'C4:1 D4 D4', 'F4:3', '~:1 E4 F4', 'F4:1 F4 E4', 'F4:1 D4 F4', 'C4:3', '~:2 R:1'
+];
 const WELLEN_HOCH = [ // the second time it is worth the money
     ['C', 'E4:3'], ['C', 'Eb4:1 E4 G4'], ['C', 'C5:3'], ['C', '~:1 B4 C5'],
     ['C', 'D5:1 C5 B4'], ['C', 'C5:1 E4 A4'], ['Dm', 'A4:3'], ['Dm', '~:2 R:1'],
@@ -328,6 +388,23 @@ const WELLEN_TANZT = [
     ['G7', 'B4:1 Bb4 B4'], ['G7', 'A5:1 G5 F#5'], ['G7', 'A5:3'], ['G7', '~:1 G5 F5'],
     ['G7', 'B4:1 Bb4 B4'], ['G7', 'F5:1 E5 D5'], ['C', 'C5:3'], ['C', '~:2 R:1']
 ];
+const WELLEN_FLINK = [ // what a flute has to say about the first tune, while somebody else plays it
+    'E5:.5 G5 C6 G5 E5 G5', 'C6:.5 A5 C6 G5 E5 C5', 'E5:.5 G5 C6 E6 C6 G5', 'E6:.5 C6 B5 G5 C6 E6',
+    'F5:.5 A5 E5 G5 D5 F5', 'E5:.5 G5 C6 B5 A5 G5', 'B5:.25 C6 B5 A5 B5:.5 G5 F5 D5', 'B4:.5 D5 F5 G5 B5 D6',
+    'D6:.5 B5 G5 F5 G5 B5', 'C6:.5 B5 A5 B5 G5 A5', 'G5:.5 F5 D5 F5 G5 B5', 'G5:.5 B5 C#6 E6 D6 F6',
+    'E6:.5 C6 D6 B5 C#6 E6', 'D6:.5 B5 G5 F5 G5 B5', 'C6:.5 G5 E5 G5 C6 E6', 'G6:1 E6:.5 C6 G5 E5'
+];
+// the chains creak, a zither runs up the mast, and thirty balalaikas take a breath: the two bars until the church tower
+const WELLEN_START = [['G7', 'G3:.5 B3 D4 F4 G4 B4', 'none'], ['G7', 'D5:2.5 R:.5', 'thump']];
+/** Up and down again in every bar, over the notes of its chord: the waves that the song is about. */
+const waves = (bars) => bars.map(([symbols]) => {
+    const [root, quality] = CHORDS[symbols.split(' ')[0]];
+    const [, third, fifth, seventh = 12] = CHORD_TONES[quality];
+    const from = 48 + root + (root < 5 ? 12 : 0);
+    return `${[0, third, fifth, seventh, fifth, third].map((step, i) => nameOf(from + step, false) + (i ? '' : ':.5')).join(' ')}`;
+});
+/** Where a line holds its breath somebody else says something: withRuns(bars, { 7: 'the whole bar' }) */
+const withRuns = (bars, runs) => bars.map((bar, i) => (runs[i] ? [bar[0], runs[i], ...bar.slice(2)] : bar));
 /** The same paper through the organ from the other end: the last note first, and every note begins where it used to stop. */
 function backwards(bars, beats = 3) {
     const notes = [];
@@ -540,6 +617,77 @@ const NOAGERL_BUILD = [ // over one bass note: who will it be?
 ];
 const NOAGERL_BREAK = [['A7b9', 'A5:.5 R:3.5', 'bossa3'], ['A7b9', 'R:2 E4:.5 G4 Bb4 C#5']];
 
+// "Funiculì, Funiculà", Luigi Denza (1846-1922), 1880, for the opening of the funicular on Vesuvius; the words are by Peppino
+// Turco (1846-1903). Melody, chords and the thirds of the refrain as in John Chambers' ABC on folktunefinder.com, but in
+// phrases of eight bars. A sixteenth is a quarter of a beat here, and a bar has two pulses. It is what hangs over the wall of
+// photographs: verses on tiptoe, then somebody steps on it.
+const FUNI_AUF = [ // "Some think the world is made for fun and frolic"; starts with a C5 on the last eighth of the bar before
+    ['F', 'F5:3'], ['F', '~:1 F5:.5 E5:1 E5:.5'], ['F', 'C5:1 C5:.5 D5:1 D5:.5'], ['F', 'A4:1.5 A4'],
+    ['F C7', '~:1 A4:.5 G4:1 F4:.5'], ['F', 'F4:3'], ['F C7', 'R:1 A4:.5 G4:1 F4:.5'], ['F', 'F4:2 R:.5 C5']
+];
+const FUNI_AUF_TERZ = ['A4:3', '~:1 A4:.5 C5:1 C5:.5', 'A4:1 A4:.5 Bb4:1 Bb4:.5', 'F4:1.5 F4', '~:1 F4:.5 E4:1 C4:.5', 'C4:3', 'R:1 F4:.5 E4:1 C4:.5', 'C4:2 R:1'];
+const FUNI_MOLL = [ // "But I, I love to spend my time in singing"; an A4 before it
+    ['Am', 'A4:3'], ['Am E7', '~:1 A4:.5 B4:1 B4:.5'], ['Am E7', 'A4:1 A4:.5 B4:1 B4:.5'], ['Am', 'A4:1.5 A4'],
+    ['Am E7', '~:1 E4:.5 E4:1 E4:.5'], ['Am', 'E4:3'], ['Am E7', 'R:1 E4:.5 E4:1 E4:.5'], ['Am', 'E4:2 R:.5 C5']
+];
+const FUNI_STEIGT = [ // "To set the air with music bravely ringing"
+    ['C', 'C5:3'], ['C G7', '~:1 C5:.5 D5:1 D5:.5'], ['C G7', 'C5:1 C5:.5 D5:1 D5:.5'], ['C', 'C5:1.5 C5'],
+    ['C G7', '~:1 G4:.5 G4:1 G4:.5'], ['C', 'G4:3'], ['C G7', 'R:1 G4:.5 G4:1 G4:.5'], ['C7', 'G4:1 *C5:.25 *E5 *G5 *Bb5 *C6 *E6 *G6:.5', 'roll6']
+];
+const FUNI_JAMME = [ // "Jamme, jamme, 'ncoppa jamme ja": and in every gap somebody runs up the stairs
+    ['C7', 'E5:1.5 D5:.5 *Bb5:.25 *G5 *E5 *C5'], ['C7', 'E5:1.5 D5:.5 *G5:.25 *Bb5 *C6 *E6'], ['C7', 'F5:1 E5:.5 D5:1 F5:.5'], ['C7', 'E5:1.5 *C6:.25 *Bb5 *G5 *E5 *D5 *C5'],
+    ['C7', 'E5:1.5 D5:.5 *Bb5:.25 *G5 *E5 *C5'], ['C7', 'E5:1.5 D5:.5 *G5:.25 *Bb5 *C6 *E6'], ['C7', 'F5:1 E5:.5 D5:1 F5:.5'], ['F', 'C5:1 A4:.5 A4:1 A4:.5']
+];
+const FUNI_REFRAIN = [ // "Funiculì, funiculà, funiculì, funiculàaa!"
+    ['A7', 'A4:1 A4:.5 A4:1 A4:.5'], ['Dm', 'A4:1 A4:.5 A4:1 A4:.5'], ['A7', 'A4:1 A4:.5 A4:1 A4:.5'], ['Dm', 'F5:3', 'toms6'],
+    ['Bb', 'G5:1 F5:.5 D5:1 F5:.5'], ['F', 'C5:1 A4:.5 A4:1 Bb4:.5'], ['C7', 'C5:1 Bb4:.5 A4:1 G4:.5'], ['F', 'F4:1.5 *C5:.25 *F5 *A5 *C6 *F6:.5', 'toms6']
+];
+const FUNI_JAMME_TERZ = [
+    'C5:1.5 Bb4:.5 R:1', 'C5:1.5 Bb4:.5 R:1', 'D5:1 C5:.5 Bb4:1 D5:.5', 'C5:1.5 R', 'C5:1.5 Bb4:.5 R:1', 'C5:1.5 Bb4:.5 R:1', 'D5:1 C5:.5 Bb4:1 D5:.5', 'A4:1 F4:.5 F4:1 F4:.5',
+    'G4:1 G4:.5 G4:1 G4:.5', 'F4:1 F4:.5 F4:1 F4:.5', 'G4:1 G4:.5 E4:1 E4:.5', 'D5:3', 'D5:1 D5:.5 Bb4:1 D5:.5', 'A4:1 F4:.5 F4:1 G4:.5', 'A4:1 G4:.5 F4:1 E4:.5', 'C4:1.5 R'
+];
+const FUNI_FINSTER = [ // the same as at the beginning, but the lamp has gone out
+    ['Fm', 'F4:3'], ['Fm', '~:1 F4:.5 Eb4:1 Eb4:.5'], ['Fm Db', 'C4:1 C4:.5 Db4:1 Db4:.5'], ['Fm', 'Ab3:1.5 Ab3'],
+    ['Fm C7', '~:1 Ab4:.5 G4:1 F4:.5'], ['Fm', 'F4:3'], ['Fm C7', 'R:1 Ab4:.5 G4:1 F4:.5'], ['Fm', 'F4:2 R:.5 C5']
+];
+const FUNI_KURBELT = [ // and up again, a tone higher than anybody thought: the last two bars are in another key
+    ...FUNI_STEIGT.slice(0, 6), ['D7', 'D5:.25 F#5 A5 C6 F#5 A5 C6 D6 A5 C6 D6 F#6', 'toms6'], ['D7', 'A5:1 *D5:.25 *F#5 *A5 *C6 *D6 *F#6 *A6:.5', 'roll6']
+];
+const FUNI_HEIM = [['C7', 'Bb4:1 Bb4:.5 Bb4:1 Bb4:.5', 'snare6'], ['C7', 'Bb4:1 Bb4:.5 R:1 C5:.5', 'roll6']]; // back to where it began
+const FUNI_START = [ // the wheel is turned, and then the car jerks
+    ['A7', 'A3:1 A3:.5 A3:1 A3:.5'], ['Dm', 'A3:1 A3:.5 A3:1 A3:.5'], ['A7', 'A4:1 A4:.5 A4:1 A4:.5'], ['Dm', 'F5:3', 'toms6'],
+    ['Bb', 'G5:1 F5:.5 D5:1 F5:.5'], ['F', 'C5:1 A4:.5 A4:1 Bb4:.5'], ['C7', 'C5:1 Bb4:.5 A4:1 G4:.5', 'roll6'], ['F', 'F4:1 R:1.5 C5:.5', 'thump']
+];
+
+/** Every note of a line up by so many semitones; with the chords, if there are any. */
+const WELLEN_UP = { C: 'D', G7: 'A7', Dm: 'Em', F: 'G' };
+const UP_A_TONE = { F: 'G', C7: 'D7', A7: 'B7', Dm: 'Em', Bb: 'C' };
+const lineUp = (line, semitones) => line.replace(/[A-G][#b]?\d/g, (name) => nameOf(midiOf(name) + semitones, false));
+const barsUp = (bars, semitones, chords = {}) => bars.map(([symbols, line, ...more]) => [symbols.split(' ').map((one) => chords[one] ?? one).join(' '), lineUp(line, semitones), ...more]);
+const WELLEN_ENDE = [...barsUp(WELLEN_HOCH, 2, WELLEN_UP).slice(0, 15), ['G7', '~:1 G4:.5 B4 D5 F5', 'roll3']]; // and down again, to where it began
+/** The melody of somebody who sings the same, `beats` later: the voice of the chip that has nothing else to do. */
+function later(bars, beats, barBeats) {
+    const notes = [{ name: 'R', beats }];
+    for (const [, line] of bars) for (const { name, beats: long } of parseBar(line, barBeats, 'canon')) {
+        const clean = name.replace('*', '');
+        if (clean === '~') notes.at(-1).beats += long;
+        else notes.push({ name: clean, beats: long });
+    }
+    const lines = [];
+    let [room, line] = [barBeats, []];
+    for (const { name, beats: long } of notes) {
+        let left = long;
+        let first = true;
+        while (left > 1e-6 && lines.length < bars.length) {
+            const here = Math.min(left, room);
+            line.push(`${first || name === 'R' ? name : '~'}:${here}`);
+            [first, left, room] = [false, left - here, room - here];
+            if (room < 1e-6) { lines.push(line.join(' ')); [room, line] = [barBeats, []]; }
+        }
+    }
+    return lines;
+}
+
 /** Swaps the drums of single bars: withDrums(bars, { 0: 'gong' }) */
 const withDrums = (bars, drums) => bars.map((bar, i) => (drums[i] ? [bar[0], bar[1], drums[i]] : bar));
 
@@ -586,6 +734,26 @@ const SONGS = [
             { section: 'VERSE', lead: 'pluck', comping: 'bossa', drums: ['bossa3', 'bossa2'], bars: NOAGERL_BUILD },
             { section: 'VERSE', lead: 'pluck', comping: 'none', drums: ['clave3', 'clave2'], bars: NOAGERL_BREAK.slice(0, 1) },
             { section: 'VERSE', lead: 'vibes', comping: 'bossaBass', drums: ['clave2'], bars: NOAGERL_BREAK.slice(1) }
+        ]
+    },
+    {
+        // the wall of photographs in the lobby
+        file: 'data/music/funiculi.json', id: 'funiculi', title: 'Funiculì, Funiculà',
+        meter: '6/8', bpm: 201, gain: 0.71, scale: 'F', flats: true, chords: 'brass', harmony: 'horn',
+        ym: { bass: 'saw', delay: 1, echo: 0.3, arp: 2 },
+        parts: [
+            { once: true, lead: 'horn', comping: 'held6', drums: 'knocks6', bars: FUNI_START.slice(0, 4) },
+            { once: true, lead: 'trumpet', comping: 'gallop', drums: 'ride6', bars: FUNI_START.slice(4) },
+            { section: 'VERSE', lead: 'balalaika', comping: 'tiptoe6', drums: ['toes6'], bars: FUNI_AUF },
+            { section: 'VERSE', lead: 'flute', second: FUNI_AUF_TERZ, secondInst: 'balalaika', drums: ['jig'], bars: withDrums([...FUNI_AUF.slice(0, 7), ['F', 'F4:2 R:.5 A4']], { 7: 'toms6' }) },
+            { section: 'VERSE', lead: 'solo', comping: 'gallop', drums: ['ride6', 'ride6b'], bars: FUNI_MOLL },
+            { section: 'VERSE', lead: 'solo', answer: 'whistle', comping: 'gallop', drums: ['snare6'], second: later(FUNI_STEIGT.slice(0, 7), 1, 3).concat('R:3'), secondInst: 'pluck', bars: FUNI_STEIGT },
+            { section: 'CHORUS', lead: 'trumpet', answer: 'whistle', comping: 'gallopFull', drums: ['ride6', 'ride6b'], bars: [...FUNI_JAMME, ...FUNI_REFRAIN] },
+            { section: 'CHORUS', lead: 'solo', answer: 'whistle', comping: 'gallopFull', drums: ['party6'], second: FUNI_JAMME_TERZ, secondInst: 'trumpet', bars: [...FUNI_JAMME, ...barsUp(FUNI_REFRAIN.slice(0, 7), 12), ['F', 'F5:1.5 *F6:.25 *C6 *A5 *F5 *C5:.5', 'toms6']] },
+            { section: 'VERSE', lead: 'sax', comping: 'held6', drums: ['heart6'], second: later(FUNI_FINSTER, 3, 3), secondInst: 'vibes', bars: FUNI_FINSTER },
+            { section: 'VERSE', lead: 'solo', answer: 'whistle', comping: 'gallop', drums: ['snare6'], bars: FUNI_KURBELT },
+            { section: 'CHORUS', lead: 'trumpet', answer: 'whistle', comping: 'gallopFull', drums: ['party6', 'ride6b'], second: FUNI_JAMME_TERZ.map((line, i) => (i < 8 ? 'R:3' : lineUp(line, 2))), secondInst: 'horn', bars: barsUp([...FUNI_JAMME, ...FUNI_REFRAIN], 2, UP_A_TONE) },
+            { section: 'VERSE', lead: 'trumpet', comping: 'gallop', drums: ['snare6'], bars: FUNI_HEIM }
         ]
     },
     {
@@ -682,24 +850,44 @@ const SONGS = [
         ]
     },
     {
-        // the chairoplane of the Fair Run: the barrel organ in the middle of it
+        // the chairoplane of the Fair Run: a second is a bar, and the first two are until the church tower comes past (stations/Ride.js)
         file: 'data/music/wellen.json', id: 'wellen', title: 'Über den Wellen',
-        meter: '3/4', bpm: 200, gain: 0.65, scale: 'C', chords: 'accordion', harmony: 'flute',
-        ym: { bass: 'tri' },
+        meter: '3/4', bpm: 180, gain: 0.69, scale: 'C', chords: 'accordion', harmony: 'domra',
+        ym: { bass: 'tri', fills: false, delay: 1, echo: 0.3, arp: 1, mix: [1, 1.35, 1.1] },
         parts: [
-            { section: 'CHORUS', lead: 'organ', drums: 'caps', harmony: true, bars: WELLEN },
-            { section: 'CHORUS', lead: 'organ', drums: 'capsQuick', harmony: true, bars: WELLEN_HOCH },
-            { section: 'VERSE', lead: 'organ', drums: ['caps', 'capsClap'], harmony: true, bars: WELLEN_TANZT }
+            { once: true, lead: 'zither', comping: 'held3', drums: 'none', bars: WELLEN_START.slice(0, 1) },
+            { once: true, lead: 'balalaikas', comping: 'held3', drums: 'thump', second: ['F4:2.5 R:.5'], bars: WELLEN_START.slice(1) },
+            { // balalaikas, two by two
+                section: 'CHORUS', lead: 'balalaikas', answer: 'zither', comping: 'lilt3', drums: ['sway3', 'sway3b'], second: WELLEN_ZWEITE,
+                bars: withRuns(WELLEN, { 7: '~:1.5 *B4:.5 *D5 *F5', 15: '~:1.5 *C5:.5 *E5 *G5' })
+            },
+            { // the violins stand up, and below them the waves
+                section: 'CHORUS', lead: 'strings', comping: 'lilt3', drums: ['sway3', 'sway3b'], second: waves(WELLEN_HOCH), secondInst: 'zither', bars: WELLEN_HOCH
+            },
+            { // a horn remembers it, and a flute knows better
+                section: 'VERSE', lead: 'horn', comping: 'lilt3', drums: ['sway3', 'sway3b'], second: WELLEN_FLINK, secondInst: 'flute', bars: WELLEN
+            },
+            { // now the benches as well
+                section: 'CHORUS', lead: 'balalaikas', answer: 'whistle', comping: 'lilt3', drums: ['swayClap', 'swayClapB'], harmony: true,
+                bars: withRuns(WELLEN_TANZT, { 7: '~:1.5 *D5:.5 *F5 *G5', 15: '~:1 *A4:.5 *C#5 *E5 *G5' }).map((bar, i) => (i === 15 ? ['A7', bar[1], 'roll3'] : bar))
+            },
+            { // and everybody, a tone higher
+                section: 'CHORUS', lead: 'strings', answer: 'whistle', comping: 'lilt3', drums: ['swayClap', 'swayClapB'], second: WELLEN_ZWEITE.map((line) => lineUp(line, 2)), secondInst: 'balalaikas',
+                bars: withRuns(barsUp(WELLEN, 2, WELLEN_UP), { 7: '~:1.5 *E5:.5 *G5 *A5', 15: '~:1.5 *D5:.5 *F#5 *A5' })
+            },
+            {
+                section: 'CHORUS', lead: 'strings', comping: 'lilt3', drums: ['swayClap', 'swayClapB'], second: waves(WELLEN_ENDE), secondInst: 'zither', bars: WELLEN_ENDE
+            }
         ]
     },
     {
         // ...and in reverse gear
         file: 'data/music/wellen_retour.json', id: 'wellen_retour', title: 'nelleW ned rebÜ',
-        meter: '3/4', bpm: 200, gain: 0.69, scale: 'C', chords: 'accordion', harmony: 'flute',
-        ym: { bass: 'tri' },
+        meter: '3/4', bpm: 180, gain: 0.69, scale: 'C', chords: 'accordion', harmony: 'domra',
+        ym: { bass: 'tri', fills: false, delay: 1, echo: 0.3, arp: 1, mix: [1, 1.35, 1.1] },
         parts: [
-            { section: 'CHORUS', lead: 'organ', drums: 'retour', comping: 'retour3', harmony: true, bars: backwards(WELLEN) },
-            { section: 'CHORUS', lead: 'organ', drums: 'retour', comping: 'retour3', harmony: true, bars: backwards(WELLEN_HOCH) }
+            { section: 'CHORUS', lead: 'retour', drums: 'retour', comping: 'retour3', second: backwards(WELLEN_ZWEITE.map((line) => ['C', line])).map(([, line]) => line), bars: backwards(WELLEN) },
+            { section: 'CHORUS', lead: 'retour', drums: 'retour', comping: 'retour3', harmony: true, bars: backwards(WELLEN_HOCH) }
         ]
     },
     {
@@ -812,30 +1000,6 @@ const SONGS = [
 // ---------------------------------------------------------------------------
 // From bars to the track format of js/audio/MusicPlayer.js
 // ---------------------------------------------------------------------------
-const SHARPS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-const FLATS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
-const pitchClass = (midi) => ((midi % 12) + 12) % 12;
-
-function midiOf(name) {
-    const [, letter, accidental, octave] = name.match(/^([A-G])([#b]?)(\d)$/);
-    const step = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[letter];
-    return (Number(octave) + 1) * 12 + step + (accidental === '#' ? 1 : accidental === 'b' ? -1 : 0);
-}
-
-const nameOf = (midi, flats) => `${(flats ? FLATS : SHARPS)[pitchClass(midi)]}${Math.floor(midi / 12) - 1}`;
-
-function parseBar(text, beats, where) {
-    let length = 1;
-    const notes = text.trim().split(/\s+/).map((token) => {
-        const [name, value] = token.split(':');
-        if (value) length = Number(value);
-        return { name, beats: length };
-    });
-    const sum = notes.reduce((total, note) => total + note.beats, 0);
-    if (Math.abs(sum - beats) > 1e-6) throw new Error(`${where}: "${text}" has ${sum} of ${beats} beats`);
-    return notes;
-}
-
 /** A second voice under the melody: the next note of the chord, else a third down the scale. */
 function below(midi, [root, quality], scale) {
     const tones = CHORD_TONES[quality].map((step) => pitchClass(root + step));
@@ -857,6 +1021,8 @@ function chordAt(symbols, beat, barBeats, where) {
 /** Bass between E2 and F#3, chords between G3 and F#4. */
 const bassRoot = (root) => (root < 7 ? 48 : 36) + root;
 const bassFifth = (root) => bassRoot(root) + (root < 7 ? -5 : 7);
+/** For a bass that jumps: between C2 and B2, and an octave above that. */
+const bassUnder = (root) => 36 + root;
 const chordRoot = (root) => (root < 7 ? 60 : 48) + root;
 
 /** A pattern of one bar, or the one of several whose turn it is. */
@@ -883,7 +1049,7 @@ function build(song) {
     const scale = SCALES[song.scale];
     const transpose = song.transpose || 0;
     const leadName = song.parts.find((part) => !part.once).lead;
-    const useHarmony = song.parts.some((part) => part.harmony);
+    const useHarmony = song.parts.some((part) => part.harmony || part.second);
     const channels = { lead: [], bass: [], chords: [], harmony: [], drums: [] };
     const sections = [];
     let bars = 0;
@@ -908,7 +1074,7 @@ function build(song) {
                     held.lead.duration += beats;
                     lead.push({ at, beats, tied: true });
                     // the second voice only holds on if it was singing
-                    if (held.harmony) {
+                    if (held.harmony && !part.second) {
                         held.harmony.duration += beats;
                         second.push({ at, beats, tied: true });
                     }
@@ -921,6 +1087,17 @@ function build(song) {
                     }
                 }
                 at += beats;
+            }
+
+            if (part.second) {
+                let on = 0;
+                for (const { name, beats } of parseBar(part.second[index], barBeats, `${where}, second voice`)) {
+                    if (name === '~') {
+                        held.harmony.duration += beats;
+                        second.push({ at: on, beats, tied: true });
+                    } else if (name !== 'R') second.push({ at: on, beats, note: nameOf(midiOf(name) + transpose, song.flats), ...(part.secondInst && { inst: part.secondInst }) });
+                    on += beats;
+                }
             }
 
             // A held note lives in an earlier bar, so this bar of the channel starts later.
@@ -951,7 +1128,8 @@ function build(song) {
                 // takes every other bar.
                 const sameChord = lastBass === root;
                 const fifth = sameChord && (what === 'fifth' || (song.meter === '3/4' && index % 2 === 1));
-                bass.push({ at: beat, beats, note: nameOf(fifth ? bassFifth(root) : bassRoot(root), song.flats) });
+                const jumps = { under: bassUnder(root), over: bassUnder(root) + 12 }[what];
+                bass.push({ at: beat, beats, note: nameOf(jumps ?? (fifth ? bassFifth(root) : bassRoot(root)), song.flats) });
                 lastBass = root;
             }
             channels.bass.push(fill(bass, barBeats));

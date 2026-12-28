@@ -146,7 +146,7 @@ test('a go in training breaks no record, and the next one starts at once', () =>
         runner.start(discipline, training.activePlayers, 0, null, training);
         assert.equal(runner.phase, discipline.duel || discipline.table ? 'PLAYING' : 'COUNTDOWN', `${discipline.id}: no cards, no rituals`);
         goOnce(runner, training);
-        for (let k = 0; k < 400 && !runner.card; k++) runner.update(DT, press());
+        for (let k = 0; k < 600 && !runner.card; k++) runner.update(DT, press());
         for (let k = 0; k < 60; k++) runner.update(DT, press());
         runner.update(DT, press('BUTTON_B'));
         assert.deepEqual([runner.done, runner.choice, training.triesOf().length], [true, 'enough', 2]);
@@ -174,7 +174,7 @@ test('grandpa has something to say about every event, and it fits into his dream
     }
     for (const { coach, id } of DISCIPLINES) {
         assert.ok(coach, `${id} needs a coach.js`);
-        assert.ok(coach.icon.length === 17 && coach.icon.every((row) => row.length === 17), id);
+        assert.ok(coach.icon.length === 17 && coach.icon.every((row) => row.length === coach.icon[0].length) && coach.icon[0].length % 2 && coach.icon[0].length <= 21, id);
         assert.notDeepEqual(tipFor(coach, { score: 3, mistakes: 0 }, 1), tipFor(coach, { score: 3, mistakes: 0 }, 2));
         assert.ok(coach.mistakes.includes(tipFor(coach, { score: 3, mistakes: 2 }, 1)));
         assert.ok(coach.high.includes(tipFor(coach, { score: 9.5, mistakes: 1 }, 2)));

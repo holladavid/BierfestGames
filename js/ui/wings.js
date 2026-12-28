@@ -6,6 +6,7 @@
 import { rgb } from '../render/palette.js';
 import { drawText } from '../render/PixelFont.js';
 import { painted } from '../render/painted.js';
+import { halo } from '../render/raster.js';
 import { STAGE, view } from '../render/view.js';
 import { box as fill } from '../render/woodwork.js';
 import { drawMiniFlag } from '../shared/Flags.js';
@@ -140,7 +141,7 @@ export function drawBestAndLast(ctx, { best, last, time }) {
         const glow = Math.sin(time * 3) > -0.4;
         drawFrontFigure(ctx, last, right.x - 3, GROUND, { mood: 'asleep', time });
         drawLantern(ctx, right.x + 18, GROUND - 40 + Math.round(Math.sin(time * 1.7)), glow);
-        caption(ctx, right.x, 'RED LANTERN', rgb([7, 2, 2]));
+        caption(ctx, right.x, 'RED LANTERN', rgb([7, 6, 5]));
     }
 }
 
@@ -148,10 +149,13 @@ function caption(ctx, x, text, colour) {
     ctx.save();
     ctx.textAlign = 'center';
     ctx.font = 'bold 6px monospace';
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
-    ctx.fillRect(x - 25, GROUND, 50, 9);
+    fill(ctx, '#000000', x - 27, GROUND, 54, 12); // a board with two nails, like everything that says something in here
+    fill(ctx, [5, 3, 1], x - 26, GROUND + 1, 52, 10);
+    fill(ctx, [6, 4, 2], x - 26, GROUND + 1, 52, 1);
+    fill(ctx, [3, 1, 0], x - 26, GROUND + 10, 52, 1);
+    for (const dx of [-25, 24]) fill(ctx, '#000000', x + dx, GROUND + 5, 1, 1);
     ctx.fillStyle = colour;
-    drawText(ctx, text, x, GROUND + 7);
+    drawText(ctx, text, x, GROUND + 8);
     ctx.restore();
 }
 
@@ -166,12 +170,14 @@ function drawCrate(ctx, x) {
     box([3, 0, 0], -7, -5, 14, 3); // the handle
 }
 
+const redness = painted(29, 29, (ctx) => halo(ctx, 14, 14, [[14, [3, 0, 0], 4], [10, [5, 1, 0], 2]]));
+
 function drawLantern(ctx, x, y, glow) {
     const box = (colour, dx, dy, w, h) => {
         ctx.fillStyle = colour;
         ctx.fillRect(x + dx, y + dy, w, h);
     };
-    if (glow) disc(ctx, 'rgba(255, 36, 0, 0.22)', x, y + 9, 13);
+    if (glow) ctx.drawImage(redness(), x - 14, y - 5);
     box(rgb([5, 5, 5]), -1, -5, 2, 5);
     box('#000000', -5, 0, 10, 18);
     box(rgb([4, 4, 4]), -4, 1, 8, 2);

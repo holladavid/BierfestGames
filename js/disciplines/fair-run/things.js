@@ -17,7 +17,7 @@ import { disc, lettering, line } from './stalls.js';
 // back there. Every picture says when it is in the way: then it stands on the lane.
 
 export const LANE = 177;
-const BACK = 159, NEAR = 187;
+const BACK = 159;
 const flip = (time, pace) => Math.floor(time * pace) % 2;
 const drawn = (time) => Math.floor(time * 12) / 12;
 const ease = (p) => p * p * (3 - 2 * p);
@@ -90,38 +90,39 @@ export function partsOf(ctx, one, x, { p, time, met, light, hitFor = null, near 
     const seed = one.id;
     const image = (picture, dx, y) => () => ctx.drawImage(picture(light), Math.round(x) + dx, y);
     switch (one.kind) {
-        case 'puddle': return [[LANE - 12, () => { ctx.drawImage(puddle(light), Math.round(x) - 23, LANE - 11); if (flip(time + seed, 2)) box(ctx, [7, 7, 6], Math.round(x) - 6 + (seed % 9), LANE - 6, 3, 1); }], [BACK + 6, () => { const mx = Math.round(x) + 26; box(ctx, '#000000', mx - 1, LANE - 9, 11, 8); box(ctx, c([5, 6, 7]), mx, LANE - 8, 9, 6); box(ctx, c([7, 5, 0]), mx, LANE - 4, 6, 2); }]];
+        case 'puddle': return [[LANE - 12, () => { ctx.drawImage(puddle(light), Math.round(x) - 22, LANE - 11); if (flip(time + seed, 2)) box(ctx, [7, 7, 6], Math.round(x) - 6 + (seed % 9), LANE - 6, 3, 1); }], [BACK + 6, () => { const mx = Math.round(x) + 26; box(ctx, '#000000', mx - 1, LANE - 9, 11, 8); box(ctx, c([5, 6, 7]), mx, LANE - 8, 9, 6); box(ctx, c([7, 5, 0]), mx, LANE - 4, 6, 2); }]];
         case 'crate': return [[LANE, image(crate, -13, LANE - 28)]];
         case 'bale': return [[LANE, image(bale, -17, LANE - 18)]];
         case 'hen': {
             const flies = hitFor !== null && hitFor < 1.4;
-            const at = Math.round(x + (flies ? hitFor * 60 : Math.sin(t * 1.3 + seed) * 5));
+            const at = Math.round(x - 3 + (flies ? hitFor * 60 : Math.sin(t * 1.3 + seed) * 4));
             return [[LANE, lit(() => { drawTheHen(ctx, at, LANE + 1, { kind: flies ? 'flutters' : near ? 'stands' : flip(time + seed, 1) ? 'pecks' : 'stands', left: !flies, step: flip(time, 8), up: flies ? Math.round(Math.sin(Math.min(1, hitFor / 1.4) * Math.PI) * 38) : 0 }); if (flies) for (let i = 0; i < 6; i++) box(ctx, [7, 7, 7], Math.round(x + Math.sin(i * 2 + hitFor * 4) * 14), Math.round(LANE - 34 + hitFor * 22 + i * 3), 2, 1); })]];
         }
         case 'goose': return [[LANE, () => goose(ctx, Math.round(x), LANE + 1, time, c, near)]];
         case 'floss': return [[LANE, () => { const fx = Math.round(x); line(ctx, c([6, 5, 3]), fx + 6, LANE - 1, fx + 16, LANE - 5, 2); for (const [dx, r] of [[-5, 6], [4, 7]]) disc(ctx, '#000000', fx + dx, LANE - 6, r + 1, 0.8); for (const [dx, r] of [[-5, 6], [4, 7]]) disc(ctx, c([7, 4, 6]), fx + dx, LANE - 6, r, 0.8); disc(ctx, c([7, 6, 7]), fx - 2, LANE - 8, 3, 0.8); for (const d of [0, 1, 2]) box(ctx, '#000000', fx - 12 + d * 9 + flip(time * 3 + d, 5), LANE - 15 - d * 2, 1, 1); }]]; // three wasps
-        case 'leash': { // Waldi is on one side of the way, his master on the other
+        case 'leash': { // Waldi stands in the middle of the way, as long as he is, and his master pulls from the stalls
             const pull = flip(time, 6);
-            const [mx, dx] = [Math.round(x) - 8, Math.round(x) + 6];
+            const hops = hitFor !== null && hitFor < 0.5 ? Math.round(Math.sin((hitFor / 0.5) * Math.PI) * 9) : 0; // he is quicker than one thinks
+            const [mx, dx] = [Math.round(x) - 42, Math.round(x) - 9];
             return [
-                [BACK + 3, lit(() => drawFolk(ctx, GUESTS[6], `pull_${pull}`, mx, BACK + 3))],
-                [LANE - 1, () => { for (let i = 0; i <= 30; i++) { const s = i / 30; box(ctx, c([6, 0, 1]), Math.round(mx + 12 + (dx - mx - 12) * s), Math.round(BACK - 14 + (NEAR - 9 - BACK + 14) * s - Math.sin(s * Math.PI) * 2 + (pull ? 1 : 0)), 2, 2); } }],
-                [NEAR, lit(() => drawWaldi(ctx, dx + 2, NEAR - 1, { flip: true, step: pull, eager: time }))]
+                [BACK + 3, lit(() => drawFolk(ctx, GUESTS[6], `pull_${pull}`, mx, BACK + 3, { flip: false }))],
+                [LANE - 1, () => { for (const [grow, colour] of [[1, '#000000'], [0, c([7, 0, 1])]]) for (let i = 0; i <= 30; i++) { const s = i / 30; box(ctx, colour, Math.round(mx + 12 + (dx - mx - 12) * s) - grow, Math.round(BACK - 15 + (LANE - 9 - hops - BACK + 15) * s + Math.sin(s * Math.PI) * 3 + (pull ? 1 : 0)) - grow, 2 + grow * 2, 2 + grow * 2); } }],
+                [LANE, lit(() => drawWaldi(ctx, dx, LANE - hops, { step: pull, eager: time }))]
             ];
         }
         case 'rope': { // they have been holding it since four o'clock, and nobody has told them
             const pull = flip(time + seed, 3);
             return [
-                [BACK, lit(() => { drawFolk(ctx, LOWER[seed % 4], `pull_${1 - pull}`, x - 34, BACK - 2, { flip: false }); drawFolk(ctx, LOWER[(seed + 1) % 4], `pull_${pull}`, x - 12, BACK + 1); })],
-                [LANE - 1, () => { for (let i = 0; i <= 46; i++) { const s = i / 46; const [rx, ry] = [Math.round(x - 26 + s * 48), Math.round(BACK - 17 + s * 44 + (pull ? Math.sin(s * 9) : 0))]; box(ctx, '#000000', rx - 1, ry - 1, 4, 5); } for (let i = 0; i <= 46; i++) { const s = i / 46; box(ctx, c(i % 4 < 2 ? [7, 7, 5] : [6, 5, 2]), Math.round(x - 26 + s * 48), Math.round(BACK - 17 + s * 44 + (pull ? Math.sin(s * 9) : 0)), 2, 3); } const f = Math.round(x + 4); box(ctx, c([6, 0, 1]), f, LANE - 9, 5, 6); }] // the flag in the middle
+                [BACK, lit(() => { drawFolk(ctx, LOWER[seed % 4], `pull_${1 - pull}`, x - 46, BACK - 2, { flip: false }); drawFolk(ctx, LOWER[(seed + 1) % 4], `pull_${pull}`, x - 24, BACK + 1); })],
+                [LANE - 1, () => { for (let i = 0; i <= 46; i++) { const s = i / 46; const [rx, ry] = [Math.round(x - 38 + s * 48), Math.round(BACK - 17 + s * 44 + (pull ? Math.sin(s * 9) : 0))]; box(ctx, '#000000', rx - 1, ry - 1, 4, 5); } for (let i = 0; i <= 46; i++) { const s = i / 46; box(ctx, c(i % 4 < 2 ? [7, 7, 5] : [6, 5, 2]), Math.round(x - 38 + s * 48), Math.round(BACK - 17 + s * 44 + (pull ? Math.sin(s * 9) : 0)), 2, 3); } const f = Math.round(x - 8); box(ctx, c([6, 0, 1]), f, LANE - 9, 5, 6); }] // the flag in the middle
             ];
         }
         case 'hose': return [[LANE - 1, () => { // it leaks, so it has been found
-            const hx = Math.round(x);
+            const hx = Math.round(x) + 3;
             for (const [grow, colour] of [[1, '#000000'], [0, c([6, 5, 4])], [-2, c([6, 0, 1])]]) for (let i = 0; i <= 40; i++) { const s = i / 40; box(ctx, colour, Math.round(hx - 14 + s * 26 + Math.sin(s * 7) * 5) - 2 - grow, Math.round(BACK - 2 + s * 36) - grow, 5 + grow * 2, Math.max(2, 2 + grow * 2)); }
             for (let i = 0; i < 9; i++) { const a = (time * 1.6 + i / 9) % 1; box(ctx, i % 2 ? [5, 6, 7] : '#FFFFFF', Math.round(hx + (i - 4) * a * 4), Math.round(LANE - 7 - Math.sin(a * Math.PI) * 19), 2, 2); }
         }]];
-        case 'sleeper': return [[LANE, lit(() => { drawFolk(ctx, GUESTS[(seed * 5 + 3) % GUESTS.length], `sleep_${flip(time, 1)}`, x, LANE + 2); const z = (time * 0.5 + seed * 0.3) % 1; lettering(ctx, 'Z', Math.round(x + 18 + z * 8), Math.round(LANE - 14 - z * 16), z < 0.75 ? '#FFFFFF' : [4, 4, 6]); })]];
+        case 'sleeper': return [[LANE, lit(() => { drawFolk(ctx, GUESTS[(seed * 5 + 3) % GUESTS.length], `sleep_${flip(time, 1)}`, x + 3, LANE + 2); const z = (time * 0.5 + seed * 0.3) % 1; lettering(ctx, 'Z', Math.round(x + 18 + z * 8), Math.round(LANE - 14 - z * 16), z < 0.75 ? '#FFFFFF' : [4, 4, 6]); })]];
         case 'tray': {
             const { image: sheet, data } = athleteSheet(WAITRESS_LOOK, WAITRESS);
             const { x: sx, y: sy } = data.frames[`${met === 'hit' ? 'back' : 'carry'}_${Math.floor(time * 6) % 4}`].frame;

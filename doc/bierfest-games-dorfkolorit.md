@@ -35,15 +35,15 @@ Dieses Dokument hält fest, was das Spiel **urig, kauzig und sonderbar** macht, 
 | **Das Zelt am Vormittag** | Training (`tent/morning.js`) | Dasselbe Zelt, bevor es aufmacht: Tageslicht durch die Plane, Lampen aus, Bänke verkehrt herum auf den Tischen, ein vergessener Hut. Die Kapelle probt, die Bedienung kehrt, Spatzen. Statt Jubel klatschen zwei Hände |
 | **Das Festbüro** | Anmeldung | Bretterwand, Akten, Klingel, ein angebissenes Brot |
 | **Hinter dem Zelt** | Zwischen den Disziplinen | Die Plane leuchtet von innen, die Schatten der Tische schunkeln darauf, die Musik ist gedämpft. Hier trinkt jeder, was er selbst mitgebracht hat |
-| **Der Anhänger der Landjugend** | Dosenstechen (`can-stab/yard.js`) | Steht ebenfalls hinter dem Zelt, aber am anderen Ende: Birken, bunte Glühbirnen, Strohballen, ein Bulldog mit einem guten und einem verpflasterten Auge, am Rand ein Feuer in der Tonne, das Silo, die Kirche. Über dem Zeltausgang hängt „NO CANS!“. Auf der Bordwand steht mit Kreide *Country youth, aged 18 to 64*. Am Vormittag (Training) ist alles noch da, das Licht am Bulldog brennt immer noch |
+| **Der Anhänger der Landjugend** | Dosenstechen (`can-stab/yard.js`) | Steht ebenfalls hinter dem Zelt, aber am anderen Ende: Birken, bunte Glühbirnen, Strohballen, ein Bulldog mit einem guten und einem verpflasterten Auge, am Rand ein Feuer in der Tonne, das Silo, die Kirche. Über dem Zeltausgang hängt „NO CANS!“. Auf der Bordwand steht mit Kreide *Country youth, aged 18 to 64*. Am Vormittag (Training) ist alles noch da, das Licht am Bulldog brennt immer noch. Nachts sind Glühwürmchen in der Wiese; schaut der Wirt heraus, haben auch sie noch nie ein Licht gehabt. Trinkt einer fünfmal hintereinander in einem Zug, fällt eine Sternschnuppe |
 | **Das Häusl** | Pause; auf breiten Schirmen weit hinten auf der Wiese beim Dosenstechen | Holz, ein Herz in der Tür, besetzt |
-| **Der Festplatz** | Siegerehrung | Abenddämmerung, Riesenrad, Kettenkarussell, das Zelt nebenan |
+| **Der Festplatz** | Siegerehrung | Der Morgen danach: dieselben Alpen und dasselbe Dorf wie hinter dem Zieleinlauf, die Sonne ist da, und die Lichterkette brennt immer noch. Riesenrad, Kettenkarussell, das Zelt nebenan |
 | **Der Rummelplatz bei Nacht** | Volksfestlauf (`fair-run/`) | Festplatz und Budengasse, hinten das Dorf mit Zwiebelturm, Höfen und einer Ruine, in der noch Licht brennt, dahinter die Alpen. Jede Bude trägt auf dem Dach, was sie verkauft, so groß, wie das Dach es aushält. Die Losbude heißt *Every ticket loses*, die Schiffschaukel *Hold your beer*, und Frau Huber sagt wahr. Um Mitternacht laufen die Glühbirnen, im Ziel geht die Sonne auf. Beim Training ist es Vormittag |
 | **Daheim** | Figurenauswahl | Woher jede Figur kommt, siehe [Figuren](./bierfest-games-characters.md#where-they-come-from) |
 
 ### Festlegungen
 
-1.  **Es ist immer derselbe Abend.** Zwischen Eröffnung und Siegerehrung liegt ein einziges Fest.
+1.  **Es ist immer derselbe Abend.** Zwischen Eröffnung und Siegerehrung liegt ein einziges Fest: Um Mitternacht beginnt das Finale, im Ziel geht die Sonne auf, und geehrt wird, wer dann noch steht.
 2.  **Das Programm ist von 1988, das Dorf hat kein Datum.** Jahreszahlen kommen nur in Pointen vor (der Bus von 1962, der letzte Knödel von 2009) und müssen nicht zueinander passen. Nur ein Weltrekord trägt das echte Datum.
 3.  **Technik endet beim Lautsprecher.** Es gibt Glühbirnen, Traktoren und eine Musikbox mit grüner Röhre. Es gibt keine Handys, keine Computer, kein Internet.
 4.  **Die große Welt kommt nur als Sponsor vor.** Die Biermarken zahlen, das Dorf trinkt.
@@ -76,10 +76,13 @@ Alles, was Text trägt, ist ein Gegenstand aus dem Zelt. Die Bauteile stehen in 
 | :--- | :--- | :--- |
 | Überschrift | auf einen Balken gemalt | `drawBeam()` (über `renderStatusHeader()`) |
 | Knopf | Brett mit zwei Nägeln: `plain` Holz, `go` grün, `bad` rot, `off` | `drawSign()`; `hot` heißt: hier steht der Cursor |
-| Regeln, Ergebnisse, Fragen | Schiefer im Holzrahmen, Kreide | `board()`, `chalkDust()`, `chalkLine()` |
+| Regeln, Fragen | Schiefer im Holzrahmen, Kreide | `board()`, `chalkDust()`, `chalkLine()` |
+| Ergebnis nach dem Durchgang | dieselbe Tafel, aber sie gehört dem Wirt und war schon beschrieben (`NOTICES`: Ziege zu verkaufen, Dieter schuldet uns 14 Bier). Er wischt sie mit einem Schwamm am Besenstiel, dann kommen die Zahlen Zeile für Zeile. Nach 1,4 s steht alles da, ein Tipper zeigt es sofort | `drawSlate()`, `reads()`, `inn/slate.js` |
+| Wer mitmacht | braune Fotos an der Wand, das gewählte in Farbe, vergebene umgedreht | `renderPhotoWall()`, Licht `photo` |
 | Liste zum Eintragen | das Gästebuch | `drawBook()` |
 | Neuigkeiten, Hausregeln, Aushänge | Zettel mit Reißzwecke | `drawNote()`, `writeNote()` |
-| Amtliches | Stempelabdruck | `drawPrint()` |
+| Amtliches | Stempelabdruck; ein Weltrekord bekommt eine Urkunde mit Hopfenrand, auf der schon jemand sein Bier abgestellt hat | `drawPrint()`, `drawRecordCard()` |
+| Was ein Knopf gerade tut | ein Holzschild unter dem Fass; wird das **Fass golden, heißt das: jetzt** | `drawActionButtons()` mit `subs` und `calls` |
 | Tasten | Bierdeckel | `drawMat()` |
 | Abrechnung | Striche auf dem Bierdeckel | `drawTally()` |
 | Getränke | Glas, Krug, Dose, Schöpflöffel: Der Inhalt bleibt waagrecht, egal wie man sie hält | `drawVessel()` in `athlete/drinks/vessels.js` |
@@ -102,9 +105,12 @@ Wer schon da ist, wird wiederverwendet. Ein bekanntes Gesicht an einem neuen Ort
 | :--- | :--- | :--- |
 | **Der Zeremonienmeister** | Eröffnung und Titelbild (`ui/opening/leads.js`) | Grüne Weste, goldene Uhrkette, gezwirbelter Schnauzer, Gamsbart. Zieht den Hut vor den Leuten, und darunter ist er ein anderer. Spuckt in die Hände, bevor er schlegelt. Kann sich zwischen Bier und Dirndl nicht entscheiden. |
 | **Die Maid** | Eröffnung und Titelbild (`ui/opening/leads.js`) | Blonder Zopf mit blauer Schleife, Blumenkranz, rotes Dirndl. Winkt mit dem Taschentuch, knickst, wirft Kussherzen, hält sich beim Fehlschlag die Augen zu. Hat die Geduld eines Trommelwirbels: Dann holt sie sich seine Maß und trinkt sie auf ex. Sie ist nie bloß Dekoration, die Pointe gehört ihr. |
-| **Frau Huber** | Festbüro (`inn/clerk.js`) | Stempelt, streicht durch, hat zu jeder Figur etwas zu sagen. Hasst Papierkram. |
+| **Frau Huber** | Festbüro (`inn/clerk.js`), Weltrekordurkunde | Stempelt, streicht durch, hat zu jeder Figur etwas zu sagen. Hasst Papierkram. Ein Weltrekord gilt erst, wenn sie ihn abgestempelt hat (`RecordViews.js`). |
 | **Der Wirt** | Rückfragen (`inn/callers.js`), Schiedsrichter beim Fingerhakeln (`finger-pull/crew.js`) | Glatze, Schnauzer, beide Hände am Schild. Denkt ans Geschäft. Beim Dosenstechen macht er seine Runde (`can-stab/visitors.js`), mit Schlüsselbund und Hand über den Augen, und tut so, als ginge er: Dann schaut der Schnauzer noch aus der Plane. Fliegt jemand über den Tisch, rettet er sein Bier und sonst nichts. Wer beim Hakeln einschläft, bekommt die Kuhglocke. |
-| **Die Feuerwehr** | Fingerhakeln (`finger-pull/crew.js`) | Zwei Mann, ein langer und ein runder, mit den Helmen ihrer Großväter. Fangen den Sieger auf. Einer von beiden schläft immer im Stehen. |
+| **Die 3 Cheeses** | Unter dem Kettenkarussell (`stations/rideView.js`) | Das Streichquartett der Molkerei, einer hat abgesagt. Sie spielen Balalaika auf Käseecken: drei Ecken hat so etwas auch, und die Löcher sind schon drin. Fährt das Karussell rückwärts, spielen sie rückwärts und wissen nicht warum. |
+| **Die Feuerwehr** | Fingerhakeln (`finger-pull/crew.js`) | Zwei Mann, ein langer und ein runder, mit den Helmen ihrer Großväter. Fangen den Sieger auf. Einer von beiden schläft immer im Stehen. Im Ziel des Volksfestlaufs leisten sie Erste Hilfe (`fair-run/finish.js`): eine Mass, durch den Trichter, langsam. |
+| **Die erste Reihe** | Vor der Bühne und vor der Jury, von hinten (`tent/firstRow.js`) | Zwölf Originale, jedes mit eigenem Rücken und einer Macke: Gust mit dem Gamsbart setzt die Mass an, Lena wiegt sich, der kleine Blasi hat einen Propeller auf der Kappe und statt der Mass ein Windrad, der Metzger kratzt sich, auf Ignaz' Hut nisten zwei Spatzen, die Tante (frisch blondiert, leider lila) muss der Nachbarin etwas erzählen, der Kommandant nickt mit dem Helm, der Torwart mit der Elf raucht, Erna trägt noch die Lockenwickler. Dazu Hochwürden, der Vokuhila, die Hopfenkönigin, die mit dem Taschentuch winkt, und die Oma mit der Stricknadel im Dutt. |
+| **Das ferne Volk** | Hinten im Dunkeln (`tent/farCrowd.js`) | Klein, aber mit Hut, Schnauzer oder Dutt. Schunkelt bankweise gegeneinander. |
 | **Burgl** | Gegnerin beim Dosenstechen (`can-stab/burgl.js`), sonst am Steuer (`youth.js`) | Von der Landjugend. Ihr gehört der grüne Bulldog. Heu im Haar, Gummistiefel, in einem davon wohnt ein Frosch. |
 | **Vitus** | Am Feuer; am Steuer, wenn Burgl trinkt | Auch Landjugend, und zwar länger, als er zugibt. Vereinsmütze verkehrt herum. |
 | **Korbi** | Dosenstechen | Nimmt sich nichts von der Palette: Er hat immer eine Dose dabei. |
@@ -123,14 +129,15 @@ Wer schon da ist, wird wiederverwendet. Ein bekanntes Gesicht an einem neuen Ort
 
 | Wer | Wo | Eigenart |
 | :--- | :--- | :--- |
-| **Waldi**, der Dackel | Eröffnung und Disziplinen, unterm Tisch; beim Maßkrugstemmen und beim Fingerhakeln auch auf der Bühne (dort holt er die Breze); vor der Jury zieht er als Letzter an unserem Tau | Ist wegen der Wurst da. In der Eröffnung liegt er trotz Hundeverbot im Zelt und jault am Ende jeder Strophe. |
-| **Das Huhn** | Tisch der Disziplinen (`tent/tableLife.js`); beim Kronkorkenschnippen auch auf dem Stammtisch, mit Vorfahrt | Geht auf und ab, pickt, flattert bei Lärm, bleibt bei Spannung stehen. Auf dem Anhänger brütet es im Stroh und fliegt auf, wenn der Bulldog hupt. Für Flori und Zenzis Gertrud trägt es Kronkorken bis ans Ende der Welt, oder wenigstens zum nächsten Dreier. |
+| **Waldi**, der Dackel | Eröffnung und Disziplinen, unterm Tisch; beim Maßkrugstemmen und beim Fingerhakeln auch auf der Bühne (dort holt er die Breze); vor der Jury zieht er als Letzter an unserem Tau; bei der Siegerehrung liegt er unter dem Tisch mit dem Freibier | Ist wegen der Wurst da. In der Eröffnung liegt er trotz Hundeverbot im Zelt und jault am Ende jeder Strophe. |
+| **Das Huhn** | Tisch der Disziplinen (`tent/tableLife.js`); beim Kronkorkenschnippen auch auf dem Stammtisch, mit Vorfahrt; in der Musikbox, mit Kopfhörern; bei der Siegerehrung auf dem Kopf einer Zuschauerin | Geht auf und ab, pickt, flattert bei Lärm, bleibt bei Spannung stehen. Auf dem Anhänger brütet es im Stroh und fliegt auf, wenn der Bulldog hupt. Für Flori und Zenzis Gertrud trägt es Kronkorken bis ans Ende der Welt, oder wenigstens zum nächsten Dreier. |
 | **Karl**, der Goldfisch | Trichter (`chug-siphon/karl.js`) | Zieht um, bevor es eng wird, und gibt damit das Zeichen zum Endspurt. Es wurde noch nie ein Karl verschluckt. |
 | **Die Schnecke** | Maßkrugstemmen (`mass-lift/scene.js`) | Tritt gegen den Weltrekord an. |
 | **Die Kuh** | Eröffnung, hinter dem Zelt, und im Training ganz (`tent/cow.js`) | Hat bezahlt. Beim Dosenstechen steht sie neben dem Anhänger und muht, wenn alle auf die Hupe warten. Wer ihr ein Bussi schickt, zu dem stellt sie sich auf den Anhänger, mit Blumenkranz, und holt sich ihres ab. Bei der Eröffnung sieht man, was vorne ist, hinter dem Zelt den Rest. Am Vormittag ist sie die Jury: Sie kaut, muht je nach Leistung, trägt bei einer sehr guten Blumen, und bei einer schlechten dreht sie sich um. |
 | **Das Eichhörnchen** | Startbild und Balken des Titelbilds (`ui/company.js`) | Es ist die Firma: Albhörnchen. Knabbert an einer Eichel und mischt sich nicht ein. |
 | **Die Katze** | auf der Ergebnistafel | Schläft. |
 | **Die Fliege** | Titelbild, Gästebuch, Regelkarte, Frau Hubers Brot | Auf dem Titelbild hat sie einen Schwimmreifen. |
+| **Die Wespe** | In der Dose beim Dosenstechen (`can-stab/wasp.js`) | Bei jedem Bier ist eine. Sie hat einen Schwimmring dabei und ist damit die einzige Tankuhr im Dorf, die stechen kann. Ist die Dose voll, taucht sie mit Schnorchel. Bis die Dose platt ist, sitzt sie längst auf der nächsten. Niemand hat je eine Wespe verschluckt. |
 | **Zwei Spatzen** | Balken des Zelts | Fliegen auf, wenn es laut wird. |
 | **Kuckuck und Wolpertinger** | Uhr und Pfosten | Der eine verspottet Fehlschläge, der andere schaut zu. Hinter dem Zelt sieht man ab und zu seinen Schatten hüpfen, und beim Dosenstechen kommt er heraus: der Schatten ein Riese, er selbst so groß wie ein Brotlaib. |
 | **Gustl**, die Ziege | bei Liesl | Frisst Lose und Formulare. |
@@ -160,7 +167,7 @@ Ein laufender Witz wird **weitergedreht, nicht wiederholt**: Jede neue Stelle er
 | **Gleich wieder da** | Wer am Volksfest eine Bude zusperrt, hängt einen Zettel hin: *Back in 5 min.* | Der Zettel hängt, bis die Station gebaut ist; zur Zeit hängt keiner. |
 | **Die Gans** | Kommt einem beim Volksfestlauf entgegen und wohnt am Misthaufen. Wer dort Strafrunden dreht, dreht sie mit ihr | Sie hat Vorfahrt, und am Ende ist sie zufrieden. |
 | **Miss Milk** | Drei im Finale, alle verwandt. Sie stehen auf einem Siegertreppchen, Gold in der Mitte, und muhen, wenn man vorbeiläuft. Die in der Mitte ist verliebt und lässt für Flori und Zenzi das Finale sausen (*Back soon*) | Jede steht auf ihrem Platz, mit allen vier Beinen. |
-| **Das Kettenkarussell** | Auf dem Zaun steht *Splash zone*, dahinter stehen alle und schauen mit offenem Mund hinauf. Der Mann am Hebel hat den Rückwärtsgang gefunden, und die Drehorgel spielt mit | Unten hat jeder einen Schirm. Auf dem Kirchturm ist der Wetterhahn eine Henne. |
+| **Das Kettenkarussell** | Auf dem Zaun steht *Splash zone*, dahinter stehen alle und schauen mit offenem Mund hinauf. Der Mann am Hebel hat den Rückwärtsgang gefunden, und die Musik fährt mit. Die Balalaikas kommen von den *3 Cheeses* auf dem Wagen daneben | Unten hängen alle beieinander ein und schunkeln, und jeder hat einen Schirm dabei. Auf dem Kirchturm ist der Wetterhahn eine Henne. |
 | **Das Gras hinter dem Ziel** | Da liegen alle, die schon da sind, unter karierten Tischdecken aus dem Festzelt. Die Feuerwehr bringt sie mit der Schubkarre | Auf jeder Decke ist noch der Ring von einem Masskrug. Alle atmen. |
 | **Der halbe Meter** | Die Wurst ist einen halben Meter lang, die Semmel nicht. Der Koch hält das andere Ende mit der Gabel | Der Koch kennt nur die lange: Wer sich nicht entscheidet, bekommt sie. |
 | **Der Bürgermeister** | Darf nicht gefüttert werden, muss kehren | Er kommt nie selbst ins Bild. |
@@ -241,7 +248,8 @@ M, N und W sind breiter als der Rest.
 *   **Was getragen wird, bewegt sich mit.** Medaille, Krug, Hut und Blume hängen an der Figur.
 *   **Wenige, gezeichnete Phasen und ganze Pixel.** Macken laufen mit zwölf Bildern pro Sekunde, die Fahrgeschäfte mit acht. Weiches Gleiten sieht nicht nach Atari ST aus.
 *   **Niemand steht ganz still**, aber jeder hat seinen eigenen, langsamen Takt.
-*   **Licht ist ein Palettenwechsel**, kein durchsichtiger Schleier ([Pixel-Art 1.4](./bierfest-games-pixel-art-specifications.md)).
+*   **Licht ist ein Palettenwechsel**, kein durchsichtiger Schleier, und Schatten sind Punkte ([Pixel-Art 1.3 und 1.4](./bierfest-games-pixel-art-specifications.md#13-raster-statt-durchsichtigkeit)).
+*   **Jeden Ort etwas schöner hinterlassen, als man ihn vorgefunden hat:** die [Pfadfinder-Regel](./bierfest-games-programming-conventions.md#1-the-scout-rule-pfadfinder-regel).
 *   **Regie führt das Licht.** Erst die Bühne, dann der Saal: Wer die Szene hat, steht am hellsten. Beim Trommelwirbel ist es Nacht bis auf das Fass, nach dem Anstich gehen alle Lampen an.
 *   **Das Publikum spielt mit:** Es klatscht zum Einmarsch, hält beim Trommelwirbel die Luft an, schlägt beim Fehlschlag die Hände vors Gesicht, wirft beim Anstich die Hüte und hakt sich dann zum Schunkeln unter. Wer aufsteht, prostet, trinkt, hat Schaum auf der Lippe und setzt sich wieder.
 *   **Bier ist flüssiges Gold:** sattes Gelb, helle Kante, weißer Schaum. Nie blass.
@@ -277,6 +285,7 @@ Viel ist nur dort gut, wo man Zeit zum Schauen hat.
 | Titel, Anmeldung, Tafel, Pause | **viel**: lesen, entdecken, lachen | Durchsagen, Frau Huber, Katze, Häusl |
 | Hinter dem Zelt | **viel**, aber die Tafel hat den ruhigen Platz | Schatten, Kuh, Musik von drinnen. Während getrunken wird, steht nur einer im Mittelpunkt |
 | Regelkarte | **ein** Zettel, denn hier lernt man | Hausregel mit Fliege |
+| Zelt, solange oben nichts los ist | **mittel**, links an den Tischen | Sepp und Resi spielen Karten, und Leni verrät ihr von hinten, was er hat. Alois beißt in Hansis Breze, legt sie zurück und pfeift (`tent/tableHabits.js`). Sobald es etwas zu klatschen gibt, liegt beides da und wartet; beim Luftanhalten bleibt die Karte in der Luft |
 | Macke, Anzählen | **mittel**: Alle schauen auf die Figur | Zwischenrufe, frühestens nach 1,2 s, dann alle 5,5 bis 8,5 s |
 | Spiel | **wenig**: nur, was hinten oder unten ist | Huhn, Schläfer, Schuhe. Zwischenrufe nur im Leerlauf |
 | Höchste Spannung | **nichts** | Bei `hush`, `breath` und `gasp` bleibt sogar das Huhn stehen |
@@ -313,19 +322,12 @@ Viel ist nur dort gut, wo man Zeit zum Schauen hat.
 - [ ] Einmal ohne Ton und einmal ohne Lesen gespielt.
 - [ ] Neue Texte in `tests/inn.test.mjs`, neue Geräusche in `tests/e2e/audio.mjs`.
 - [ ] Neue Bewohner, Orte und laufende Witze hier eingetragen.
+- [ ] Pfadfinder-Runde gemacht: Etwas, das nicht zur Disziplin gehört, ist jetzt schöner als vorher.
 
 ---
 
 ## 12. Noch nicht aus einem Guss
 
-Stand 27.12.2026, im Code gefunden; das ist die Liste für den Feinschliff in `v0.8.0`. Die rechte Spalte ist jeweils ein **Vorschlag**. Die Jury ist inzwischen erledigt: Vor ihr ziehen das Dorf (mit Waldi) und das Unterdorf (mit Geiß) am Tau.
+Hier landet, was jemand im Vorbeigehen gesehen, aber nicht gleich erledigt hat ([Pfadfinder-Regel](./bierfest-games-programming-conventions.md#1-the-scout-rule-pfadfinder-regel)). Je Zeile einer Tabelle: wo, was nicht passt, und ein Vorschlag. Stand 28.12.2026: Die Liste vom 27.12. ist abgearbeitet, zuletzt das Licht, die erste Reihe, die Gewohnheiten an den Tischen, die Tafel des Wirts und die Hände.
 
-| Wo | Was nicht passt | Vorschlag |
-| :--- | :--- | :--- |
-| **Siegerehrung** | Sie steht im Abendlicht, der Volksfestlauf davor endet im Morgenrot. Außer der Kapelle ist niemand aus dem Dorf da, die Überschrift (`MEDAL CEREMONY`) klingt nach Fernsehen | Frau Huber überreicht die Medaillen, Waldi bewacht die Breze, der Lautsprecher stellt vor |
-| **Weltrekordkarte** | Schiefer mit Glühbirnen, sonst nichts Dörfliches | Eine Urkunde mit Bierrand, die Frau Huber abstempelt |
-| **Musikbox** | Holz ja, aber keine Eigenart | Münzschlitz, ein Zettel („Do not feed“), jemand hört zu |
-| **Beschriftungen** | Unter den Fässern A/B und bei `TOP MUG` und `RED LANTERN` stehen noch schwarze Kästen | Kleine Holzschilder |
-| **Trichtersaufen** | Die Schluckbahn (`WAIT`, `A!`, `B!`) ist ein nackter Farbbalken | Farben behalten, aber als Kehle oder Schlauch zeichnen |
-| **Licht** | Durchsichtige Schleier bei Jury, Scheinwerfern und Abdunklung der Disziplinen, Geruchswolken, Musikbox und vergebenen Figuren | Palettenwechsel und Raster wie in der Eröffnung |
-| **Wortwahl** | Der Knopf heißt `LOBBY`, der Ort dahinter `SIGN-UP DESK` | Ein Wort für beides |
+*Zurzeit steht hier nichts.* Der letzte Punkt, die kleinen Köpfe im Anmeldebuch, hat sich beim Hinschauen erledigt: Leni sitzt im Publikum und schreibt sich nicht ein, und die sechzehn, die es tun, sind auseinanderzuhalten.

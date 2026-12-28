@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { LARGE, SMALL } from '../js/render/glyphs.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file) => JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8'));
@@ -16,6 +17,7 @@ const tracks = [
     'data/music/einzug.json',
     'data/music/title_waltz.json',
     'data/music/ein_prosit.json',
+    'data/music/funiculi.json',
     'data/music/bossa_noagerl.json',
     'data/music/holzhackerbuam.json',
     'data/music/augustin.json',
@@ -36,6 +38,14 @@ test('the game is called Bierfest Games wherever it says its name', () => {
     }
     for (const file of ['index.html', 'manifest.webmanifest', 'js/core/App.js', 'js/ui/TitleScreen.js', 'js/ui/IntroAnimation.js']) {
         assert.doesNotMatch(text(file), /drinking games|atari st ed/i, file);
+    }
+});
+
+test('every letter in the name of a song can be written', () => {
+    for (const file of [...tracks, 'data/music/wellen.json', 'data/music/wellen_retour.json']) {
+        const { title } = read(file);
+        for (const [n, face] of [LARGE, SMALL].entries()) for (const char of title.toUpperCase()) assert.ok(char === ' ' || face[char] || face[char.normalize('NFD')[0]], `${title}: no ${char} in font ${n}`);
+        assert.ok(LARGE['À'] && LARGE['Ì'] && SMALL['À'] && SMALL['Ì']);
     }
 });
 

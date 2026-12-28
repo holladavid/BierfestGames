@@ -16,12 +16,12 @@ Der Start-Bildschirm zieht den Spieler direkt in eine authentische Retro-Atmosph
 |     .     [Maß]   G A M E S   [Maß]            o          |
 |              THE BEER TENT TOURNAMENT                     |
 | Gäste ER [ PRESS SPACE / START TO SIGN UP ]  SIE Gäste    |
-|          [ TRAINING [T] ]   [ MUSIC BOX [J] ]             |
+|       [TRAINING [T]] [MUSIC BOX [J]] [INTRO [I]]          |
 |  (C) 1988 ALBHÖRNCHEN  ***  Laufschrift  ***  PROST!      |
 +-----------------------------------------------------------+
 ```
 
-> **Stand Bierfest Games:** Umgesetzt in `js/ui/TitleScreen.js`. Man blickt in einen Maßkrug: Bier von Rand zu Rand, Schaum oben, aufsteigende Bläschen. Das Logo schunkelt im Takt des Titelwalzers, die Gäste links und rechts mit. Neben den Schildern stehen der Zeremonienmeister und die Maid aus der Eröffnung und prosten, zwinkern und trinken sich über die ganze Breite zu (`twosomeAt()`). Der Farbverlauf besteht aus sechs gerasterten 9-Bit-Farbbändern, bleibt also auf dem Niveau des Atari ST. Im Bier schwimmen eine Fliege mit Schwimmreifen, eine Breze und fremde dritte Zähne, unten laufen die Durchsagen des Festplatzes. Rechts im Balken sitzt die Firma: **Albhörnchen**, ein rotes Eichhörnchen von der Schwäbischen Alb, das ab und zu an seiner Eichel knabbert. Größer sitzt es auf dem Startbild unter der Selbstprüfung. Zeichnung und Schriftzug: `js/ui/company.js`.
+> **Stand Bierfest Games:** Umgesetzt in `js/ui/TitleScreen.js`. Man blickt in einen Maßkrug: Bier von Rand zu Rand, Schaum oben, aufsteigende Bläschen. Das Logo schunkelt im Takt des Titelwalzers, die Gäste links und rechts mit. Neben den Schildern stehen der Zeremonienmeister und die Maid aus der Eröffnung und prosten, zwinkern und trinken sich über die ganze Breite zu (`twosomeAt()`). Der Farbverlauf besteht aus sechs gerasterten 9-Bit-Farbbändern, bleibt also auf dem Niveau des Atari ST. Unter dem großen Schild hängen drei kleine: Training, Musikbox und `INTRO`, das den Anstich noch einmal von vorne spielt. Mit Pfeiltasten oder Steuerkreuz wandert man von Schild zu Schild (`ROW` in `TitleScreen.js`). Im Bier schwimmen eine Fliege mit Schwimmreifen, eine Breze und fremde dritte Zähne, unten laufen die Durchsagen des Festplatzes. Rechts im Balken sitzt die Firma: **Albhörnchen**, ein rotes Eichhörnchen von der Schwäbischen Alb, das ab und zu an seiner Eichel knabbert. Größer sitzt es auf dem Startbild unter der Selbstprüfung. Zeichnung und Schriftzug: `js/ui/company.js`.
 >
 > **Lobby:** Copperbars und schwarze Kästen gibt es nicht mehr. Man steht im Festbüro: oben das Gästebuch, dahinter Frau Huber mit Stempel und einem Spruch zu jeder Figur (`js/ui/signUpDesk.js`, `js/shared/inn/clerk.js`), Namen schreibt man mit Bierdeckeln.
 
@@ -59,7 +59,9 @@ Nach dem Start gelangt die Party-Gruppe in die Lobby. Das Spiel ist als **sequen
 +-----------------------------------------------------------+
 ```
 
-> **Aktueller Ablauf:** erst die Figur, dann der Sponsor. 16 Figuren (8 Männer, 8 Frauen), jede nur einmal; unter der Auswahl stehen ihre Geschichte und ihr Trick. Der Spieler übernimmt den Namen der Figur und muss nichts tippen. Umbenannt wird nur bei Bedarf.
+> **Aktueller Ablauf:** erst die Figur, dann der Sponsor. 16 Figuren (8 Männer, 8 Frauen), jede nur einmal; daneben hängt in groß ihr Bild, darunter stehen ihre Geschichte und, unter einem Kreidestrich, ihr Trick. Der Spieler übernimmt den Namen der Figur und muss nichts tippen. Umbenannt wird nur bei Bedarf.
+
+> **Die Fotowand:** 16 bunte Köpfe nebeneinander sind ein Wimmelbild, und sucht man darin, findet man nichts. Darum hängen dort 16 braune, stille Fotos mit hellem Rand in zwei geraden Reihen, alle Schultern auf einer Höhe. **Farbe, Goldrahmen und Bewegung hat nur eine: die, um die es gerade geht.** Vergebene Fotos sind umgedreht, auf der Rückseite steht mit Tinte `P3`. So sieht man auf einen Blick dreierlei: wer frei ist, wer weg ist, wo man steht.
 
 ### Interaktions- & Animationsablauf
 

@@ -30,6 +30,15 @@ export const LEADS = {
     brass: { volume: [13, 15, 14, 13, 13, 12, 12], pitch: [-0.3], sid: { ratio: 1.008, drop: 3 } },
     whistle: { volume: [13, 14, 14, 13], vibrato: { delay: 7, period: 8, depth: 0.25 }, grace: 2 },
     balalaika: { volume: [15, 14, 11, 9], loop: 0, pitch: [0.2] }, // tremolo at 12.5 Hz
+    balalaikas: { // a whole village of them: struck together, then they hold their breath, and then it swells
+        volume: [15, 14, 11, 9, 13, 12, 10, 8, 12, 11, 9, 8, 13, 12, 10, 8, 14, 13, 11, 9, 15, 14, 11, 9], loop: 20, pitch: [0.2]
+    },
+    domra: { volume: [12, 9, 14, 13], loop: 0, pitch: [0.2] }, // plucks whenever the balalaikas do not: together they never stop
+    retour: { volume: [5, 4, 7, 5, 9, 7, 11, 9, 13, 11, 15, 12, 15, 13], loop: 10 }, // ...and what is left of them on a tape that runs backwards
+    zither: { volume: [15, 14, 12, 11, 10, 10, 9, 9, 8, 8, 7, 7, 6], pitch: [12] },
+    strings: { // bows, and every one of them has been in love: they slide into each note
+        volume: [9, 11, 13, 14, 15, 15, 15, 14], glide: 5, vibrato: { delay: 7, period: 8, depth: 0.32 }, sid: { ratio: 1.008, drop: 4 }, always: true
+    },
     banjo: { volume: [15, 15, 13, 12, 11, 10, 10, 9, 9, 8, 8, 7, 7, 6, 6, 5], pitch: [0.35] },
     pluck: { volume: [14, 14, 13, 12, 12, 11, 11, 10, 10, 9, 9, 9, 8] },
     marimba: { volume: [15, 14, 13, 12, 11, 10, 10, 9, 9, 8, 8, 7, 7, 6, 6, 5], pitch: [12] },
@@ -44,6 +53,10 @@ export const LEADS = {
     },
     organ: { // a barrel organ: the timer voice an octave above is its second row of pipes, and somebody turns the crank
         volume: [11, 14, 15, 15, 14, 13, 14], loop: 2, vibrato: { delay: 3, period: 8, depth: 0.16 }, sid: { ratio: 2.004, drop: 3 }, always: true
+    },
+    solo: { // the hero of the evening: slides from note to note, and the vibrato takes its time
+        volume: [13, 15, 15, 15, 14, 14, 14, 14, 13], pitch: [-0.5, -0.2], glide: 2,
+        vibrato: { delay: 8, period: 7, depth: 0.34 }, sid: { ratio: 1.012, drop: 4 }, always: true
     },
     lead: { volume: [13, 14, 13] }
 };

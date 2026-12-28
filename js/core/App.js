@@ -51,7 +51,7 @@ function browserStorage() {
  */
 class App {
     constructor() {
-        this.version = "v0.7.0";
+        this.version = "v0.8.0";
         this.renderer = new AtariRenderer('atari-canvas');
         this.input = new UnifiedInput();
         this.synth = new ChiptuneSynth();
@@ -113,7 +113,7 @@ class App {
                 this.runner.choose('enough');
                 return true;
             }
-            // Click/Tap directly on one of the two small signs in START_SCREEN!
+            // Click/Tap directly on one of the small signs in START_SCREEN!
             const sign = this.stateMachine.currentState === STATES.START_SCREEN && this.title.signAt(vx, vy);
             if (sign) this.openFromTitle(sign);
             return Boolean(sign);
@@ -254,7 +254,7 @@ render: () => {
 
         // Instantiate Components
         this.intro = new IntroAnimation(this.renderer, this.synth, this.musicPlayer, this.assetLoader);
-        this.lobby = new LobbyManager(this.renderer, this.synth, this.musicPlayer, this.sponsors, this.input, this.musicAssets.bossa_noagerl);
+        this.lobby = new LobbyManager(this.renderer, this.synth, this.musicPlayer, this.sponsors, this.input, this.musicAssets.funiculi);
         this.runner = new DisciplineRunner({
             renderer: this.renderer,
             synth: this.synth,
@@ -328,14 +328,17 @@ render: () => {
         });
 
         this.stateMachine.registerState(STATES.START_SCREEN, {
-            onEnter: () => this.playTitleMusic(),
+            onEnter: () => {
+                this.title.enter();
+                this.playTitleMusic();
+            },
             update: (dt, input) => {
                 this.title.update(dt);
-                const trigger = input.isJustPressed('START') ||
-                    (input.isMobileMode() && (input.isJustPressed('BUTTON_A') || input.isJustPressed('BUTTON_B')));
-                if (trigger) {
-                    this.synth.playConfirmSFX();
-                    this.stateMachine.transitionTo(STATES.LOBBY);
+                const [left, right] = ['BUTTON_A', 'BUTTON_B'].map((button) => input.isJustPressed(button));
+                if (input.isJustPressed('START') || (input.isMobileMode() && (left || right))) this.openFromTitle(this.title.choice);
+                else if (left !== right) { // a keyboard or a gamepad
+                    this.title.choose(right ? 1 : -1);
+                    this.synth.playSelectSFX();
                 }
             },
             render: () => this.title.render()
@@ -514,7 +517,7 @@ render: () => {
         });
 
         window.addEventListener('keydown', (e) => {
-            const sign = { KeyJ: 'jukebox', KeyT: 'training' }[e.code];
+            const sign = { KeyI: 'intro', KeyJ: 'jukebox', KeyT: 'training' }[e.code];
             if (sign && this.stateMachine.currentState === STATES.START_SCREEN) {
                 e.preventDefault();
                 this.synth.resume();
@@ -525,10 +528,10 @@ render: () => {
         updateLabel();
     }
 
-    /** One of the two small signs below SIGN UP. */
+    /** SIGN UP, or one of the small signs below it. */
     openFromTitle(sign) {
         this.synth.playConfirmSFX();
-        this.stateMachine.transitionTo(sign === 'training' ? STATES.TRAINING : STATES.JUKEBOX);
+        this.stateMachine.transitionTo({ signup: STATES.LOBBY, training: STATES.TRAINING, jukebox: STATES.JUKEBOX, intro: STATES.INTRO }[sign]);
     }
 
     /** Training: another go at once, or back to the slate. */
@@ -554,6 +557,7 @@ render: () => {
             intro_theme: './data/music/intro_theme.json',
             einzug: './data/music/einzug.json',
             title_waltz: './data/music/title_waltz.json',
+            funiculi: './data/music/funiculi.json',
             bossa_noagerl: './data/music/bossa_noagerl.json',
             ein_prosit: './data/music/ein_prosit.json',
             bier_her: './data/music/bier_her.json',
@@ -961,9 +965,9 @@ render: () => {
             set(...this.scoringScreen.controls());
         } else if (s === STATES.SUMMARY) {
             const next = this.afterStandings === 'NEXT EVENT' ? 'NEXT' : this.afterStandings;
-            set('start', { a: 'REMATCH', start: next, b: 'LOBBY' }); // canvas tap = continue
+            set('start', { a: 'REMATCH', start: next, b: 'SIGN-UP' }); // canvas tap = continue
         } else if (s === STATES.PODIUM) {
-            set('start', { a: 'REMATCH', start: 'LOBBY', b: '—', bDim: true });
+            set('start', { a: 'REMATCH', start: 'SIGN-UP', b: '—', bDim: true });
         } else if (s === STATES.JUKEBOX) {
             set('split', { a: 'PREV', start: '+0.8 BAC', b: 'NEXT' }); 
         }   

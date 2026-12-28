@@ -1,6 +1,6 @@
 import { plate } from '../../../render/plate.js';
 import { box, grain, grainAt } from '../../../render/woodwork.js';
-import { dithered } from '../backdrop.js';
+import { dithered } from '../../../shared/fair/backdrop.js';
 
 // A station from close up: a frame in the middle of the picture, while the fair goes on around it. Out there somebody
 // is as tall as a mug, in here one sees the foam on the nose.

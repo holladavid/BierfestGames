@@ -259,6 +259,13 @@ export default class VictoryPodium {
         this.synth?.playFireworkSFX?.();
     }
 
+    /** What the loudspeaker on the beam has to say: whose turn it is, from bronze to gold. */
+    announcement() {
+        const rank = AWARD_AT.findIndex((when) => this.sinceAnthem() >= when); // the last one that has been handed over
+        const name = rank < 0 ? '' : this.placeOf(rank).name;
+        return name ? `${['FIRST', 'SECOND', 'THIRD'][rank]}: ${name}` : 'GOOD MORNING!';
+    }
+
     getBacLabel(bac) {
         if (bac >= 2.0) return 'WASTED LALL-MODE!';
         if (bac >= 1.2) return 'SLURRED ANTHEM!';
@@ -284,7 +291,7 @@ export default class VictoryPodium {
             beat: this.musicPlayer?.isPlaying ? beat : null, meter: this.winner?.sponsor?.anthemData?.meter, swaying: party
         }));
         this.beer.drawGlow(ctx, Math.max(0, 1 - (beat % 1) * 2));
-        drawTable(ctx);
+        drawTable(ctx, this.timer);
         this.beer.draw(ctx, this.timer);
 
         drawPodium(ctx, SPOTS.map((_, rank) => this.placeOf(rank)));
@@ -298,7 +305,7 @@ export default class VictoryPodium {
             ctx.fillRect(x + 1, y - 2, 1, 5);
         }
 
-        this.renderer.renderStatusHeader('MEDAL CEREMONY', 'VICTORY PODIUM');
+        this.renderer.renderStatusHeader('THE PRIZE-GIVING', this.announcement());
         this.renderFooter(ctx);
 
         // Opening horizontal scanline wipe

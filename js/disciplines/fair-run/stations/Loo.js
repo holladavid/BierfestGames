@@ -14,8 +14,10 @@ const RUNS_BY_ITSELF = 0.24;    // of the way a second...
 const TAP = 0.085;              // ...and for every tap
 const LATE = 1.45;              // so much further it is for whoever has not turned off in time
 const RATTLES = 1.05;           // s in front of a door that stays shut
-const WARNS = 0.34;             // s: one hears them coming...
-const FLOWS = 0.46;             // of a full bladder a second
+export const WARNS = 0.34;             // s: one hears them coming...
+const FLOWS = [0.28, 0.72];     // of a full bladder a second, at first and once it runs...
+const RUNS_IN = 0.9;            // ...which takes so many s without a break
+const THRONE = 0.46;            // for whoever sits
 const CAUGHT = 1.1;             // s
 const NATURE = 2.4;             // s without a thumb: then it runs by itself
 const RELIEF = 0.55;            // s for the face
@@ -35,6 +37,9 @@ export default class Loo {
         this.left = full;
         this.guard = { does: 'away', left: between(PLACES[place].away, random) }; // 'comes', 'looks'
         this.flows = false;
+        this.runs = 0;          // s that it has been running without a break
+        this.breaks = 0;
+        this.golden = perk === 'lucky' ? null : false; // in one go, and nobody has seen anything
         this.idle = 0;
         this.stunned = 0;       // s left of being told off
         this.slips = forced && perk !== 'lucky' ? 1 : 0;
@@ -45,6 +50,13 @@ export default class Loo {
 
     /** 0 to 1: how much of it is out. */
     get done() { return 1 - this.left / this.full; }
+
+    /** Whether there is still a heart to be won. */
+    get hopes() { return !this.forced && !this.slips && !this.breaks; }
+    /** 0 to 1: how well it runs. */
+    get rush() { return this.flows ? Math.min(1, this.runs / RUNS_IN) : 0; }
+    /** What runs a second: the longer without a break, the more. */
+    get stream() { return FLOWS[0] + (FLOWS[1] - FLOWS[0]) * Math.min(1, this.runs / RUNS_IN); }
 
     enter(phase) {
         this.phase = phase;
@@ -68,7 +80,7 @@ export default class Loo {
             news.push('free');
         } else if (this.phase === 'THRONE') { // it is warm, and there is paper
             this.flows = true;
-            this.left = Math.max(0, this.left - FLOWS * TRICKS.lucky.flows * dt);
+            this.left = Math.max(0, this.left - THRONE * TRICKS.lucky.flows * dt);
             if (this.left > 0) return news;
             this.flows = false;
             this.ends = RELIEF;
@@ -103,8 +115,13 @@ export default class Loo {
         }
         this.idle = holds ? 0 : this.idle + dt;
         const lets = holds || (this.idle > NATURE && guard.does === 'away');
-        if (!lets) return;
+        if (!lets) {
+            if (this.runs > 0) this.breaks++;
+            this.runs = 0;
+            return;
+        }
         if (guard.does === 'looks') {
+            this.runs = 0;
             this.stunned = CAUGHT;
             this.slips++;
             Object.assign(guard, { does: 'looks', left: CAUGHT * 0.9 });
@@ -112,10 +129,12 @@ export default class Loo {
             return;
         }
         this.flows = true;
-        this.left = Math.max(0, this.left - FLOWS * dt);
+        this.runs += dt;
+        this.left = Math.max(0, this.left - this.stream * dt);
         if (this.left > 0) return;
         this.flows = false;
         Object.assign(guard, { does: 'away', left: 9 }); // whoever was on their way has found nobody
+        this.golden = !this.forced && !this.slips && !this.breaks;
         this.ends = RELIEF;
         news.push('relief');
     }

@@ -7,7 +7,7 @@ import { DISCIPLINES } from '../js/disciplines/registry.js';
 import { scoreOf } from '../js/disciplines/fair-run/FairRun.js';
 import Runner, { CROSSED, DOES, MISHAPS, PRESSES, WORTH } from '../js/disciplines/fair-run/Runner.js';
 import { KINDS, LONG, RUNS, SHORT, TROTS, blocks, dice, roundOf, waitFor } from '../js/disciplines/fair-run/course.js';
-import { drawFar, drawSky } from '../js/disciplines/fair-run/backdrop.js';
+import { drawFar, drawSky } from '../js/shared/fair/backdrop.js';
 import { GUESTS, POSES, drawFolk, drawRunner, faceOf } from '../js/disciplines/fair-run/folk.js';
 import { wordsFor } from '../js/disciplines/fair-run/hud.js';
 import fairRun from '../js/disciplines/fair-run/index.js';
@@ -17,7 +17,7 @@ import Alley, { PYRAMID } from '../js/disciplines/fair-run/stations/Alley.js';
 import Grill, { HOT, KINDS as SAUSAGES } from '../js/disciplines/fair-run/stations/Grill.js';
 import Loo, { PLACES } from '../js/disciplines/fair-run/stations/Loo.js';
 import { SPOTS } from '../js/disciplines/fair-run/stations/spots.js';
-import Ride, { BAR, ENDS, SURGES, TOWERS, roundsAt } from '../js/disciplines/fair-run/stations/Ride.js';
+import Ride, { BAR, ENDS, SHOWN, SURGES, TOWERS, roundsAt } from '../js/disciplines/fair-run/stations/Ride.js';
 import Striker from '../js/disciplines/fair-run/stations/Striker.js';
 import Wheat, { QUEUE, ROOM } from '../js/disciplines/fair-run/stations/Wheat.js';
 import { OPEN } from '../js/disciplines/fair-run/stations/index.js';
@@ -136,6 +136,39 @@ test('everything that lies there can be jumped over, running or trotting', () =>
     }
 });
 
+test('what lies there may be passed close by: the marker says when to jump, and whoever does gets over it', () => {
+    for (const [kind, { low }] of Object.entries(KINDS)) for (const runs of [true, false]) {
+        if (!low) continue;
+        const goods = [];
+        for (let wait = 0; wait < 60; wait += 2) {
+            const { runner, go } = on([[kind, 400]]);
+            go(0.8, runs);
+            while (runner.met[0] === null && !runner.hop?.now) runner.update(DT, runs, false);
+            assert.equal(runner.met[0], null, `${kind}: the marker lights up before it is too late`);
+            for (let k = 0; k < wait && runner.hop?.now; k++) runner.update(DT, runs, false);
+            if (!runner.hop?.now) break;
+            runner.update(DT, runs, true);
+            go(1.5, runs);
+            goods.push(runner.met[0] === 'missed');
+        }
+        assert.ok(goods.length >= 4 && goods.every(Boolean), `${kind}, ${runs ? 'running' : 'trotting'}: ${goods}`);
+    }
+    // nobody falls over a dog who is still over there
+    const { runner, go } = on([['leash', 400]]);
+    go(0.8);
+    while (runner.met[0] === null) runner.update(DT, true, false);
+    assert.ok(runner.at(0) - runner.x <= KINDS.leash.wide / 2 + 6, `${runner.at(0) - runner.x} px from the middle of it`);
+});
+
+test('the barrel says let go in time for whatever one would run into', () => {
+    for (const kind of ['tray', 'cow', 'drunks']) for (let phase = 0; phase < 1; phase += 0.1) {
+        const { runner } = on([[kind, 420, phase]]);
+        let told = false;
+        while (runner.x < 520 && runner.time < 20) { if (runner.trouble !== null) told = true; runner.update(DT, runner.trouble === null, false); }
+        assert.equal(runner.hits, 0, `${kind} at ${phase.toFixed(1)}: ${told}`);
+    }
+});
+
 test('running into something costs, once, and then nothing else happens for a moment', () => {
     for (const kind of Object.keys(KINDS)) {
         const { runner, go } = on([[kind, 300, KINDS[kind].moves ? 1 - ((300 / RUNS + 0.35) / KINDS[kind].moves[0]) % 1 + 0.15 : 0], ['crate', 330]]);
@@ -209,8 +242,9 @@ test('the glass: further and further, but never too far', () => {
 });
 
 test('the cans: from the bottom, with a calm hand, and nothing stays in the air', () => {
-    const falls = (x, y) => { const alley = Object.assign(new Alley({ random: seeded(1) }), { ball: { x, y, age: 1 }, balls: 2 }); const news = alley.update(DT, { freshA: false, pulse: 0 }); alley.stands.forEach((stands, i) => { if (stands) assert.ok(PYRAMID[i][2].every((below) => alley.stands[below]), 'a can hangs in the air'); }); assert.ok(news.includes(alley.left < 6 ? 'hit' : 'thud')); return 6 - alley.left; };
-    assert.deepEqual([[-9.5, 10], [0, 10], [19, 10], [0, 30], [0, 52], [50, 10]].map((at) => falls(...at)), [5, 4, 3, 3, 1, 0], 'whoever hits between two at the bottom has nearly all of them');
+    const falls = (x, y) => { const alley = Object.assign(new Alley({ random: seeded(1) }), { ball: { x, y, age: 1 }, balls: 2 }); const news = alley.update(DT, { freshA: false, pulse: 0 }); alley.stands.forEach((stands, i) => { if (stands) assert.ok(PYRAMID[i][2].every((below) => alley.stands[below]), 'a can hangs in the air'); }); assert.ok(news.includes(alley.left < 6 ? 'hit' : 'thud')); assert.deepEqual([news.includes('struck'), alley.golden], [!alley.left, !alley.left]); return 6 - alley.left; };
+    assert.deepEqual([[-9.5, 10], [5, 10], [19, 10], [0, 30], [0, 52], [50, 10]].map((at) => falls(...at)), [5, 4, 3, 3, 1, 0], 'whoever hits between two at the bottom has nearly all of them');
+    assert.deepEqual([[0, 10], [3, 14], [-3, 6]].map((at) => falls(...at)), [6, 6, 6], 'and whoever hits the heart has all of them');
     const wide = (pulse) => { const alley = new Alley({ random: seeded(5) }); let far = 0; for (let t = 0; t < 4; t += DT) { alley.update(DT, { freshA: false, pulse }); far = Math.max(far, Math.abs(alley.aim.x)); } return far; };
     assert.ok(wide(0.9) > wide(0.1) * 2, 'the pulse is in the hand');
     const blind = new Alley({ random: seeded(9) });
@@ -224,7 +258,11 @@ test('the sausage: blow, bite, chew; and both of them are worth it', () => {
     const [short, long] = ['short', 'long'].map(eats);
     assert.equal(count(short.news, 'bite'), SAUSAGES.short.bites);
     assert.equal(count(long.news, 'bite'), SAUSAGES.long.bites);
-    assert.ok(!long.news.includes('burnt') && long.grill.age > short.grill.age + 1);
+    assert.ok(!long.news.includes('burnt') && long.grill.age > short.grill.age + 0.8);
+    assert.ok(short.grill.golden && long.grill.golden, 'whoever does not dawdle gets a heart');
+    const slow = new Grill();
+    play(slow, ({ kind: has, heat, free, blowing }) => ({ b: !has || (heat > HOT && !blowing), a: has && free > 0.3 }));
+    assert.ok(slow.over && !slow.slips && !slow.golden && slow.age > long.grill.age + 1, 'and whoever does is full as well');
     const hasty = new Grill();
     assert.ok(play(hasty, (_, t) => ({ a: Math.floor(t * 12) % 2 === 0 })).includes('burnt'));
     const fed = new Grill();
@@ -235,10 +273,12 @@ test('the sausage: blow, bite, chew; and both of them are worth it', () => {
 
 test('the high striker: the right moment, a hot heart and half a metre', () => {
     const strikes = (wanted, pulse, power = 0) => { const striker = new Striker({ power }); const news = play(striker, ({ does, raised }, t) => ({ a: does === 'RAISES' ? raised < wanted : does === 'READY' && Math.floor(t * 60) % 2 === 0 }), 40, pulse); return { striker, news }; };
-    assert.equal(strikes(0.62, 0.9).striker.strokes, 1, 'one stroke, DING');
-    assert.ok(strikes(0.62, 0.9).news.includes('bell'));
-    assert.ok(strikes(0.62, 0.05).striker.strokes > strikes(0.62, 0.9).striker.strokes);
-    assert.ok(strikes(0.62, 0.2, SAUSAGES.long.power).striker.strokes < strikes(0.62, 0.2).striker.strokes);
+    const { striker, news } = strikes(0.6, 0);
+    assert.ok(striker.strokes === 1 && striker.golden && news.includes('bell'), 'whoever meets it does not need more than one, however calm: DING');
+    assert.ok(!strikes(0.55, 0.05).striker.golden && strikes(0.57, 0.9).striker.golden, 'a hot heart has more gold');
+    const wide = (pulse, power) => { const [from, to] = Object.assign(new Striker({ power }), { pulse }).zone; return to - from; };
+    assert.ok(wide(0.2, SAUSAGES.long.power) > wide(0.2, 0) + 0.05 && wide(0.9, 0) > wide(0.1, 0) * 1.8);
+    assert.ok(strikes(0.54, 0.3).striker.strokes > 1 && strikes(0.54, 0.3).news.includes('bell'), 'everybody shouts along until it is wide enough');
     assert.ok(strikes(0.2, 0.5).news.includes('smith'), 'and whoever cannot do it is helped');
     assert.ok(play(new Striker(), () => ({}), 20).includes('smith'));
 });
@@ -259,10 +299,13 @@ test('the chairoplane: the tower on the first beat, three times down again, and 
     const sick = rides(false, false);
     assert.equal(count(sick.news, 'spat'), 1, 'once is enough');
     assert.equal(sick.ride.slips, TOWERS.length + SURGES.length);
-    assert.ok(Math.abs(sick.ride.age - calm.ride.age) < 0.02 && calm.ride.age < 17, 'the ride takes as long as it takes');
+    assert.ok(Math.abs(sick.ride.age - calm.ride.age) < 0.02 && calm.ride.age < 18.6, 'the ride takes as long as it takes');
     assert.ok(rides(true, false, { weight: 0.6 }).ride.queasy > rides(true, true, { weight: 0.6 }).ride.queasy);
     const hammers = new Ride({ weight: 0.25 });
     assert.ok(play(hammers, (_, t) => ({ a: Math.floor(t * 14) % 2 === 0, b: Math.floor(t * 14) % 2 === 1 })).includes('spat'), 'whoever hammers looks at cows');
+    const early = new Ride({});
+    while (early.bar < SHOWN + 0.4) early.update(DT, { freshA: Math.floor(early.age * 9) !== Math.floor((early.age - DT) * 9), freshB: false });
+    assert.ok(early.slips === 0 && TOWERS[0] > SHOWN + 1, 'the first time the church is only pointed out');
     const starts = (options) => new Ride(options).queasy;
     assert.ok(starts({ weight: 0.6 }) > starts({ weight: 0.25 }) && starts({ presses: true }) > starts({}));
 });
@@ -299,6 +342,20 @@ test('from five on it is the short course: the same stations, nothing that stand
     assert.ok(!few.run.course.short && few.run.official);
     assert.ok(many.run.course.short && !many.run.official && many.runner.target === null);
     assert.ok(scoreOf(80, SHORT) < scoreOf(80, LONG));
+});
+
+test('B at a sign means the loo, so nobody ever has to jump there', () => {
+    for (const course of [LONG, SHORT]) for (let seed = 1; seed < 80; seed++) {
+        const way = course.obstacles(dice(seed));
+        const runner = new Runner({ promille: 3 }, way, { random: seeded(seed), course });
+        runner.start();
+        for (const { from, to } of course.signs) {
+            runner.speed = RUNS;
+            for (runner.x = from; runner.x <= to; runner.x += 4) assert.ok(!runner.hop?.now, `${way[runner.hop?.i]?.kind} at a sign, seed ${seed}`);
+        }
+        const last = (at) => way.filter(({ x }) => x < at).at(-1);
+        course.stations.forEach(({ at }) => assert.ok(at - last(at).x - last(at).w / 2 >= 40, 'and there is room left before the station'));
+    }
 });
 
 test('a lap round the heap for every can, and the goose sees to it', () => {
@@ -354,7 +411,9 @@ test('the pit stop: hammer, knock, hide; stop when somebody hums, and nobody is 
         const { loo, news } = goes(place, careful);
         assert.deepEqual(['rattle', 'occupied', 'found', 'relief'].map((what) => count(news, what)), [1, 1, 1, 1], `${place}: it has always been occupied`);
         assert.ok(!news.includes('caught') && loo.slips === 0 && loo.over && loo.left === 0);
-        assert.ok([1, 2, 3, 4, 5, 6].some((seed) => goes(place, () => ({ a: true }), { full: 1, random: seeded(seed) }).news.includes('caught')), 'whoever does not listen is caught');
+        const bold = Array.from({ length: 60 }, (_, i) => goes(place, () => ({ a: true }), { full: 1, random: dice(i * 7 + 3) }));
+        assert.ok(bold.some(({ news: n }) => n.includes('caught')), 'whoever does not listen is caught, sooner or later');
+        assert.ok(bold.every(({ news: n, loo: { golden } }) => golden === !n.includes('caught')), 'and in one go there is a heart');
         assert.ok(goes(place, () => ({})).loo.over, 'nature helps');
     }
     const seconds = (options) => { const loo = new Loo({ random: seeded(4), full: 1, ...options }); let t = 0; let was = false; while (!loo.over && t < 60) { const { a } = careful(loo, t); loo.update(DT, { a, freshA: a && !was }); was = a; t += DT; } return t; };
@@ -378,13 +437,40 @@ test('practice helps: every level is faster than the one below it, and thinking 
     assert.ok(median(times('regular', 2.4)) > regular + 0.6, 'too much is too much');
 });
 
+test('gingerbread hearts: easy to get past every stall, hard to win all six', () => {
+    const hearts = LEVELS.map((level) => Array.from({ length: 60 }, (_, i) => {
+        let [hoped, id] = [true, null];
+        const runner = evening(level, i * 3 + 1, 0.3, ({ station, hearts: won }) => { // the one at the corner of the stall tells the truth
+            if (station) { hoped = (station.id === id ? hoped : true) && (station.rules.phase === 'QUEUE' || station.rules.hopes); id = station.id; }
+            else if (id) { assert.ok(!won.includes(id) || hoped, `${id}: a heart that was broken already`); id = null; }
+        });
+        assert.equal(runner.hearts.length, new Set(runner.hearts).size);
+        assert.ok(runner.hearts.every((won) => runner.tried.includes(won) && runner.heartAt[won] > 0));
+        return runner.hearts.length;
+    }));
+    const mean = hearts.map((list) => list.reduce((a, b) => a + b, 0) / list.length);
+    mean.slice(1).forEach((n, i) => assert.ok(n > mean[i] + 0.4, `${mean}: practice has to be worth it at every level`));
+    assert.ok(mean[0] > 0.4 && mean[0] < 2, `${mean}: somebody who has never done it gets one, now and then two`);
+    const all = hearts.at(-1).filter((n) => n === 6).length / 60;
+    assert.ok(all > 0.05 && all < 0.5, `all six: ${all}, and that is a champion`);
+});
+
+test('a wheat beer in one: on the golden side of the glass, and without putting it down', () => {
+    const glass = () => Object.assign(new Wheat({ random: seeded(3) }), { phase: 'GLASS' });
+    const drinks = (far, breaks = false) => { const wheat = glass(); play(wheat, ({ tilt, need, age }) => ({ a: tilt - need < ROOM * far && !(breaks && age > 1.2 && age < 1.7) })); return wheat; };
+    const [safe, bold, stops] = [drinks(0.4), drinks(0.78), drinks(0.78, true)];
+    assert.deepEqual([safe.golden, bold.golden, stops.golden], [false, true, false]);
+    assert.ok([safe, bold, stops].every(({ over, slips }) => over && !slips), 'the beer is gone either way');
+    assert.ok(bold.age < safe.age - 0.7 && stops.age > bold.age + 0.3);
+});
+
 test('the frame rate makes no difference', () => {
     const at = (rate) => { const runner = new Runner({}, [], { open: [] }); runner.start(); while (runner.does !== DOES.DONE) runner.update(1 / rate, runner.pulse < 0.8 && Math.floor(runner.time / 4) % 2 === 0, false); return runner.time; };
     assert.ok(Math.abs(at(30) - at(144)) < 0.6);
 });
 
 test('points: the faster the more', () => {
-    const scores = [91, 97, 103, 110, 117, 165].map((seconds) => scoreOf(seconds));
+    const scores = [86, 92, 98, 105, 112, 160].map((seconds) => scoreOf(seconds));
     scores.slice(1).forEach((score, i) => assert.ok(score < scores[i]));
     assert.ok(scores[0] > 9 && scores.at(-1) >= 1 && scores.at(-1) < 1.6 && scoreOf(20) === 10);
 });
@@ -547,7 +633,7 @@ test('a run from the rules to the card, painted all the way, for every figure', 
         for (let k = 0; k < 40; k++) { step(); if (k % 9 === 0) runner.run.render(paint); }
         until('PLAYING');
         for (let frame = 0; runner.phase !== 'FINISHED'; frame++) { go(); if (frame % 23 === 0 || (run.runner.does === DOES.DOWN && frame % 5 === 0)) run.render(paint); }
-        for (let k = 0; k < 40; k++) { step(); if (k % 9 === 0) run.render(paint); }
+        for (let k = 0; k < (i % 4 ? 40 : 480); k++) { step(); if (k % 9 === 0) run.render(paint); } // first aid, and up again
     });
     assert.ok(canvases < 900, `${canvases} canvases`);
 });

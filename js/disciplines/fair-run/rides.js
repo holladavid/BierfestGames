@@ -5,7 +5,7 @@ import { plate } from '../../render/plate.js';
 import { MAX_WING, view } from '../../render/view.js';
 import { box, grain, grainAt } from '../../render/woodwork.js';
 import { drawFerrisWheel } from '../../ui/fairground.js';
-import { HORIZON, dithered } from './backdrop.js';
+import { HORIZON, dithered } from '../../shared/fair/backdrop.js';
 
 // What turns, swings and screams behind the stalls. A ride is a plate that takes the light of the hour, and
 // bulbs and passengers that are drawn anew twelve times a second. Nobody has checked any of it since 1987.

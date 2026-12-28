@@ -11,6 +11,7 @@ import { ANNOUNCEMENTS, drawHorn, playAnnouncement, ticker } from '../js/shared/
 import { callerHeight, drawCaller } from '../js/shared/inn/callers.js';
 import { FULL_BENCH, NOBODY_GOES, REMARKS, WELCOME_BACK, WHO_GOES, drawClerk, gone } from '../js/shared/inn/clerk.js';
 import { drawBook, drawMat, drawNote, drawPrint, drawTally } from '../js/shared/inn/paper.js';
+import { CLEAN, NOTICES, WRITTEN, drawSlate, playSlate, reads, spongeAt } from '../js/shared/inn/slate.js';
 import { playChalk, playStamp, playStrike } from '../js/shared/inn/sounds.js';
 import { HOUSE_RULES } from '../js/shared/Overlays.js';
 import { LOOKS } from '../js/shared/athlete/looks.js';
@@ -186,6 +187,33 @@ test('all of it is drawn in whole pixels and colours that exist', () => {
 });
 
 test('without sound everything goes on in silence', () => {
-    for (const play of [playAnnouncement, playChalk, playStamp, playStrike]) assert.doesNotThrow(() => play(null));
+    for (const play of [playAnnouncement, playChalk, playSlate, playStamp, playStrike]) assert.doesNotThrow(() => play(null));
     assert.doesNotThrow(() => playHeckle(null, 'MORE RADISH!'));
+});
+
+test('the slate is clean after six strokes, down and up in turns, and only then there are numbers on it', () => {
+    assert.deepEqual(spongeAt(0), { n: 0, part: 0, down: true, over: false });
+    let far = -1;
+    for (let age = 0; age < WRITTEN + 1; age += 1 / 60) {
+        const { n, part, down, over } = spongeAt(age);
+        assert.ok(n + part >= far, 'it never goes back');
+        far = n + part;
+        assert.equal(down, n % 2 === 0);
+        if (!over) assert.ok(!reads(age, 0), 'nobody writes where it is still wet');
+        for (let line = 1; line < 5; line++) if (reads(age, line)) assert.ok(reads(age, line - 1), 'from top to bottom');
+    }
+    assert.ok(CLEAN < 1.2 && WRITTEN < 1.5, 'nobody wants to wait for it');
+    assert.ok([0, 1, 2, 3, 4].every((line) => reads(WRITTEN, line)));
+    for (const [title, ...lines] of NOTICES) {
+        assert.ok(textWidth(title, 'bold 12px monospace') <= 220 && lines.length <= 3, title);
+        for (const line of lines) assert.ok(textWidth(line, 'bold 8px monospace') <= 220, line);
+    }
+    for (const place of [{ x: 42, y: 46, w: 236, h: 114 }, { x: 34, y: 46, w: 252, h: 114 }, { x: 40, y: 67, w: 240, h: 82 }]) {
+        for (let age = 0; age < 4; age += 0.07) {
+            for (const { x, y, w, h } of paint((ctx) => drawSlate(ctx, place, age, 3))) {
+                for (const v of [x, y, w, h]) assert.ok(Number.isInteger(v), `${x}, ${y}, ${w}, ${h} at ${age}`);
+                assert.ok(x >= place.x - 26 && x + w <= place.x + place.w + 12 && y >= 22 && y + h <= place.y + place.h + 4, `${x}, ${y}, ${w}, ${h} at ${age}`);
+            }
+        }
+    }
 });

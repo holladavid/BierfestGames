@@ -27,7 +27,7 @@ const numbers = ['NONE', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX'];
 const clamp = (v, from, to) => Math.max(from, Math.min(to, v));
 
 /** What so many seconds are worth, 1.0 to 10.0, on the long course and on the short one. */
-const PAR = { long: [91, 21.5], short: [70.5, 16.5] };
+const PAR = { long: [87.7, 21.5], short: [67.7, 16.5] };
 export const scoreOf = (seconds, { short } = LONG) => {
     const [from, falls] = PAR[short ? 'short' : 'long'];
     return clamp(Math.round((1 + 8.8 * Math.exp(-(seconds - from) / falls)) * 10) / 10, 1, 10);
@@ -70,6 +70,7 @@ export default class FairRun extends DisciplineRun {
         this.drops = 0;
         this.returns = false;           // the chairoplane goes backwards
         this.pan = 0;                   // px that the picture is still behind
+        this.award = null;              // { id, at }: the last gingerbread heart
         this.split = null;              // { at, by }: at the last station, compared with the shadow
         this.prepared = 0;              // how much of the scenery has been painted already; Infinity: all of it
     }
@@ -160,6 +161,11 @@ export default class FairRun extends DisciplineRun {
         const { runner, synth } = this;
         if (what === 'trick') this.showTrick();
         else if (what === 'hic') jokes.playHic(synth);
+        else if (what === 'heart') {
+            this.award = { id: runner.hearts.at(-1), at: this.time };
+            noises.playHeart(synth);
+            playOvation(synth, 0.35, 0.15);
+        }
         else if (what === 'kiss') { jokes.playLick(synth); this.say('A KISS FOR THE RIDE!', 1.2); } else if (what === 'jump') sounds.playJump(synth);
         else if (what === 'land') sounds.playLand(synth);
         else if (what === 'stitch') {
@@ -191,11 +197,11 @@ export default class FairRun extends DisciplineRun {
         this.next.gulp -= dt;
         if (!station?.rules.flows || this.next.gulp > 0) return;
         if (station.id === 'loo') {
-            this.next.gulp = TRICKLES;
+            this.next.gulp = TRICKLES * (1.25 - station.rules.rush * 0.55);
             noises.playTrickle(this.synth, station.rules.place, this.drops++);
             return;
         }
-        this.next.gulp = GULPS;
+        this.next.gulp = GULPS * (station.rules.gushes ? 0.62 : 1);
         noises.playGulp(this.synth, station.rules.left);
     }
 
@@ -241,10 +247,11 @@ export default class FairRun extends DisciplineRun {
             hit: () => { noises.playCans(synth, 6 - rules.left); this.shakeTimer = 0.08; },
             thud: () => noises.playCanvasThud(synth),
             cleared: () => { playOvation(synth, 0.6, 0.1); this.say('ALL SIX! NO LAPS!', 1.4); },
+            struck: () => { noises.playCans(synth, 6); playOvation(synth, 0.9, 0.1); this.shakeTimer = 0.2; this.say('ALL OF THEM! WITH ONE!', 1.6); },
             enough: () => { playGroan(synth); this.say(`${numbers[rules.left]} LEFT: ${rules.left} ${rules.left > 1 ? 'LAPS' : 'LAP'}!`, 1.8); },
             chosen: () => { noises.playSizzle(synth); this.say(rules.kind === 'long' ? 'HALF A METRE. RESPECT.' : 'A SMALL ONE. HM.', 1.2); },
             blow: () => noises.playBlow(synth),
-            bite: () => noises.playSnap(synth, rules.eaten),
+            bite: () => noises.playSnap(synth, rules.eaten, rules.row),
             burnt: () => { noises.playHot(synth); this.shakeTimer = 0.15; this.say('HOT! HOT! HOT!', 1.2); },
             choke: () => { noises.playChoke(synth); this.say('CHEW FIRST!', 1); },
             eaten: () => { noises.playBelch(synth, rules.kind === 'long'); this.say(rules.kind === 'long' ? 'STRONG AS AN OX!' : 'LIGHT ON YOUR FEET!', 1.4); },
@@ -263,7 +270,7 @@ export default class FairRun extends DisciplineRun {
             good: () => noises.playBim(synth, false),
             missed: () => this.say('WHERE IS THE CHURCH?', 1),
             cow: () => { sounds.playMoo(synth, 0); this.say('THAT WAS A COW.', 1); },
-            rises: () => noises.playRising(synth),
+            rises: () => { noises.playRising(synth); if (!this.risen) this.say('IT COMES UP! SWALLOW: [B]', 1.4); this.risen = true; },
             gulp: () => { noises.playSwallowed(synth); this.say('DOWN AGAIN!', 0.9); },
             dry: () => noises.playSwallowed(synth),
             up: () => { noises.playHick(synth); this.shakeTimer = 0.12; },
@@ -302,6 +309,7 @@ export default class FairRun extends DisciplineRun {
         if (this.runner.station?.id === 'carousel') this.strikeUp(WALTZ);
         const by = ghost ? splits[n] - ghost.splits[n] : null;
         this.split = { at: this.time, by };
+        this.risen = false;
         sounds.playSplit(synth, by === null || by <= 0);
         playOvation(synth, 0.3, 0.1);
         const gap = by === null ? '' : Math.abs(by) < 0.05 ? ' (LEVEL!)' : ` (${by > 0 ? '+' : '-'}${Math.abs(by).toFixed(1)})`;
@@ -328,8 +336,8 @@ export default class FairRun extends DisciplineRun {
         const { runner } = this;
         const value = Math.round(runner.time * 10) / 10;
         const score = Math.max(1, Math.round((scoreOf(value, this.course) - (runner.spat ? SPAT : 0)) * 10) / 10);
-        const rating = runner.spat ? 'MINUS 1: IT CAME BACK!' : score >= 9.5 ? 'FASTER THAN CLOSING TIME!' : score >= 7.5 ? 'ONLY DUST WAS LEFT!' : score >= 5 ? 'ONE GOOD LEG!' : score >= 3 ? 'SCENIC ROUTE!' : 'THE SUN WAS FASTER!';
-        return { value, score, mistakes: stainsOf(runner), tricks: runner.tricks, rating, details: `BUMPS:${runner.hits} SLIPS:${runner.slips}` };
+        const rating = runner.spat ? 'MINUS 1: IT CAME BACK!' : runner.tried.length > 3 && runner.hearts.length === runner.tried.length ? 'ALL HEARTS ARE YOURS!' : score >= 9.5 ? 'BEFORE LAST ORDERS!' : score >= 7.5 ? 'ONLY DUST WAS LEFT!' : score >= 5 ? 'ONE GOOD LEG!' : score >= 3 ? 'SCENIC ROUTE!' : 'THE SUN WAS FASTER!';
+        return { value, score, mistakes: stainsOf(runner), tricks: runner.tricks, rating, details: `HEARTS:${runner.hearts.length}/${runner.tried.length} BUMPS:${runner.hits}` };
     }
 
     celebrate(dt, time) {
@@ -340,8 +348,19 @@ export default class FairRun extends DisciplineRun {
         if (passes(FALLS.knees)) sounds.playFall(synth);
         if (passes(FALLS.flat)) sounds.playPant(synth);
         if (passes(FALLS.comes)) sounds.playBarrow(synth);
-        if (passes(FALLS.covers)) sounds.playCloth(synth);
-        if (passes(FALLS.toasts)) playClink(synth, 0);
+        if (passes(FALLS.hose)) this.say('FIRST AID: ONE MASS.', 1.7);
+        for (let at = FALLS.pours; at < FALLS.wakes - 0.1; at += GULPS) if (passes(at)) noises.playGulp(synth, 1 - (at - FALLS.pours) / (FALLS.wakes - FALLS.pours));
+        if (passes(FALLS.wakes)) {
+            sounds.playBoing(synth);
+            sounds.playCloth(synth);
+            this.particles.confetti(30);
+        }
+        if (passes(FALLS.stands)) {
+            noises.playAah(synth);
+            playOvation(synth, 0.8, 0.05);
+            this.say('AND UP AGAIN!', 1.6);
+        }
+        if (passes(FALLS.stands + 0.9)) playClink(synth, 0);
     }
 
     get alarmed() { const { does, station } = this.runner; return [DOES.DOWN, DOES.STITCH].includes(does) || station?.rules.stunned > 0 || station?.rules.spits > 0 || Boolean(station?.rules.busy); }

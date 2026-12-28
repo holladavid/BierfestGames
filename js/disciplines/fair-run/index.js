@@ -18,8 +18,8 @@ export default {
     ],
     metric: { label: 'TIME', unit: 's', decimals: 1, better: 'lower' },
     counts: 2,         // it is the finale
-    recordId: 'volksfestlauf_2', // since there are stations; before that a minute was enough
-    record: 86,        // world record to beat, in the metric's unit, until a player does better
+    recordId: 'volksfestlauf_4', // since the chairoplane sways to a slower waltz; hearts to be won since 3
+    record: 84,        // world record to beat, in the metric's unit, until a player does better
     mistakes: 'STAINS', // what the jury sees of the bumps
     promille: 0.5,     // one wheat beer, in one go and in the middle of a run
     needs: ['strength', 'stamina', 'balance', 'technique'],

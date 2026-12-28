@@ -1,13 +1,16 @@
-// Station 4, the high striker, and the Smith holds the mallet out to you. Hold to raise it, let go at the right moment:
-// too early it is only a tap, too late the arms are tired. Here a racing heart helps, and so does half a metre of
-// sausage. One hits until the bell rings.
+// Station 4, the high striker, and the Smith holds the mallet out to you. Hold to raise it and let go in the golden
+// part: too early it is only a tap, too late the arms are tired. A racing heart makes that part wider, and so does half a
+// metre of sausage. One hits until the bell rings, and who needs only one blow gets a heart.
 import { TRICKS } from '../tricks.js';
 
 const BEST = 0.62;              // s of holding: then it is all the way up
-const TIRES = 0.75;             // s after that it is only worth as much as LAZY
-const LAZY = 0.45;
-const BASE = 0.68, HEART = 0.4; // what a calm arm can do, and what the pulse adds
-const HELPS = 0.045;            // each time once more: everybody shouts along
+/** s of holding after which one cannot any more: that is the end of the gauge. */
+export const LONGEST = 0.95;
+const DROPS = 0.35;             // s later the mallet comes down by itself
+const NEAR = { calm: 0.026, heart: 0.044, sausage: 0.25, helps: 0.015 }; // s to either side: at rest, with a racing heart, of what the sausage is worth, and for each try, because everybody shouts along
+const MISSES = 0.9;             // what the best of the others are worth...
+const TIRED = 1.5;              // ...and what every second too late costs
+const LAZY = 0.3;
 const BELL = 0.93;
 const FALLS = 0.12;             // s until it hits
 const RISES = 0.42;             // s that the weight needs for the whole way up
@@ -25,6 +28,8 @@ export default class Striker {
         this.iron = perk === 'liver';
         this.strength = strength ** 0.6;
         this.power = power;     // from the sausage
+        this.pulse = 0;
+        this.golden = this.iron ? null : false; // with one blow
         this.does = 'READY';    // RAISES, STRIKES, RISES, SINKS
         this.age = 0;           // s in that
         this.raised = 0;        // s that it has been held
@@ -37,11 +42,21 @@ export default class Striker {
         this.effort = 0;        // pulse to be added
     }
 
-    /** 0 to 1: what letting go would be worth now. */
-    get charge() {
-        const t = this.raised;
-        return t < BEST ? 0.15 + 0.85 * (t / BEST) ** 1.3 : Math.max(LAZY, 1 - ((t - BEST - 0.06) / TIRES) * (1 - LAZY) * (t > BEST + 0.06 ? 1 : 0));
+    /** From when to when letting go rings the bell, in s of holding. */
+    get zone() {
+        const near = (NEAR.calm + NEAR.heart * this.pulse + NEAR.sausage * this.power + NEAR.helps * this.strokes) * this.strength;
+        return [BEST - near, BEST + near];
     }
+    /** What letting go would be worth now. */
+    get charge() {
+        const [from, to] = this.zone;
+        const t = this.raised;
+        if (t < from) return MISSES * (0.1 + 0.9 * (t / from) ** 1.4);
+        return t <= to ? 1 : Math.max(LAZY, MISSES - (t - to) * TIRED);
+    }
+    /** Whether there is still a heart to be won. */
+    get hopes() { return !this.strokes || (this.strokes === 1 && this.rings); }
+    get now() { return this.does === 'RAISES' && this.charge === 1; }
     /** Where the weight is, 0 at the bottom to 1 at the bell. */
     get high() {
         const top = Math.min(1, this.force / BELL);
@@ -60,6 +75,7 @@ export default class Striker {
     update(dt, { a, freshA, pulse }) {
         const news = [];
         this.age += dt;
+        this.pulse = pulse;
         this.effort = 0;
         if (this.ends !== null) {
             this.ends -= dt;
@@ -88,8 +104,8 @@ export default class Striker {
             news.push('raise');
         } else if (this.does === 'RAISES') {
             this.raised += dt;
-            if (a && this.raised < BEST + TIRES + 0.5) return news;
-            this.force = this.charge * (BASE + HEART * pulse + this.power + this.strokes * HELPS) * this.strength;
+            if (a && this.raised < LONGEST + DROPS) return news;
+            this.force = this.charge;
             this.strokes++;
             this.effort = EFFORT;
             this.enter('STRIKES');
@@ -99,6 +115,7 @@ export default class Striker {
         } else if (this.does === 'RISES' && this.age >= RISES) {
             if (this.rings) {
                 this.ends = CHEERS;
+                if (!this.iron) this.golden = this.strokes === 1;
                 news.push('bell');
                 return news;
             }

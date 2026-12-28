@@ -11,15 +11,17 @@
  *
  * With `early` it is the morning before: hardly anybody is there yet, and they are cleaning (morning.js).
  */
+import { inCone, inLight, litWide } from '../../render/light.js';
 import { rgb } from '../../render/palette.js';
 import { drawText } from '../../render/PixelFont.js';
-import { paintedWide } from '../../render/painted.js';
-import { MAX_WING, STAGE, view } from '../../render/view.js';
+import { STAGE, view } from '../../render/view.js';
 import { drawMiniFlag } from '../Flags.js';
 import BrassBand from './BrassBand.js';
 import { drawHangings } from './hangings.js';
 import { boxOn, bunting, canvasRoof, post, stageFloor, tableCloth } from './scenery.js';
-import { drawFace, drawHands, limb } from './faces.js';
+import { drawFace, drawHands } from './faces.js';
+import { drawFarCrowd } from './farCrowd.js';
+import { CAST, drawBack } from './firstRow.js';
 import { drawGuest, LOOKS, swayOffset } from './SchunkelCrowd.js';
 import { drawSparrow, drawWolpertinger } from './curiosities.js';
 import { HECKLES, playHeckle } from './heckles.js';
@@ -27,6 +29,7 @@ import { drawDust, drawEmptyBench, drawSweeper, drawUpturned, EARLY_HECKLES, mor
 import { playChirp, playSweep } from './morningSounds.js';
 import { drawKnitting, drawSleeper } from './regulars.js';
 import { drawBandName, drawHen, drawPeeper, drawPosters, drawShoes, POSTERS } from './tableLife.js';
+import { drawCards, drawPretzel, drawTelling, drawTrick, gameAt, playSlam, slams, theftAt } from './tableHabits.js';
 import { TentHum } from './tentSounds.js';
 import { drawWaitress } from './Waitress.js';
 
@@ -36,6 +39,7 @@ const LEFT = 98;       // where the guests end
 const RIGHT = 222;     // where the band begins
 const HEM = 5;         // the cloth ends above the floor: there are shoes
 const AISLE = 129;     // where the waitress walks, between the two tables
+const SPOT = { x: 160, top: 24, narrow: 6, bottom: 174, wide: 38 }; // the cone of a lamp
 const HECKLE = { from: 1.2, pause: 5.5, seconds: 1.9 }; // s between two of them
 
 /** What the tent does. Anything else means: watch, clap or chant, as the heat commands. */
@@ -68,37 +72,23 @@ const MUSICIANS = [
 
 const GUESTS = [
     { row: 'rear', x: 12, seat: 98, look: 'wastl' },
-    { row: 'rear', x: 32, seat: 98, look: 'leni' },
+    { row: 'rear', x: 32, seat: 98, look: 'leni', habit: 'tells' },
     { row: 'rear', x: 52, seat: 98, look: 'franz' },
     { row: 'rear', x: 72, seat: 98, look: 'zenzi' },
     { row: 'front', x: 3, seat: 114, look: 'oma', habit: 'knits' },
-    { row: 'front', x: 22, seat: 114, look: 'sepp' },
-    { row: 'front', x: 42, seat: 114, look: 'resi' },
-    { row: 'front', x: 62, seat: 114, look: 'alois' },
+    { row: 'front', x: 22, seat: 114, look: 'sepp', habit: 'plays' },
+    { row: 'front', x: 42, seat: 114, look: 'resi', habit: 'wins' },
+    { row: 'front', x: 62, seat: 114, look: 'alois', habit: 'steals' },
     { row: 'front', x: 81, seat: 114, look: 'hansi', habit: 'sleeps' } // nearest to the stage, of all people
 ];
+/** What leaves them their hands; for the rest of it cards and pretzels have to wait. */
+const IDLE = ['watch', 'breath', 'gasp', 'lean', 'duck', 'jolt'];
 const FAINTS = 6; // whose heart is the weakest
 
-/** The first row, from behind. */
+/** The first row, from behind (firstRow.js). */
 const BACKS = [
-    { x: 13, hair: [3, 1, 0], shirt: [1, 2, 5], hat: [0, 3, 1] },
-    { x: 38, hair: [7, 5, 1], shirt: [5, 0, 1], braids: true },
-    { x: 63, hair: [2, 1, 0], shirt: [0, 3, 1], hat: [2, 2, 2] },
-    { x: 87, hair: [4, 2, 0], shirt: [5, 4, 3] },
-    { x: 234, hair: [5, 5, 5], shirt: [2, 1, 0], hat: [0, 3, 1] },
-    { x: 258, hair: [4, 1, 0], shirt: [0, 3, 4], braids: true },
-    { x: 283, hair: [1, 1, 1], shirt: [5, 1, 1] },
-    { x: 307, hair: [6, 4, 1], shirt: [1, 2, 5], hat: [3, 1, 0] }
-];
-
-/** `count` silhouettes over `width` pixels from x on. */
-const silhouettes = (count, from, width) => Array.from({ length: count }, (_, i) => ({
-    x: ((i * 53) % width) + from, y: 74 + ((i * 7) % 5) * 5, phase: i * 1.7, mug: i % 5 === 0,
-    tone: [[2, 1, 1], [3, 2, 1], [2, 1, 2], [1, 1, 2]][i % 4]
-})).sort((a, b) => a.y - b.y);
-const FAR = [
-    ...silhouettes(62, -3, 326),
-    ...silhouettes(23, -MAX_WING - 5, MAX_WING - 2), ...silhouettes(23, STAGE.width + 4, MAX_WING - 2)
+    { x: 13, who: 'gust' }, { x: 38, who: 'lena' }, { x: 62, who: 'ignaz' }, { x: 86, who: 'metzger' },
+    { x: 235, who: 'blasi' }, { x: 259, who: 'tante' }, { x: 284, who: 'kommandant' }, { x: 308, who: 'goalie' }
 ];
 
 const BULBS = Array.from({ length: 35 }, (_, n) => {
@@ -120,10 +110,7 @@ const NEIGHBOURS = {   // from the stage outwards
     left: { front: ['gustl', 'kathi', 'sigi', 'burgl', 'franz'], rear: ['rosi', 'hansi', 'leni', 'gustl', 'kathi'] },
     right: { front: ['burgl', 'hansi', 'rosi', 'sigi', 'leni'], rear: ['sigi', 'kathi', 'gustl', 'rosi', 'hansi'] }
 };
-const NEIGHBOURS_BACKS = [
-    { hair: [6, 3, 0], shirt: [6, 6, 6], braids: true }, { hair: [2, 1, 0], shirt: [4, 0, 1], hat: [1, 1, 2] },
-    { hair: [6, 6, 6], shirt: [0, 2, 1] }, { hair: [5, 4, 1], shirt: [2, 3, 5], hat: [0, 3, 1] }
-];
+const NEIGHBOURS_BACKS = ['erna', 'hochwuerden', 'vokuhila', 'hopfen', 'oma'];
 
 /**
  * Who sits in wings of that width: as many as fit whole, evenly spread. Nobody is cut in two
@@ -145,13 +132,13 @@ export function neighbours(wing) {
     const backs = [];
     for (let n = 0; n < places; n++) {
         const offset = Math.round((n + 0.5) * (wing / places));
-        backs.push({ x: -offset, ...NEIGHBOURS_BACKS[n % 4] }, { x: STAGE.width + offset, ...NEIGHBOURS_BACKS[(n + 2) % 4] });
+        backs.push({ x: -offset, who: NEIGHBOURS_BACKS[n % 5] }, { x: STAGE.width + offset, who: NEIGHBOURS_BACKS[(n + 2) % 5] });
     }
     return { guests, backs };
 }
 
 /** Who is there in the morning: one has kept her seat since yesterday, the other has not left. */
-const EARLY = GUESTS.filter(({ habit }) => habit);
+const EARLY = GUESTS.filter(({ habit }) => habit === 'knits' || habit === 'sleeps');
 
 let seated = { wing: -1 };
 /** Everybody at the tables and in the first row; those on the stage's own seats come first. */
@@ -181,6 +168,7 @@ export default class Festzelt {
         this.clock = random() * 60;           // of the hen, who stops when the tent does
         this.poster = Math.floor(random() * POSTERS.length);
         this.nextHeckle = HECKLE.from;
+        this.tint = null;      // a light from outside: 'blue' or 'red' while the fire brigade is here
         this.absent = [];      // 'waitress', 'dog': they are on the stage just now
         this.band = new BrassBand(random, { players: MUSICIANS, backY: 98 });
         this.hum = new TentHum();
@@ -221,7 +209,10 @@ export default class Festzelt {
             if (this.actAge >= this.actFor) this.act = null;
         }
         if (this.shouted && this.time > this.shouted.until) this.shouted = null;
-        if (!['hush', 'breath', 'gasp', 'nose'].includes(this.act)) this.clock += dt;
+        if (!['hush', 'breath', 'gasp', 'nose'].includes(this.act)) {
+            if (!this.early && this.doing === 'watch' && slams(this.clock, this.clock + dt)) playSlam(this.hum.synth);
+            this.clock += dt;
+        }
         this.heckle(dt);
         this.band.update(dt, { notes, beat });
         if (this.early) {
@@ -264,10 +255,23 @@ export default class Festzelt {
         return this.heat > 0.12 ? 'clap' : 'watch';
     }
 
+    /** The light in the tent (render/light.js): the lamps go down in steps, the way an ST does it, with another palette. */
+    get light() {
+        if (this.tint) return this.tint;
+        if (this.doing === 'hush') return 'hush';
+        return this.gloom > 0.17 ? 'lower' : this.gloom > 0.06 ? 'low' : null;
+    }
+
     // --- Behind the event -----------------------------------------------------
 
     drawBack(ctx) {
-        (this.early ? morning : tent)(ctx);
+        inLight(ctx, this.light, () => this.drawTent(ctx));
+    }
+
+    drawTent(ctx) {
+        const dances = !this.early && (this.doing === 'party' || this.doing === 'pogo');
+        (this.early ? morning : dances || this.light ? tent : tentInSpot)(ctx);
+        if (dances) this.drawSpotlights(ctx);
         this.drawBulbs(ctx);
         if (this.early) drawDust(ctx, this.time);
         else this.drawFarCrowd(ctx);
@@ -286,6 +290,7 @@ export default class Festzelt {
         if (!this.absent.includes('waitress')) (this.early ? drawSweeper : drawWaitress)(ctx, this.time + 2, AISLE);
         guests.forEach((guest, i) => { if (guest.row === 'front') this.drawOne(ctx, guest, i, doing); });
         benches('front', TABLE + 1);
+        if (!this.early) this.drawOnTable(ctx, doing);
 
         drawHen(ctx, this, view.left + view.edge + 4, LEFT - 34, TABLE + 1);
 
@@ -298,11 +303,6 @@ export default class Festzelt {
         this.drawBelow(ctx, guests);
         if (doing === 'swoon' && !this.early) this.drawFainted(ctx);
         if (this.shouted) this.drawCall(ctx);
-        if (doing === 'hush') this.dim(ctx);
-        else {
-            if (this.gloom > 0.02) this.dim(ctx, this.gloom);
-            if (!this.early) this.drawSpotlight(ctx, doing);
-        }
     }
 
     bump() {
@@ -356,27 +356,7 @@ export default class Festzelt {
 
     /** `up` lifts them, `bottom` is where the furniture in front of them begins. */
     drawFarCrowd(ctx, { up = 0, bottom = 98 } = {}) {
-        const { doing, time } = this;
-        const wild = ['party', 'pogo', 'chant'].includes(doing);
-        const still = ['hush', 'gasp', 'groan'].includes(doing);
-        for (const { x, y, phase, mug, tone } of FAR) {
-            if (!inView(x - 2, 12)) continue;
-            const hop = still ? 0 : Math.round(Math.abs(Math.sin(time * (wild ? 8 : 2.4) + phase)) * (wild ? 3 : 1));
-            const top = y - hop - up;
-            ctx.fillStyle = rgb(tone);
-            ctx.fillRect(x - 2, top + 5, 9, bottom - 5 - top);
-            ctx.fillRect(x, top, 5, 6);
-            ctx.fillStyle = rgb([4, 2, 1]);
-            ctx.fillRect(x + 1, top + 2, 3, 3);
-            if (mug && (wild || doing === 'toast')) {
-                ctx.fillStyle = rgb([5, 4, 1]);
-                ctx.fillRect(x + 7, top - 5, 3, 4);
-                ctx.fillStyle = rgb([6, 6, 5]);
-                ctx.fillRect(x + 7, top - 6, 3, 1);
-                ctx.fillStyle = rgb(tone);
-                ctx.fillRect(x + 7, top - 1, 2, 8);
-            }
-        }
+        drawFarCrowd(ctx, { doing: this.doing, time: this.time, beat: this.musicBeat, up, bottom });
     }
 
     /** The sponsor's banner under the roof. */
@@ -439,13 +419,29 @@ export default class Festzelt {
             drawSleeper(ctx, guest, LOOKS[guest.look], pose.toast ? { age: Math.max(1.2, Math.min(5, pose.toast.age)), length: 6 } : null, this.time)();
             return;
         }
-        const knits = guest.habit === 'knits' && !pose.hands && !pose.toast; // whenever she has a hand free
+        const free = !pose.hands && !pose.toast; // whenever they have a hand free
+        const { habit } = guest;
+        const knits = free && habit === 'knits';
+        const game = free && IDLE.includes(doing) && ['plays', 'wins', 'tells'].includes(habit) ? gameAt(this.clock) : null;
+        const theft = free && IDLE.includes(doing) && habit === 'steals' ? theftAt(this.clock) : null;
+        if (game?.won > 0.3 && doing === 'watch') pose.mouth = { plays: 'o', wins: 'open' }[habit];
+        if (theft?.peeps) pose.eyes = 'wide';
         const parts = drawGuest(ctx, {
-            ...guest, x: guest.x + (pose.dx || 0), seat: guest.seat + (pose.dy || 0), arms: !pose.hands && !knits
+            ...guest, x: guest.x + (pose.dx || 0), seat: guest.seat + (pose.dy || 0), arms: free && !knits && !theft && (!game || habit === 'tells')
         }, pose.toast || null, doing === 'sway' ? this.musicBeat : null);
         drawFace(ctx, parts, pose, this.time);
         if (knits) drawKnitting(ctx, guest, parts, this.musicBeat, this.time);
+        if (game && habit === 'tells') { if (game.tells) drawTelling(ctx, parts, game.n); }
+        else if (game) drawCards(ctx, parts, habit === 'plays' ? game.his : game.hers, habit === 'plays' ? 1 : -1, game, this.time);
+        if (theft) this.thief = parts;
         if (pose.hands) drawHands(ctx, parts, pose);
+    }
+
+    /** What the cards and the pretzel are doing; while there is something better to look at they just lie there. */
+    drawOnTable(ctx, doing) {
+        if (IDLE.includes(doing)) drawTrick(ctx, gameAt(this.clock));
+        drawPretzel(ctx, this.thief, theftAt(this.clock), this.time);
+        this.thief = null;
     }
 
     /** All that is left of whoever fainted. */
@@ -483,41 +479,29 @@ export default class Festzelt {
         ctx.textAlign = 'left';
     }
 
-    drawSpotlight(ctx, doing) {
-        const party = doing === 'party' || doing === 'pogo';
-        const cones = party
-            ? [[60, 160 + Math.sin(this.time * 3) * 60], [260, 160 + Math.cos(this.time * 2.6) * 60]]
-            : [[160, 160]];
-        ctx.fillStyle = party ? 'rgba(255, 225, 120, 0.10)' : 'rgba(255, 225, 120, 0.09)';
-        for (const [from, to] of cones) {
-            ctx.beginPath();
-            ctx.moveTo(Math.round(from) - 6, 24);
-            ctx.lineTo(Math.round(from) + 6, 24);
-            ctx.lineTo(Math.round(to) + 38, FLOOR + 2);
-            ctx.lineTo(Math.round(to) - 38, FLOOR + 2);
-            ctx.fill();
-        }
-    }
-
-    dim(ctx, by = 0.45) {
-        ctx.fillStyle = `rgba(0, 0, 40, ${by.toFixed(2)})`;
-        ctx.fillRect(view.left, 24, view.width, 176);
+    /** Two of them swing across the roof and the boards; whoever stands there is in front of it. */
+    drawSpotlights(ctx) {
+        [[60, Math.sin(this.time * 3)], [260, Math.cos(this.time * 2.6)]].forEach(([x, swing]) => {
+            inCone(ctx, { ...SPOT, x, to: 160 + Math.round(swing * 15) * 4 }, 'beam', () => tent(ctx));
+        });
     }
 
     // --- In front of the event -------------------------------------------------
 
-    /** `free`: [from, to] of the first row where nobody is to be seen, or null. */
+    /** `free`: [from, to] of the first row where nobody is to be seen, or null; or a list of such places. */
     drawFront(ctx, free = null) {
+        const gaps = !free ? [] : Array.isArray(free[0]) ? free : [free];
         const { doing, time, pulseAge } = this;
         if (this.early) {
-            drawEmptyBench(ctx, free);
+            drawEmptyBench(ctx, gaps);
             return;
         }
-        people().backs.forEach((back, i) => {
-            if (free && back.x + 8 > free[0] && back.x < free[1]) return;
+        inLight(ctx, this.light, () => people().backs.forEach(({ x, who }, i) => {
+            if (gaps.some(([from, to]) => x + 8 > from && x < to)) return;
             const side = i % 2 ? 1 : -1;
             const lean = doing === 'sway' ? swayOffset(this.musicBeat, 3) : 0;
-            const bob = pulseAge < 0.14 ? 2 : 0;
+            const bob = pulseAge < 0.14 ? 1 + (i % 2) : 0;
+            const still = ['breath', 'gasp', 'hush', 'duck', 'jolt', 'lean', 'nose'].includes(doing); // no time for habits
             let y = 184 - bob;
             let arms = null;
             if (doing === 'party' || doing === 'pogo') {
@@ -525,68 +509,21 @@ export default class Festzelt {
                 arms = i % 3 ? 'mug' : 'up';
             } else if (doing === 'toast') arms = 'mug';
             else if (doing === 'chant') arms = (i + this.beats) % 3 === 0 ? 'mug' : 'clap';
-            else if (doing === 'clap' || doing === 'polite') arms = 'clap';
+            else if (doing === 'clap') arms = pulseAge < 0.7 ? 'clap' : null; // and then the hands go down again
+            else if (doing === 'polite') arms = 'clap';
             else if (doing === 'groan') arms = 'head';
             else if (doing === 'duck') y = 193;
             else if (doing === 'breath') y = 186;
             else if (doing === 'count') arms = i % 2 ? 'mug' : 'up';
             else if (doing === 'jolt') y -= this.bump();
             else if (doing === 'nose') y = 187;
-            drawFromBehind(ctx, { ...back, x: back.x + lean }, y, arms, { side, together: pulseAge < 0.14 || (doing === 'polite' && Math.floor(time * 5 + i) % 2 === 0) });
-        });
-    }
-}
-
-/** Somebody in the first row: shoulders, back of the head, and arms if they have to do something. (x, y): between the shoulders. */
-export function drawFromBehind(ctx, { x, hair, shirt, hat, braids }, y, arms, { side, together }) {
-    const cloth = rgb(shirt);
-    const skin = rgb([5, 3, 1]);
-    const box = (colour, dx, dy, w, h) => {
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(x + dx - 1, y + dy - 1, w + 2, h + 2);
-        ctx.fillStyle = colour;
-        ctx.fillRect(x + dx, y + dy, w, h);
-    };
-    if (arms) {
-        const up = {
-            clap: together ? [[-2, -16], [1, -16]] : [[-8, -13], [7, -13]],
-            up: [[-13, -16], [12, -16]],
-            mug: side > 0 ? [[-10, 6], [11, -14]] : [[-12, -14], [9, 6]],
-            head: [[-6, -8], [5, -8]]
-        }[arms];
-        up.forEach(([dx, dy], i) => {
-            limb(ctx, x + (i ? 8 : -9), y + 3, x + dx, y + dy, cloth);
-            ctx.fillStyle = skin;
-            ctx.fillRect(x + dx, y + dy, 2, 3);
-            if (arms !== 'mug' || dy > 0) return;
-            box(rgb([7, 6, 1]), dx - 1, dy - 7, 5, 6);
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(x + dx - 2, y + dy - 8, 7, 2);
-        });
-    }
-    box(cloth, -10, 1, 20, 24);
-    box(cloth, -8, 0, 16, 3);
-    ctx.fillStyle = rgb(shirt.map((v) => Math.max(0, v - 1)));
-    ctx.fillRect(x - 10, y + 6, 20, 19);
-    box(skin, -3, -3, 6, 4);
-    box(rgb(hair), -5, -11, 10, 9);
-    if (braids) {
-        box(rgb(hair), -7, -4, 3, 10);
-        box(rgb(hair), 4, -4, 3, 10);
-        ctx.fillStyle = rgb([6, 0, 1]);
-        ctx.fillRect(x - 7, y + 5, 3, 2);
-        ctx.fillRect(x + 4, y + 5, 3, 2);
-    }
-    if (hat) {
-        box(rgb(hat), -8, -10, 16, 2);
-        box(rgb(hat), -5, -14, 10, 4);
-        ctx.fillStyle = rgb([7, 7, 7]);
-        ctx.fillRect(x + 5, y - 18, 1, 5);
+            drawBack(ctx, CAST[who], { x: x + lean, y, arms, side, together: pulseAge < 0.14 || (doing === 'polite' && Math.floor(time * 5 + i) % 2 === 0), time: time + i * 1.9, still });
+        }));
     }
 }
 
 /** The tent with the stage: roof, posts, bunting, the wall at the back, the boards. */
-const tent = paintedWide(200, (ctx, from, to) => {
+const paintTent = (ctx, from, to) => {
     const box = boxOn(ctx);
     box([1, 0, 1], from, 24, to - from, 148);
     canvasRoof(box, from, to);
@@ -600,12 +537,18 @@ const tent = paintedWide(200, (ctx, from, to) => {
     }
     box([4, 2, 0], 102, 98, 117, 2);
     stageFloor(box, FLOOR, from, to);
+};
+const tent = litWide(200, paintTent);
+/** With the one lamp that is always on whoever is up there. */
+const tentInSpot = litWide(200, (ctx, from, to) => {
+    paintTent(ctx, from, to);
+    inCone(ctx, SPOT, 'beam', () => paintTent(ctx, from, to));
 });
 
 const morning = morningTent(FLOOR);
 
 /** Table cloth on the left, front of the bandstand on the right. */
-const panels = paintedWide(FLOOR - TABLE, (ctx, from, to) => {
+const panels = litWide(FLOOR - TABLE, (ctx, from, to) => {
     const box = boxOn(ctx);
     tableCloth(box, from, 0, LEFT - from, FLOOR - TABLE - HEM);
     box([1, 0, 0], from, FLOOR - TABLE - HEM, LEFT - from, HEM);

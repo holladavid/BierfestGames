@@ -1,6 +1,6 @@
 import { rgb } from '../../render/palette.js';
 import { box } from '../../render/woodwork.js';
-import { drawFromBehind } from '../../shared/tent/Festzelt.js';
+import { CAST, drawBack } from '../../shared/tent/firstRow.js';
 import { bubble } from '../../shared/trickArt.js';
 import { MASS, drawMass, drawWood } from './board.js';
 import { drawCast, drawFist } from './cast.js';
@@ -10,7 +10,7 @@ import { drawBehind, drawInFront, drawOver, drawUnder, hiccup, hopOf, leapOf } f
 import { coloursOf, drawCap, drawFalling, drawGrandpa, drawLying, drawThing } from './things.js';
 
 const FRONT = [ // the two in the first row who sit in the way
-    { x: 124, hair: [4, 2, 0], shirt: [6, 0, 1], hat: [0, 3, 1] }, { x: 201, hair: [7, 5, 1], shirt: [1, 3, 5], braids: true }
+    { x: 124, who: 'gust' }, { x: 201, who: 'lena' }
 ];
 const HANDS_FREE = [4, 316];    // the slates and those two are there instead of the usual first row
 const DOTS = 0.085;             // m between two dots of the chalk line
@@ -60,7 +60,7 @@ function drawFirstRow(ctx, run) {
     FRONT.forEach((guest, i) => {
         const hurts = age > 0 && i === victim;
         const y = 188 - (tent.pulseAge < 0.14 ? 1 : 0) + (hurts ? 3 : 0);
-        drawFromBehind(ctx, guest, y, hurts ? 'head' : poses[tent.doing] ?? null, { side: i ? 1 : -1, together: Math.floor(time * 5 + i) % 2 === 0 });
+        drawBack(ctx, CAST[guest.who], { x: guest.x, y, arms: hurts ? 'head' : poses[tent.doing] ?? null, side: i ? 1 : -1, together: Math.floor(time * 5 + i) % 2 === 0, time: time + i * 3 });
     });
     return age > 0 ? FRONT[victim].x : null;
 }

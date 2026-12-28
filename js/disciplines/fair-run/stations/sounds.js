@@ -6,6 +6,17 @@ import { at } from '../../../shared/trickSounds.js';
 const dry = { echo: 0 };
 const noise = (synth, when, length, volume, freq, q = 1, kind = 'bandpass') => synth.playNoise(when, length, volume, null, freq, kind, q);
 
+/** A gingerbread heart: four steps up, and sugar all over them. */
+export function playHeart(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    [1047, 1319, 1568, 2093].forEach((freq, i) => {
+        synth.playTone(freq, now + i * 0.075, i === 3 ? 0.55 : 0.16, 0.17, 0, 'vibes', null, 0, { echo: 0.2 });
+        synth.playTone(freq / 2, now + i * 0.075, 0.12, 0.1, 0, 'marimba', null, 0, dry);
+    });
+    for (let i = 0; i < 5; i++) synth.playTone(2637 + (i % 3) * 523, now + 0.34 + i * 0.06, 0.05, 0.045, 0, 'flute', null, 0, { echo: 0.2 });
+}
+
 // --- The wheat beer stand -----------------------------------------------------------------------------------------
 
 /** "Hm?": the neck of somebody who has noticed something. */
@@ -116,11 +127,11 @@ export function playBlow(synth) {
 }
 
 /** The skin cracks, as it should. */
-export function playSnap(synth, n = 0) {
+export function playSnap(synth, n = 0, row = 0) {
     const now = at(synth, 0);
     if (now === null) return;
     noise(synth, now, 0.03, 0.5, 2700, 1.6);
-    synth.playTone(494 + (n % 3) * 62, now, 0.05, 0.22, 0, 'marimba', null, 0, dry);
+    synth.playTone(494 + (n % 3) * 62 + Math.min(row, 8) * 55, now, 0.05, 0.22, 0, 'marimba', null, 0, dry);
     [0.09, 0.17].forEach((after) => noise(synth, now + after, 0.05, 0.22, 900, 2));
 }
 

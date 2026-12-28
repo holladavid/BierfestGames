@@ -6,11 +6,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import DisciplineRunner from '../js/disciplines/DisciplineRunner.js';
 import { scoreOf } from '../js/disciplines/can-stab/CanStabRun.js';
-import Drinker, { DOES, FULL, PATIENCE, SCOLDED } from '../js/disciplines/can-stab/Drinker.js';
+import Drinker, { BRIM, DOES, FULL, PATIENCE, SCOLDED, STROKES } from '../js/disciplines/can-stab/Drinker.js';
 import Head, { BURGL } from '../js/disciplines/can-stab/burgl.js';
 import { drawBigCan } from '../js/disciplines/can-stab/can.js';
 import { excuseOf, poseOf } from '../js/disciplines/can-stab/drinkers.js';
 import { drawSays, wordFor } from '../js/disciplines/can-stab/hud.js';
+import Pool, { COLUMNS } from '../js/disciplines/can-stab/pool.js';
 import canStab from '../js/disciplines/can-stab/index.js';
 import Patrol, { OPENS, PLANS } from '../js/disciplines/can-stab/Patrol.js';
 import Round, { CANS, LIMIT } from '../js/disciplines/can-stab/Round.js';
@@ -127,6 +128,54 @@ test('whoever cannot get enough coughs, and has to press again', () => {
     assert.deepEqual(news, ['lift', 'cough']);
     assert.equal(drinker.faults.coughs, 1);
     assert.equal(drinker.visible, false, 'the button is still down, but that does not count');
+});
+
+/** Fills the cheeks up to `mouth` and lets go until it is all down. */
+function gulp(drinker, mouth) {
+    const news = hold(drinker, true, 5, () => drinker.mouth >= mouth);
+    return [...news, ...hold(drinker, false, 5, () => drinker.mouth === 0 && !drinker.sighs)];
+}
+
+test('gold is when it goes down in one: that is a stroke of chalk and a sigh, and two for the brim', () => {
+    const drinker = opened();
+    assert.deepEqual(gulp(drinker, FULL + 0.05), ['lift', 'hide', 'gulp', 'aah']);
+    assert.equal(drinker.strokes, 1);
+    assert.deepEqual(gulp(drinker, BRIM + 0.02), ['lift', 'hide', 'brim', 'aah']);
+    assert.equal(drinker.strokes, 3);
+    assert.deepEqual(gulp(drinker, 0.4), ['lift', 'hide', 'sip'], 'a sip is no gulp');
+    assert.equal(drinker.strokes, 3, 'but no shame either');
+    gulp(drinker, BRIM + 0.02);
+    gulp(drinker, FULL + 0.02);
+    assert.equal(drinker.strokes, STROKES);
+    hold(drinker, true, 3, () => drinker.cough > 0);
+    assert.equal(drinker.strokes, 0, 'somebody has wiped the board');
+});
+
+test('there is time to see the gold and let go; and with five strokes it runs faster, so there is less of it', () => {
+    const window = (strokes) => {
+        const drinker = Object.assign(opened(), { strokes });
+        let gold = 0;
+        while (!drinker.cough) { drinker.update(DT, true); gold += drinker.golden ? DT : 0; }
+        return gold;
+    };
+    assert.ok(window(0) > 0.27, `${window(0)}`);
+    assert.ok(window(STROKES) < window(0) - 0.03 && window(STROKES) > 0.2, `${window(STROKES)}`);
+});
+
+test('the beer in the big can is as much as it was, however it slops about, and it comes to rest', () => {
+    const pool = new Pool();
+    for (let i = 0; i < 30; i++) pool.update(DT, 2);
+    assert.ok(pool.at(1) > 0.8 && pool.at(0) < -0.8, 'tipped to the right it runs to the right');
+    pool.kick(0.3, 200);
+    for (let i = 0; i < 40; i++) {
+        pool.update(DT, i % 20 < 10 ? 2 : -2);
+        const sum = pool.rises.reduce((all, rise) => all + rise, 0);
+        assert.ok(Math.abs(sum) < 0.01, `${sum}`);
+        assert.ok(pool.float > 0 && pool.float < 1);
+    }
+    for (let i = 0; i < 300; i++) pool.update(DT, 0);
+    assert.equal(pool.rises.length, COLUMNS);
+    assert.ok(pool.rises.every((rise) => Math.abs(rise) < 0.3), `${pool.rises}`);
 });
 
 test('a poor hole drips: the same can takes longer', () => {

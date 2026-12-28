@@ -193,6 +193,8 @@ async function toResultCard(page, { shots = false } = {}) {
         await cardReady();
     }
     assert.equal(await page.evaluate(() => window.app.runner.card), 'result');
+    if (shots) await shot(page, '10_slate');
+    await page.waitForFunction(() => window.app.runner.cardTimer > 1.6, null, { timeout: 15000 }); // wiped and written on
 }
 
 /** The best time of the event, and what the browser has kept as the record. */
@@ -565,8 +567,10 @@ async function fairTurn(page, { shots = false, first = false } = {}) {
         assert.equal(await song(page), null, 'the band goes on while paused');
         await tapStart(page); // RESUME is preselected
         await page.waitForFunction(() => window.app.resumeTimer <= 0 && !window.app.menu.isOpen);
-        for (const [id, phase] of [['wheat', 'GLASS'], ['loo', 'DOOR'], ['loo', 'SPOT'], ['cans', null], ['sausages', null], ['lukas', null]]) {
-            await page.waitForFunction(([id, phase]) => { const { station } = window.app.runner.run.runner; return station?.id === id && (!phase || station.rules.phase === phase); }, [id, phase], { timeout: 90000 });
+        const wanted = [['wheat', 'GLASS'], ['loo', 'DOOR'], ['loo', 'SPOT'], ['cans', null], ['sausages', null], ['lukas', null]];
+        while (wanted.length) { // in whatever order: it depends on the evening which of the four signs one turns off at
+            const seen = await page.waitForFunction((list) => { const { station } = window.app.runner.run.runner; return 1 + list.findIndex(([id, phase]) => station?.id === id && (!phase || station.rules.phase === phase)); }, wanted, { timeout: 90000 });
+            const [[id, phase]] = wanted.splice(await seen.jsonValue() - 1, 1);
             await sleep(700);
             await shot(page, `79d_run_${id}${phase === 'SPOT' ? '_spot' : ''}`);
         }
@@ -616,7 +620,7 @@ async function cansTurn(page, { shots = false } = {}) {
         const { default: Head } = await import('/js/disciplines/can-stab/burgl.js');
         const heads = [
             new Head(Math.random, { delay: 0.1, off: 0.02, wants: 0.8, unsure: 0.04, dreams: 0, fooled: 0 }),
-            new Head(Math.random, { delay: 0.35, off: 0.12, wants: 0.75, unsure: 0.2, dreams: 0.6, fooled: 0.9 })
+            new Head(Math.random, { delay: 0.6, off: 0.16, wants: 0.55, unsure: 0.25, dreams: 0.8, fooled: 1 }) // so slow that a stuttering machine does not make him the better one
         ];
         window.bothDown = 0;
         window.starts = 0;
@@ -750,7 +754,7 @@ async function landscapeTournament(browser, base) {
         // the figure comes first, and its name with it
         await page.waitForFunction(() => window.app.lobby.mode === 'FIGURE');
         await sleep(300);
-        assert.equal(await song(page), 'bossa_noagerl', 'no lobby music');
+        assert.equal(await song(page), 'funiculi', 'no lobby music');
         if (i === 1) {
             await assertPictureFree(page, 'figure picker');
             await shot(page, '02_figure_picker');
@@ -768,7 +772,7 @@ async function landscapeTournament(browser, base) {
         }
         await page.waitForFunction(() => window.app.lobby.mode === 'SPONSOR');
         await sleep(300);
-        assert.notEqual(await song(page), 'bossa_noagerl', 'the sponsor has a song too');
+        assert.notEqual(await song(page), 'funiculi', 'the sponsor has a song too');
         if (i === 1) {
             assert.equal(await lobby(page, 'playerName'), 'ZENZI');
             await shot(page, '02b_sponsor');
@@ -1045,6 +1049,14 @@ async function desktopKeyboard(browser, base) {
     await inState(page, 'INTRO');
     for (let i = 0; i < 20 && (await state(page)) === 'INTRO'; i++) await key('Space', 800);
     await inState(page, 'START_SCREEN');
+    for (const again of [['KeyI'], ['ArrowLeft', 'Space']]) { // the show once more: with its key, and as the sign to the left of SIGN UP
+        for (const name of again) await key(name);
+        await inState(page, 'INTRO');
+        assert.deepEqual(await page.evaluate(() => [window.app.intro.subState, window.app.intro.tapOpen, window.app.musicPlayer.currentTrackId]), ['OPENING', false, 'einzug']);
+        for (let i = 0; i < 20 && (await state(page)) === 'INTRO'; i++) await key('Space', 800);
+        await inState(page, 'START_SCREEN');
+        assert.deepEqual([await song(page), await page.evaluate(() => window.app.title.choice)], ['title_waltz', 'signup']);
+    }
     await key('Space');
     await page.waitForFunction(() => window.app.lobby.mode === 'FIGURE');
     await key('ArrowDown'); // to the women
@@ -1335,8 +1347,8 @@ async function everyScreen(browser, base) {
         const info = await page.evaluate(async () => {
             const { view: v } = await import('/js/render/view.js');
             const { textWidth } = await import('/js/render/PixelFont.js');
-            const text = textWidth('VICTORY PODIUM', '8px monospace');
-            return { from: Math.min(190, v.info - text), to: Math.min(190, v.info - text) + text, title: v.title + textWidth('MEDAL CEREMONY', '8px monospace') };
+            const text = textWidth('SECOND: MAXIMILIAN', '8px monospace');
+            return { from: Math.min(190, v.info - text), to: Math.min(190, v.info - text) + text, title: v.title + textWidth('THE PRIZE-GIVING', '8px monospace') };
         });
         assert.ok(info.from > info.title, `${name}: the two halves of the header meet`);
         const edge = await page.evaluate(() => { const r = document.getElementById('corner').getBoundingClientRect(); return { left: r.left, bottom: r.bottom }; });

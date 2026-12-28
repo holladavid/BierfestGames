@@ -1,10 +1,11 @@
 import { inLight } from '../../../render/light.js';
 import { plate } from '../../../render/plate.js';
+import { castShadow } from '../../../render/raster.js';
 import { box, grain, grainAt } from '../../../render/woodwork.js';
 import { drawFrontFigure } from '../../../shared/athlete/front.js';
 import { getLook } from '../../../shared/athlete/looks.js';
 import { bubble } from '../../../shared/trickArt.js';
-import { dithered } from '../backdrop.js';
+import { dithered } from '../../../shared/fair/backdrop.js';
 import { drawRunner } from '../folk.js';
 import { GROUND, disc, drawBirch, drawPost, lettering } from '../stalls.js';
 import { drawAngelComes, drawThrone } from './heavenView.js';
@@ -79,7 +80,7 @@ function drawRunning(ctx, run, rules, time, light) {
     const x = X + 62;
     const pose = door ? (rules.age < 0.42 ? `pinch_${Math.floor(time * 14) % 4}` : `squirm_${flip(time, 7)}`) : `pinch_${Math.floor(at / 13) % 4}`;
     const knocks = door && rules.age < 0.42 ? 8 : 0;
-    box(ctx, 'rgba(0, 0, 0, 0.35)', x - 9 + knocks, FLOOR - 1, 19, 2);
+    castShadow(ctx, x + knocks, FLOOR - 1);
     inLight(ctx, light, () => drawRunner(ctx, run.player.look, pose, x + knocks, FLOOR));
     if (!door) for (let i = 0; i < 4; i++) { const a = (at / 46 + i / 4) % 1; box(ctx, [6, 5, 3], Math.round(x - 11 - a * 26), Math.round(FLOOR - 1 - a * 8 + (i % 2) * 2), 2 + (i % 2), 2); }
     for (let i = 0; i < 3; i++) { const a = (time * 2.4 + i / 3) % 1; box(ctx, [4, 6, 7], Math.round(x + knocks - 8 - a * 12), Math.round(FLOOR - 36 + (i - 1) * 4 - Math.sin(a * Math.PI) * 5 + a * 7), 2, 1); }
@@ -93,6 +94,10 @@ function drawRest(ctx, rules) {
     const half = (i) => (i > 27 ? 5 : i > 19 ? 3 : 6 - Math.round(Math.abs(i - 8) * 0.12));
     for (let i = -1; i <= 30; i++) box(ctx, '#000000', x + 6 - half(i) - 1, y + i, half(i) * 2 + 3, 1);
     for (let i = 0; i < 30; i++) box(ctx, i >= 28 ? [6, 7, 7] : i / 28 >= 1 - rules.left * 0.95 ? [7, 6, 1] : [3, 4, 5], x + 6 - half(i), y + i, half(i) * 2 + 1, 1);
+    for (let n = 0; n < 4; n++) { // it runs, and the longer it does the better
+        const on = rules.rush * 4 > n;
+        for (let d = 0; d < 3; d++) for (const side of [0, 1]) box(ctx, on ? [7, 6, 1] : [2, 2, 3], x - 4 + n * 6 + d, y + 35 + (side ? 4 - d : d), 2, 1);
+    }
 }
 
 function drawHiding(ctx, run, rules, time, light) {

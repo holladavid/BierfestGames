@@ -1,5 +1,6 @@
 import { inLight, litStyle } from '../../render/light.js';
 import { rgb } from '../../render/palette.js';
+import { castShadow } from '../../render/raster.js';
 import { box } from '../../render/woodwork.js';
 import { DIETER_LOOK } from '../../shared/athlete/looks.js';
 import { SIDE, drawCowFront, drawCowSide } from '../../shared/tent/cow.js';
@@ -74,7 +75,7 @@ export function cowParts(ctx, runner, cam, { time, light }) {
         const from = [show.x + MISS_MILK.dx - SIDE.w / 2, MISS_MILK.feet];
         const to = [x - SIDE.back[0], LANE];
         const [cx, feet] = [Math.round(from[0] + (to[0] - from[0]) * p - cam), Math.round(from[1] + (to[1] - from[1]) * p - Math.sin(p * Math.PI) * 22)];
-        const list = [[LANE - 1, lit(() => { box(ctx, 'rgba(0, 0, 0, 0.35)', cx + 8, LANE - 1, 62, 2); drawCowSide(ctx, cx, feet, time, { step, flowers: true, swing: Math.sin(time * 16), happy: age > 0.8 && flip(time, 0.7) === 1 }); })]];
+        const list = [[LANE - 1, lit(() => { castShadow(ctx, cx + 39, LANE - 1, 31); drawCowSide(ctx, cx, feet, time, { step, flowers: true, swing: Math.sin(time * 16), happy: age > 0.8 && flip(time, 0.7) === 1 }); })]];
         list.push([LANE + 2, () => {
             for (let i = 0; i < 4; i++) { const t = (time * 0.9 + i / 4) % 1; heart(ctx, Math.round(cx + 62 - t * 96), Math.round(feet - 74 - Math.sin(t * 5 + i) * 5 - t * 10), { big: i % 2 === 0 }); } // they stay behind
             if (p >= 1) for (let i = 0; i < 5; i++) { const t = (x / 46 + i / 5) % 1; box(ctx, paint(light)([5, 4, 2]), Math.round(cx + 8 - t * 30), Math.round(LANE - 1 - t * 12 + (i % 3) * 2), 3, 2); }

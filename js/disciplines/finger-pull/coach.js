@@ -4,12 +4,13 @@
  */
 export const COACH = {
     icon: [ // on its beer mat
-        '.................', '.................', '..kkkk...........', '.kssssk....kkkk..', 'ksssssskkkksssskk', 'kssssssssskssssss',
-        'kSSssssssskssssss', 'kkkkkkkksskkkSsss', '.....kkksskssSkkk', '....kssksskssk...', '....ksskkkSsk....', '....kssssssk.....',
-        '.....kSSSSk......', '......kkkk.......', '.................', '.................', '.................'
+        '.....................', '...k.............k...', '..krk...........krk..', '.krrkkkkk...kkkkkrrk.', 'krrrrrrrk...krrrrrrrk',
+        '.krrkkkkk...kkkkkrrk.', '..krk...........krk..', '...kkkkkk...kkkkkk...', 'kkksssssskkksssssskkk', 'bwkssskkkooookkssskgW',
+        'wbksssssskrrkssssskWg', 'bwkssskkkrrrrkkssskgW', 'wbksssssskrrkssssskWg', 'bwkssskkkooookkssskgW', 'kkkSSSSSSkkkSSSSSSkkk',
+        '...kkkkkk...kkkkkk...', '.....................'
     ],
     boast: ['IN 58 THIS FINGER', 'WAS STRAIGHT.'],
     mistakes: [['NOT BEFORE THE CALL.', 'THE SMITH HAS TIME.'], ['HANDS OFF THE BUTTON', 'UNTIL HE SHOUTS.']], // for whoever has made some
-    low: [['WATCH THE OTHER FACE.', 'WHO BREATHES IS WEAK.'], ['DO NOT HOLD FOREVER.', 'LET GO AND BREATHE.']],
-    high: [['LUNGS FULL FIRST.', 'THEN THE JERK.'], ['PULL WHILE THEY BREATHE.', 'THAT HURTS MOST.']]
+    low: [['GOLD BARREL: PRESS.', 'THAT IS THE JERK.'], ['HOLDING ALREADY?', 'LET GO, PULL AGAIN.'], ['DO NOT HOLD FOREVER.', 'WATCH THE ACCORDION.']],
+    high: [['LUNGS FULL FIRST.', 'THEN THE JERK.'], ['THE SOONER THE JERK,', 'THE MORE IT HURTS.'], ['BREATHE WHEN HE PULLS', 'AND WAIT FOR HIS PUFF.']]
 };

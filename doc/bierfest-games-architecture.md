@@ -1,7 +1,7 @@
 # Bierfest Games - Main Software Architecture Specification (Version 3)
 ## Master Developer Document for Atari ST-Style WebApp Implementation
 
-This document serves as the **Master Software Architecture Specification** for the retro-inspired, turn-based party game *Bierfest Games* [cite: 39, 42]. This design takes direct technical inspiration from the legendary Atari ST home computer and its classic gaming catalogue, particularly Epyx's *Summer Games* and *World Games* [cite: 36, 1421].
+This document serves as the **Master Software Architecture Specification** for the retro-inspired, turn-based party game *Bierfest Games*. This design takes direct technical inspiration from the legendary Atari ST home computer and its classic gaming catalogue, particularly Epyx's *Summer Games* and *World Games*.
 
 ---
 
@@ -38,41 +38,31 @@ The system uses a highly modular **Three-Tier Architecture** implemented entirel
 *   **Neue Disziplinen:** Siehe [ADDING_A_DISCIPLINE.md](ADDING_A_DISCIPLINE.md) (seit v0.4.0: `DisciplineRunner` mit Registry, Turnierwertung in `js/core/Tournament.js`).
 *   **Schiedsrichter:** Siehe [bierfest-games-judges.md](bierfest-games-judges.md) für Details zur Punkteberechnung und den Richter-Animationen.
 *   **Bedienung & UI:** Siehe [bierfest-games-ui-lobby.md](bierfest-games-ui-lobby.md) für den Unified Input Controller (Gamepad, Touch, Tasten) und die Lobby.
-*   **Code-Richtlinien:** Siehe [bierfest-games-programming-conventions.md](bierfest-games-programming-conventions.md) für Coding-Conventions und Git Conventional Commit-Regeln.
+*   **Code-Richtlinien:** Siehe [bierfest-games-programming-conventions.md](bierfest-games-programming-conventions.md) für die **Pfadfinder-Regel**, Coding-Conventions und Commit-Regeln.
 
 ---
 
 ## 2. Legally Safe Parody System (Verballhornungen)
 
-To guarantee that the game does **not violate any copyrights or trademarks** of famous drink producers, all in-game sponsors are designed as parodies (Verballhornungen) [cite: 14]. This design successfully communicates the brand's aesthetic (through exact colors and beverage types) while protecting the project legally:
+To guarantee that the game does **not violate any copyrights or trademarks** of famous drink producers, all in-game sponsors are designed as parodies (Verballhornungen). This design successfully communicates the brand's aesthetic (through exact colors and beverage types) while protecting the project legally:
 
 1.  **Strict Name Distortion:** Names are altered into humorous, phonetically close parodies (e.g., *Guinness* $\rightarrow$ **Grinness**, *Heineken* $\rightarrow$ **Heineklon**, *Jägermeister* $\rightarrow$ **Jägerkleister**, *Jack Daniel's* $\rightarrow$ **Mack Damion's**, *Corona* $\rightarrow$ **Caronas**, *Budweiser* $\rightarrow$ **Budweicher**, *Smirnoff* $\rightarrow$ **Schmirnoffski**).
-2.  **Logo Redesign:** Any trademarked logo symbols are replaced by legally distinct parodies that play on the name (e.g., a grin with a foam moustache for *Grinness*, two cloned sheep for *Heineklon*) [cite: 14].
+2.  **Logo Redesign:** Any trademarked logo symbols are replaced by legally distinct parodies that play on the name (e.g., a grin with a foam moustache for *Grinness*, two cloned sheep for *Heineklon*).
 3.  **Modified Flags:** Flag color configurations and geometric splits are altered to avoid copying official corporate flags while maintaining the iconic color association.
 
 All brand parameters are decoupled into the external configuration file `sponsors-parody.json` (as described in the Sponsors & Audio Specification).
 
 ---
 
-## 3. Emulated Atari ST Video Hardware (Shifter)
+## 3. The Look of an Atari ST
 
-The game graphics are rendered to a single HTML5 `<canvas>` element. Rather than using modern high-resolution techniques, the rendering engine software-emulates the limitations of the **Atari ST Shifter video chip** [cite: 1457]:
+The picture is drawn on one HTML5 `<canvas>` of **320 × 200 pixels**, plus up to 110 on both sides of a wide screen (`js/render/view.js`), and copied to the visible one as large as it fits, never blurred or stretched (`js/render/AtariRenderer.js`).
 
-### A. Resolution Splits & Display Modes
-*   **Active Disciplines:** Rendered in **Atari Low-Res Mode (320x200 pixels)**. This mode allows up to 16 simultaneous colors from the global 512-color hardware palette [cite: 1457].
-*   **UI, Menus & Tables:** Rendered in **Atari Medium-Res Mode (640x200 pixels)**. This mode limits the display to 4 simultaneous colors, ensuring extremely crisp and readable pixel-art text [cite: 1457, 1460].
+*   **Colours** have nine bits, 0 to 7 for red, green and blue: 512 of them. The limit of 16 at a time is a guideline for each picture (a figure, a crest, a backdrop), not something the renderer enforces; an ST got beyond it with raster interrupts, line by line.
+*   **Light is another palette** (`js/render/light.js`): `inLight()` draws the same things in other colours, `inCone()` does so where a lamp points. Shadows and glow are dots (`js/render/raster.js`). Nothing is see-through.
+*   **The monitor** darkens the lower edge of every row. That is the last step, over the finished picture.
 
-### B. Hardware Raster-Interrupt Emulation (Palette-Splits)
-To break the 16-color barrier on a single screen without introducing graphical artifacts, the renderer simulates horizontal scanline raster interrupts [cite: 1457, 1458]:
-1.  During each frame's redraw loop, the `CanvasRenderingContext2D` pixel buffer (`ImageData`) is compiled row-by-row.
-2.  For each individual vertical row (Y-coordinate), the active 16-color lookup table is dynamically swapped (palette-splitting) [cite: 1459, 1460].
-3.  This allows smooth color gradients (e.g., copperbars in the background or smooth liquid fills in beer mugs) while strictly keeping only 16 colors active per row [cite: 1459, 1460].
-
-### C. Pillarbox Flicker-Masking
-On physical Atari hardware, shifting palette colors in the middle of a scanline causes a visible flicker [cite: 1461].
-*   The game emulates this by rendering in a **4:3 aspect-ratio box (Pillarbox)** inside the modern browser window, leaving black side borders [cite: 1461].
-*   The virtual electron beam performs the color palette change inside the black border area *before* reaching the active 320px image viewport [cite: 1461].
-*   By setting the first color register of every scanline palette to `#000` (black), the hardware color transition remains completely invisible to the player [cite: 1461].
+The rules for all this are in the [pixel art specification](bierfest-games-pixel-art-specifications.md#14-licht-ist-ein-palettenwechsel) and in the [conventions](bierfest-games-programming-conventions.md#3-the-look-and-the-sound-of-an-st).
 
 ---
 
@@ -86,6 +76,6 @@ The game completely avoids external audio files. The music comes from a software
 *   **`js/audio/MusicPlayer.js`:** streams the rendered sound in pieces of 0.1 s, two seconds ahead of the speakers. The audio thread only ever plays ready-made buffers, so weak phones keep up. `setPace()` makes a song faster or slower while it plays, without changing its pitch; an event that uses it starts the song with a short `lookAhead`, or the change is heard two seconds late (Finger Pull). A song started with `muffled` comes through the canvas of the tent, and `setMuffled()` opens or shuts it at once (Can Stab).
 
 ### B. Drunken Anthem Engine ("Lall-Effekt")
-During the medal ceremony, the player's customized national chiptune anthem is synthesized [cite: 349]. If the winning player's character has a high **Promillewert (BAC)**, two real-time audio distortions are introduced to simulate a drunken performance [cite: 349]:
-1.  **Pitch Bending:** every note is a little out of tune, slides up and then sags, creating an amusingly slurring tone [cite: 349].
+During the medal ceremony, the player's customized national chiptune anthem is synthesized. If the winning player's character has a high **Promillewert (BAC)**, two real-time audio distortions are introduced to simulate a drunken performance:
+1.  **Pitch Bending:** every note is a little out of tune, slides up and then sags, creating an amusingly slurring tone.
 2.  **Speed Bending (Tempo Stumbling):** the song is stretched and its notes wobble in length, a performance that stumbles, hesitates, and drags behind the beat.

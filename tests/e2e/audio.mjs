@@ -29,6 +29,7 @@ const tracks = [
     'data/music/title_waltz.json',
     'data/music/intro_theme.json',
     'data/music/ein_prosit.json',
+    'data/music/funiculi.json',
     'data/music/bossa_noagerl.json',
     'data/music/bier_her.json',
     'data/music/holzhackerbuam.json',
@@ -43,6 +44,8 @@ const tracks = [
 /** Runs in the page. */
 async function measure([files, fading]) {
     const RATE = 48000;
+    let seed = 1972; // the same noise every time, or a short thud passes today and fails tomorrow
+    Math.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     const { default: Synth } = await import('/js/audio/ChiptuneSynth.js');
     const { default: Player } = await import('/js/audio/MusicPlayer.js');
     const chug = await import('/js/disciplines/chug-siphon/sounds.js');
@@ -67,8 +70,10 @@ async function measure([files, fading]) {
     const rope = await import('/js/shared/tug/sounds.js');
     const animals = await import('/js/ui/opening/sounds.js');
     const inn = await import('/js/shared/inn/sounds.js');
+    const slate = await import('/js/shared/inn/slate.js');
     const { playAnnouncement } = await import('/js/shared/inn/announcements.js');
     const { playHeckle } = await import('/js/shared/tent/heckles.js');
+    const { playSlam } = await import('/js/shared/tent/tableHabits.js');
 
     // `lead` seconds of silence first: at the very start the compressor is not up yet, and a
     // short sound would come out up to 12 dB quieter than it is in the game
@@ -183,6 +188,7 @@ async function measure([files, fading]) {
         ...Object.fromEntries(Object.entries(animals).map(([name, play]) => [`opening ${name.slice(4).toLowerCase()}`, (s) => play(s)])),
         'stamp': (s) => inn.playStamp(s),
         'red pencil': (s) => inn.playStrike(s),
+        'innkeeper wipes the slate': (s) => slate.playSlate(s),
         'chalk': (s) => inn.playChalk(s, 0, 0.8),
         'announcement': (s) => playAnnouncement(s),
         'heckle': (s) => playHeckle(s, 'MORE RADISH!'),
@@ -213,6 +219,7 @@ async function measure([files, fading]) {
         "pull: ziagt's": (s) => pull.playCall(s, 1),
         'pull: jerk, weak': (s) => pull.playJerk(s, 0, 0),
         'pull: jerk, strong': (s) => pull.playJerk(s, 1, 1),
+        'pull: now!': (s) => pull.playChance(s, 0),
         'pull: strap at the edge': (s) => pull.playStrain(s, 1),
         ...Object.fromEntries(['Step', 'Touch', 'Slip', 'Clack', 'Bite', 'Spit', 'Snort', 'Cackle', 'Pling', 'Drop'].map((name) => [`caps ${name.toLowerCase()}`, (s) => caps[`play${name}`](s)])),
         ...Object.fromEntries(['puddle', 'arm', 'teeth', 'hen'].map((id) => [`caps: a ${id} comes`, (s) => caps.playPutDown(s, id)])),
@@ -223,6 +230,7 @@ async function measure([files, fading]) {
         'grandpa breathes in': training.playSnoreIn,
         'grandpa whistles': training.playSnoreWhistle,
         'morning: the broom': morning.playSweep,
+        'tables: a card that wins': (s) => playSlam(s),
         'morning: a sparrow': (s) => morning.playChirp(s, 0.4),
         ...Object.fromEntries([['applause', (s) => tent.playOvation(s, 0.5)], ['groan', tent.playGroan], ['chant', (s) => tent.playChant(s)]]
             .map(([name, play]) => [`morning: ${name}`, (s) => { tent.setAudience(true); play(s); tent.setAudience(false); }])),
@@ -246,6 +254,11 @@ async function measure([files, fading]) {
         'cans: glug, full': (s) => cans.playGlug(s, 0, 1, 0),
         'cans: glug, nearly empty': (s) => cans.playGlug(s, 1, 0.1, 0.9),
         'cans: in one': (s) => cans.playSwallow(s, 0, true),
+        'cans: in one, for the fifth time': (s) => cans.playSwallow(s, 0, true, 5),
+        'cans: gold': (s) => cans.playNow(s, 0),
+        'cans: aaah': (s) => cans.playAah(s, 1, 2),
+        'cans: through the nose': (s) => cans.playBreath(s, 0),
+        'cans: the wasp leaves': (s) => cans.playBuzz(s, 0),
         'cans: bit by bit': (s) => cans.playSwallow(s, 0, false),
         'cans: the tent opens': (s) => cans.playCanvas(s, true),
         'cans: the tent shuts': (s) => cans.playCanvas(s, false),
@@ -274,6 +287,7 @@ async function measure([files, fading]) {
     };
     const sounds = [];
     for (const [name, play] of Object.entries(feedback)) {
+        seed = 1972;
         const channels = await render(1.2, play, 0.3);
         // second-order high-pass at 500 Hz stands in for a phone speaker
         const w = (2 * Math.PI * 500) / RATE, alpha = Math.sin(w) / Math.SQRT2, cos = Math.cos(w), a0 = 1 + alpha;

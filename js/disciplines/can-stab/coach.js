@@ -4,9 +4,10 @@
  */
 export const COACH = {
     icon: [ // on its beer mat
-        '.................', '...........kkk...', '..........kyyyk..', '..........kykyk..', '..........kyyyk..', '...........kyk...', '...kkkkkkkkkykk..', '..kwwwwwwwwkywwk.',
-        '..krrrrrrrrkyrrk.', '..krrwwwwwrrkrrk.', '..krrwyyywrrrrrk.', '..krrwwwwwrrrrrk.', '..kRRRRRRRRRRRRk.', '..kwwwwwwwwwwwwk.', '...kkkkkkkkkkkk..', '.................',
-        '.................'
+        '.....................', '..kkkkkkkkk..........', '.kWWWWWWWWWk.........', '.kgwwwwwwwWk.........', '.kkkkkkkkkkk....y....',
+        '.krrrrrrrrRk..y...Y..', '.krwwwwwwrRk.Y..y....', '.krwyyywwrRk..y.....y', '.krwyYywwrRkyY.Y.kkk.', '.krwyyywwrRYyYy.kyyyk',
+        '.krwwwwwwrkkkkkkkykyk', '.krrrrrrrkyyyyyyyykyk', '.krrrrrrrRkkkykykyyyk', '.kRRRRRRRRkYkkkk.kkk.', '.kWWWWWWWWk.yY..y....',
+        '..kkkkkkkk.y..Y......', '.....................'
     ],
     boast: ['IN 58 THERE WERE', 'ONLY BUCKETS.'],
     mistakes: [['THE KEYS ARE HIS.', 'THEN HANDS OFF.'], ['WAIT FOR THE HORN.', 'A COW IS NO HORN.']], // for whoever has made some

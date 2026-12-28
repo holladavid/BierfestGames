@@ -2,7 +2,7 @@ import { view } from '../../render/view.js';
 import { box } from '../../render/woodwork.js';
 import { BURGL_LOOK, YOUTH_LOOK } from '../../shared/athlete/looks.js';
 import { drawFrontFigure } from '../../shared/athlete/front.js';
-import { drawFromBehind } from '../../shared/tent/Festzelt.js';
+import { CAST, drawBack } from '../../shared/tent/firstRow.js';
 import { drawTheHen } from '../../shared/tent/tableLife.js';
 import { drawWaldi } from '../../shared/Waldi.js';
 import { drawCan } from './can.js';
@@ -31,34 +31,20 @@ export function drawDriver(ctx, { time, hoots, hides, hop, burglDrinks, asleep =
 }
 
 // Seen from behind, in front of the trailer; more of them where the screen is wider
-const BACKS = [
-    { x: 9, hair: [7, 5, 1], shirt: [1, 2, 5] },
-    { x: 34, hair: [3, 1, 0], shirt: [5, 0, 1], braids: true },
-    { x: 57, hair: [6, 3, 0], shirt: [2, 4, 1] },
-    { x: 264, hair: [2, 1, 0], shirt: [5, 4, 1] },
-    { x: 287, hair: [7, 5, 1], shirt: [4, 1, 4], braids: true },
-    { x: 311, hair: [4, 1, 0], shirt: [1, 2, 5] }
-];
-const MORE = [
-    { hair: [5, 5, 5], shirt: [0, 3, 1] }, { hair: [7, 5, 1], shirt: [6, 3, 1], braids: true }, { hair: [2, 1, 0], shirt: [1, 3, 5] }, { hair: [6, 3, 0], shirt: [5, 1, 1] }
-];
+const BACKS = [{ x: 9, who: 'flori' }, { x: 34, who: 'vreni' }, { x: 58, who: 'kare' }, { x: 263, who: 'strolch' }, { x: 287, who: 'sunny' }, { x: 311, who: 'lugg' }];
+const MORE = ['lugg', 'sunny', 'flori', 'strolch'];
 
 /** `mood`: 'hides' (down, all of them), 'cheers', 'party' or null. */
 export function drawBacks(ctx, { time, beat, mood }) {
     const others = [];
-    for (let n = 0; n < Math.floor(view.wing / 26); n++) others.push({ x: -17 - n * 26, ...MORE[n % 4] }, { x: 337 + n * 26, ...MORE[(n + 2) % 4] });
+    for (let n = 0; n < Math.floor(view.wing / 26); n++) others.push({ x: -17 - n * 26, who: MORE[n % 4] }, { x: 337 + n * 26, who: MORE[(n + 2) % 4] });
     [...BACKS, ...others].forEach((back, i) => {
         const side = i % 2 ? 1 : -1;
         const sway = mood === 'hides' ? 0 : Math.round(Math.sin((beat / 4) * Math.PI * 2 + i * 0.2) * 1.5);
         const up = mood === 'party' ? Math.round(Math.abs(Math.sin(time * 7 + i)) * 5) : 0;
         const y = (mood === 'hides' ? 196 : 188) - up;
         const arms = mood === 'party' ? (i % 3 ? 'up' : 'clap') : mood === 'cheers' && (i + Math.floor(beat)) % 3 === 0 ? 'clap' : null;
-        drawFromBehind(ctx, { ...back, x: back.x + sway }, y, arms, { side, together: beat % 1 < 0.5 });
-        if (back.braids || mood === 'hides') return;
-        const [bx, by] = [back.x + sway, y - 12]; // the cap of the club, the wrong way round
-        box(ctx, '#000000', bx - 6, by - 3, 12, 6);
-        box(ctx, [1, 4, 1], bx - 5, by - 2, 10, 4);
-        box(ctx, [7, 6, 1], bx - 2, by, 4, 2);
+        drawBack(ctx, CAST[back.who], { x: back.x + sway, y, arms, side, together: beat % 1 < 0.5, time: time + i * 1.7, still: mood === 'hides' });
     });
 }
 

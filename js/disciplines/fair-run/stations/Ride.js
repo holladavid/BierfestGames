@@ -4,9 +4,10 @@
 // what one makes of it is different.
 import { TRICKS } from '../tricks.js';
 
-export const BAR = 0.9;         // s, three beats
-/** The bars on whose first beat the tower is there. */
-export const TOWERS = [2, 4, 6, 8, 11, 13, 14, 15];
+export const BAR = 1;           // s, three beats: so slowly that a whole tent can sway to it. The waltz has as long a breath (`wellen`)
+/** The bars on whose first beat the tower is there. The first time it comes past, at SHOWN, it is only pointed out. */
+export const SHOWN = 2;
+export const TOWERS = [4, 6, 8, 11, 13, 14, 15];
 /** When what comes up has to be swallowed; the last one comes when it has stopped already. */
 export const SURGES = [5, 9.4, 16.5];
 export const TURNS = 8.6, BACK = 10, STOPS = 15.6, ENDS = 17.4; // bars
@@ -19,7 +20,7 @@ const MISSED = 0.09;            // the tower
 const DIZZY = 0.045;            // looked, but at a cow
 const COMES_UP = 0.3;           // not swallowed
 const DRY = 0.05;               // swallowed, but there was nothing
-const STARTS = 0.18, GROWS = 0.046;     // and more a second
+const STARTS = 0.06, GROWS = 0.041;     // and more a second
 const HEAVY = 0.4;              // times what the sausage weighs
 const FULL = 0.12;              // with a bladder that presses
 const AFTER = 0.3;              // afterwards one feels a lot better
@@ -51,6 +52,7 @@ export default class Ride {
         this.spatAt = 0;        // when, for the umbrellas
         this.last = null;       // { what, at }: for the picture
         this.slips = 0;
+        this.golden = false;    // nothing missed and nothing come up
         this.over = false;
     }
 
@@ -58,6 +60,8 @@ export default class Ride {
     /** Since it goes backwards; whoever sleeps does not know which way is up, and neither does the sausage. */
     get asleep() { return this.sleepy && this.bar >= TURNS; }
     get rounds() { return roundsAt(this.bar); }
+    /** Whether there is still a heart to be won. */
+    get hopes() { return !this.slips && !this.spat; }
     /** Which way it goes, and how fast: rounds a bar. */
     get speed() { return (roundsAt(this.bar + 0.05) - roundsAt(this.bar - 0.05)) * 10; }
     /** The number of the tower that comes next or is just passing, or -1. */
@@ -94,6 +98,7 @@ export default class Ride {
         if (passes(STOPS)) news.push('stops');
         if (bar >= ENDS) {
             this.over = true;
+            this.golden = this.sleepy ? null : !this.slips && !this.spat;
             return news;
         }
         if (this.spits > 0) this.spits = Math.max(0, this.spits - dt);
@@ -120,7 +125,7 @@ export default class Ride {
             if (!this.spits) this.feels(MISSED, news);
             return;
         }
-        if (!fresh || this.spits || this.bar > STOPS || this.bar < 0.6) return;
+        if (!fresh || this.spits || this.bar > STOPS || this.bar < SHOWN + 0.5) return; // before that nobody can do anything wrong
         if (Math.abs(late) > LOOK.good) {
             this.is('cow');
             news.push('cow');

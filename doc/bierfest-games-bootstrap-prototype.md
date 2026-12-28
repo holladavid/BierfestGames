@@ -1,26 +1,26 @@
 # Bierfest Games - HTML5/JS Bootstrap-Prototyp (Atari ST Style)
 
-Dieses Dokument enthält den vollständigen, lauffähigen Quellcode für euren ersten funktionstüchtigen **Retro-Prototyp** der Bierfest Games [cite: 16]. Da HTML-Dateien im Notebook-Studio-Panel aus Sicherheitsgründen blockiert werden, haben wir den Code für euch in diesem Markdown-Dokument als kopierbare Schablone abgelegt [cite: 16].
+Dieses Dokument enthält den vollständigen, lauffähigen Quellcode für euren ersten funktionstüchtigen **Retro-Prototyp** der Bierfest Games. Da HTML-Dateien im Notebook-Studio-Panel aus Sicherheitsgründen blockiert werden, haben wir den Code für euch in diesem Markdown-Dokument als kopierbare Schablone abgelegt.
 
-Ihr könnt den untenstehenden Code-Block einfach kopieren, in Visual Studio Code als `index.html` abspeichern und direkt über einen lokalen Webserver (z. B. die VS Code-Erweiterung **Live Server** oder mittels **Vite**) im Browser starten [cite: 1421]!
+Ihr könnt den untenstehenden Code-Block einfach kopieren, in Visual Studio Code als `index.html` abspeichern und direkt über einen lokalen Webserver (z. B. die VS Code-Erweiterung **Live Server** oder mittels **Vite**) im Browser starten!
 
 ---
 
 ## 🎮 Features des Prototyps
 
 1. **Atari ST Grafik-Simulation (Shifter Chip):**
-   * Das Spiel wird intern mit der echten Low-Res-Auflösung von **320 x 200 Pixeln** gerendert und per CSS verlustfrei und gestochen scharf im Browser skaliert (`image-rendering: pixelated`) [cite: 16].
-   * Über einen softwareseitigen Shader-Effekt werden **CRT-Scanlines** emuliert (jede zweite Bildzeile wird leicht abgedunkelt) [cite: 16].
-   * Zwei sanft animierte **Copperbars** (Farbverläufe auf Zeilenebene) gleiten durch den Hintergrund und erzeugen echtes Amiga- und Atari-ST-Demoszene-Feeling [cite: 39].
+   * Das Spiel wird intern mit der echten Low-Res-Auflösung von **320 x 200 Pixeln** gerendert und per CSS verlustfrei und gestochen scharf im Browser skaliert (`image-rendering: pixelated`).
+   * Über einen softwareseitigen Shader-Effekt werden **CRT-Scanlines** emuliert (jede zweite Bildzeile wird leicht abgedunkelt).
+   * Zwei sanft animierte **Copperbars** (Farbverläufe auf Zeilenebene) gleiten durch den Hintergrund und erzeugen echtes Amiga- und Atari-ST-Demoszene-Feeling.
 
 2. **Native YM2149 Soundchip-Emulation (WebAudio):**
-   * Es werden **keine externen Sounddateien** geladen! Die Chiptunes werden mathematisch in Echtzeit im Browser über die **Web Audio API** generiert [cite: 1416].
-   * Der Synthesizer simuliert zwei YM2149-Spuren (Kanal A für Melodie, Kanal B für den Bass) mit harten, charakteristischen Rechteckschwingungen (`square` wave) [cite: 1258].
+   * Es werden **keine externen Sounddateien** geladen! Die Chiptunes werden mathematisch in Echtzeit im Browser über die **Web Audio API** generiert.
+   * Der Synthesizer simuliert zwei YM2149-Spuren (Kanal A für Melodie, Kanal B für den Bass) mit harten, charakteristischen Rechteckschwingungen (`square` wave).
    * **Der Lall-Effekt:** Wenn ihr den "DRUNK MODE" aktiviert, moduliert ein LFO (Low Frequency Oscillator) die Frequenzen und verzögert das Tempo der Noten-Sequenz sinusförmig – der Sound fängt amüsant an zu eiern, zu verzerren und zu lallen!
 
 3. **Rechtssichere Sponsoren-Parodien:**
-   * Wechselt die Sponsoren mit den Pfeiltasten (Links/Rechts) oder Touch-Gesten [cite: 14]. Euer Spieler-Profil wird sofort an die exakte, begrenzte **16-Farben-Atari-Farbpalette** des parodierten Sponsors angepasst [cite: 1457].
-   * Die Flagge wird in Pixel-Art gerendert und zeigt verballhornte Logos (Laute für *Grinness*, Asterisk für *Heineklon*, Sonne für *Jägerkleister*) [cite: 3, 4, 11].
+   * Wechselt die Sponsoren mit den Pfeiltasten (Links/Rechts) oder Touch-Gesten. Euer Spieler-Profil wird sofort an die exakte, begrenzte **16-Farben-Atari-Farbpalette** des parodierten Sponsors angepasst.
+   * Die Flagge wird in Pixel-Art gerendert und zeigt verballhornte Logos (Laute für *Grinness*, Asterisk für *Heineklon*, Sonne für *Jägerkleister*).
 
 4. **Universal Input System (Tastatur & Touch):**
    * Funktioniert auf dem PC per Tastatur (A/D oder Pfeiltasten, Leertaste) sowie auf mobilen Geräten durch unsichtbare, großflächige Touch-Zonen auf der linken und rechten Bildschirmhälfte.
@@ -29,7 +29,7 @@ Ihr könnt den untenstehenden Code-Block einfach kopieren, in Visual Studio Code
 
 ## 🛠️ Der HTML5 / JavaScript-Quellcode (`index.html`)
 
-Kopiert den folgenden Code-Block vollständig in eine Datei namens `index.html` in eurem VS-Code-Arbeitsverzeichnis [cite: 1421]:
+Kopiert den folgenden Code-Block vollständig in eine Datei namens `index.html` in eurem VS-Code-Arbeitsverzeichnis:
 
 ```html
 <!DOCTYPE html>
@@ -582,10 +582,10 @@ Kopiert den folgenden Code-Block vollständig in eine Datei namens `index.html` 
 
 ## 🚀 So startet ihr das Spiel in VS Code
 
-1. Erstellt eine neue Datei namens **`index.html`** in VS Code [cite: 1421].
+1. Erstellt eine neue Datei namens **`index.html`** in VS Code.
 2. Kopiert den obigen HTML-Code und fügt ihn dort ein.
 3. Installiert in VS Code die Erweiterung **Live Server** (von *Ritwick Dey*), falls noch nicht geschehen.
 4. Macht einen Rechtsklick auf eure `index.html` und wählt **"Open with Live Server"**.
-5. Klickt im Browser auf **"START AUDIO CHIP"** (WebAudio erfordert eine Benutzerinteraktion, bevor Sound abgespielt werden darf) [cite: 1416].
+5. Klickt im Browser auf **"START AUDIO CHIP"** (WebAudio erfordert eine Benutzerinteraktion, bevor Sound abgespielt werden darf).
 6. Nutzt die Pfeiltasten, um das Layout und die Hymne der verschiedenen Sponsoren live durchzutesten!
-7. Schaltet den **"DRUNK MODE"** an, um den genialen WebAudio Lall- und Eiereffekt in Aktion zu hören [cite: 26].
+7. Schaltet den **"DRUNK MODE"** an, um den genialen WebAudio Lall- und Eiereffekt in Aktion zu hören.

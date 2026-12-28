@@ -1,18 +1,18 @@
 # Retro Sprite Sheet & Animation Specification (Atari ST 320x200)
 
-This document establishes the binding technical specification for loading, parsing, and animating retro 2D assets (characters, props, and UI items) in *Bierfest Games*, whose graphics stay on the level of the Atari ST [cite: 39]. To guarantee absolute compatibility, all sprite sheets must be accompanied by a JSON definition file matching the industry-standard **Aseprite JSON (Hash) export format** [cite: 16].
+This document establishes the binding technical specification for loading, parsing, and animating retro 2D assets (characters, props, and UI items) in *Bierfest Games*, whose graphics stay on the level of the Atari ST. To guarantee absolute compatibility, all sprite sheets must be accompanied by a JSON definition file matching the industry-standard **Aseprite JSON (Hash) export format**.
 
 ---
 
 ## 1. Gitter- und Koordinaten-Regeln (Grid & Pivot Rules)
 
-Atari ST low-res screen space is extremely limited (**320 x 200 pixels**) [cite: 16, 39]. To preserve visual proportions and prevent render bugs, we enforce strict bounding box and anchor rules.
+Atari ST low-res screen space is extremely limited (**320 x 200 pixels**). To preserve visual proportions and prevent render bugs, we enforce strict bounding box and anchor rules.
 
 ### 1.1. Standardisierte Frame-Größen
 *   **Haupt-Charaktere (Athleten, Schiedsrichter):** **48 x 48 Pixel** (maximal 64 x 64 für extreme Posen).
     *   *Hinweis:* Ein 48-Pixel hoher Charakter nimmt fast ein Viertel des Bildschirms ein – die perfekte retro-lesbare Größe!
 *   **Items & Props (Gläser, Flaschen, Kronkorken):** **16 x 16 Pixel** oder **24 x 24 Pixel**.
-*   **UI-Elemente & Symbole:** **8 x 8 Pixel** oder **16 x 16 Pixel** (z. B. Flaggen: 48 x 24 [cite: 1457]).
+*   **UI-Elemente & Symbole:** **8 x 8 Pixel** oder **16 x 16 Pixel** (z. B. Flaggen: 48 x 24).
 
 ### 1.2. Dreh- und Angelpunkte (Pivot / Anchor Points)
 Um Versatz beim Abspielen unterschiedlicher Animationen zu vermeiden, nutzen wir vordefinierte Ankerpunkte:
@@ -81,7 +81,7 @@ Jedes Sprite-Sheet benötigt eine gleichnamige `.json`-Datei im selben Verzeichn
 1.  **`frames`**: Ein Objekt, das jeden Frame einzeln deklariert. Der Name (`bavarian_athlete_run_0.png`) dient dem Code zur Sortierung.
 2.  **`frame`**: Beschreibt die exakten Textur-Ausschneidekoordinaten (Clipping-Box) innerhalb der `.png`-Datei.
 3.  **`meta.frameTags`**: Gruppiert die Frame-Indizes in namentliche Animationen (`run`, `strike`, `triumph`). Das ermöglicht das dynamische Umschalten im JS-Code mit lesbaren Strings anstelle von Zahlenkolonnen.
-4.  **`duration`**: Bestimmt die individuelle Verweildauer des Frames in Millisekunden [cite: 36].
+4.  **`duration`**: Bestimmt die individuelle Verweildauer des Frames in Millisekunden.
 
 ---
 
@@ -212,8 +212,8 @@ class SpriteAnimator {
 
     ctx.save();
 
-    // Mathematisch exakte Positionierung unter Berücksichtigung des Atari ST Shifters [cite: 39]
-    // Wir runden Koordinaten strikt auf Ganzzahlen, um "Pixel-Bleeding" zu verhindern! [cite: 16]
+    // Mathematisch exakte Positionierung unter Berücksichtigung des Atari ST Shifters
+    // Wir runden Koordinaten strikt auf Ganzzahlen, um "Pixel-Bleeding" zu verhindern!
     const renderX = Math.floor(posX);
     const renderY = Math.floor(posY);
 
@@ -236,9 +236,9 @@ class SpriteAnimator {
 ## 4. Retro-Rendering & Performance-Optimierung
 
 ### 4.1. "Double Pixel-Bleeding" Verhindern
-Auf modernen hochauflösenden Bildschirmen führt das Subpixel-Rendering von CSS/Canvas dazu, dass pixelgenaue Kanten verschwimmen [cite: 16]. Um dies zu verhindern, gilt:
-1.  Sämtliche `X`- und `Y`-Zielkoordinaten müssen vor dem Aufruf von `drawImage` im Render-Loop mittels `Math.floor()` oder `Math.round()` in Ganzzahlen umgewandelt werden [cite: 16].
-2.  Das Canvas muss die CSS-Eigenschaft `image-rendering: pixelated` besitzen [cite: 16].
+Auf modernen hochauflösenden Bildschirmen führt das Subpixel-Rendering von CSS/Canvas dazu, dass pixelgenaue Kanten verschwimmen. Um dies zu verhindern, gilt:
+1.  Sämtliche `X`- und `Y`-Zielkoordinaten müssen vor dem Aufruf von `drawImage` im Render-Loop mittels `Math.floor()` oder `Math.round()` in Ganzzahlen umgewandelt werden.
+2.  Das Canvas muss die CSS-Eigenschaft `image-rendering: pixelated` besitzen.
 
 ### 4.2. Index-0 Transparenz (Color Keying)
 Sollte euer Grafikteam statt nativer Alpha-Kanäle (die im Atari-Zeitalter unüblich waren und Speicherplatz kosten) mit einem festen Hintergrundfarbwert (z.B. `Color Key #000000` für Schwarz oder `#FF00FF` für Magic Magenta) arbeiten, maskiert der Canvas-Renderer diesen Farbwert zur Laufzeit:
