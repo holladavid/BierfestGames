@@ -381,7 +381,7 @@ async function toastTurn(page, { shots = false } = {}) {
                 const early = run.turn === 1 && !toast.mistakes && toast.quiet > 0.5; // somebody always is
                 const wrong = run.turn === 2;
                 if (toast.does === 'LURK') wants = [early, false];
-                else if (toast.does === 'CALL' && toast.age > 0.4) wants = [toast.plan.side === (wrong ? 1 : 0), toast.plan.side === (wrong ? 0 : 1)];
+                else if (toast.does === 'CALL' && toast.age > 0.4 + toast.hops) wants = [toast.plan.side === (wrong ? 1 : 0), toast.plan.side === (wrong ? 0 : 1)];
                 else if (toast.does !== 'WRONG') { // whatever is gold, and for this guest always both thumbs
                     const { moment, custom } = toast;
                     const acts = moment && moment.age > 0.15;

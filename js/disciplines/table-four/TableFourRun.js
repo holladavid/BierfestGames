@@ -1,9 +1,10 @@
 import DisciplineRun from '../DisciplineRun.js';
 import Festzelt from '../../shared/tent/Festzelt.js';
 import * as voices from '../../shared/tent/tentSounds.js';
-import { playGold } from '../../shared/trickSounds.js';
+import * as trickSounds from '../../shared/trickSounds.js';
 import WarmUp from '../../shared/WarmUp.js';
 import { getLook } from '../../shared/athlete/looks.js';
+import { perkIdOf } from '../../shared/athlete/perks.js';
 import { whoShouts } from './company.js';
 import { ROUNDS, seating, sides, toastFor } from './evening.js';
 import { ANSWERS, TIPS, WELCOMES, hearsay } from './gossip.js';
@@ -13,6 +14,9 @@ import { TONES, drawScene } from './scene.js';
 import * as sounds from './sounds.js';
 import { ME } from './table.js';
 import Toast, { DOES, EARLY, FUMBLE } from './Toast.js';
+import * as noises from './trickNoises.js';
+import { BEATS } from './trickPoses.js';
+import { LINES, dueFor } from './tricks.js';
 
 export const PHASE = { COMES: 'COMES', RITUAL: 'RITUAL', SWAY: 'SWAY', TOAST: 'TOAST', DOWN: 'DOWN', OVER: 'OVER' };
 
@@ -29,6 +33,27 @@ const SONG = { id: 'title_waltz', bpm: 170, bar: 3, beats: 192, quieter: 0.62, l
 const SUNG = 'iiieaiaoioeuau';
 const GREETED = 1.35;           // s arm in arm at least when somebody sits down for the first time: one of them has something to say
 const TIPSTERS = 2;             // from this round on (0 is the first) those behind the bench know better
+
+const PROUD = 1.1;              // s that nothing else is put on the sign when somebody has had his big moment
+const SNORES = 1.7;             // s from one to the next
+
+// What a trick makes you hear, and when: [s after it has begun, play(synth, guest)]; and what the tent makes of it
+const { playAngel, playClang, playFart, playSmooch, playSnore, playYodel } = trickSounds;
+const plain = (play) => (synth) => play(synth); // most of them take a delay, and not a guest
+const TRICK_CUES = {
+    'regular straw': [[BEATS.up, plain(noises.playStraw)]],
+    'turbo gulp': [[0, plain(noises.playGulpAll)], [BEATS.ice * 0.8, plain(noises.playIceDown)]],
+    'charmer kiss': [[0, plain(playSmooch)], [BEATS.lands, (synth, { seat }) => noises.playSwoon(synth, (seat - ME) / 200)]],
+    'fart custom': [[0, plain(playFart)], [0.08, plain(noises.playBackIn)], [0.5, plain(noises.playYikes)]],
+    'fart push': [[0, plain(playFart)], [0.5, plain(noises.playYikes)]],
+    'sleeper nods': [[0.1, plain(playSnore)]],
+    'yodel call': [[0, plain(playYodel)]],
+    'lucky early': [[0, plain(noises.playPsst)], [0.1, plain(playAngel)]],
+    'lucky word': [[0, plain(noises.playPsst)], [0.1, plain(playAngel)]],
+    'lucky custom': [[0, plain(playAngel)], [0.12, plain(noises.playBackIn)]],
+    'liver clang': [[0, plain(playClang)], [0.06, plain(noises.playRattle)]]
+};
+const TENT = { regular: ['chant', 1.2], turbo: ['gasp', 1], charmer: ['swoon', 1.6], fart: ['nose', 1.8], yodel: ['duck', 0.9], lucky: ['gasp', 0.8], liver: ['jolt', 0.4] };
 
 /** What they think of it: if all was well, if it was another language or too early, and if the custom was missed. */
 export const SAYS = {
@@ -77,6 +102,15 @@ export default class TableFourRun extends DisciplineRun {
         this.sung = 0;           // notes so far
         this.note = null;        // ...and the last one of them
         this.coach = false;      // training: grandpa is somewhere else in the picture
+        this.perks = this.players.map(perkIdOf);
+        this.tricks = [...this.perks]; // those that are still to come: everybody has theirs once
+        this.played = this.players.map(() => ({}));
+        this.hiccups = this.players.map(() => false);
+        this.show = null;        // the last trick: { id, how, at, first, answered }
+        this.cues = [];          // [when, play(synth)]
+        this.proud = 0;          // until when the sign belongs to it
+        const { say } = this;
+        this.say = (text, seconds) => { if (this.time >= this.proud) say(text, seconds); };
         this.enter(PHASE.COMES);
     }
 
@@ -140,6 +174,7 @@ export default class TableFourRun extends DisciplineRun {
         this.swayFor = this.welcome ? GREETED : SWAYS[0] + Math.random() * (SWAYS[1] - SWAYS[0]);
         this.prompt = null;
         this.toast = null;
+        this.show = null;
         this.enter(PHASE.COMES);
     }
 
@@ -147,6 +182,7 @@ export default class TableFourRun extends DisciplineRun {
         super.animate(dt);
         this.time += dt;
         this.age += dt;
+        while (this.cues.length && this.cues[0][0] <= this.time) this.cues.shift()[1](this.synth);
         const song = this.playing && this.musicPlayer?.isPlaying && this.musicPlayer.currentTrackId === SONG.id ? this.musicPlayer : null;
         this.wasBeat = this.beat;
         if (song?.synth?.ctx) this.beat = song.getCurrentBeat();
@@ -209,7 +245,12 @@ export default class TableFourRun extends DisciplineRun {
         const { current, round, seats } = this;
         this.stopTheBand();
         const plan = toastFor({ guest: seats[round][current], round, side: this.sides[current][round] });
-        this.toast = new Toast(plan, this.player);
+        const trick = this.tricks[current];
+        this.toast = new Toast(plan, {
+            promille: this.player.promille, last: round === ROUNDS - 1, hiccups: this.hiccups[current],
+            trick: dueFor(trick, { round, vessel: plan.guest.vessel }) ? trick : null
+        });
+        this.hiccups[current] = false;
         this.shamed = false;
         this.answered = null;
         this.gulps = 0;
@@ -246,8 +287,15 @@ export default class TableFourRun extends DisciplineRun {
             sounds.playServed(synth, guest.vessel);
             if (late) sounds.playMats(synth);
             if (toast.plan.fly !== null) sounds.playBuzz(synth, toast.plan.fly);
-            if (this.round >= TIPSTERS) this.shoutFrom(hearsay(toast.plan.side), 0.55 + Math.random() * 0.25, 0.8);
-        } else if (news === 'wrong') {
+            if (this.round >= TIPSTERS && !toast.asleep && toast.trick !== 'yodel') this.shoutFrom(hearsay(toast.plan.side), 0.55 + Math.random() * 0.25, 0.8);
+            if (toast.asleep) sounds.playMumble(synth, 0.15);
+        } else if (news === 'hic') {
+            trickSounds.playHic(synth);
+            noises.playHop(synth);
+            tent.react('jolt', 0.3);
+            this.say('HIC!', 0.6);
+        } else if (news === 'trick') this.showTrick(toast.used);
+        else if (news === 'wrong') {
             this.answered = mats[toast.answer].word;
             this.woken = this.time + 1.5;
             this.whispers = true;
@@ -260,22 +308,53 @@ export default class TableFourRun extends DisciplineRun {
         } else if (news === 'beat') sounds.playBeat(synth, guest, toast.beat);
         else if (news === 'gold') {
             this.prompt = null; // "not yet" is over
-            if (!toast.custom.counts || toast.does !== DOES.CLINK) playGold(synth);
-        }
-        else if (news === 'fumble') {
+            if (!toast.custom.counts || toast.does !== DOES.CLINK) trickSounds.playGold(synth);
+        } else if (news === 'fumble') {
             sounds.playFumble(synth);
             this.say(`NOT YET! +${FUMBLE.toFixed(1)}`, 0.7);
         } else if (news === 'custom' || news === 'missed') this.judge(news === 'custom');
         else if (news === 'clink') {
             const own = getLook(this.player.look).body === 'dirndl' ? 370 : 208; // the same word, in whoever's voice it is
-            if (!toast.custom.counts) sounds.playCall(synth, { voice: guest.voice.map(([vowel, , length, pause]) => [vowel, own, Math.min(0.12, length), pause]), seat: ME }, { volume: 0.18 });
-            if (!toast.custom.counts) sounds.playClink(synth, guest.vessel, 0.13);
+            const { id } = this.show ?? {};
+            if (id === 'yodel') {
+                this.show.answered = this.time;
+                noises.playEchoes(synth);
+                this.cue(1.5, noises.playMountain);
+            } else if (id === 'sleeper') noises.playStart(synth);
+            else if (!toast.custom.counts) sounds.playCall(synth, { voice: guest.voice.map(([vowel, , length, pause]) => [vowel, own, Math.min(0.12, length), pause]), seat: ME }, { volume: 0.18 });
+            if (!toast.custom.counts && toast.used?.how !== 'clang') sounds.playClink(synth, guest.vessel, 0.13);
             tent.react('toast', 0.6);
             this.prompt = null;
             if (this.round && Math.random() < 0.5) this.shoutFrom(TIPS[guest.vessel], 0.75, 0.9);
             if (!toast.faults.wrong && toast.reacted !== null && toast.reacted < 0.6) this.say('LIKE A NATIVE!', 1);
         } else if (news === 'lifts') tent.react(null, 0);
         else if (news === 'empty') this.putDown();
+    }
+
+    /** Somebody's big moment. What it does has already happened in the Toast. */
+    showTrick({ id, how }) {
+        const { current, player, time, toast } = this;
+        const first = !this.played[current][id];
+        if (id !== 'liver') this.tricks[current] = null;
+        this.played[current][id] = 1;
+        this.show = { id, how, at: time, first, answered: null };
+        if (first) {
+            this.say(LINES[player.look], 1.5);
+            this.proud = time + PROUD;
+        }
+        const { guest } = toast.plan;
+        TRICK_CUES[`${id} ${how}`].forEach(([after, play]) => this.cue(after, (synth) => play(synth, guest)));
+        if (TENT[id]) this.tent.react(...TENT[id]);
+        if (id === 'turbo') this.hiccups[current] = true;
+        else if (id === 'fart') this.shakeTimer = 0.25;
+        else if (id === 'liver') this.thump = time;
+        else if (id === 'sleeper') this.woken = time + 1.2; // that is grandpa's job
+    }
+
+    /** Something to be heard in so many seconds. */
+    cue(after, play) {
+        this.cues.push([this.time + after, play]);
+        this.cues.sort(([a], [b]) => a - b);
     }
 
     /** The custom: kept or not. */
@@ -316,6 +395,7 @@ export default class TableFourRun extends DisciplineRun {
             this.tent.react('breath', Infinity);
         }
         if (toast.does === DOES.LURK && !this.tent.act) this.tent.react('breath', Infinity);
+        if (toast.asleep && !this.cues.length) this.cue(SNORES, (synth) => { if (this.toast?.asleep) trickSounds.playSnore(synth); });
         if (toast.does === DOES.WRONG && this.whispers && toast.age > 0.75) {
             this.whispers = false;
             sounds.playCall(this.synth, { voice: toast.plan.guest.voice, seat: guestBy(this.friend).seat }, { soft: true });
@@ -369,7 +449,7 @@ export default class TableFourRun extends DisciplineRun {
     coached() { this.coach = true; }
 
     outcome() {
-        return this.toasts.map((toasts) => {
+        return this.toasts.map((toasts, i) => {
             const value = Math.round(toasts.reduce((sum, { seconds }) => sum + seconds, 0) * 100) / 100;
             const early = toasts.reduce((sum, each) => sum + each.early, 0);
             const wrong = toasts.reduce((sum, each) => sum + each.wrong, 0);
@@ -380,6 +460,7 @@ export default class TableFourRun extends DisciplineRun {
                 mistakes: stainsOf(early + wrong + rude),
                 rating: ratingOf(value, early, wrong, rude),
                 details: early + wrong + rude ? `MIX-UPS ${early + wrong}  RUDE ${rude}` : 'AT HOME EVERYWHERE',
+                tricks: this.played[i],
                 toasts
             };
         });

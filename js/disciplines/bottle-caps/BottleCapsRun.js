@@ -1,6 +1,7 @@
 import DisciplineRun from '../DisciplineRun.js';
 import { perkIdOf } from '../../shared/athlete/perks.js';
 import Festzelt from '../../shared/tent/Festzelt.js';
+import { playHic } from '../../shared/trickSounds.js';
 import WarmUp from '../../shared/WarmUp.js';
 import * as voices from '../../shared/tent/tentSounds.js';
 import { ACTS, untilOf } from './acts.js';
@@ -10,7 +11,7 @@ import { afterStop, napsIn, whileSliding } from './moments.js';
 import { drawScene } from './scene.js';
 import * as sounds from './sounds.js';
 import Table from './Table.js';
-import { playHic, playSteelFlick, playWake } from './trickNoises.js';
+import { playSteelFlick, playWake } from './trickNoises.js';
 import { LINES, TRICKS } from './tricks.js';
 
 export const ROUNDS = 5;            // caps for everybody

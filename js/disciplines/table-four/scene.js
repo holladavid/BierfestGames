@@ -6,6 +6,7 @@ import { drawCompany, drawSpeech, drawVessels } from './company.js';
 import { guestBy } from './guests.js';
 import { ENDS, ME, drawTable, drawThings, drawn, standing } from './table.js';
 import { DOES } from './Toast.js';
+import { drawTrick, trickTalk } from './trickViews.js';
 
 const SLIDES = 0.24;            // s for a full glass from the other end of the table
 /** The top of the tuba on the stage, between Mr Tanaka and grandpa. */
@@ -73,10 +74,16 @@ function drawGaze(ctx, { last, phase, age, time }, at) {
 function drawTalk(ctx, run, at) {
     const { phase, toast, age, prompt, time } = run;
     const taken = [];
+    const said = new Set();
     const over = (id, text, how = {}) => {
         const head = id === 'tuba' ? BELL : at.get(id)?.head;
-        if (head) drawSpeech(ctx, text, head.x + 7, head.y - (id === 'tuba' ? 0 : guestBy(id)?.crown ?? (how.far ? 9 : 11)) - 1, { ...how, taken });
+        if (!head || said.has(id)) return;
+        said.add(id);
+        if (!text) return;
+        drawSpeech(ctx, text, head.x + 7, head.y - (id === 'tuba' ? 0 : guestBy(id)?.crown ?? (how.far ? 9 : 11)) - 1, { ...how, taken });
     };
+    const tricks = () => trickTalk(run).forEach(([id, text]) => over(id, text));
+    if (toast?.does !== DOES.CALL && toast?.does !== DOES.CLINK) tricks(); // it is a big moment, but gold is gold
     if (phase === 'TOAST' && toast) {
         const { does, feint, plan } = toast;
         const { guest } = plan;
@@ -87,8 +94,9 @@ function drawTalk(ctx, run, at) {
         else if (does === DOES.WRONG) {
             over('me', run.answered);
             over('opa', 'WRONG PAGE!');
-        } else if (does === DOES.CLINK) over('me', guest.word, { gold: true });
+        } else if (does === DOES.CLINK) over('me', toast.anything ? 'HOLLADIO!' : guest.word, { gold: true });
         else if (does === DOES.LOOK || (does === DOES.DRINK && guest.vessel !== 'shot' && toast.age < HINTS)) over(guest.id, guest.hint);
+        tricks();
         if (prompt && time >= prompt.from && time < prompt.until) over(prompt.who, prompt.says, { far: true });
     } else if (phase === 'SWAY' && run.welcome && age > 0.15) over(...run.welcome);
     else if (phase === 'DOWN' && run.last?.says && age < 0.95) over(run.last.guest.id, run.last.says);
@@ -120,6 +128,7 @@ export function drawScene(ctx, run) {
     drawClink(ctx, run, at);
     drawSplash(ctx, run, at);
     drawGaze(ctx, run, at);
+    drawTrick(ctx, run, at);
     if (run.phase !== 'TOAST' && run.phase !== 'OVER') drawPeeper(ctx, 160, 187, time * 1.4 + 0.6, tent.doing); // has anybody dropped a pretzel?
     if (view.left < ENDS[0]) { // the first row of the tent only goes on to both sides of the table
         ctx.save();

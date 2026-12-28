@@ -12,6 +12,7 @@ import { box } from '../../render/woodwork.js';
 //   hands    how many thumbs hold it, `skin` and `shade` of whoever they belong to
 //   beat     of the count (0 to 3)
 //   eyes     hers: [skin, iris], for the look at the end
+//   straw    somebody else is at it as well; `whole`: the ice has gone the same way as the beer
 
 const [GOLD, LIGHT, DEEP] = [[7, 5, 0], [7, 7, 3], [6, 3, 0]];
 const FOAM = [7, 7, 7];
@@ -119,6 +120,7 @@ const DRAWS = {
             box(ctx, '#000000', cx - 14, y - 1, 29, 1);
             walls(ctx, cx, y, high, half, [5, 6, 7]);
             fill(ctx, cx, y, [2, high - 3], half, { ...state, left: level, tones: [GOLD, LIGHT, DEEP], foam: FOAM });
+            if (state.whole) return;
             box(ctx, [3, 5, 6], cx - 6, y + ice, 12, 11);
             box(ctx, [5, 7, 7], cx - 5, y + ice + 1, 10, 9);
             box(ctx, '#FFFFFF', cx - 5, y + ice + 1, 5, 2);
@@ -181,6 +183,12 @@ const DRAWS = {
         if (what === 'custom' && since < 0.4) for (let i = 0; i < 4; i++) ball(Math.round(27 - (27 - surface) * Math.min(1, since * 3.4 - i * 0.12)), 1); // up it goes
         if (what === 'missed') spill(ctx, x - 14, top + 2, since, WINE[0]);
         if (gold) for (const [dx, dy] of [[9, -6], [12, 0], [8, 5]]) box(ctx, Math.floor(time * 12) % 2 ? '#FFFFFF' : [7, 6, 1], x + off(27) + dx, top + 27 + dy, 3, 1);
+        if (state.straw) for (let i = 0; i < 30; i++) { // red and white, and it gurgles
+            const [sx, sy] = [x + 16 - Math.round(i * 0.8), top - 1 + i];
+            if (sy > top + 27) break;
+            box(ctx, '#000000', sx - 1, sy, 5, 1);
+            box(ctx, sy > top + surface ? [5, 0, 2] : (i + Math.floor(time * 24)) % 7 < 3 ? WINE[1] : (i >> 1) % 2 ? [7, 2, 2] : '#FFFFFF', sx, sy, 3, 1);
+        }
         fingers(ctx, state, x - 4, top + 6, 1, { many: 2, long: 7 });
     },
     /** One mouthful. What counts is what comes after it. */

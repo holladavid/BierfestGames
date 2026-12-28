@@ -10,6 +10,7 @@ import { drawBigVessel, drawCount } from './bigVessels.js';
 import { drawTheFly } from './fly.js';
 import { drawn } from './table.js';
 import { DOES } from './Toast.js';
+import { hopOf } from './trickPoses.js';
 
 const MAT = { w: 78, h: 33, y: 152, x: [80, 162] };
 const SLATE = { x: 70, y: 189, w: 180, h: 10 };
@@ -24,6 +25,8 @@ export const LABELS = {
     shot: [['AQUAVIT', 'TINY'], ['THEN LOOK', 'AT HER']],
     masu: [['SAKE', 'IN MASU'], ['BOTH HANDS', 'LEAVE ONE', 'DROP']]
 };
+/** ...and if somebody has a trick, it is something else that belongs to it. */
+const HELP = { straw: ['DIETER', 'HAS A', 'STRAW'], gulp: ['ICE IS', 'ONLY', 'WATER'], kiss: ['NOBODY', 'MINDS', 'TONIGHT'], push: ['UP WITH', 'YOU, DOWN', 'WITH IT'] };
 const COUNT = ['MỘT', 'HAI', 'BA', 'DÔ!'];
 const LINGERS = 0.55;           // s that one still sees how it has gone
 
@@ -34,10 +37,12 @@ export const linesOf = (word) => {
     return [word.slice(0, at), word.slice(at + 1)];
 };
 
-function mat(ctx, i, { word, vessel, right }, { kind, sketch, age, letter }) {
+/** `hop` 0..1: on its way over (or under) the other one, from where that one is going to be. */
+function mat(ctx, i, { word, vessel, right }, { kind, sketch, age, letter, hop = null }) {
     const falls = Math.max(0, 1 - age / DROPS);
-    const x = MAT.x[i];
-    const y = MAT.y + Math.round(falls * falls * 26);
+    const p = hop === null ? 1 : Math.min(1, hop * 1.15);
+    const x = Math.round(MAT.x[1 - i] + (MAT.x[i] - MAT.x[1 - i]) * p * p * (3 - 2 * p));
+    const y = MAT.y + Math.round(falls * falls * 26 - Math.sin(p * Math.PI) * (i ? 30 : 9));
     drawMat(ctx, x, y, MAT.w, MAT.h, kind);
     box(ctx, '#000000', x + 3, y + 3, 9, 9); // whose thumb
     box(ctx, kind === 'go' ? [0, 5, 1] : [2, 4, 6], x + 4, y + 4, 7, 7);
@@ -61,16 +66,19 @@ function mat(ctx, i, { word, vessel, right }, { kind, sketch, age, letter }) {
     ctx.textAlign = 'left';
 }
 
-function drawMats(ctx, { phase, toast, time }) {
+function drawMats(ctx, run) {
+    const { phase, toast, time } = run;
     if (phase !== 'TOAST' || !toast) return;
     const { does, plan, age, quiet, answer } = toast;
     if (does === DOES.CLINK || does === DOES.DRINK || does === DOES.DONE) return;
     if (plan.late && does === DOES.LURK) return;
     const since = plan.late ? (does === DOES.CALL ? age : 9) : quiet + (does === DOES.LURK ? 0 : 9);
+    const hop = hopOf(run);
+    const fits = toast.anything && does === DOES.CALL ? { word: 'HOLLADIO!', vessel: null, right: true } : null;
     plan.mats.forEach((each, i) => {
         const wrong = does === DOES.WRONG;
         const kind = wrong ? (i === answer ? 'gone' : age > 0.75 && Math.floor(time * 6) % 2 ? 'go' : 'plain') : 'plain';
-        mat(ctx, i, each, { kind, sketch: plan.sketch, age: since - i * 0.05, letter: 'AB'[i] });
+        mat(ctx, i, fits ?? each, { kind: fits ? 'go' : kind, sketch: plan.sketch, age: since - i * 0.05, letter: 'AB'[i], hop });
     });
 }
 
@@ -95,12 +103,12 @@ function drawPanel(ctx, { toast, time, player }) {
         left, time: drawn(time), slosh: toast.drinks ? Math.round(Math.sin(drawn(time) * 13) * 2) / 2 : 0,
         near: toast.near, gold: Boolean(moment), mark: line?.at ?? null, beat: counted ? toast.beat : null,
         what: now?.what ?? null, since: now ? toast.clock - now.clock + (does === DOES.DONE ? toast.age : 0) : 9, kept: toast.kept,
-        hands, skin: look.skin.base, shade: look.skin.shade, own: look.hair[0], eyes: looks ? [guest.look.skin.base, [1, 4, 7], guest.look.hair[1]] : null
+        straw: toast.used?.how === 'straw' && Boolean(toast.flows), whole: toast.used?.how === 'gulp' && left < 0.55, hands, skin: look.skin.base, shade: look.skin.shade, own: look.hair[0], eyes: looks ? [guest.look.skin.base, [1, 4, 7], guest.look.hair[1]] : null
     });
     if (looks) return;
     ctx.textAlign = 'center';
     if (counted) drawCount(ctx, x + w - 34, y + 24, toast.beat, COUNT);
-    else LABELS[vessel].forEach((lines, side) => {
+    else [LABELS[vessel][0], HELP[toast.used?.how] ?? LABELS[vessel][1]].forEach((lines, side) => {
         ctx.fillStyle = side ? (golden ? '#FFFFFF' : rgb([7, 5, 2])) : rgb([7, 7, 4]);
         ctx.font = side ? '6px monospace' : 'bold 8px monospace';
         ctx.textAlign = 'center';
@@ -130,10 +138,13 @@ function drawSlate(ctx, run) {
     });
 }
 
+/** Somebody sleeps through all of it. */
+const ASLEEP = ['SLEEP', 'WELL!'];
 const label = { LURK: ['HANDS', 'OFF!'], CALL: ['THIS ONE?', 'THAT ONE?'], WRONG: ['OH...', 'OH...'], CLINK: ['CLINK!', ''], LOOK: ['', 'UP HERE!'], DONE: ['AAH!', ''] };
 
 /** What stands on the boards below the barrels while somebody drinks. */
-function drinking({ custom, hands, moment }) {
+function drinking({ custom, hands, moment, flows, used }) {
+    if (flows) return used.how === 'push' ? ['WHOOSH!', ''] : ['LOOK, NO', 'HANDS!'];
     if (moment?.up) return ['LET GO!', custom.hands === 2 ? 'LET GO!' : ''];
     if (custom.hands === 2) return hands === 2 ? ['HOLD', 'HOLD'] : ['BOTH!', 'BOTH!'];
     return ['HOLD=DRINK', moment ? 'NOW!' : ''];
@@ -157,12 +168,13 @@ export function drawHud(ctx, run, at) {
     const runsOut = moment ? moment.age / moment.lasts : 0;
     const flash = (i) => (run.pressed[i] && time - run.pressed[i] < 0.1 ? 0.2 : 0);
     const singing = run.arms;
+    const waits = plays && (toast.asleep || toast.hopping); // nothing that a thumb could do
     drawActionButtons(ctx, {
-        locked: !plays || does === DOES.LURK || does === DOES.WRONG || does === DOES.DONE,
-        lockedLabel: does === DOES.LURK ? 'HUSH' : singing ? 'SING' : 'WAIT',
+        locked: !plays || does === DOES.LURK || does === DOES.WRONG || does === DOES.DONE || waits,
+        lockedLabel: waits ? (toast.asleep ? 'ZZZ' : 'HIC!') : does === DOES.LURK ? 'HUSH' : singing ? 'SING' : 'WAIT',
         flashA: flash(0), flashB: flash(1), mobile: run.isMobile(), calls,
-        lit: { a: does === DOES.CALL || (drinks && !(does === DOES.CLINK && custom.counts)), b: does === DOES.CALL || (drinks && custom?.hands === 2) },
-        subs: does === DOES.DRINK ? drinking(toast) : does === DOES.CLINK && custom.counts ? ['', 'ON DÔ!'] : label[does] ?? (singing ? ['TRINK,', 'TRINK!'] : ['', '']),
+        lit: waits ? { a: false, b: false } : { a: does === DOES.CALL || (drinks && !(does === DOES.CLINK && custom.counts)), b: does === DOES.CALL || (drinks && custom?.hands === 2) },
+        subs: waits ? (toast.asleep ? ASLEEP : ['OOPS', '']) : does === DOES.DRINK ? drinking(toast) : does === DOES.CLINK && custom.counts ? ['', 'ON DÔ!'] : label[does] ?? (singing ? ['TRINK,', 'TRINK!'] : ['', '']),
         waiting: { a: calls[0] ? runsOut : does === DOES.DRINK ? toast.left : 0, b: calls[1] ? runsOut : 0 },
         y: 167, places: { a: Math.min(40, a), b: Math.max(280, b) }
     });

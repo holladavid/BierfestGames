@@ -1,5 +1,5 @@
 import * as voices from '../../shared/tent/tentSounds.js';
-import { playAngel, playFart, playSnore, playYodel } from '../../shared/trickSounds.js';
+import { playAngel, playFart, playHic, playSnore, playYodel } from '../../shared/trickSounds.js';
 import { blow } from './moments.js';
 import * as noises from './trickNoises.js';
 
@@ -55,7 +55,7 @@ export const ACTS = {
             [BEATS.teeters, (run) => { noises.playInhale(run.synth); run.tent.react('lean', 0.9); }],
             [BEATS.inhales, (run) => noises.playPock(run.synth)],
             [BEATS.gulp, (run) => noises.playGulp(run.synth)],
-            [BEATS.hic, (run) => { noises.playHic(run.synth); run.tent.react('jolt', 0.3); }]
+            [BEATS.hic, (run) => { playHic(run.synth); run.tent.react('jolt', 0.3); }]
         ],
         move(run, { from, to }, age) {
             const { cap } = run;

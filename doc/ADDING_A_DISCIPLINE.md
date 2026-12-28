@@ -327,7 +327,8 @@ none becomes the obvious choice (`tests/duel-balance.test.mjs` counts who wins a
 Every trick should be seen and heard when it acts, and a trick that only counts at the
 judges' desk gets a moment of its own during the turn (`flourish()` in `ChugSiphonRun.js`:
 it changes nothing and stays out of `outcome().tricks`). The pictures that several screens
-share are in `js/shared/trickArt.js`, the sounds in `js/shared/trickSounds.js`; an event
+share are in `js/shared/trickArt.js`, the sounds in `js/shared/trickSounds.js` (Xaver hiccups the
+same way wherever he is: `playHic(synth, pan)`); an event
 draws its own moments on top (`chug-siphon/effects.js`).
 
 ## 8. Sound

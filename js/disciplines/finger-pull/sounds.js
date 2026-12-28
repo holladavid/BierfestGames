@@ -177,14 +177,6 @@ export function playFire(synth) {
     for (let i = 0; i < 9; i++) synth.playTone(1480 + i * 88, now + 0.04 + i * 0.05, 0.045, 0.07, 0, 'whistle', null, 0, dry); // the kettle
 }
 
-export function playHiccup(synth, side) {
-    const now = at(synth, 0);
-    if (now === null) return;
-    const freq = side ? 660 : 523;
-    synth.playTone(freq, now, 0.045, 0.24, 0, 'lead', null, 0, dry);
-    synth.playTone(freq * 2.1, now + 0.045, 0.06, 0.24, 0, 'lead', null, 0, dry);
-}
-
 /** The whole table melts. */
 export function playAww(synth, side) {
     [[220, 0], [277, 0.03], [330, 0.05]].forEach(([pitch, after]) => shout(synth, after, { pitch: pitch * 1.25, to: pitch, length: 0.55, volume: 0.1, vowel: 'o', pan: -panOf(side) }));

@@ -1,6 +1,6 @@
 import DisciplineRun from '../DisciplineRun.js';
 import { TentHum, playOvation, playGroan } from '../../shared/tent/tentSounds.js';
-import { playGold } from '../../shared/trickSounds.js';
+import { playGold, playHic } from '../../shared/trickSounds.js';
 import { perkIdOf } from '../../shared/athlete/perks.js';
 import Head from './burgl.js';
 import { STROKES } from './Drinker.js';
@@ -200,7 +200,7 @@ export default class CanStabRun extends DisciplineRun {
     follow(dt) {
         const { round, synth, next } = this;
         round.drinkers.forEach((drinker, side) => {
-            if (drinker.hic > next.hic[side]) noises.playHic(synth, side);
+            if (drinker.hic > next.hic[side]) playHic(synth, sounds.panOf(side));
             next.hic[side] = drinker.hic;
             if (drinker.lent && !next.lent[side]) this.cues = [...this.cues, [this.age + 0.4, (s) => noises.playSip(s, side)]].sort(([a], [b]) => a - b);
             next.lent[side] = drinker.lent;

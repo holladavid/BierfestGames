@@ -10,6 +10,8 @@ import { stanceAt } from '../../shared/promille.js';
 import { GUESTS } from './guests.js';
 import { ME, OPA, TOP, drawn, floorOf, pretzel, standing } from './table.js';
 import { DOES } from './Toast.js';
+import { showOf, trickPose, witnessPose } from './trickPoses.js';
+import { drawBehindTrick } from './trickViews.js';
 
 // The people at table four. While the band plays they are one: arm in arm, to the left and to the right, and whoever sits
 // down is part of it. When it stops, they are five guests who might mean you. And in between they do what people do
@@ -20,6 +22,7 @@ const SPELL = 2.6;              // s for one of the small things they do for eac
 const HOLDS = 'giorgi';         // a horn has no feet: he never puts it down
 const LEFT_OF_ME = 'giorgi';
 const PLACES = [230, 56, 98];   // of those who wait, behind the bench, in the order in which they are taken
+const IRON = [5, 5, 6];
 const ASIDE = 30;               // px that a bubble may move away from its mouth to be read
 
 /** Which eyes look from one place on the bench to another. */
@@ -314,6 +317,7 @@ export function drawCompany(ctx, run) {
     const time = drawn(run.time);
     const at = new Map();
     drawWaiting(ctx, run, at);
+    drawBehindTrick(ctx, run, at);
     const hands = [];
     const seat = (id, look, x, { up = 0, holds, ...pose }, vessel) => {
         const always = id === HOLDS && !holds && !pose.notes;
@@ -329,7 +333,7 @@ export function drawCompany(ctx, run) {
     if (run.ritual?.acting) sit(ctx, run, seat, at, time); // whatever comes with it (Alois has a bus) goes by behind the others
     GUESTS.forEach((guest, i) => {
         if (guest.seat > ME && !at.has('me')) sit(ctx, run, seat, at, time);
-        seat(guest.id, guest.look, guest.seat, poseOf(run, guest, i), guest.vessel);
+        seat(guest.id, guest.look, guest.seat, witnessPose(run, guest, i, poseOf(run, guest, i), ME), guest.vessel);
     });
     if (run.coach) return { at, hands }; // he has got up, for once, and has something to say
     seat('opa', GRANDPA_LOOK, OPA, grandpas(run), null);
@@ -340,13 +344,14 @@ export function drawCompany(ctx, run) {
 
 function sit(ctx, run, seat, at, time) {
     const { player } = run;
-    const look = getLook(player.look);
+    const own = getLook(player.look);
+    const look = showOf(run)?.id === 'liver' ? { ...own, gloves: IRON } : own; // one can see what that hand is made of
     if (run.ritual?.acting) {
         at.set('me', run.ritual.drawFigure(ctx, ME, floorOf(look)));
         return;
     }
     const { flush, sway = 0 } = stanceAt(player.promille, time);
-    const pose = mine(run);
+    const pose = trickPose(run, mine(run));
     const comes = run.phase === 'COMES' ? Math.round(Math.max(0, 1 - run.age / 0.3) * 16) : 0;
     seat('me', look, ME, { ...pose, up: (pose.up ?? 0) - comes, flush: Math.max(flush, pose.flush ?? 0), sway: (pose.sway ?? 0) + (run.arms ? 0 : sway) }, run.toast?.plan.guest.vessel);
     drawStains(ctx, run.stains[run.current], at.get('me'));

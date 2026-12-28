@@ -458,7 +458,7 @@ export default class MassLiftRun extends DisciplineRun {
             if (!at(trick.at + 1.7 + i * 1.2)) continue;
             this.hiccupAt = this.time;
             this.mass.wave = 1.4;
-            sounds.playHiccup(this.synth);
+            trickSounds.playHic(this.synth);
         }
     }
 

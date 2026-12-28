@@ -371,7 +371,7 @@ export default class ChugSiphonRun extends DisciplineRun {
             this.hiccup = HICCUP;
             this.flowRate = 0;
             this.say('HIC! OTHER SIDE!', 0.5);
-            sounds.playHiccup(this.synth);
+            trickSounds.playHic(this.synth);
             return false;
         }
         this.waveDir = this.expectedButton === 'BUTTON_A' ? -1 : 1;

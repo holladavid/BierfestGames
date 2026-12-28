@@ -136,13 +136,6 @@ export function playStretch(synth) {
     for (let i = 0; i < 11; i++) synth.playTone(330 * 1.09 ** i, now + i * 0.035, 0.04, 0.15, 0, 'whistle', null, 0, dry);
 }
 
-export function playHiccup(synth) {
-    const now = at(synth, 0);
-    if (now === null) return;
-    synth.playTone(590, now, 0.045, 0.26, 0, 'lead', null, 0, dry);
-    synth.playTone(1180, now + 0.045, 0.06, 0.26, 0, 'lead', null, 0, dry);
-}
-
 /** Something wants to get out. */
 export function playStrain(synth) {
     const now = at(synth, 0);

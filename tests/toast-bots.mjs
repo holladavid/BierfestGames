@@ -34,7 +34,7 @@ export function thumbs(skill, dice) {
         if (now !== toast) {
             [toast, feint, moment, again] = [now, null, null, 0];
             const wrong = dice() < (now.plan.mats.some(({ vessel }) => !vessel) ? twins : mixes);
-            plan = { at: Math.max(0.24, sees[0] + bell() * sees[1]), side: wrong ? 1 - now.plan.side : now.plan.side, do: (now.custom.counts?.at(-1) ?? 0) + 0.02 + bell() * counts };
+            plan = { at: Math.max(0.24, sees[0] + bell() * sees[1]), wrong, side: 0, do: (now.custom.counts?.at(-1) ?? 0) + 0.02 + bell() * counts };
         }
         const dt = Math.max(0, now.clock - last);
         last = now.clock;
@@ -44,7 +44,12 @@ export function thumbs(skill, dice) {
             const taps = Boolean(feint && slips && now.quiet - feint.at > sees[0] * 0.7 && now.quiet - feint.at < sees[0] * 0.7 + 0.1);
             return [taps, false];
         }
-        if (now.does === DOES.CALL) return now.age >= plan.at ? [plan.side === 0, plan.side === 1] : [false, false];
+        if (now.does === DOES.CALL) {
+            if (now.asleep) return [false, false];
+            plan.side = plan.wrong ? 1 - now.plan.side : now.plan.side; // a hiccup may have changed it
+            const at = now.anything ? plan.at * 0.75 : Math.max(plan.at, now.hops + sees[0] * 0.35); // they have read it on its way
+            return now.age >= at ? [plan.side === 0, plan.side === 1] : [false, false];
+        }
         if (now.does === DOES.CLINK && now.custom.counts) return [false, now.age >= plan.do && now.age < plan.do + 0.1]; // they have heard it before
         if (now.does === DOES.DRINK || now.does === DOES.LOOK) {
             if (now.moment && now.moment !== moment?.of) moment = { of: now.moment, at: dice() < forgets ? Infinity : Math.max(0.16, gold[0] + bell() * gold[1]) };

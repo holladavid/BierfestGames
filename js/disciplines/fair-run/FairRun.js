@@ -1,5 +1,5 @@
 import DisciplineRun from '../DisciplineRun.js';
-import { playClink, playGold } from '../../shared/trickSounds.js';
+import { playClink, playGold, playHic } from '../../shared/trickSounds.js';
 import { playGasp, playGroan, playOvation, playYuck } from '../../shared/tent/tentSounds.js';
 import { perkIdOf } from '../../shared/athlete/perks.js';
 import Runner, { DOES } from './Runner.js';
@@ -164,7 +164,7 @@ export default class FairRun extends DisciplineRun {
     hear(what, rules) {
         const { runner, synth } = this;
         if (what === 'trick') this.showTrick();
-        else if (what === 'hic') jokes.playHic(synth);
+        else if (what === 'hic') playHic(synth);
         else if (what === 'heart') {
             this.award = { id: runner.hearts.at(-1), at: this.time };
             noises.playHeart(synth);

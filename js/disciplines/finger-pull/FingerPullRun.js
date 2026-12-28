@@ -1,7 +1,7 @@
 import DisciplineRun from '../DisciplineRun.js';
 import Festzelt from '../../shared/tent/Festzelt.js';
 import * as voices from '../../shared/tent/tentSounds.js';
-import { playGold } from '../../shared/trickSounds.js';
+import { playGold, playHic } from '../../shared/trickSounds.js';
 import { HOOK_CUES, HOOKS } from '../../shared/athlete/closeUp.js';
 import { getLook } from '../../shared/athlete/looks.js';
 import { perkIdOf } from '../../shared/athlete/perks.js';
@@ -302,7 +302,7 @@ export default class FingerPullRun extends DisciplineRun {
         if (what.act === 'breathe') { if (!quiet) sounds.playPuff(this.synth, i); }
         else if (what.act === 'pull') sounds.playThud(this.synth);
         else if (what.act === 'gasp') { if (!quiet) sounds.playDry(this.synth, i); }
-        else if (what.act === 'hiccup') sounds.playHiccup(this.synth, i);
+        else if (what.act === 'hiccup') playHic(this.synth, sounds.panOf(i));
         else if (what.act === 'wake') sounds.playWake(this.synth, i);
         else if (what.act === 'jerk') {
             const power = clamp((what.kilos - 50) / 50);

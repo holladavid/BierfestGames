@@ -1,6 +1,7 @@
 import { rgb } from '../../render/palette.js';
 import { COACH } from './coach.js';
 import TableFourRun from './TableFourRun.js';
+import { TRICKS, TRICK_TEXTS } from './tricks.js';
 
 /** Discipline 3: Table Four ("Zuprosten"), up to four players and five guests who all say it differently. */
 export default {
@@ -22,8 +23,8 @@ export default {
     promille: 0.3,     // five small ones
     needs: ['stamina', 'technique'],
     party: 'title_waltz',
-    tricks: {},
-    trickTexts: {},
+    tricks: TRICKS,
+    trickTexts: TRICK_TEXTS,
     judgeLines: {
         clara: {
             wild: ['FIVE OUT OF FIVE!', 'BOTH THUMBS! YES!'], happy: ['QUICK EARS!', 'WELL TIMED!'], fair: ['LISTEN. THEN DRINK.', 'GOLD MEANS NOW!'], poor: ['WAS THAT DUTCH?', 'THAT WAS A TUBA.'], awful: ['THEY WERE POLITE.', 'CHANGE THAT SHIRT!']

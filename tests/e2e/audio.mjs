@@ -56,6 +56,7 @@ async function measure([files, fading]) {
     const pull = await import('/js/disciplines/finger-pull/sounds.js');
     const caps = await import('/js/disciplines/bottle-caps/sounds.js');
     const four = await import('/js/disciplines/table-four/sounds.js');
+    const helps = await import('/js/disciplines/table-four/trickNoises.js');
     const { GUESTS } = await import('/js/disciplines/table-four/guests.js');
     const favours = await import('/js/disciplines/bottle-caps/trickNoises.js');
     const cans = await import('/js/disciplines/can-stab/sounds.js');
@@ -158,7 +159,6 @@ async function measure([files, fading]) {
         'perfect gulp': (s) => chug.playGulp(s, 6, true),
         'the rush, first': (s) => chug.playRush(s, 0),
         'the rush, last': (s) => chug.playRush(s, 11),
-        'hiccup in the rush': (s) => chug.playHiccup(s),
         'count-in oans': (s) => tent.playCountIn(s, 0),
         'count-in drei': (s) => tent.playCountIn(s, 2),
         "g'suffa": (s) => tent.playCountIn(s, 3),
@@ -176,6 +176,7 @@ async function measure([files, fading]) {
             hum.setHeat(0.72);
         },
         'heartbeat': (s) => chug.playHeartbeat(s, 0.13),
+        'hiccup, everywhere': (s) => trick.playHic(s),
         'gold: now!': (s) => trick.playGold(s, -0.5),
         'mugs clinking': (s) => trick.playClink(s),
         'slurp': (s) => trick.playSlurp(s),
@@ -246,6 +247,7 @@ async function measure([files, fading]) {
         ])),
         ...Object.fromEntries(['Rises', 'Tuba', 'Mumble', 'Fumble', 'Stop', 'Mats', 'Early', 'Wrong', 'Thump', 'Stroke'].map((name) => [`toast ${name.toLowerCase()}`, (s) => four[`play${name}`](s)])),
         ...Object.fromEntries([0, 1, 2, 3].map((beat) => [`toast: Lan counts ${beat + 1}`, (s) => four.playBeat(s, GUESTS[1], beat)])),
+        ...Object.fromEntries(Object.entries(helps).map(([name, play]) => [`toast trick: ${name.slice(4).toLowerCase()}`, (s) => play(s)])),
         'toast: six people sing': (s) => four.playSing(s, 67, 'i'),
         'toast: the fly': (s) => four.playBuzz(s, 1),
         'toast: from behind the bench': (s) => four.playShout(s, 'RIGHT!'),
@@ -260,7 +262,7 @@ async function measure([files, fading]) {
         'caps: two meet': (s) => caps.playClick(s, 0.4),
         'caps: radish': (s) => caps.playThud(s, 0.4),
         ...Object.fromEntries(['Fault', 'Hook', 'Strain', 'Thud', 'Puff', 'Dry', 'Slide', 'Sit', 'Snap', 'Catch', 'Back', 'Gulp', 'Time',
-            'Knock', 'Prost', 'Schnapps', 'Fire', 'Hiccup', 'Aww', 'Stifled', 'Yawn', 'Lock', 'Cowbell', 'Wake', 'Braces', 'Phew', 'Cards'].map((name) => [`pull ${name.toLowerCase()}`, (s) => pull[`play${name}`](s, 0)])),
+            'Knock', 'Prost', 'Schnapps', 'Fire', 'Aww', 'Stifled', 'Yawn', 'Lock', 'Cowbell', 'Wake', 'Braces', 'Phew', 'Cards'].map((name) => [`pull ${name.toLowerCase()}`, (s) => pull[`play${name}`](s, 0)])),
         // behind the tent, where everybody whispers
         ...Object.fromEntries(['Take', 'Horn', 'Moo', 'Ha', 'Phew', 'Battery', 'Cricket'].map((name) => [`cans ${name.toLowerCase()}`, (s) => cans[`play${name}`](s)])),
         ...Object.fromEntries(['Shower', 'Cough', 'Empty', 'Klonk', 'Clatter', 'Whistling'].map((name) => [`cans ${name.toLowerCase()}`, (s) => cans[`play${name}`](s, 0)])),

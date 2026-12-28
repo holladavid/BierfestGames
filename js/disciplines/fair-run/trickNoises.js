@@ -30,13 +30,6 @@ export function playInhale(synth) {
     tones(synth, now, [[0.47, 523, 0.04], [0.56, 392, 0.06], [0.64, 262, 0.1]], 'whistle', 0.2);
 }
 
-export function playHic(synth) {
-    const now = at(synth, 0);
-    if (now === null) return;
-    tones(synth, now, [[0, 620, 0.04], [0.04, 1180, 0.05]], 'whistle', 0.22);
-    noise(synth, now, 0.03, 0.2, 2000, 2);
-}
-
 /** Three beats and a breath: a cow that gallops, and the bell on top of it. */
 export function playGallop(synth, n = 0) {
     const now = at(synth, 0);
