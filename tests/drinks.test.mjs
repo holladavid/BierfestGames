@@ -18,6 +18,7 @@ import BreakScreen, { SLATE } from '../js/ui/BreakScreen.js';
 import { STAND } from '../js/ui/behindTheTent.js';
 import ScoringScreen from '../js/ui/ScoringScreen.js';
 import { hands, seeded } from './bots.mjs';
+import { SLOW } from './slow.mjs';
 
 /** Notes where everything lands on the screen, also for whoever stands on their head. */
 function recorder() {
@@ -63,7 +64,7 @@ test('whoever shares a trick has a drink of the same strength', () => {
     assert.equal(strengthOf({ look: 'traudl' }), DRINKS.traudl.strength / 2, 'an iron liver keeps half of it');
 });
 
-test('nothing of it is cut off, and no bubble hides the slate', () => {
+test('nothing of it is cut off, and no bubble hides the slate', SLOW, () => {
     for (const look of LOOKS) {
         const pictures = new Set();
         for (const t of moments(DRINKS[look.id].seconds)) {

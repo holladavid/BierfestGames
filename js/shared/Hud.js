@@ -56,7 +56,7 @@ export function drawNamePlate(ctx, player) {
  * @param {string} [state.lockedLabel] what they say instead of WAIT
  * @param {{a: boolean, b: boolean}} [state.lit] instead of `next`, where both can be wanted
  * @param {(string|null)[]} [state.calls] now or never: a word instead of the letter A or B, and the barrel turns gold
- * @param {string[]} [state.subs] what stands below A and B, up to 11 characters
+ * @param {string[]} [state.subs] what stands below A and B, up to 11 characters; an empty one has no board
  * @param {number|{a: number, b: number}} [state.waiting] 0..1: how much of a break B still needs, or each of the two
  */
 export function drawActionButtons(ctx, {
@@ -103,6 +103,8 @@ export function drawActionButtons(ctx, {
     };
     /** What it is good for just now: burnt into a little board that hangs below the barrel. */
     const drawSub = (cx, cy, sub, hot = false) => {
+        ctx.textAlign = 'left';
+        if (!sub) return; // no board without a word on it
         ctx.font = '6px monospace';
         ctx.textAlign = 'center';
         const wide = Math.max(43, textWidth(sub, ctx.font) + 6);

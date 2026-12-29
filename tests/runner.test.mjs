@@ -115,8 +115,8 @@ test('every registered discipline describes itself completely', () => {
     }
 });
 
-test('a link can ask for certain events; anything else is the whole evening', () => {
+test('a link can ask for certain events; anything else is up to the slate of the innkeeper', () => {
     assert.deepEqual(eventsFor('?event=3'), [DISCIPLINES[2]]);
     assert.deepEqual(eventsFor('?event=3,1,3'), [DISCIPLINES[2], DISCIPLINES[0]]);
-    for (const search of ['', '?event=', '?event=0', '?event=99', '?event=beer', '?x=1']) assert.equal(eventsFor(search), DISCIPLINES, search);
+    for (const search of ['', '?event=', '?event=0', '?event=99', '?event=beer', '?x=1']) assert.equal(eventsFor(search), null, search);
 });

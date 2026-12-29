@@ -55,6 +55,10 @@ export default {
     rules: [                     // 1 to 4 lines
         { text: '1. HOLD [A] = LIFT, LET GO = SINK', color: '#CCCCCC' }  // fits up to 186px (about 46 characters)
     ],
+    brief: [                     // two lines in large letters for whoever has played it before: up to 178px, in a duel 104, at a table 126
+        { text: '[A] = LIFT. STAY AT THE CORD', color: '#00FF49' }
+    ],
+    takes: 40,                   // seconds for each player, from the card to the result: the slate of the innkeeper adds them up
     metric: { label: 'HOLD', unit: 's', decimals: 1, better: 'higher' },
     record: 32,                  // world record to beat until a player does better, in the metric's unit
     mistakes: 'SPILLS',          // what the judges call them
@@ -63,6 +67,7 @@ export default {
     },
     promille: -0.1,              // what a run does to the blood: above 0 only where somebody drinks
     counts: 2,                   // optional: how often its scores count in the overall table; for a finale
+    memory: { take, give },      // optional: what all turns of an evening share, as plain data; it is on the tab (core/SavedGame.js) and comes back after an empty battery
     needs: ['strength', 'stamina', 'balance'], // what it is about, of TRAITS in shared/promille.js
     party: 'bier_her',           // optional: the song for a good result, instead of the waltz
     tricks: {},                  // optional: what the figures' tricks do here (section 7)
@@ -327,7 +332,8 @@ none becomes the obvious choice (`tests/duel-balance.test.mjs` counts who wins a
 Every trick should be seen and heard when it acts, and a trick that only counts at the
 judges' desk gets a moment of its own during the turn (`flourish()` in `ChugSiphonRun.js`:
 it changes nothing and stays out of `outcome().tricks`). The pictures that several screens
-share are in `js/shared/trickArt.js`, the sounds in `js/shared/trickSounds.js`; an event
+share are in `js/shared/trickArt.js`, the sounds in `js/shared/trickSounds.js` (Xaver hiccups the
+same way wherever he is: `playHic(synth, pan)`); an event
 draws its own moments on top (`chug-siphon/effects.js`).
 
 ## 8. Sound
@@ -337,8 +343,9 @@ Put the sounds of an event next to it (`sounds.js`) and synthesise them with
 The synth has ready-made `playSelectSFX()`, `playConfirmSFX()` and `playErrorSFX()`.
 
 A phone speaker plays little below about 400 Hz: a signal the player has to react to needs
-a high tone. Add new feedback sounds to the list in `tests/e2e/audio.mjs`, which measures
-how loud they are.
+a high tone. When a barrel turns gold, `playGold(synth, pan)` from `js/shared/trickSounds.js` rings
+on that side: it is the same in every event, so nobody has to learn it twice. Add new feedback
+sounds to the list in `tests/e2e/audio.mjs`, which measures how loud they are.
 
 ## 9. Tests
 
@@ -347,6 +354,8 @@ how loud they are.
     clock. See `tests/chug.test.mjs`: it checks the score curve, a perfect run, a poor run
     and that the frame rate makes no difference.
 *   `tests/runner.test.mjs` checks every registered description for completeness.
+*   `npm test` should be over in less than half a minute. A test that plays hundreds of evenings or paints every
+    picture gets `SLOW` from `tests/slow.mjs` as its second argument; then only `npm run test:all` and CI run it.
 *   Last of all comes the round of the [Scout Rule](./bierfest-games-programming-conventions.md#1-the-scout-rule-pfadfinder-regel): look about where you have been working, and leave one thing prettier than it was.
 *   `npm run test:e2e` clicks through the whole game in a browser. It plays each turn with
     the steps written for Chug Siphon, so a new event needs its own steps in
@@ -393,7 +402,7 @@ never let one player's fault cost the other anything.
 ## 11. A whole table
 
 With `table: 4` in the description a turn belongs to up to four players, who take turns inside the run
-(`bottle-caps/`). `Tournament` makes as few tables as possible, all of about the same size; whoever is last
+(`bottle-caps/`, `table-four/`). `Tournament` makes as few tables as possible, all of about the same size; whoever is last
 in the overall table begins, and the best table comes last. What is different for the run:
 
 *   The constructor receives `players` in the order they play. One player alone is possible.

@@ -12,8 +12,10 @@
  * 5. Every shape of screen: how much of the tent it shows, and whether the barrels work.
  * 6. Full screen: the button on Android, the card on an iPhone, the key on a computer.
  * 7. Training, by touch and by keyboard: choose, play, again, start over, enough; no record is broken.
+ * 8. The front door: no network when the beer is ordered, and every way to open a sign of the title screen.
  *
- * Env: PLAYERS=2 for a quick run, ONLY=screens for parts 5 and 6 alone, ONLY=training for part 7, SHOTS=<dir> to keep screenshots,
+ * --only=screens for parts 5, 6 and 8 alone, --only=training for part 7, --only=evening for the rest; more than one with commas.
+ * Env: PLAYERS=2 for a shorter evening, ONLY=... the same as --only, SHOTS=<dir> to keep screenshots,
  *      ALLOW_MISSING_IMAGES=1 if the binary art is not checked out.
  */
 import assert from 'node:assert/strict';
@@ -24,6 +26,8 @@ import { serve } from './serve.mjs';
 
 const PLAYERS = Number(process.env.PLAYERS || 8);
 const SHOTS = process.env.SHOTS;
+const ONLY = (process.argv.find((arg) => arg.startsWith('--only='))?.slice(7) ?? process.env.ONLY ?? '').split(',').filter(Boolean);
+const wanted = (part) => !ONLY.length || ONLY.includes(part);
 // Art with a drawn fallback in the code: nice to have, not needed to play
 const OPTIONAL_ART = [
     '/assets/gfx/background/stadium_intro.png'
@@ -79,6 +83,7 @@ async function tapStart(page) {
         const { menu, stateMachine, lobby: room } = window.app;
         const middle = (r) => [r.x + r.w / 2, r.y + r.h / 2];
         if (menu.isOpen) return middle(menu.buttonRect(menu.index));
+        if (stateMachine.currentState === 'PROGRAMME') return [160, 189];
         if (stateMachine.currentState !== 'LOBBY') return [160, 100];
         if (room.mode === 'NEXT') return [60 + 100 * room.nextChoice, 136];
         return [290, 189]; // PICK
@@ -346,6 +351,103 @@ async function capsTurn(page, { shots = false } = {}) {
         await throughJury(page);
     }
     return sums;
+}
+
+/** Table four: the thumbs stay off until somebody means it, answer, and then do what the barrels say until the glass is empty. */
+async function toastTurn(page, { shots = false } = {}) {
+    await inState(page, 'PLAYING');
+    await turnPhase(page, 'INTRO');
+    await sleep(450);
+    if (shots) await shot(page, '55_toast_rules');
+    const seats = await page.evaluate(() => window.app.tournament.activePlayers.length);
+    await tapCanvas(page, 160, 120);
+    await turnPhase(page, 'PLAYING');
+    await giveFingers(page);
+    await page.evaluate(() => {
+        const down = [false, false];
+        const press = (i, wanted) => {
+            if (down[i] === wanted) return;
+            down[i] = wanted;
+            window.finger('ab'[i], wanted ? 'pointerdown' : 'pointerup', 71 + i);
+        };
+        const seen = new Set();
+        const golden = new Set();
+        window.toasts = seen;
+        window.golden = golden;
+        const tick = () => {
+            const { run, phase } = window.app.runner;
+            if (window.app.stateMachine.currentState !== 'PLAYING' || phase === 'FINISHED') { press(0, false); press(1, false); return; }
+            const { toast } = run;
+            const busy = window.app.menu.isOpen || window.app.resumeTimer > 0;
+            let wants = [false, false];
+            if (!busy && run.phase === 'RITUAL') wants = [Math.floor(performance.now() / 120) % 2 === 0, false]; // seen it
+            else if (!busy && run.phase === 'TOAST' && toast) {
+                seen.add(toast.does);
+                const early = run.turn === 1 && !toast.mistakes && toast.quiet > 0.5; // somebody always is
+                const wrong = run.turn === 2;
+                if (toast.does === 'LURK') wants = [early, false];
+                else if (toast.does === 'CALL' && toast.age > 0.4 + toast.hops) wants = [toast.plan.side === (wrong ? 1 : 0), toast.plan.side === (wrong ? 0 : 1)];
+                else if (toast.does !== 'WRONG') { // whatever is gold, and for this guest always both thumbs
+                    const { moment, custom } = toast;
+                    const acts = moment && moment.age > 0.15;
+                    if (moment) golden.add(moment.word);
+                    wants = [toast.does === 'DRINK', toast.does === 'DRINK' && custom.hands === 2];
+                    if (acts) wants = moment.up ? [false, false] : [wants[0], true];
+                }
+            }
+            wants.forEach((want, i) => press(i, want));
+            requestAnimationFrame(tick);
+        };
+        tick();
+    });
+    const does = (what, timeout = 60000) => page.waitForFunction((want) => window.app.runner.run.phase === 'TOAST' && window.app.runner.run.toast?.does === want, what, { timeout, polling: 30 });
+    if (shots) {
+        await page.waitForFunction(() => window.app.runner.run.phase === 'SWAY');
+        assert.equal(await song(page), 'title_waltz', 'arm in arm, and no band?');
+        await shot(page, '55_toast_schunkeln');
+        await does('LURK');
+        assert.equal(await song(page), null, 'the band has not noticed');
+        await assertPictureFree(page, 'while nobody moves');
+        await shot(page, '55_toast_lurk');
+        await does('CALL');
+        await shot(page, '55_toast_call');
+        await does('DRINK');
+        await shot(page, '55_toast_drink');
+        await tapButton(page, 'btn-pause');
+        await sleep(400);
+        const clock = () => page.evaluate(() => window.app.runner.run.secondsOf(window.app.runner.run.current));
+        const before = await clock();
+        await sleep(500);
+        assert.equal(await clock(), before, 'the clock runs while paused');
+        await tapStart(page);
+        await page.waitForFunction(() => window.app.resumeTimer <= 0 && !window.app.menu.isOpen);
+        await page.waitForFunction(() => window.app.runner.run.shamed, null, { timeout: 60000, polling: 30 });
+        await shot(page, '55_toast_excuse_me');
+        await does('WRONG');
+        await shot(page, '55_toast_wrong');
+        await page.waitForFunction(() => window.app.runner.run.toast?.moment?.word === 'STOP!', null, { timeout: 200000, polling: 20 }); // everybody has two of them
+        await shot(page, '55_toast_gold');
+        await page.waitForFunction(() => window.app.runner.run.round === 4 && window.app.runner.run.toast?.does === 'CALL', null, { timeout: 240000, polling: 30 });
+        await shot(page, '55_toast_last_round');
+    }
+    await turnPhase(page, 'FINISHED', 300000);
+    await toResultCard(page);
+    if (shots) await shot(page, '55_toast_result');
+    const { times, drunk, seen, golden, kept } = await page.evaluate(() => {
+        const { runner } = window.app;
+        return { golden: [...window.golden], kept: runner.outcomes.map(({ toasts }) => toasts.filter(({ custom }) => !custom).length), times: runner.outcomes.map(({ value }) => value), drunk: runner.outcomes.map(({ toasts }) => new Set(toasts.map(({ guest }) => guest)).size), seen: [...window.toasts] };
+    });
+    assert.deepEqual(drunk, Array(seats).fill(5), 'everybody has had all five guests');
+    assert.ok(times.every((seconds) => seconds > 6 && seconds < 40), `${times}`);
+    assert.ok(seen.includes('WRONG'), 'nobody can speak Dutch by mistake');
+    assert.deepEqual(golden.sort(), ['BLUBB!', 'DÔ!', 'KORN!', 'LOOK!', 'STOP!'], 'every custom has had its moment');
+    assert.ok(Math.min(...kept) >= 3, `the thumbs do not get through to the customs: ${kept}`);
+    await tapStart(page);
+    for (let left = seats; left > 0; left -= left % 2 || 2) {
+        await page.waitForFunction((n) => { const { tournament, scoringScreen, stateMachine } = window.app; return stateMachine.currentState === 'JUDGES_SCORING' && tournament.pending?.length - tournament.judged === n && scoringScreen.timer < 1; }, left);
+        await throughJury(page);
+    }
+    return times;
 }
 
 async function throughJury(page, { shots = false } = {}) {
@@ -840,6 +942,38 @@ async function landscapeTournament(browser, base) {
     await shot(page, '04_lobby_full');
     await tapCanvas(page, 260, 136); // START!
 
+    // the slate: a short feast unless somebody wants more; the fly takes about three seconds to choose
+    await inState(page, 'PROGRAMME');
+    assert.equal(await song(page), 'funiculi', 'the tune of the desk goes on');
+    await page.waitForFunction(() => window.app.programmeScreen.sat === 2);
+    await sleep(400);
+    await assertPictureFree(page, 'slate');
+    await shot(page, '04b_slate_short');
+    const feast = () => page.evaluate(() => [window.app.programme.kind, window.app.programme.events.length]);
+    assert.deepEqual(await feast(), ['short', 3]);
+    await tapCanvas(page, 270, 189); // ASK HER AGAIN
+    assert.equal(await page.evaluate(() => window.app.programmeScreen.sat), 0);
+    await tapCanvas(page, 260, 70); // YOUR CHOICE
+    await tapCanvas(page, 293, 110); // no finale, and then it is back
+    assert.deepEqual(await feast(), ['own', 2]);
+    await sleep(300);
+    await shot(page, '04c_slate_own');
+    await tapCanvas(page, 293, 110);
+    assert.deepEqual(await feast(), ['own', 3]);
+    await tapCanvas(page, 50, 189); // SIGN-UP: somebody has come late
+    await inState(page, 'LOBBY');
+    await sleep(400);
+    await tapCanvas(page, 260, 136);
+    await inState(page, 'PROGRAMME');
+    assert.deepEqual(await feast(), ['short', 3]);
+    await sleep(600);
+    await tapCanvas(page, 160, 70); // WHOLE FEAST
+    await sleep(700);
+    await shot(page, '04d_slate_whole');
+    assert.deepEqual(await feast(), ['whole', 7]);
+    await tapStart(page);
+    log('the slate: short, whole, or what you like');
+
     for (let turn = 0; turn < PLAYERS; turn++) {
         await playTurn(page, { pauseOnce: turn === 0, shots: turn === 0 });
         log(`turn ${turn + 1}/${PLAYERS} done`);
@@ -876,10 +1010,32 @@ async function landscapeTournament(browser, base) {
     await inState(page, 'SUMMARY');
     await sleep(900);
     await shot(page, '53_lift_table');
+    await emptyBattery(page, '53');
+    await sleep(900);
     await tapCanvas(page, 40, 100); // the overall table
     await page.waitForFunction(() => window.app.standingsPage === 'overall');
     await sleep(1000);
     await shot(page, '54_overall');
+    await tapCanvas(page, 40, 100);
+
+    // Table Four: up to four at a table, and five guests who have come with the bus
+    const groups = Math.ceil(PLAYERS / 4);
+    for (let turn = 0; turn < groups; turn++) {
+        await page.waitForFunction(() => ['BREAK', 'PLAYING'].includes(window.app.stateMachine.currentState));
+        const thirsty = await page.evaluate(() => window.app.tournament.activePlayers.filter(({ drinks }) => drinks > 0).length);
+        for (let n = 0; n < thirsty; n++) await takeBreak(page, 0);
+        const group = await page.evaluate(() => window.app.tournament.turnName);
+        const times = await toastTurn(page, { shots: turn === 0 });
+        log(`Table Four ${turn + 1}/${groups}: ${group} ${times.join(' ')}`);
+    }
+    await inState(page, 'SUMMARY');
+    await sleep(900);
+    await shot(page, '55_toast_table');
+    assert.equal(await page.evaluate(() => window.app.tournament.results.length), PLAYERS);
+    await tapCanvas(page, 40, 100);
+    await page.waitForFunction(() => window.app.standingsPage === 'overall');
+    await sleep(1000);
+    await shot(page, '55_toast_overall');
     await tapCanvas(page, 40, 100);
 
     // Finger Pull: two at a time, and both have been behind the tent before
@@ -889,6 +1045,7 @@ async function landscapeTournament(browser, base) {
         await page.waitForFunction(() => ['BREAK', 'PLAYING'].includes(window.app.stateMachine.currentState));
         const thirsty = await page.evaluate(() => window.app.tournament.activePlayers.filter(({ drinks }) => drinks > 0).length);
         for (let n = 0; n < thirsty; n++) await takeBreak(page, 0);
+        if (turn === 1) await emptyBattery(page, '58');
         const pair = await page.evaluate(() => window.app.tournament.turnName);
         const wins = await duelTurn(page, { shots: turn === 0 });
         log(`Finger Pull ${turn + 1}/${duels}: ${pair} ${wins.join(':')}`);
@@ -904,7 +1061,6 @@ async function landscapeTournament(browser, base) {
     await tapCanvas(page, 40, 100);
 
     // Bottle Caps: up to four at a table, one cap each in turn
-    const groups = Math.ceil(PLAYERS / 4);
     for (let turn = 0; turn < groups; turn++) {
         await page.waitForFunction(() => ['BREAK', 'PLAYING'].includes(window.app.stateMachine.currentState));
         const thirsty = await page.evaluate(() => window.app.tournament.activePlayers.filter(({ drinks }) => drinks > 0).length);
@@ -951,6 +1107,7 @@ async function landscapeTournament(browser, base) {
         });
         if (turn === PLAYERS - 1) assert.equal(name, last, 'the leader runs last');
         for (let n = 0; n < thirsty; n++) await takeBreak(page, 0);
+        if (turn === 1) await emptyBattery(page, '79'); // the course, and the shadow of the first one
         log(`Fair Run ${turn + 1}/${PLAYERS}: ${name} ${await fairTurn(page, { shots: turn === 1, first: turn === 0 })}`);
     }
     await inState(page, 'SUMMARY');
@@ -962,8 +1119,8 @@ async function landscapeTournament(browser, base) {
     await shot(page, '79i_overall');
     await tapCanvas(page, 40, 100);
     await inState(page, 'PODIUM');
-    assert.equal(await page.evaluate(() => window.app.tournament.finishedEvents), 6);
-    log('six events, the overall table and the ceremony');
+    assert.equal(await page.evaluate(() => window.app.tournament.finishedEvents), 7);
+    log('seven events, the overall table and the ceremony');
     await sleep(1500);
     await shot(page, '13_podium_hoist');
     await sleep(4500);
@@ -980,10 +1137,16 @@ async function landscapeTournament(browser, base) {
     await inState(page, 'LOBBY');
     log('rematch asks first; a tap leaves the ceremony for the lobby');
 
-    // New tournament: sober again; skip one player, then abort
+    // New tournament: a short feast this time, sober again, and nobody has to read everything; skip one player, then abort
     await sleep(500);
     await tapCanvas(page, 260, 136);
+    await inState(page, 'PROGRAMME');
+    await sleep(600);
+    await tapStart(page);
     await inState(page, 'PLAYING');
+    assert.deepEqual(await page.evaluate(() => [window.app.tournament.events.length, window.app.runner.heading, window.app.runner.rules.rules.length]), [3, 'EVENT 1/3', 2]);
+    await sleep(300);
+    await shot(page, '16_short_card');
     assert.ok(await page.evaluate(() => window.app.lobby.players.every((p) => p.promille === 0)),
         'promille not reset for a new tournament');
     if (PLAYERS > 1) {
@@ -993,8 +1156,9 @@ async function landscapeTournament(browser, base) {
         await tapCanvas(page, 160, 108); // SKIP PLAYER
         await sleep(400);
         await tapCanvas(page, 225, 108); // SKIP
-        await inState(page, 'PLAYING');
-        assert.equal(await page.evaluate(() => window.app.tournament.index), 1);
+        // if the fly has chosen Table Four and nobody else is left for a second table, that was the whole event
+        await page.waitForFunction(() => ['BREAK', 'PLAYING'].includes(window.app.stateMachine.currentState));
+        assert.ok(await page.evaluate(() => { const { index, eventIndex } = window.app.tournament; return index + eventIndex === 1; }));
         log('skip moves on to the next player');
     }
     await sleep(500);
@@ -1019,6 +1183,32 @@ async function landscapeTournament(browser, base) {
     assert.deepEqual(await page.evaluate(() => window.app.records.entries), kept);
     log('world records are still there after a reload');
     await page.context().close();
+}
+
+/** What is on the tab, without the time it was written. */
+const tabOf = (page) => page.evaluate(() => {
+    const note = JSON.parse(localStorage.getItem('bierfest-games.tab'));
+    if (note) delete note.at;
+    return JSON.stringify(note);
+});
+
+/** In the middle of the tournament the battery is empty: the page is gone. It comes back, and everything is where it was. */
+async function emptyBattery(page, name) {
+    const [before, screen] = [await tabOf(page), await state(page)];
+    assert.notEqual(before, 'null', 'nothing has been written');
+    await page.reload();
+    await page.waitForFunction(() => window.app?.isLoaded, null, { timeout: 15000 });
+    await tapCanvas(page, 160, 100);
+    await inState(page, 'START_SCREEN'); // not the show again
+    await sleep(500);
+    await shot(page, `${name}_tab`);
+    assert.equal(await page.evaluate(() => window.app.title.choice), 'carry');
+    await tapCanvas(page, 160, 60); // anywhere
+    await inState(page, screen);
+    assert.equal(await tabOf(page), before, 'something is different');
+    assert.ok(await page.evaluate(() => window.app.lobby.players === window.app.tournament.players), 'and they are in the book again');
+    await sleep(500);
+    log(`the battery was empty: ${await page.evaluate(() => window.app.tab.players.length)} players carry on in ${screen}`);
 }
 
 // --- 2. phone, portrait ----------------------------------------------------
@@ -1082,7 +1272,23 @@ async function desktopKeyboard(browser, base) {
     await key('ArrowRight');
     await key('ArrowRight'); // ADD -> DEL -> START!
     await key('Space', 700);
+    await inState(page, 'PROGRAMME');
+    await key('ArrowRight');
+    await key('ArrowRight'); // SHORT -> WHOLE -> YOUR CHOICE
+    await key('ArrowDown');
+    await key('ArrowLeft'); // once round to the finale
+    await key('Space'); // no
+    assert.deepEqual(await page.evaluate(() => [window.app.programme.kind, window.app.programme.events.map(({ counts = 1 }) => counts)]), ['own', [1, 1]]);
+    await shot(page, '30b_desktop_slate');
+    await key('Escape'); // back to the book, and again: it is remembered
+    await inState(page, 'LOBBY');
+    await key('Space', 700);
+    await inState(page, 'PROGRAMME');
+    await key('ArrowLeft');
+    assert.deepEqual(await page.evaluate(() => [window.app.programme.kind, window.app.programme.events.length]), ['own', 2]);
+    await key('Space', 700);
     await inState(page, 'PLAYING');
+    assert.equal(await page.evaluate(() => window.app.runner.heading), 'EVENT 1/2');
     await key('Space');
     await key('Escape');
     assert.ok(await page.evaluate(() => window.app.menu.isOpen), 'Escape does not pause');
@@ -1391,7 +1597,7 @@ async function training(browser, base) {
     await inState(page, 'TRAINING');
     await sleep(700);
     await assertPictureFree(page, 'on the training screen');
-    await tapSign('mat3');
+    await tapSign('mat4');
     await tapSign('friend');
     await tapSign('look');
     await tapSign('head');
@@ -1449,8 +1655,7 @@ async function training(browser, base) {
     await desk.evaluate(() => window.app.stateMachine.transitionTo('START_SCREEN'));
     await key('t', 900);
     await inState(desk, 'TRAINING');
-    await key('ArrowRight');
-    await key('ArrowRight'); // Finger Pull
+    for (let i = 0; i < 3; i++) await key('ArrowRight'); // Finger Pull
     await key('ArrowDown');
     await key('ArrowLeft'); // the last figure
     await key('ArrowUp');
@@ -1577,23 +1782,127 @@ async function fullScreen(browser, base) {
     log('computer: [F] and the button');
 }
 
+// --- 8. the front door ------------------------------------------------------------
+async function frontDoor(browser, base) {
+    console.log('The front door');
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await context.newPage();
+    page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
+    let calls = 0;
+    await page.route('**/data/sponsors.json', (route) => (++calls <= 3 ? route.abort() : route.continue())); // in a dead spot
+    await page.goto(`${base}/index.html`);
+    await page.waitForFunction(() => window.app?.sendAgain, null, { timeout: 15000 });
+    await shot(page, '80_no_beer');
+    assert.deepEqual([calls, await page.evaluate(() => window.app.isLoaded)], [3, false], 'a feast that nobody pays for');
+    await page.keyboard.press('Space', { delay: 50 });
+    await page.waitForFunction(() => window.app.isLoaded, null, { timeout: 15000 });
+    assert.deepEqual([await state(page), await page.evaluate(() => window.app.sponsors.length)], ['BOOT', 8]);
+    log('no network: it says so, and asks again');
+
+    const title = async () => {
+        await page.evaluate(() => { window.app.stateMachine.transitionTo('START_SCREEN'); });
+        await sleep(200);
+    };
+    const click = async (vx, vy) => {
+        const { box, left, width } = await pictureOf(page);
+        await page.mouse.click(box.x + ((vx - left) / width) * box.width, box.y + (vy / 200) * box.height);
+        await sleep(200);
+    };
+    for (const [vx, vy, goal] of [[160, 152, 'LOBBY'], [160, 90, 'LOBBY'], [96, 171, 'TRAINING'], [224, 171, 'INTRO']]) {
+        await title();
+        for (let i = 0; i < 2; i++) {
+            await page.keyboard.press('ArrowRight', { delay: 50 });
+            await sleep(100);
+        }
+        assert.equal(await page.evaluate(() => window.app.title.choice), 'jukebox');
+        await click(vx, vy);
+        assert.equal(await state(page), goal, `a click at ${vx}, ${vy} while the arrow keys point at the music box`);
+    }
+    await title();
+    await page.keyboard.press('Control+KeyJ');
+    await sleep(150);
+    assert.equal(await state(page), 'START_SCREEN', 'Ctrl+J belongs to the browser');
+    await page.evaluate(() => window.app.menu.open({ title: 'A CARD', options: [{ label: 'OK', run() {} }] }));
+    await page.keyboard.press('KeyJ');
+    await sleep(150);
+    assert.equal(await state(page), 'START_SCREEN', 'behind a card nothing happens');
+    await page.evaluate(() => window.app.menu.close());
+    await page.keyboard.press('KeyJ');
+    await inState(page, 'JUKEBOX');
+    log('title screen: a click is a click, whatever the arrow keys say');
+
+    // a whole table is skipped before anybody has a score: there are other events
+    const begin = (first, second) => page.evaluate(async ([a, b]) => {
+        const { app } = window;
+        const { DISCIPLINES } = await import('/js/disciplines/registry.js');
+        app.lobby.players = ['vroni', 'xaver'].map((look, i) => ({ id: `p${i}`, name: ['ANNA', 'BEN'][i], look, sponsor: app.sponsors[i], promille: 0 }));
+        app.startTournament([DISCIPLINES[a], DISCIPLINES[b]]);
+        app.tournament.skipPlayer();
+        app.showNextTurn();
+    }, [first, second]);
+    await begin(2, 3);
+    assert.deepEqual([await state(page), await page.evaluate(() => window.app.tournament.eventNumber)], ['BREAK', 2]);
+    await page.evaluate(() => { window.app.tournament.skipPlayer(); window.app.showNextTurn(); });
+    assert.deepEqual([await state(page), await tabOf(page)], ['LOBBY', 'null'], 'nobody wants anything: then not');
+    log('nobody wants the first event: on to the next one');
+
+    // a tournament, and then somebody closes the window
+    await title();
+    assert.equal(await tabOf(page), 'null');
+    await begin(0, 1);
+    const written = await tabOf(page);
+    const closed = async () => {
+        await page.reload();
+        await page.waitForFunction(() => window.app?.isLoaded, null, { timeout: 15000 });
+        await sleep(200);
+    };
+    await closed();
+    await shot(page, '81_boot_with_tab');
+    await page.keyboard.press('Space', { delay: 50 });
+    await inState(page, 'START_SCREEN');
+    await sleep(400);
+    await shot(page, '82_title_with_tab');
+    await page.keyboard.press('KeyN'); // somebody else wants to play; that alone tears up nothing
+    await inState(page, 'LOBBY');
+    assert.deepEqual([await tabOf(page), await page.evaluate(() => window.app.lobby.players.length)], [written, 0]);
+    await title();
+    await click(110, 152);
+    await inState(page, 'PLAYING');
+    assert.deepEqual([await tabOf(page), await page.evaluate(() => window.app.runner.player.name)], [written, 'BEN']);
+    await sleep(300);
+    await page.keyboard.press('Escape'); // and now it is really over
+    await sleep(400);
+    await click(250, 108);
+    await sleep(400);
+    await shot(page, '83_closing_time');
+    await click(225, 108);
+    await inState(page, 'LOBBY');
+    assert.equal(await tabOf(page), 'null');
+    await closed();
+    await page.keyboard.press('Space', { delay: 50 });
+    await inState(page, 'INTRO');
+    log('the tab: closed in the middle, taken up again, paid');
+    await context.close();
+}
+
 const server = await serve();
 const { base } = server;
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 try {
-    if (!process.env.ONLY) {
+    if (wanted('evening')) {
         await landscapeTournament(browser, base);
         await portraitNotice(browser, base);
         await desktopKeyboard(browser, base);
         await twoEvents(browser, base);
         await allHands(browser, base);
     }
-    if (process.env.ONLY !== 'training') {
+    if (wanted('screens')) {
         await everyScreen(browser, base);
         await fullScreen(browser, base);
+        await frontDoor(browser, base);
     }
-    if (process.env.ONLY !== 'screens') await training(browser, base);
+    if (wanted('training')) await training(browser, base);
 } catch (error) {
     problems.push(error.stack || String(error));
 } finally {

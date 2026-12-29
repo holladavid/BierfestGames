@@ -21,6 +21,8 @@ import { afterwards } from '../shared/promille.js';
  * Overall table: the judges' scores of all events added up; an event may count more than once (`counts`),
  * which is what a finale is for. Equal totals go to whoever won more events.
  *
+ * Everything in the constructor is on the tab (SavedGame.js) after every turn.
+ *
  * No DOM access on purpose: tested with `npm test`.
  */
 const JURY = 2;        // results the three can judge at once
@@ -39,7 +41,12 @@ export default class Tournament {
         this.pending = null; // what is with the judges just now, one result per player of the turn
         this.judged = 0;     // how many of them have been through that
         this.waiting = [];   // who of this turn has not been behind the tent yet
+        this.ropeExplained = false;
+        this.juries = 0;     // how often the three have been seen this evening
     }
+
+    /** Where they have left off: `state` is what SavedGame.js has read. */
+    resume(state) { Object.assign(this, state); }
 
     /** New tournament: everybody starts sober. */
     begin(players, events = []) {
@@ -50,7 +57,7 @@ export default class Tournament {
         });
         this.events = [...events];
         this.ropeExplained = false;
-        this.juries = 0;     // how often the three have been seen this evening
+        this.juries = 0;
         this.restart();
     }
 
@@ -158,7 +165,7 @@ export default class Tournament {
         this.pending.forEach((result, i) => {
             const player = this.activePlayers[i];
             result.player_bac = player.promille ?? 0;
-            player.promille = afterwards(player.promille ?? 0, result.promille_added);
+            if (!player.house) player.promille = afterwards(player.promille ?? 0, result.promille_added); // the house can take it, evening after evening
         });
         if (this.pending.length > JURY) this.pending.sort((a, b) => a.calculated_score - b.calculated_score);
         return outcome;

@@ -14,9 +14,10 @@ import { WRITTEN, drawSlate, reads } from './inn/slate.js';
 
 /**
  * Rules before a turn, so whoever takes the phone knows who and what. Below them the
- * player's own trick (shared/athlete/perks.js), if it counts in this event.
+ * player's own trick (shared/athlete/perks.js), if it counts in this event. With `bests` it is the short
+ * card: two lines in large letters for somebody who has played it before, and what there is to beat.
  */
-export function drawRulesCard(ctx, { player, heading, title, rules, perk = null, mobile, blink, time = 0, houseRule = 0 }) {
+export function drawRulesCard(ctx, { player, heading, title, rules, bests = null, perk = null, mobile, blink, time = 0, houseRule = 0 }) {
     const accent = player.sponsor?.ui_accent || '#FFDB00';
     board(ctx, 30, 40, 260, 137);
     chalkDust(ctx, 30, 40, 260, 137);
@@ -36,11 +37,16 @@ export function drawRulesCard(ctx, { player, heading, title, rules, perk = null,
     ctx.font = 'bold 8px monospace';
     drawText(ctx, `${heading}: ${title}`, 42, 71, 186);
 
-    ctx.font = '7px monospace';
+    ctx.font = bests ? 'bold 8px monospace' : '7px monospace';
     rules.forEach((rule, i) => {
         ctx.fillStyle = rule.color;
-        drawText(ctx, rule.text, 42, 85 + i * 11, 186);
+        drawText(ctx, rule.text, 42, bests ? 88 + i * 13 : 85 + i * 11, bests ? 178 : 186);
     });
+    if (bests) {
+        ctx.font = '7px monospace';
+        ctx.fillStyle = '#AAAAAA';
+        drawText(ctx, `YOU KNOW THE REST. BEAT YOUR ${bests[0]}!`, 42, 118, 178);
+    }
 
     const [number, ...order] = HOUSE_RULES[houseRule % HOUSE_RULES.length];
     drawNote(ctx, 196, 135, 88, 29);
@@ -86,7 +92,7 @@ export function drawFigureFrame(ctx, x, y, w, h) {
 export const HOUSE_RULES = [
     [1, 'WHO SPILLS, LICKS.'], [4, 'NO COWS ON TABLES.'], [7, 'BURPING IS APPLAUSE.'], [9, 'A BOOT IS NO GLASS.'],
     [11, 'THE TUBA IS RIGHT.'], [12, 'NO YODELLING', 'AFTER YOU FALL OVER.'], [15, 'TEETH GET A GLASS', 'OF THEIR OWN.'], [19, 'GOATS PAY HALF.'],
-    [23, 'WHO FALLS, LIES.'], [27, 'OWN DRINKS STAY OUT.'], [28, 'WHAT CAN?'], [31, 'WATER IS FOR COWS.'], [33, 'PULL, DO NOT BITE.'], [40, 'LET GRANDPA SLEEP.'], [44, 'SING OR LEAVE.'],
+    [23, 'WHO FALLS, LIES.'], [27, 'OWN DRINKS STAY OUT.'], [28, 'WHAT CAN?'], [31, 'WATER IS FOR COWS.'], [33, 'PULL, DO NOT BITE.'], [40, 'LET GRANDPA SLEEP.'], [44, 'SING OR LEAVE.'], [47, 'A HORN HAS NO FEET.'],
     [52, 'NO DUELS BEFORE 10.'], [68, 'THE MAYOR SWEEPS.']
 ];
 

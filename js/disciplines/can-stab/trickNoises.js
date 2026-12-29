@@ -45,13 +45,6 @@ export function playImplosion(synth, side) {
     tones(synth, now, [[0.46, 392, 0.06], [0.53, 262, 0.09], [0.64, 620, 0.05]], 'whistle', 0.2, { echo: 0, pan: panOf(side) });
 }
 
-export function playHic(synth, side) {
-    const now = at(synth, 0);
-    if (now === null) return;
-    tones(synth, now, [[0, 620, 0.04], [0.04, 1180, 0.05]], 'whistle', 0.22, { echo: 0, pan: panOf(side) });
-    synth.playNoise(now, 0.03, 0.2, null, 2000, 'bandpass', 2, panOf(side));
-}
-
 /** Four hooves on four boards; she is not in a hurry, she is on her way. */
 export function playHooves(synth) {
     const now = at(synth, 0);

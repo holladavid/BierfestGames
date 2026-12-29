@@ -1,14 +1,16 @@
 {
   "name": "bierfest-games",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Turn-based beer tent party game with pixel art and sound on the level of the Atari ST",
   "main": "index.html",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "lint": "eslint --ext .js,.mjs --max-warnings 0 js tools tests",
-    "test": "node --test",
+    "test": "node --import ./tests/quick.mjs --test",
+    "test:all": "node --test",
     "test:e2e": "node tests/e2e/smoke.mjs && node tests/e2e/audio.mjs",
+    "test:screens": "node tests/e2e/smoke.mjs --only=screens,training && node tests/e2e/audio.mjs",
     "prepare": "husky install"
   },
   "keywords": [
@@ -24,6 +26,6 @@
     "eslint": "^8.50.0",
     "husky": "^8.0.3",
     "playwright": "^1.63.0",
-    "vite": "^5.0.0"
+    "vite": "^6.4.6"
   }
 }

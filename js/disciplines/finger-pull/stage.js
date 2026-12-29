@@ -9,10 +9,7 @@ export const SEATS = [104, 216];        // the middle of each stool
 export const SEAT = 15;                 // px from the floor to its top
 export const TABLE = { from: 124, to: 196, top: 136, thick: 6 };
 export const STRAP = 131;               // the height at which they pull
-export const PHASES = 12;               // drawn pictures a second
 
-/** Seconds as the sprites of the time saw them. */
-export const drawn = (seconds) => Math.floor(seconds * PHASES + 1e-6) / PHASES;
 export const part = (t, from, to) => Math.max(0, Math.min(1, (t - from) / (to - from)));
 export const ease = (p) => p * p * (3 - 2 * p);
 export const settle = (p) => 1 - (1 - p) ** 2;

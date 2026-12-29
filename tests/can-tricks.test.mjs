@@ -13,6 +13,7 @@ import { textWidth } from '../js/render/PixelFont.js';
 import { LOOKS } from '../js/shared/athlete/looks.js';
 import { PERKS } from '../js/shared/athlete/perks.js';
 import { seeded } from './bots.mjs';
+import { SLOW } from './slow.mjs';
 
 const DT = 1 / 60;
 Math.random = seeded(1961); // the same evening every time
@@ -294,7 +295,7 @@ function trailer(looks, { seed = 5, clumsy = false } = {}) {
     return { runner, run, played, go };
 }
 
-test('everybody has theirs once, the judges hear of it, and it can be painted from the first to the last picture', () => {
+test('everybody has theirs once, the judges hear of it, and it can be painted from the first to the last picture', SLOW, () => {
     const talks = [];
     LOOKS.forEach(({ id, perk }, i) => {
         const partner = LOOKS[(i + 7) % LOOKS.length];

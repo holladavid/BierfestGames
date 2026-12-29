@@ -1,14 +1,14 @@
-# Bierfest Games (`v0.8.0`)
+# Bierfest Games (`v0.9.0`)
 
 A turn-based beer tent party game inspired by the golden era of Epyx classics like *Summer Games*, *Winter Games*, and *World Games*, right in your browser. Its technical yardstick is the **Atari ST**: 320x200 pixels, 9-bit colours and a three-voice YM2149. No build step, zero external audio files, playable on **desktop (keyboard, mouse, gamepad)** and **phones/tablets (touch)**, with up to **8 players** on one screen!
 
-> **Heads-up:** `v0.8.0` is **the fine tuning**. The six events are the same, but now they say when: **gold means now**, on every barrel. There are gingerbread hearts to be won at the fair, strokes of chalk behind the tent, a wasp in the beer, real people in the first row, and a wall of old photographs to choose from. All notes: [`doc/releases/v0.8.0-release-notes.md`](./doc/releases/v0.8.0-release-notes.md).
+> **Heads-up:** `v0.9.0` is **an evening that fits**. Five passengers of the 1962 bus sit at [Table Four](#whats-working-right-now-v090) and want to be toasted, the innkeeper asks whether you stay for a quarter of an hour or for all seven events, and an empty battery no longer ends the feast: your tab is still open. All notes: [`doc/releases/v0.9.0-release-notes.md`](./doc/releases/v0.9.0-release-notes.md).
 
 > **New name:** up to `v0.4.0` the game was called *Drinking Games*. The older release notes keep that name.
 
 ---
 
-## What's Working Right Now (`v0.8.0`)
+## What's Working Right Now (`v0.9.0`)
 
 * **A Title Screen Inside a Masskrug:** liquid gold from edge to edge with foam and bubbles, the logo in Bavarian lozenges, and guests who sway to the waltz together with it.
 * **Atari ST Style Engine (`320x200`):** Double-buffered HTML5 Canvas, 9-bit RGB palette helpers, light as a change of palette, checkerboard dither, own `3x5` and `5x7` bitmap fonts, CRT scanlines drawn after upscaling at the screen's own resolution, and venetian-blind transitions between screens.
@@ -44,8 +44,10 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 * **Mobile-First Touch & Desktop Mouse Support:** Dedicated retro `A / START / B` buttons on touch devices (dynamic labels incl. `WAIT` during Chug Siphon swallowing, `LIFT` and `BREATHE` at Mass Lift), landscape layout without any buttons beside the picture: everything is tapped in it, and in the events the two barrels are out at the edges under your thumbs, a "turn your phone" notice in portrait, native mobile keyboard bar (`font-size: 16px`, no iOS zoom), multi-touch 1-frame tap latch, direct WebAudio unlock, and full desktop left-click mouse support.
 * **Interactive Bierzelt Opening Ceremony:** a small play in four acts. To *Entry of the Gladiators* the master of ceremonies marches in under a follow spot, lifts his hat to the people (he is bald) and to a lady (she curtsies). The hall claps along, the brass band *Die Blechschädel* plays the notes you hear, a waitress carries full mugs through the aisle. Then the light goes out but for the keg: a drum roll, a mallet that goes back further the better the moment is, and a tent that holds its breath. *O'zapft is*: hats fly, the lamps go on, the Tusch. And then beer or Dirndl? He cannot make up his mind, so she makes it up for him, and empties his Maß in one go. From the tapped keg on everybody links arms and sways to the waltz (Schunkeln), and now and then somebody gets up, raises the Maßkrug, shouts, drinks and has foam on the lip, at the front table and far away in the hall.
   * The regulars: one who sleeps through it all, a grandmother whose scarf gets longer and longer, feet in a tub with a duck, a Gamsbart the size of a broom, a child with a balloon, a dachshund under the *no dogs* sign who howls at the end of every phrase, two sparrows, a cow behind the canvas, a man with a snorkel in the rinsing tub, a cuckoo clock that mocks whoever misses the tap, and on wide screens a Wolpertinger that watches you.
-* **Boot Loader:** centered, TOS-style (`SYSTEM REVISION v0.8.0`), with checks (beer: cold, judges: bribed) and a 20-block bar. The title screen has three small boards to click, **`TRAINING [T]`**, **`MUSIC BOX [J]`** and **`INTRO [I]`**, which taps the first keg once more, and the announcements running past, and the waltz plays on from the intro.
+* **Boot Loader:** centered, TOS-style (`SYSTEM REVISION v0.9.0`), with checks (beer: cold, judges: bribed) and a 20-block bar. The title screen has three small boards to click, **`TRAINING [T]`**, **`MUSIC BOX [J]`** and **`INTRO [I]`**, which taps the first keg once more, and the announcements running past, and the waltz plays on from the intro.
 * **8-Player Pass-and-Play Lobby:** the sixteen figures hang on a wall of old photographs, and only the chosen one has colour; 2x4 roster with mini flags; behind the highlighted figure stands the place its story talks about, from the circus to the bus stop, moving with the music; the figure brings its name, and `RENAME` opens a German QWERTZ keyboard if wanted (up to 10 characters, umlauts, `ß` and spaces), direct canvas hitboxes, optional `START!` return menu, `CROSS OUT` with a red pencil, a way back to the title (`< TITLE` or `Esc`), live 9-bit palette swap, big waving sponsor flags, each crest a joke on the name (a grin, cloned sheep, a glued elk, a soft-boiled egg), Chorus-start looping anthem preview, and a real **8-band FFT equalizer**.
+* **A Feast That Fits the Evening:** after the sign-up the innkeeper hangs up his slate. A **short feast** (chosen unless you want something else) is two events and the finale; a fly draws them by sitting down, because she is the only one in the village who has never been bribed. The **whole feast** is everything there is, and **your choice** is whatever beer mats you put down. The slate says how long it will take with so many people. Whoever has played an event before gets a shorter rules card, with their own best to beat.
+* **Your Tab Is Still Open:** the tournament is written down after every turn, in the browser of the device that plays. An empty battery, a phone call or a closed window costs nobody more than the turn that was being played: the title screen has a beer mat with everybody on it, a stroke for every event, and whose turn it is, and `CARRY ON` goes on from there, down to who is behind the tent and which drunks are in the way at the Fair Run. The tab is torn up after the prize-giving, or with `END IT`.
 * **Event 1 — Chug Siphon (*Trichter-Exen*):** on the stage of the tent, between two maypoles, the guests' table on the left, *Die Blechschädel* on the right.
   * The tent counts in: *Oans, zwoa, drei, g'suffa!* Then `A` and `B` in turn: red is swallowing (`WAIT`), green is the moment to tap, and tapping in the red ends in coughing (`1.25s`). **You drink a song:** every gulp plays the next note of *Trink, trink, Brüderlein trink* and is as long as that note, and a long note is a big gulp.
   * The band moves to what you drink: a clean run is a whole song, a cough sends it back to the start of its line.
@@ -61,7 +63,15 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
   * **The tent gets quieter:** it starts with *Bier her!* and goes on in the minor, on tiptoe, until everybody holds their breath and counts the seconds. The heart beats faster the less strength is left. In the end the mug breaks, the tent sings the last line, and on *um!* whoever has not done well falls over.
   * The eight tricks work here too, each with pictures and sounds of its own: a neck long enough for a secret sip, lift-off by Rocket Fart, a nightcap and a padlock for the Sleep Drinker, an avalanche, an angel on the rim.
   * **Score:** `4.0` for 10 seconds, then `0.2` more per second, `10.0` from 40 s on. World record to beat: `32.0 s`.
-* **Event 3 — Finger Pull (*Fingerhakeln*), the first duel:** two players at one phone, two fingers in one leather strap, best of three.
+* **Event 3 — Table Four (*Zuprosten*), the new one:** five passengers of the 1962 bus have got off after all and sit at table four: **Hinnerk** from Hannover, **Lan**, who has a beer stall herself, **Giorgi**, who holds a horn and a speech, **Astrid**, who sings, and **Mr Tanaka**, a carpenter. Up to **four players** sit down between them in turn, five toasts each, and everybody gets every guest once.
+  * **The band plays, and everybody is arm in arm**, grandpa too, asleep. Then it stops in the middle of the song, nobody moves, and somebody lifts a hat, counts the guests or hums: **white is talk, hands off** (`+1.2 s`).
+  * **Gold is a toast.** Somebody gets up and calls *Prost!*, *Skål!*, *Kanpai!*, *Gaumarjos!* or *Một, hai, ba, dô!* Two beer mats, two words, one of them is right. The wrong one was Dutch, and the neighbour has to help.
+  * **Then hold `A` and drink** what comes over the table, and mind what belongs to it: **a golden barrel means that thumb, now.** Pour the Korn into the beer (both glasses are in one hand), clink lower than Lan on the fourth beat and let go before the ice meets the nose, let the air out of the horn three times, look Astrid in the eyes before the glass is back on the table, hold Mr Tanaka's box with both hands. The clock runs from the call to the empty glass, and what goes wrong stays on the shirt.
+  * Round by round the beer washes the pictures off the mats, the mats come late, the waltz gets a little faster, and in the end the wrong one looks almost right (*Gan bei!*). World record to beat: `12.2 s` for all five.
+  * **The house has a say, too.** A **fly** walks over the mats until somebody calls, then she sits down on grandpa's nose. The **tuba** greets the horn as a colleague, always just before Giorgi has his turn: whoever has noticed that is ready. **Grandpa** reads aloud from his phrase book of 1954 in his sleep, and either word may be the right one. And from round three on **the others shout `LEFT!` or `RIGHT!`** from behind the bench. They are right two times out of three.
+  * Everybody is greeted when they sit down (to Girgl: *That is my hat.*), and Alois has a word about the bus with each of the five. Meanwhile they break pretzels, clink with each other, sing along without the words and feed herring to grandpa.
+  * The eight tricks, each once in five toasts and by itself: **Dieter** brings a straw for the horn (*Me too!*), a turbo gullet drinks Lan's glass **ice included** and lets the two mats change places with the next hiccup, a kiss makes any guest forget the custom, a rocket fart blows the drops back into the glass (mind the candle), somebody **sleeps** through all the talk and mumbles the right word, **one yodel fits every call** and goes along the bench as an echo, an angel forgives the first mistake for a sip, and against an iron arm no glass stands a chance. *CLANG!*
+* **Event 4 — Finger Pull (*Fingerhakeln*), the first duel:** two players at one phone, two fingers in one leather strap, best of three.
   * One button each: **hold to pull** (that costs breath), **let go to breathe**, and **press afresh while the other one breathes: that is a jerk**. Whoever is pulling already lets go for a blink and pulls again. While it is possible your **barrel turns gold** and rings; each breath is good for one jerk, the sooner the harder. The accordions below the barrels are the lungs. Whoever watches the other one beats whoever hammers.
   * Both do what they always do first, side by side, then they sit down, and a picture from close up shows two fingers going into the strap.
   * **The innkeeper is the referee**, on a crate, so that he can look down on things. *Fertig... Ziagt's!* Too soon is a warning, the second time it costs the round. His Mass is the clock: five gulps, and when it is empty he has seen enough.
@@ -69,21 +79,21 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
   * **Everybody has one trick per duel**, and it comes when it hurts most: Dieter emerges from below the table and drinks what stands on it, a schnapps replaces a breath and comes out again as a flame, a heart melts the first big jerk, a cloud finds its way under the table, the Sleep Drinker is locked to the strap until somebody rings a cowbell, painted Alps rise behind a yodeller, an angel hangs on to the braces, and whoever has an iron liver holds four cards and shows nothing at all.
   * **Neighbours in the table meet**, the best two last. Whoever is left over, or alone, gets the **Smith** of the Lower Village, who only takes his little finger.
   * One jury for both: two cards from every judge, two high strikers, and each end of the rope pulls for one of the two. World record to beat: a jerk of `110.0 kg`.
-* **Event 4 — Bottle Caps (*Kronkorkenschnippen*):** the long table of the regulars, seen from its end, and up to **four players who flick one cap each in turn**, five times round.
+* **Event 5 — Bottle Caps (*Kronkorkenschnippen*):** the long table of the regulars, seen from its end, and up to **four players who flick one cap each in turn**, five times round.
   * The hand sways: hold `A`, and the **direction stays**; the longer it is held, the **further** the chalk line and the cap will go, and too long is too long. While the cap slides, `B` **blows** it a little further, as long as there is breath.
   * Beer mats are worth `3`, `5` and `8`, the **Mass below the edge** `10`. Whoever is too fast flies over it and hits somebody in the first row, and the band plays *alles ist hin*.
   * **Every cap stays where it is** and is in the way of the next one. What has been chalked up stays chalked up, even if somebody pushes it off the table; if they push it onto a better place, so much the better.
   * Before every round something new is on the table: a puddle, a radish and the arm of **grandpa**, who is asleep, somebody's **teeth**, which snap, and the **hen**, who has the right of way.
   * **Everybody has one trick**, and it comes by itself when it is worth something: Dieter turns up with his walking stick and pulls a mat to the cap, a turbo gullet breathes a lost cap back over the whole table (and has the hiccups at the next one), the hen carries a cap to a mat for love, two farts are a tailwind, a yodel makes the table shake and the cap hop over the others, an angel brings back what has been lost and holds the hand the second time. The Sleep Drinker's hand sleeps, with a nightcap on the finger, and whoever has an iron liver has an iron finger as well.
   * Five to eight players sit down at two tables, one after the other. The jury looks at two of them at a time. World record to beat: `37` of 50.
-* **Event 5 — Can Stab (*Dosenstechen*), a duel behind the tent:** cans are forbidden inside, so the **trailer of the country youth** stands in the meadow, with birches, coloured bulbs and a green tractor whose light has been on for hours. Three cans each, one button each.
+* **Event 6 — Can Stab (*Dosenstechen*), a duel behind the tent:** cans are forbidden inside, so the **trailer of the country youth** stands in the meadow, with birches, coloured bulbs and a green tractor whose light has been on for hours. Three cans each, one button each.
   * **Stab:** the can is a spirit level, and the key has to go in where the bubble is. A hole at the edge only drips. **Wait** for the horn of the tractor; the cow is not the horn. Then **hold to drink and let go to swallow**: when the cheeks are full the barrel turns to gold, and whoever lets go now gets it down in one, says "aaah!", and has a stroke of chalk on the board (two for the very last moment). With every stroke it runs a little faster, up to five. Whoever waits too long coughs, and the board is wiped. The last tap flattens the can on the forehead, and only then the clock stops.
   * **The innkeeper makes his rounds.** His shadow comes along the canvas as big as a giant, the canvas opens, the music gets loud, and everybody looks at the sky and whistles. Whoever is seen with a can is told off, and as long as that takes, **the other one can drink**. From the second can on it may be somebody harmless: the waitress, grandpa on his way to the loo, or a hare with antlers. At the last can he turns round once more in the door; as long as his moustache sticks out he has not gone.
   * The can is the gauge, and somebody has sawn it open: the beer runs to the lower end, slops back and foams, the can draws together the emptier it gets, and on top swims a **wasp** in a swimming ring. When the can is flat she has long been sitting on the next one. The cheeks are the other gauge, and one can hear them: the glugs climb a scale until it is time. When he looks, the pallet becomes a table with flowers on it, and the boots in the straw are gone.
   * After the last can: a burp, what the silo thinks of it, and the battery of the tractor.
   * Whoever is left over drinks with **Burgl**, who owns the tractor. `+0.4‰`. World record to beat: one can in `7.00 s`.
   * **Everybody's trick, once in three cans** and never in the first one: Dieter whistles from behind the bale and says the can is his, one pull empties a third of it (four hiccups), the cow stands in front of the one she loves and wants a kiss for it, a rocket start with the can at the mouth, drinking on in a nightcap while the innkeeper whispers, a yodel that makes him suspect the other one, an angel with an umbrella, a pat on the back or a flower pot, and a forehead on which cans go flat by themselves.
-* **Event 6 — The Fair Run (*Volksfestlauf*), the finale:** across the whole village fair, one after the other, the leader of the big slate last. It is midnight when one starts and **sunrise at the finish**: stalls with what they sell as big as the roof allows, a big wheel, swing boats (*HOLD YOUR BEER*), a ghost train, a wooden railway pulled by a goat, *Miss Milk: The Final*, and behind it the village and the Alps, which begin to glow. **Four stops on the way:** push past the queue at the wheat beer stand while nobody looks, and down in one without foam in the nose; three balls at the cans from behind the tent, for which one needs a calm hand, and a lap round the dung heap for every can left standing, with a goose behind; a Wiener or half a metre of sausage, too hot either way; and the high striker, which needs a racing heart. **And the wheat beer wants out again:** turn off at one of the signs (*WC 2 KM*, it has always said that), run with your knees together, find two eyes in the door (*OCCUPIED!*), and then hide behind whatever is about as high as a hat: the innkeeper's geraniums, a tuba that is lived in, the radiator of the Bulldog, or the fire of the fire brigade. Stop when somebody hums. **Last of all the chairoplane:** everything has to stay down. Look at the church tower when the two rings meet, on the first beat of the waltz (the first time round it is only pointed out), swallow three times when the barrel says `GULP!`, and then somebody finds the reverse gear, and the barrel organ plays *Über den Wellen* backwards as well. If it comes back there are umbrellas below, and one point less. Behind the line everybody drops into the grass, and the fire brigade gives **first aid: one Mass, by hose and funnel**, until the hero is on his feet again, with a tablecloth for a cape. **The finale counts double;** from five players on the course is shorter (and there are no world records on it).
+* **Event 7 — The Fair Run (*Volksfestlauf*), the finale:** across the whole village fair, one after the other, the leader of the big slate last. It is midnight when one starts and **sunrise at the finish**: stalls with what they sell as big as the roof allows, a big wheel, swing boats (*HOLD YOUR BEER*), a ghost train, a wooden railway pulled by a goat, *Miss Milk: The Final*, and behind it the village and the Alps, which begin to glow. **Four stops on the way:** push past the queue at the wheat beer stand while nobody looks, and down in one without foam in the nose; three balls at the cans from behind the tent, for which one needs a calm hand, and a lap round the dung heap for every can left standing, with a goose behind; a Wiener or half a metre of sausage, too hot either way; and the high striker, which needs a racing heart. **And the wheat beer wants out again:** turn off at one of the signs (*WC 2 KM*, it has always said that), run with your knees together, find two eyes in the door (*OCCUPIED!*), and then hide behind whatever is about as high as a hat: the innkeeper's geraniums, a tuba that is lived in, the radiator of the Bulldog, or the fire of the fire brigade. Stop when somebody hums. **Last of all the chairoplane:** everything has to stay down. Look at the church tower when the two rings meet, on the first beat of the waltz (the first time round it is only pointed out), swallow three times when the barrel says `GULP!`, and then somebody finds the reverse gear, and the barrel organ plays *Über den Wellen* backwards as well. If it comes back there are umbrellas below, and one point less. Behind the line everybody drops into the grass, and the fire brigade gives **first aid: one Mass, by hose and funnel**, until the hero is on his feet again, with a tablecloth for a cape. **The finale counts double;** from five players on the course is shorter (and there are no world records on it).
   * **Hold `A` to run, let go to trot.** Running drives up the pulse (the rim of the barrel, red cheeks, and the band plays faster); with the heart in the red comes a stitch, and that takes longer than any rest. **`B` jumps** over whatever lies there (a `B` hangs above the next one and turns green while a jump gets over it): puddles of beer, Waldi's lead, crates, a goose that is not sorry, guests who are asleep, the rope of the Lower Village. What walks (two who sing, the brass band, the cow, the tractor, grandpa) is only in the way for a while: whoever trots waits politely, whoever runs has to find the gap. A tray with five mugs goes over the head of whoever trots, and into the face of whoever runs.
   * What is in the way is new every evening and the same for everybody in it. The fastest so far runs along as a **shadow**, and at every station there is a split time. World record to beat: `84.0 s`.
   * **A gingerbread heart at every stall.** Each one takes one button and one thought, and each has one golden moment for whoever has practised: down in one just below the foam, all six cans with a ball to spare (one of them has a heart painted on it), biting on the beat, one blow for the bell, not a drop spilt, king of the chairoplane. Whoever does it is faster and wins the heart. It hangs at the corner of the stall and breaks as soon as it cannot be won any more. Six in one run is something to tell your grandchildren.
@@ -96,7 +106,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 * **The Same Tent Everywhere:** in all events inside a hen walks up and down the table (and falls over when Hias does his trick), one guest sleeps nearest to the stage, a grandmother knits, the waitress squeezes through the aisle, Waldi looks out from under the cloth, shoes tap below it, and there are notes pinned to it (*Lost: teeth, still chewing*). While nothing happens on the stage somebody calls out what he thinks of it. How much there is room for depends on the screen.
 * **World Records:** every discipline has one; Chug Siphon's starts at `9.00 s`. A run that beats it is saved at once with name, figure, result, date and time, and gets a certificate with a border of hops, which Frau Huber stamps while *Ein Prosit* plays. The record to beat is on the rules card and in a corner during play. Records are kept in the browser of the device (`localStorage`, key `bierfest-games.records`); clearing the site's data resets them.
 * **Pause, Skip, Abort:** `Esc` / `P` / the `PAUSE` button (or switching away from the game) stops the clock. From there: resume (with a short count-in), skip the player (or the duel), or abort the event. Skip, abort and rematch ask first.
-* **Tournament & Promille:** everyone starts a tournament (`START!` in the lobby) at `0.0‰` and plays every registered discipline in turn. Promille only go up where somebody drinks (Chug Siphon and Can Stab: `+0.4‰`, the wheat beer of the Fair Run: `+0.5‰`, half of it with an iron liver); holding a Mass or pulling fingers sweats out `0.1‰`, and flicking caps changes nothing. A rematch carries it on, and going back to the lobby ends the tournament.
+* **Tournament & Promille:** everyone starts a tournament at `0.0‰` and plays what is on the innkeeper's slate, one event after the other. Promille only go up where somebody drinks (Chug Siphon and Can Stab: `+0.4‰`, the wheat beer of the Fair Run: `+0.5‰`, half of it with an iron liver); holding a Mass or pulling fingers sweats out `0.1‰`, and flicking caps changes nothing. A rematch carries it on, and going back to the lobby ends the tournament.
 * **Behind the Tent:** between two events everybody can have some of what they have brought along: sixteen favourite drinks, each with a scene of its own (Sepp keeps his in a chair leg, Gretl drinks standing on her head, Gertrud goes first), enough for three times a tournament. Promille make you stronger and tougher, and worse at balance and technique; the slate shows what the next one would change for the next event. Nobody has to: one tap leads straight on.
 * **Overall Table:** with two or more disciplines, each event's table is followed by the standings (judges' scores added up, the finale twice; a tie goes to whoever won more events), and the podium honours the overall ranking.
 * **16 Figures to Choose From:** 8 Bavarians in Lederhosen and 8 in Dirndl, each an oddball with a build, a clothing colour, a face and a trademark of its own. There are barrels, beanpoles, wardrobes and half pints (who get a crate of beer to stand on when the hose hangs too high): Sepp carries his chair on his back, Hias wears a cabbage, Toni sleeps behind her shades, a goat looks over Liesl's shoulder. The whole cast: [`doc/bierfest-games-characters.md`](./doc/bierfest-games-characters.md). Picked first in the lobby, never twice; the player takes over the figure's name. Seen again at the Stammtisch, in the tables, above the judges and on the podium.
@@ -117,13 +127,17 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 | Button A / Left / Prev / Rematch | `A` or `Left Arrow` | Left half of the picture (in game) / buttons in the picture | Barrel `A` or anywhere in the left half (in game), `A` button | D-Pad Left / Button A |
 | Button B / Right / Next / Sign-Up | `D`, `B`, or `Right Arrow` | Right half of the picture (in game) / buttons in the picture | Barrel `B` or anywhere in the right half (in game), `B` button | D-Pad Right / Button B |
 | Start / Confirm / Continue | `Space` or `Enter` | Click the picture | Tap the picture, or `START` button | Start / Button X |
+| Answer and drink (Table Four) | `A` for the left mat, `D` / `B` for the right one; then hold `A`, and what a golden barrel says | Left half, right half; left half held | Left half, right half; left half held | The same |
 | Flick and blow (Bottle Caps) | Hold `A`, let go; `D` / `B` while it slides | Left half held; right half | Left half held; right half | The same |
 | Run and jump (The Fair Run) | Hold `A`; `D` / `B` | Left half held; right half | Left half held; right half | The same |
 | At its stops | `A`: push in, tip (hold), throw, bite, mallet (hold and let go); `B`: blow, half a metre, swallow. At a WC sign `B` turns off: hammer `A` to run, hold it while nobody looks. The barrels say which | Left half; right half | Left half; right half | The same |
-| Two at once (Finger Pull and Can Stab: hold; tug of war: hammer) | Any key on your half of the keyboard | Halves of the picture | Halves of the picture, or `A` and `B` | D-Pad Left / Right |
+| Two at once (Finger Pull and Can Stab: hold; tug of war: hammer) | Any key on your half of the keyboard | Halves of the picture | Halves of the picture, or `A` and `B` | D-Pad Left / Right; with two gamepads each has a side, whatever is pressed on it |
 | Pause (game & judges) | `Esc` or `P` | `PAUSE` | `PAUSE` | Select / Back |
 | Rename (Lobby, sponsor screen) | `Up Arrow` | `RENAME` | `RENAME` | D-Pad Up |
 | Back (Lobby / Training / Jukebox) | `Esc` | `< TITLE`, `< BACK` / `EXIT` | `< TITLE`, `< BACK` / `EXIT` | — |
+| What is played (the innkeeper's slate) | `Left` / `Right` for the three signs, `Down` for the beer mats, `Space` | Click a sign or a beer mat | Tap a sign or a beer mat | D-Pad / Start |
+| Carry on (Title Screen, while a tab is open) | `Space` or `C` | Click `CARRY ON` | Tap the picture | Start |
+| Sign up instead (the same) | `N` | Click `NEW SIGN-UP [N]` | Tap `NEW SIGN-UP` | D-Pad Right, Start |
 | Open training (Title Screen) | `T` | Click `TRAINING [T]` | Tap `TRAINING` | — |
 | Training: another line / change it / go | `Up`, `Down` / `Left`, `Right` / `Space` | Click a beer mat, an arrow, `TRAIN!` | Tap them | D-Pad / Start |
 | Training, after a go: again / enough | `Space` or `A` / `B` | `AGAIN!` / `ENOUGH` | Anywhere / `ENOUGH` | A / B |
@@ -145,7 +159,7 @@ See [`doc/bierfest-games-ui-ux-guidelines.md`](./doc/bierfest-games-ui-ux-guidel
 2. Start **Live Server** (configured in `.vscode/settings.json` for port **`5501`**).
 3. Open `http://127.0.0.1:5501` in your browser (or your machine's local IP with `:5501` on your phone).
 
-Add `?event=3` to the address to play only the third event, or `?event=3,1` for two of them in that order.
+Add `?event=3` to the address to play only the third event, or `?event=3,1` for two of them in that order, without being asked.
 
 ### Option 2: Vite Dev Server
 ```bash
@@ -154,23 +168,25 @@ npm run dev
 ```
 
 ### Deploying
-There is nothing to build: copy the repository folder to any static web host. It needs to be served over `http(s)://` (opening `index.html` as a file does not work).
+There is nothing to build: copy `index.html`, `manifest.webmanifest`, `assets/`, `css/`, `data/` and `js/` to any static web host. Nobody needs the rest to play. It needs to be served over `http(s)://` (opening `index.html` as a file does not work).
 
 ---
 
 ## Checks
 
 ```bash
-npm run lint       # ESLint
-npm test           # wide and full screen, judges, lobby and keyboard, simulated runs, the tent and its band, discipline runner, tournament rules, duels and tables, training, world records, sound chip and music data, figures, flags, trick balance
-npm run test:e2e   # plays a whole tournament in Chromium and checks audio levels (once before: npx playwright install chromium)
+npm run lint           # ESLint
+npm test               # all rules, screens and figures without what takes long: less than half a minute
+npm run test:all       # the same with hundreds of simulated evenings (trick balance) and every picture painted: a few minutes
+npm run test:screens   # in Chromium: every shape of screen, full screen, training, the title screen, and how loud everything is
+npm run test:e2e       # in Chromium: a whole tournament and everything above
 ```
 
-The browser test plays with 8 players on a phone screen in landscape, then looks at eight shapes of screen from tablet to 21:9 and tries the full screen. That takes about 40 minutes, because it is played in real time. `PLAYERS=2` shortens it, `ONLY=screens` does the last part alone, `SHOTS=<folder>` keeps screenshots.
+The last two need a browser once: `npx playwright install chromium`. The whole tournament has 8 players on a phone in landscape and takes about 50 minutes, because it is played in real time. `PLAYERS=2` shortens it, `node tests/e2e/smoke.mjs --only=evening` leaves out the rest, `SHOTS=<folder>` keeps screenshots.
 
 `node tests/e2e/audio.mjs` renders every track and feedback sound and prints how loud it is. After adding or changing music, run it: if a track is off, it suggests the `"gain"` to set for that track in `tools/generate_music.mjs`.
 
-CI (`.github/workflows/ci.yml`) runs all three on every push.
+CI plays `lint`, `test:all` and `test:screens` for every push (`.github/workflows/ci.yml`), and the whole evening for every version tag or on request (`evening.yml`).
 
 ---
 
@@ -186,7 +202,7 @@ How a song sounds on the chip is decided in `js/audio/YmReplayer.js` (who plays 
 
 ---
 
-## Regenerating Pixel-Art Spritesheets (Zero Dependencies)
+## Regenerating the Icons (Zero Dependencies)
 
 ```bash
 node tools/generate_app_icons.mjs       # home-screen icons
@@ -206,7 +222,7 @@ bierfest-games/
 │   ├── sponsors.json                 # 8 parody sponsors, palettes & anthem_file links
 │   └── music/
 │       ├── einzug.json               # Opening ceremony: the walk to the keg
-│       ├── title_waltz.json          # Once the keg is tapped, and title screen
+│       ├── title_waltz.json          # Once the keg is tapped, title screen, and Table Four
 │       ├── funiculi.json             # Lobby
 │       ├── bossa_noagerl.json        # Used to be the lobby's (jukebox)
 │       ├── intro_theme.json          # Drunken Sailor (jukebox, fallback)
@@ -218,17 +234,18 @@ bierfest-games/
 │       ├── cancan.json               # The Fair Run
 │       ├── wellen.json, wellen_retour.json # Its chairoplane, forwards and backwards
 │       └── anthems/                  # 8 sponsor anthems, verse and chorus
-├── assets/gfx/                       # Backgrounds & I8 spritesheets + Aseprite JSONs
-├── tools/                            # Zero-dependency Node generators: music, spritesheets, icons
+├── assets/                           # The one painting that is an image file, and the icons
+├── aseprite/                         # ...and what it was made from
+├── tools/                            # Zero-dependency Node generators: music, icons
 ├── js/
 │   ├── audio/                        # Ym2149, YmReplayer + instruments (music), MusicPlayer, ChiptuneSynth (effects)
-│   ├── core/                         # App, Tournament, Training, Records, StateMachine, GameLoop, AssetLoader, FullScreen, ErrorBanner
+│   ├── core/                         # App, Tournament, SavedGame, Programme, Training, Records, StateMachine, GameLoop, AssetLoader, fetchJson, FullScreen, ErrorBanner
 │   ├── disciplines/                  # registry, DisciplineRunner, DisciplineRun, one folder per event
 │   ├── input/                        # UnifiedInput.js
 │   ├── render/                       # AtariRenderer, view (wide screens), PixelFont + glyphs, Picture + painted, Transition, palette, light (the same things by night), raster (shadows and glow made of dots)
 │   ├── shared/                       # what every event draws and plays: athletes, judges, the tent (guests, band, voices, the morning before), training, HUD, cards, flags, particles
-│   └── ui/                           # Intro, TitleScreen, Lobby, TrainingScreen, Jukebox, Scoring, Standings, VictoryPodium, menus & buttons
-├── tests/                            # node --test unit tests, e2e/ browser run
+│   └── ui/                           # Intro, TitleScreen, Lobby, ProgrammeScreen, TrainingScreen, Jukebox, Scoring, Standings, VictoryPodium, menus & buttons
+├── tests/                            # node --test unit tests (slow.mjs marks the long ones), e2e/ browser run
 └── doc/
     ├── bierfest-games-*.md           # Specs incl. judges & UI/UX guidelines
     └── releases/                     # Release notes, PR docs & HOWTO-release.md
@@ -244,7 +261,7 @@ bierfest-games/
 * [`doc/bierfest-games-judges.md`](./doc/bierfest-games-judges.md) — Clara, Dieter & Svetlana design, animations & scoring formulas
 * [`doc/bierfest-games-ui-ux-guidelines.md`](./doc/bierfest-games-ui-ux-guidelines.md) — desktop, mouse, mobile & gamepad UX rules
 * [`doc/bierfest-games-architecture.md`](./doc/bierfest-games-architecture.md) — overall architecture & Atari ST Shifter notes
-* [`doc/bierfest-games-disciplines.md`](./doc/bierfest-games-disciplines.md) — specs of the disciplines: all six are playable, the finale included
+* [`doc/bierfest-games-disciplines.md`](./doc/bierfest-games-disciplines.md) — specs of the disciplines: all seven are playable, the finale included
 * [`doc/bierfest-games-sponsors-audio.md`](./doc/bierfest-games-sponsors-audio.md) — parody branding rules & YM2149 Lall-Effekt
 * [`doc/bierfest-games-spritesheet-rules.md`](./doc/bierfest-games-spritesheet-rules.md) — Aseprite JSON & pivot guidelines
 * [`doc/bierfest-games-programming-conventions.md`](./doc/bierfest-games-programming-conventions.md) — the **Scout Rule** (leave every place a little prettier than you found it), what an ST can and cannot do, code style & Conventional Commits
@@ -254,13 +271,12 @@ bierfest-games/
 
 ## What's Next (Roadmap)
 
-* **One or two more disciplines** before the finale
 * Whatever real evenings on real phones turn up, and what [does not quite fit in yet](./doc/bierfest-games-dorfkolorit.md#12-noch-nicht-aus-einem-guss) (the list is empty just now)
-* Event selector (`DISCIPLINE_SELECT`); until then `?event=` in the address does it
-* GitHub Pages deploy
+* GitHub Pages, and playable without a network
+* Another discipline, but only after an evening with real people
 
 ---
 
 ## License & Parody Note
 
-All sponsor names, logos, and flags are tongue-in-cheek parodies, and all melodies are in the public domain or our own (see the rights table in the audio spec). Licensed under the team's repository terms (see `package.json`).
+All sponsor names, logos, and flags are tongue-in-cheek parodies, and all melodies are in the public domain or our own (see the rights table in the audio spec). Licensed under the [MIT License](./LICENSE).

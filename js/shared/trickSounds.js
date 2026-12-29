@@ -1,11 +1,19 @@
 // The sounds of the eight tricks, synthesised on the spot. A phone speaker plays little
 // below 400 Hz, so even the low ones (fart, snore) need their rasp higher up.
+import { shout } from './tent/tentSounds.js';
 
 /** The audio time `delay` seconds from now, or null without sound. */
 export function at(synth, delay) {
     if (!synth) return null;
     synth.resume();
     return synth.ctx ? synth.ctx.currentTime + delay : null;
+}
+
+/** Gold means now, on every barrel, and it rings the same everywhere: the ears are faster than the eyes. `pan`: whose barrel. */
+export function playGold(synth, pan = 0) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    [1568, 2093].forEach((freq, i) => synth.playTone(freq, now + i * 0.03, 0.11, 0.14, 0, 'marimba', null, 0, { echo: 0, pan }));
 }
 
 /** The regular: two mugs meet, twice. */
@@ -28,6 +36,15 @@ export function playSlurp(synth, delay = 0) {
         synth.playTone(freq, now + 0.04 + i * 0.028, 0.035, 0.11, 0, 'whistle', null, 0, { echo: 0 });
     });
     synth.playNoise(now + 0.04, 0.11, 0.09, null, 1100, 'bandpass', 5);
+}
+
+/** ...and what comes of it: a hiccup is a hiccup, at every event. `pan`: where whoever has it stands. */
+export function playHic(synth, pan = 0) {
+    shout(synth, 0, { pitch: 349, to: 698, length: 0.09, volume: 0.26, vowel: 'i', pan });
+    const now = at(synth, 0.07);
+    if (now === null) return;
+    synth.playNoise(now, 0.03, 0.3, null, 1900, 'bandpass', 2, pan);
+    synth.playTone(1175, now, 0.05, 0.18, 0, 'whistle', null, 0, { echo: 0, pan });
 }
 
 /** ...and once a turn the whole bath runs out: a long gurgle that rises. */

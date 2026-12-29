@@ -3,7 +3,7 @@ import BottleCapsRun from './BottleCapsRun.js';
 import { COACH } from './coach.js';
 import { TRICKS, TRICK_TEXTS } from './tricks.js';
 
-/** Discipline 4: Bottle Caps ("Kronkorkenschnippen"), up to four at one table, one cap each in turn. */
+/** Discipline 5: Bottle Caps ("Kronkorkenschnippen"), up to four at one table, one cap each in turn. */
 export default {
     id: 'kronkorken',
     name: 'BOTTLE CAPS',
@@ -16,6 +16,11 @@ export default {
         { text: '[B] = BLOW WHILE IT SLIDES', color: rgb([7, 6, 1]) },
         { text: 'CHALKED UP IS CHALKED UP', color: rgb([7, 4, 0]) }
     ],
+    brief: [            // for whoever has played it before
+        { text: 'LONGER = FARTHER', color: '#00FF49' },
+        { text: '[B] = BLOW', color: rgb([7, 6, 1]) }
+    ],
+    takes: 40,         // s for each player, from the card to the result: for the slate of the innkeeper
     metric: { label: 'POINTS', unit: '', decimals: 0, better: 'higher' },
     record: 37,        // world record to beat, in the metric's unit, until a player does better
     mistakes: 'LOST',

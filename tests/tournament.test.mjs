@@ -132,3 +132,14 @@ test('restart plays all events again and keeps the promille', () => {
     assert.deepEqual(t.standings(), []);
     assert.equal(t.players[0].promille, 0.8);
 });
+
+test('whoever plays for the house is as sober on the tenth evening as on the first', () => {
+    const opponent = { id: 'house', name: 'BURGL', house: true, promille: 0 };
+    for (let evening = 0; evening < 10; evening++) {
+        const t = new Tournament();
+        t.begin(players().slice(0, 1), [{ id: 'cans', duel: true, opponent, promille: 0.4 }]);
+        t.recordRun(t.activePlayers.map((player) => run(player)));
+        assert.deepEqual(t.pending.map(({ player_bac: bac }) => bac), [0, 0]);
+        assert.deepEqual([t.players[0].promille, opponent.promille], [0.4, 0]);
+    }
+});

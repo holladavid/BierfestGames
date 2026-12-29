@@ -14,6 +14,7 @@ import Table, { CAP, HALF, LONG, MATS, MUG, START, THINGS, pointsAt } from '../j
 import { LOOKS } from '../js/shared/athlete/looks.js';
 import { seeded } from './bots.mjs';
 import { evening } from './caps-bots.mjs';
+import { SLOW } from './slow.mjs';
 
 const DT = 1 / 60;
 
@@ -306,7 +307,7 @@ test('the song starts with the first cap, sings "alles ist hin" when one is lost
     assert.equal(starts.filter((beat) => beat === 174).length, 1);
 });
 
-test('who is better gets more, and it does not matter who begins', () => {
+test('who is better gets more, and it does not matter who begins', SLOW, () => {
     const sums = (level) => {
         const all = [];
         for (let seed = 1; seed <= 14; seed++) all.push(evening([null, null, null, null], { levels: Array(4).fill(level), seed }).outcomes.map(({ value }) => value));
@@ -346,7 +347,7 @@ test('what is nearer is lower and bigger', () => {
     assert.deepEqual([project(HALF, LONG), project(-HALF, 0)].map(({ x, y }) => [Math.round(x), Math.round(y)]), [[260, 168], [106, 92]]);
 });
 
-test('every moment can be painted, for every figure, in whole pixels', () => {
+test('every moment can be painted, for every figure, in whole pixels', SLOW, () => {
     const paint = {
         font: '', textAlign: '', globalAlpha: 1, save() {}, restore() {}, translate(x, y) { assert.ok(Number.isInteger(x) && Number.isInteger(y)); },
         scale() {}, rotate() {}, beginPath() {}, moveTo() {}, lineTo() {}, arc() {}, fill() {}, rect() {}, clip() {}, clearRect() {}, fillText() {},

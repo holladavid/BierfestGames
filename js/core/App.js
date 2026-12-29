@@ -4,6 +4,7 @@ import UnifiedInput from '../input/UnifiedInput.js';
 import ChiptuneSynth from '../audio/ChiptuneSynth.js';
 import MusicPlayer from '../audio/MusicPlayer.js';
 import AssetLoader from './AssetLoader.js';
+import { fetchJson } from './fetchJson.js';
 import StateMachine, { STATES } from './StateMachine.js';
 import IntroAnimation from '../ui/IntroAnimation.js';
 import LobbyManager from '../ui/LobbyManager.js';
@@ -13,19 +14,22 @@ import { drawGetReady } from '../shared/Overlays.js';
 import { hitPractice } from '../shared/training/PracticeCard.js';
 import { drawEventTable, drawOverallTable, writingTime } from '../ui/Standings.js';
 import { ANNOUNCEMENTS, playAnnouncement } from '../shared/inn/announcements.js';
-import { playChalk } from '../shared/inn/sounds.js';
+import { playChalk, playDeal } from '../shared/inn/sounds.js';
 import ScoringScreen from '../ui/ScoringScreen.js';
 import VictoryPodium from '../ui/VictoryPodium.js';
 import BreakScreen from '../ui/BreakScreen.js';
 import JukeboxScreen from '../ui/JukeboxScreen.js';
 import TitleScreen from '../ui/TitleScreen.js';
 import { drawCompany, drawSquirrel } from '../ui/company.js';
+import ProgrammeScreen from '../ui/ProgrammeScreen.js';
 import TrainingScreen from '../ui/TrainingScreen.js';
 import OverlayMenu from '../ui/OverlayMenu.js';
 import { summaryButtons, PODIUM_BUTTONS, hitFooterButton } from '../shared/FooterButtons.js';
 import Tournament from './Tournament.js';
+import Programme from './Programme.js';
 import Training from './Training.js';
 import Records from './Records.js';
+import SavedGame from './SavedGame.js';
 import { reportError } from './ErrorBanner.js';
 import { drawText } from '../render/PixelFont.js';
 import Transition from '../render/Transition.js';
@@ -36,6 +40,17 @@ import { drawFullScreenTip, homeScreenCard } from '../ui/fullScreenHelp.js';
 
 /** What is to be heard from the little house while the game is paused. */
 const FROM_THE_HOUSE = ['OCCUPIED!', 'NO PAPER!!', 'WHO TOOK THE LIGHT?', 'IS IT MY TURN?', 'THERE IS A GOOSE IN HERE!'];
+
+/** For whoever only has to catch a bus. */
+const GO_ON_LATER = 'THIS WIPES THE TAB. TO GO ON LATER, JUST CLOSE THE GAME.';
+
+/** Where the tab is written, and what is on it then: the place at which they carry on (SavedGame.js). */
+const RESUMED_AT = {
+    [STATES.PLAYING]: 'turn', [STATES.BREAK]: 'turn', [STATES.JUDGES_SCORING]: 'judges', [STATES.SUMMARY]: 'standings', [STATES.PODIUM]: 'ceremony'
+};
+
+/** A letter on its own: with Ctrl or Cmd it belongs to the browser. */
+const isPlain = (e) => !e.ctrlKey && !e.metaKey && !e.altKey;
 
 /** localStorage, or null where the browser refuses it (private mode, blocked site data). */
 function browserStorage() {
@@ -51,7 +66,7 @@ function browserStorage() {
  */
 class App {
     constructor() {
-        this.version = "v0.8.0";
+        this.version = "v0.9.0";
         this.renderer = new AtariRenderer('atari-canvas');
         this.input = new UnifiedInput();
         this.synth = new ChiptuneSynth();
@@ -66,17 +81,23 @@ class App {
             if (previous === STATES.PLAYING) this.runner.leave();
             if (previous === STATES.BREAK) this.musicPlayer.stop();
             if (previous === STATES.TRAINING) this.trainingScreen.leave();
+            if (previous === STATES.PROGRAMME) this.programmeScreen.leave();
             if (previous === STATES.JUDGES_SCORING) this.scoringScreen.leave();
             if (next !== STATES.INTRO) this.transition.start(); // the intro has blinds of its own
+            if (RESUMED_AT[next] && !this.training.active) this.savedGame.save(this.tournament, RESUMED_AT[next]);
         };
         this.tournament = new Tournament();
         this.records = new Records(browserStorage());
         this.training = new Training(DISCIPLINES, browserStorage());
+        this.programme = new Programme(DISCIPLINES, browserStorage());
+        this.savedGame = new SavedGame({ storage: browserStorage(), disciplines: DISCIPLINES, sponsors: () => this.sponsors });
+        this.tab = null;         // what the title screen says of it: SavedGame.peek()
         this.menu = new OverlayMenu(this.renderer, this.synth, this.input);
         this.resumeTimer = 0; // short "get ready" after closing the pause menu
 
         // Boot & Loading State Variables
         this.isLoaded = false;
+        this.sendAgain = null;   // while nobody is there who pays for it: the way to try once more
         this.blinkTimer = 0;
 
         this.title = new TitleScreen({
@@ -88,6 +109,7 @@ class App {
 
         this.btnMute = document.getElementById('btn-mute');
         this.initMuteControl();
+        this.initTitleShortcuts();
         this.btnPause = document.getElementById('btn-pause');
         this.initPauseControls();
         this.fullScreen = new FullScreen();
@@ -109,31 +131,33 @@ class App {
                 return this.jukebox.handleCanvasTap(vx, vy);
             }
             if (this.stateMachine.currentState === STATES.TRAINING) return this.trainingScreen.handleCanvasTap(vx, vy);
+            if (this.stateMachine.currentState === STATES.PROGRAMME) return this.programmeScreen.handleCanvasTap(vx, vy);
             if (this.stateMachine.currentState === STATES.PLAYING && this.runner.practiceCard?.opened && hitPractice(vx, vy) === 'enough') {
                 this.runner.choose('enough');
                 return true;
             }
-            // Click/Tap directly on one of the small signs in START_SCREEN!
-            const sign = this.stateMachine.currentState === STATES.START_SCREEN && this.title.signAt(vx, vy);
-            if (sign) this.openFromTitle(sign);
-            return Boolean(sign);
+            if (this.stateMachine.currentState !== STATES.START_SCREEN) return false;
+            // one of the other signs, or anywhere else: the big one, whatever the arrow keys have chosen
+            this.openFromTitle(this.title.signAt(vx, vy) ?? this.title.main);
+            return true;
         };
 
         // Register BOOT State (Shows System Info, Revision Number, Progress & Keypress Prompt)
         this.stateMachine.registerState(STATES.BOOT, {
             update: (dt, input) => {
                 this.blinkTimer += dt;
-
-                // Wait for explicit user input once loading hits 100%
-                if (this.isLoaded) {
-                    if (input.isJustPressed('START') || input.isJustPressed('BUTTON_A') || input.isJustPressed('BUTTON_B')) {
-                        this.synth.resume();
-                        this.synth.playConfirmSFX();
-                        this.stateMachine.transitionTo(STATES.INTRO);
-                    }
+                if (!['START', 'BUTTON_A', 'BUTTON_B'].some((button) => input.isJustPressed(button))) return;
+                if (this.sendAgain) {
+                    this.synth.playSelectSFX();
+                    this.sendAgain();
+                } else if (this.isLoaded) { // wait for explicit user input once loading hits 100%
+                    this.synth.resume();
+                    this.synth.playConfirmSFX();
+                    // nobody who wants to go on with it has to see the show again
+                    this.stateMachine.transitionTo(this.tab?.fresh ? STATES.START_SCREEN : STATES.INTRO);
                 }
             },
-render: () => {
+            render: () => {
                 this.renderer.clear('#000000');
                 const ctx = this.renderer.ctx;
                 const progress = this.assetLoader.getProgress();
@@ -141,6 +165,7 @@ render: () => {
                 const amber = this.renderer.atari9BitToRgb([7, 5, 0]);
                 const green = this.renderer.atari9BitToRgb([0, 7, 1]);
                 const dimGreen = this.renderer.atari9BitToRgb([0, 4, 1]);
+                const red = this.renderer.atari9BitToRgb([7, 2, 1]);
 
                 // Subtle top & bottom Atari ST bezel rules
                 ctx.fillStyle = amber;
@@ -164,17 +189,19 @@ render: () => {
                 ctx.textAlign = 'left';
                 const checks = [
                     { label: 'TENT POLES', state: 'STANDING', done: true },
-                    { label: 'BEER', state: 'COLD', done: progress >= 0.5 },
+                    { label: 'BEER', state: 'COLD', done: progress >= 0.5 && !this.sendAgain, not: 'STILL IN TOWN' },
                     { label: 'BRASS BAND', state: 'NEARLY IN TUNE', done: progress >= 1 },
-                    { label: '3 JUDGES', state: 'BRIBED', done: this.sponsors.length > 0 }
+                    { label: '3 JUDGES', state: 'BRIBED', done: this.sponsors.length > 0, not: 'NOBODY PAYS THEM' },
+                    ...(this.tab ? [{ label: 'YOUR TAB', state: 'STILL OPEN', done: true }] : [])
                 ];
                 checks.forEach((chk, i) => {
                     const y = 70 + i * 9;
                     ctx.fillStyle = '#AAAAAA';
                     drawText(ctx, chk.label, 52, y);
-                    ctx.fillStyle = chk.done ? green : amber;
+                    const missing = !chk.done && this.sendAgain;
+                    ctx.fillStyle = chk.done ? green : missing ? red : amber;
                     ctx.textAlign = 'right';
-                    drawText(ctx, chk.done ? chk.state : '...', 268, y);
+                    drawText(ctx, chk.done ? chk.state : missing ? chk.not : '...', 268, y);
                     ctx.textAlign = 'left';
                 });
 
@@ -187,7 +214,7 @@ render: () => {
                 ctx.strokeRect(bx, by, bw, bh);
 
                 const totalBlocks = 20;
-                const filledBlocks = Math.floor(progress * totalBlocks);
+                const filledBlocks = this.sendAgain ? 0 : Math.floor(progress * totalBlocks);
                 for (let i = 0; i < filledBlocks; i++) {
                     ctx.fillStyle = i >= 17 ? '#FFFFFF' : gold;
                     ctx.fillRect(bx + 3 + i * 12, by + 3, 10, bh - 6);
@@ -195,7 +222,13 @@ render: () => {
 
                 // Centered status / always-readable prompt
                 ctx.textAlign = 'center';
-                if (!this.isLoaded) {
+                if (this.sendAgain) {
+                    ctx.font = 'bold 8px monospace';
+                    ctx.fillStyle = red;
+                    drawText(ctx, 'THE BREWERY CART HAS NOT COME.', 160, 143);
+                    ctx.fillStyle = Math.floor(this.blinkTimer * 3) % 2 ? gold : '#FFFFFF';
+                    drawText(ctx, this.input.isMobileMode() ? 'TAP TO SEND FOR IT AGAIN' : 'PRESS SPACE TO SEND FOR IT AGAIN', 160, 156);
+                } else if (!this.isLoaded) {
                     ctx.fillStyle = '#CCCCCC';
                     ctx.font = 'bold 8px monospace';
                     drawText(ctx, `LOADING... ${Math.floor(progress * 100)}%`, 160, 146);
@@ -251,6 +284,11 @@ render: () => {
             this.loadSponsorsData(),
             this.loadMusicAssets()
         ]);
+        while (!this.sponsors.length) { // no beer, no feast: nobody could choose who pays
+            await new Promise((again) => { this.sendAgain = again; });
+            this.sendAgain = null;
+            await this.loadSponsorsData();
+        }
 
         // Instantiate Components
         this.intro = new IntroAnimation(this.renderer, this.synth, this.musicPlayer, this.assetLoader);
@@ -329,7 +367,9 @@ render: () => {
 
         this.stateMachine.registerState(STATES.START_SCREEN, {
             onEnter: () => {
-                this.title.enter();
+                this.tab = this.savedGame.peek();
+                this.title.enter(this.tab);
+                if (this.tab) playDeal(this.synth, 1);
                 this.playTitleMusic();
             },
             update: (dt, input) => {
@@ -354,12 +394,28 @@ render: () => {
             update: (dt, input) => {
                 this.lobby.update(dt, input);
                 if (this.lobby.isReadyToStart) {
-                    this.startTournament();
+                    const asked = eventsFor(window.location.search);
+                    if (asked) this.startTournament(asked);
+                    else this.stateMachine.transitionTo(STATES.PROGRAMME);
                 } else if (this.lobby.wantsTitle) {
                     this.stateMachine.transitionTo(STATES.START_SCREEN);
                 }
             },
             render: () => this.lobby.render()
+        });
+
+        this.programmeScreen = new ProgrammeScreen({
+            renderer: this.renderer, synth: this.synth, musicPlayer: this.musicPlayer, programme: this.programme,
+            isMobile: () => this.input.isMobileMode(), tune: () => ({ track: this.lobby.tune, beat: this.lobby.tuneBeat })
+        });
+        this.stateMachine.registerState(STATES.PROGRAMME, {
+            onEnter: () => this.programmeScreen.enter(this.lobby.players),
+            update: (dt, input) => {
+                this.programmeScreen.update(dt, input);
+                if (this.programmeScreen.choice === 'go') this.startTournament(this.programmeScreen.events);
+                else if (this.programmeScreen.choice === 'back') this.stateMachine.transitionTo(STATES.LOBBY);
+            },
+            render: () => this.programmeScreen.render()
         });
 
         this.stateMachine.registerState(STATES.BREAK, {
@@ -384,8 +440,8 @@ render: () => {
                     this.runner.start(this.training.discipline, this.training.activePlayers, 0, null, this.training);
                     return;
                 }
-                const { event, activePlayers, eventNumber, leader, players } = this.tournament;
-                this.runner.start(event, activePlayers, eventNumber, leader, null, players.length);
+                const { event, activePlayers, eventNumber, leader, players, events } = this.tournament;
+                this.runner.start(event, activePlayers, eventNumber, leader, null, { field: players.length, events: events.length });
             },
             update: (dt, input) => {
                 this.runner.update(dt, input);
@@ -451,41 +507,37 @@ render: () => {
                     this.podium.exitAction = null;
                     this.confirmRematch();
                 } else if (this.podium.exitAction === 'LOBBY') {
-                    this.stateMachine.transitionTo(STATES.LOBBY);
+                    this.endTournament();
                 }
+                if (this.podium.phase === 'CELEBRATE' && this.savedGame.isOpen) this.savedGame.clear(); // everybody has seen it
             },
             render: () => this.podium.render()
         });
 
         // Assets & System Ready! Activate Press Start Prompt on BOOT Screen
+        this.tab = this.savedGame.peek();
         this.isLoaded = true;
     }
 
     async loadSponsorsData() {
         try {
-            const res = await fetch('./data/sponsors.json');
-            if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-            const data = await res.json();
-            this.sponsors = data.sponsors || [];
+            const { sponsors = [] } = await fetchJson('./data/sponsors.json');
 
             // Preload the full looping anthems (falls back gracefully to inline chiptune_anthem)
             await Promise.all(
-                this.sponsors.map(async (sponsor) => {
+                sponsors.map(async (sponsor) => {
                     if (!sponsor.anthem_file) return;
                     try {
-                        const aRes = await fetch(sponsor.anthem_file);
-                        if (!aRes.ok) throw new Error(`HTTP ${aRes.status}`);
-                        const anthemData = await aRes.json();
-                        sponsor.anthemData = anthemData;
-                        this.musicPlayer.registerTrack(sponsor.id, anthemData);
-                        console.log(`Loaded Anthem: ${sponsor.id} (${anthemData.title})`);
+                        sponsor.anthemData = await fetchJson(sponsor.anthem_file);
+                        this.musicPlayer.registerTrack(sponsor.id, sponsor.anthemData);
                     } catch (err) {
                         console.warn(`Could not load anthem for ${sponsor.id}:`, err);
                     }
                 })
             );
+            this.sponsors = sponsors;
         } catch (err) {
-            console.error("Error loading sponsors.json", err);
+            console.warn('Could not load the sponsors:', err);
         }
     }
 
@@ -509,29 +561,53 @@ render: () => {
 
         // Keyboard shortcut 'M' (ignored while typing a player name in Lobby!)
         window.addEventListener('keydown', (e) => {
-            if (e.code === 'KeyM' && !this.input.lettersTaken && e.target?.tagName !== 'INPUT') {
+            if (e.code === 'KeyM' && isPlain(e) && !this.input.lettersTaken && e.target?.tagName !== 'INPUT') {
                 this.synth.resume();
                 this.synth.toggleMute();
                 updateLabel();
             }
         });
 
-        window.addEventListener('keydown', (e) => {
-            const sign = { KeyI: 'intro', KeyJ: 'jukebox', KeyT: 'training' }[e.code];
-            if (sign && this.stateMachine.currentState === STATES.START_SCREEN) {
-                e.preventDefault();
-                this.synth.resume();
-                this.openFromTitle(sign);
-            }
-        });
-
         updateLabel();
+    }
+
+    /** The letters on the small signs of the title screen. */
+    initTitleShortcuts() {
+        window.addEventListener('keydown', (e) => {
+            const sign = { KeyI: 'intro', KeyJ: 'jukebox', KeyT: 'training', ...(this.title.tab && { KeyN: 'signup', KeyC: 'carry' }) }[e.code];
+            if (!sign || !isPlain(e) || this.menu.isOpen || this.stateMachine.currentState !== STATES.START_SCREEN) return;
+            e.preventDefault();
+            this.synth.resume();
+            this.openFromTitle(sign);
+        });
     }
 
     /** SIGN UP, or one of the small signs below it. */
     openFromTitle(sign) {
         this.synth.playConfirmSFX();
-        this.stateMachine.transitionTo({ signup: STATES.LOBBY, training: STATES.TRAINING, jukebox: STATES.JUKEBOX, intro: STATES.INTRO }[sign]);
+        if (sign === 'carry' && this.carryOn()) return;
+        this.stateMachine.transitionTo({ signup: STATES.LOBBY, training: STATES.TRAINING, jukebox: STATES.JUKEBOX, intro: STATES.INTRO }[sign] ?? STATES.LOBBY);
+    }
+
+    /** The tab is still open: the tournament goes on where it was. False if there is nothing to go on with. */
+    carryOn() {
+        const game = this.savedGame.load();
+        if (!game) return false;
+        const { stage, state, memory } = game;
+        this.training.leave();
+        this.musicPlayer.stop();
+        this.tournament.resume(state);
+        this.tournament.event.memory?.give(memory);
+        this.lobby.players = state.players; // and they are in the sign-up book again
+        if (stage === 'turn') this.startTurn();
+        else this.stateMachine.transitionTo(Object.keys(RESUMED_AT).find((name) => RESUMED_AT[name] === stage));
+        return true;
+    }
+
+    /** It is over, or has been called off: the tab is torn up, and it is back to the book. */
+    endTournament() {
+        this.savedGame.clear();
+        this.stateMachine.transitionTo(STATES.LOBBY);
     }
 
     /** Training: another go at once, or back to the slate. */
@@ -573,11 +649,8 @@ render: () => {
         await Promise.all(
             Object.entries(tracks).map(async ([key, url]) => {
                 try {
-                    const res = await fetch(url);
-                    if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-                    this.musicAssets[key] = await res.json();
+                    this.musicAssets[key] = await fetchJson(url);
                     this.musicPlayer.registerTrack(key, this.musicAssets[key]);
-                    console.log(`Loaded Music Asset: ${key}`);
                 } catch (err) {
                     console.warn(`Could not load ${url}`, err);
                 }
@@ -628,6 +701,7 @@ render: () => {
             if (document.hidden && cardMusic) this.musicPlayer.stop();
             if (this.stateMachine.currentState === STATES.LOBBY) this.lobby.setHidden(document.hidden);
             if (this.stateMachine.currentState === STATES.TRAINING) this.trainingScreen.setHidden(document.hidden);
+            if (this.stateMachine.currentState === STATES.PROGRAMME) this.programmeScreen.setHidden(document.hidden);
             if (this.stateMachine.currentState !== STATES.START_SCREEN) return;
             if (document.hidden) this.musicPlayer.stop();
             else this.playTitleMusic();
@@ -739,7 +813,7 @@ render: () => {
         const several = this.tournament.events.length > 1;
         this.menu.open({
             title: 'CLOSING TIME?',
-            note: several ? 'ALL SCORES ARE WIPED, BACK TO THE SIGN-UP BOOK' : 'THE SCORES ARE WIPED, BACK TO THE SIGN-UP BOOK',
+            note: this.savedGame.isOpen ? GO_ON_LATER : several ? 'ALL SCORES ARE WIPED, BACK TO THE SIGN-UP BOOK' : 'THE SCORES ARE WIPED, BACK TO THE SIGN-UP BOOK',
             caller: { who: 'host', says: 'AND WHO PAYS FOR ALL THIS?' },
             options: [
                 { label: 'ONE MORE ROUND', run: back },
@@ -748,7 +822,7 @@ render: () => {
                     bad: true,
                     run: () => {
                         this.tournament.abortEvent();
-                        this.stateMachine.transitionTo(STATES.LOBBY);
+                        this.endTournament();
                     }
                 }
             ],
@@ -808,17 +882,17 @@ render: () => {
     /** B on the tables. With events still to come this ends the tournament, so ask. */
     leaveStandings() {
         if (!this.tournament.hasNextEvent) {
-            this.stateMachine.transitionTo(STATES.LOBBY);
+            this.endTournament();
             return;
         }
         const left = this.tournament.events.length - this.tournament.eventNumber;
         this.menu.open({
             title: 'CLOSING TIME?',
-            note: `${left} ${left === 1 ? 'EVENT' : 'EVENTS'} STILL TO PLAY`,
+            note: `${left} ${left === 1 ? 'EVENT' : 'EVENTS'} STILL TO PLAY.${this.savedGame.isOpen ? ' TO DO SO LATER, JUST CLOSE THE GAME.' : ''}`,
             caller: { who: 'host', says: 'BUT THE ROAST IS NOT EVEN OUT YET!' },
             options: [
                 { label: 'NO, STAY', run: () => {} },
-                { label: 'END IT', run: () => this.stateMachine.transitionTo(STATES.LOBBY), bad: true }
+                { label: 'END IT', run: () => this.endTournament(), bad: true }
             ]
         });
     }
@@ -889,9 +963,9 @@ render: () => {
         }
     }
 
-    /** START! in the lobby: a new tournament, everybody sober again. */
-    startTournament() {
-        this.tournament.begin(this.lobby.players, eventsFor(window.location.search));
+    /** What the slate says is what is played: a new tournament, everybody sober again. */
+    startTournament(events = DISCIPLINES) {
+        this.tournament.begin(this.lobby.players, events);
         this.startTurn();
     }
 
@@ -912,8 +986,11 @@ render: () => {
             this.startTurn();
         } else if (this.tournament.finishedEvents > 0) {
             this.stateMachine.transitionTo(STATES.SUMMARY);
+        } else if (this.tournament.hasNextEvent) { // nobody wanted this one, and nobody has a score yet: there are others
+            this.tournament.nextEvent();
+            this.startTurn();
         } else {
-            this.stateMachine.transitionTo(STATES.LOBBY); // everybody was skipped
+            this.endTournament(); // everybody was skipped
         }
     }
 
@@ -956,6 +1033,9 @@ render: () => {
             } else {
                 set('split', { a: '◀', start: 'OK', b: '▶' });
             }
+        } else if (s === STATES.PROGRAMME) {
+            const { mode, labels } = this.programmeScreen.controls();
+            set(mode, labels);
         } else if (s === STATES.BREAK) {
             set('start', this.breakScreen.controls());
         } else if (s === STATES.PLAYING) {

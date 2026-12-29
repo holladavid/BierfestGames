@@ -31,7 +31,7 @@ Open the updated PNGs briefly in Aseprite or the browser (`Ctrl+F5` / `Cmd+Shift
 
 Update the version in **all 3 places**:
 
-1. `package.json` → `"version": "X.Y.Z"` *(no leading `v`)*
+1. `package.json` and `package-lock.json`, both at once: `npm version X.Y.Z --no-git-tag-version` *(no leading `v`)*
 2. `js/core/App.js` → `this.version = "vX.Y.Z";`
 3. `index.html` → `<title>Bierfest Games vX.Y.Z</title>`
 
@@ -53,12 +53,13 @@ Update the version in **all 3 places**:
 
 ## 5. Smoke-Test Checklist (Before Committing)
 
-First the automatic checks (CI runs the same ones):
+First the automatic checks (CI runs all but the last one for every push, and the last one for the version tag):
 
 ```bash
 npm run lint
-npm test
-npm run test:e2e   # about 40 minutes; once before: npx playwright install chromium
+npm run test:all
+npm run test:screens
+npm run test:e2e   # about 50 minutes; once before: npx playwright install chromium
 ```
 
 Then by hand what a script cannot judge (sound, real phones), via VS Code Live Server (`http://127.0.0.1:5501`) or `npm run dev`:
@@ -67,10 +68,13 @@ Then by hand what a script cannot judge (sound, real phones), via VS Code Live S
 - [ ] **Intro:** Audio plays cleanly (no overlap), keg tap works, skipping stops audio immediately.
 - [ ] **Title Screen:** `BIERFEST GAMES` sways to the waltz over the beer, foam and bubbles move, scroller text accurate. `INTRO` plays the opening again, and from a keyboard or a gamepad every sign can be reached.
 - [ ] **Lobby:** *Funiculì, Funiculà* plays and makes way for the sponsors, typing names with `A`/`D`/`B` works, all 8 sponsors cycle with flags & anthems, return opens `NEXT` (`START!` pre-selected), delete removes the chosen player.
+- [ ] **The Slate:** The fly sits down twice, `ASK HER AGAIN` draws others, a mat can be put down and taken away with a thumb, and the minutes are about right.
+- [ ] **The Tab:** Close the game in the middle of a tournament and open it again: the beer mat says where you are, and `CARRY ON` goes on from there. After the prize-giving it is gone.
 - [ ] **Warm-Up:** The ritual fits the figure, its noises come on time, the fingers close one after the other, a tap skips it.
 - [ ] **Gameplay (every event, a new one twice):** Runs cleanly without ghost pixels, passes results into **Judges**, changes promille (`BAC`) as announced. `?event=3` starts one of them directly.
 - [ ] **Duel:** Two people at one phone, both fingers down at the same time; with an odd number of players the Smith sits down.
-- [ ] **Table (Bottle Caps):** Up to four flick in turn, five to eight sit down at two tables, and the jury looks at two of them at a time.
+- [ ] **Table Four:** The band stops, nobody moves, white bubbles mean nothing, gold means now; both mats can be read in time, and `A` held after the answer drinks at once. All five customs work with two thumbs on a real phone, above all both barrels held at once.
+- [ ] **Table (Table Four, Bottle Caps):** Up to four play in turn, five to eight sit down at two tables, and the jury looks at two of them at a time.
 - [ ] **The Fair Run:** All stations, a stop at the loo, the shadow of the fastest from the second run on, the leader last, points twice in the overall table. With five players or more: the short course.
 - [ ] **Training:** Event, figure and head can be chosen, `AGAIN!` starts at once, no world records and no promille.
 - [ ] **Jury:** The rope moves for several fingers at once, and nobody skips the total by hammering.

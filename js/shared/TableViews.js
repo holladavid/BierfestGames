@@ -19,8 +19,11 @@ const READS = 2.2;          // s for one of the tricks
 
 const accentOf = (player) => player.sponsor?.ui_accent || '#FFDB00';
 
-/** `perks`: what everybody's trick does here (DisciplineRunner.trick), one after the other in the last line. */
-export function drawTableCard(ctx, { players, perks = [], heading, title, rules, mobile, blink, time = 0 }) {
+/**
+ * `perks`: what everybody's trick does here (DisciplineRunner.trick), one after the other in the last line.
+ * `bests`: the short card, if all of them have played it before; what each has done stands below the name.
+ */
+export function drawTableCard(ctx, { players, perks = [], heading, title, rules, bests = null, mobile, blink, time = 0 }) {
     board(ctx, 30, 40, 260, 137);
     chalkDust(ctx, 30, 40, 260, 137);
     ctx.textAlign = 'center';
@@ -44,16 +47,21 @@ export function drawTableCard(ctx, { players, perks = [], heading, title, rules,
         ctx.font = 'bold 8px monospace';
         ctx.fillStyle = accentOf(player);
         drawText(ctx, player.name, middle, 127, step - 4);
-        if (player.sponsor) drawMiniFlag(ctx, player.sponsor, middle - 5, 129);
+        if (bests) {
+            ctx.font = '7px monospace';
+            ctx.fillStyle = '#AAAAAA';
+            drawText(ctx, bests[i] ?? '', middle, 136, step - 4);
+        } else if (player.sponsor) drawMiniFlag(ctx, player.sponsor, middle - 5, 129);
         if (i) box(ctx, [5, 5, 5], middle - step / 2 - 3, 87, 6, 1); // and then
         if (i) box(ctx, [5, 5, 5], middle - step / 2 + 1, 86, 1, 3);
     });
 
-    ctx.font = '7px monospace';
+    ctx.font = bests ? 'bold 8px monospace' : '7px monospace';
     rules.forEach((rule, i) => {
         ctx.fillStyle = rule.color;
-        drawText(ctx, rule.text, i % 2 ? 224 : 96, 145 + Math.floor(i / 2) * 8, 124);
+        drawText(ctx, rule.text, i % 2 ? 224 : 96, bests ? 150 : 145 + Math.floor(i / 2) * 8, 124);
     });
+    ctx.font = '7px monospace';
     const known = players.map((player, i) => ({ player, perk: perks[i] })).filter(({ perk }) => perk);
     if (known.length) {
         const { player, perk } = known[Math.floor(time / READS) % known.length];
@@ -87,10 +95,10 @@ export function drawTableResult(ctx, { results, outcomes, metric, record, age = 
         ctx.textAlign = 'right';
         ctx.font = 'bold 12px monospace';
         ctx.fillStyle = '#FFFFFF';
-        drawText(ctx, formatValue(metric, result.raw_value), 206, y + 2);
+        drawText(ctx, formatValue(metric, result.raw_value), 206, y + 5); // between the lines, not on one
         ctx.font = 'bold 8px monospace';
         ctx.fillStyle = rgb([7, 6, 1]);
-        drawText(ctx, `SCORE ${result.calculated_score.toFixed(1)}`, 272, y + 1);
+        drawText(ctx, `SCORE ${result.calculated_score.toFixed(1)}`, 272, y + 3);
         ctx.textAlign = 'left';
         if (row) chalkLine(ctx, 48, y - 11, 224, [3, 3, 3]);
     });

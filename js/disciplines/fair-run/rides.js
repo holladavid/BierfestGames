@@ -1,6 +1,7 @@
 import { drawText } from '../../render/PixelFont.js';
 import { litStyle } from '../../render/light.js';
 import { rgb } from '../../render/palette.js';
+import { drawn } from '../../render/phases.js';
 import { plate } from '../../render/plate.js';
 import { MAX_WING, view } from '../../render/view.js';
 import { box, grain, grainAt } from '../../render/woodwork.js';
@@ -15,7 +16,6 @@ const GROUND = 142;             // where it stands
 const BULBS = [[7, 1, 1], [7, 6, 1], [2, 6, 2], [3, 5, 7], [7, 4, 1]];
 const mod = (a, b) => ((a % b) + b) % b;
 const flip = (time, pace) => Math.floor(time * pace) % 2;
-const drawn = (time, pace = 12) => Math.floor(time * pace) / pace;
 
 /** One bulb of a string that runs; `lamps`: they are on. */
 export function bulb(ctx, x, y, i, time, lamps, colour = null) {

@@ -4,11 +4,13 @@
 /** Formants [Hz, Hz] of the vowels a crowd shouts. */
 const VOWELS = { a: [760, 1250], o: [460, 850], e: [520, 1750], u: [380, 760], i: [340, 2100] };
 
+const CROWD = [0.5, 0.74, 0.99, 1.01, 1.27, 1.5];
 /**
  * Many throats at once. pitch in Hz and where it ends (`to`), length and volume, a vowel.
- * Nobody starts together: that is what makes it a crowd.
+ * Nobody starts together: that is what makes it a crowd. `throats`: how far each of them is off the pitch
+ * (a choir is not far off), `breath` how much of it is air.
  */
-export function shout(synth, delay, { pitch = 200, to = pitch * 0.92, length = 0.2, volume = 0.2, vowel = 'a', pan = 0 } = {}) {
+export function shout(synth, delay, { pitch = 200, to = pitch * 0.92, length = 0.2, volume = 0.2, vowel = 'a', pan = 0, throats = CROWD, breath = 0.35 } = {}) {
     if (!synth) return;
     synth.resume();
     const { ctx } = synth;
@@ -38,7 +40,7 @@ export function shout(synth, delay, { pitch = 200, to = pitch * 0.92, length = 0
         return filter;
     });
     let last = null;
-    [0.5, 0.74, 0.99, 1.01, 1.27, 1.5].forEach((ratio, i) => {
+    throats.forEach((ratio, i) => {
         const throat = ctx.createOscillator();
         throat.type = 'sawtooth';
         const start = now + ((i * 7) % 5) * 0.006;
@@ -51,7 +53,7 @@ export function shout(synth, delay, { pitch = 200, to = pitch * 0.92, length = 0
         last = throat;
     });
     last.onended = () => nodes.forEach((node) => { try { node.disconnect(); } catch (_) {} });
-    synth.playNoise(now, length, volume * 0.35, side, VOWELS[vowel][0] * 1.6, 'bandpass', 1.2);
+    synth.playNoise(now, length, volume * breath, side, VOWELS[vowel][0] * 1.6, 'bandpass', 1.2);
 }
 
 let few = false;

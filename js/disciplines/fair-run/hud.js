@@ -102,7 +102,7 @@ function litAt({ id, rules }) {
 }
 
 /** Now or never: a word for each barrel, or null. */
-function callsFor(station) {
+export function callsFor(station) {
     if (station?.id === 'lukas') return [station.rules.now ? 'NOW!' : null, null];
     if (station?.id === 'sausages') return [station.rules.prompt ? 'BITE!' : null, null];
     if (station?.id !== 'carousel' || station.rules.asleep || station.rules.spits > 0) return [null, null];

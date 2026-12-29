@@ -111,11 +111,11 @@ export function drawFreeArm(ctx, look, ty, belly, hand, mirrored = false) {
     const skin = rgb(look.skin.base);
     limb(from, elbow, BLACK, 1);
     limb(elbow, end, BLACK, 1);
-    limb(elbow, end, skin, 0);
-    limb(from, elbow, skin, 0);
+    limb(elbow, end, look.sleeves ? sleeveOf(look) : skin, 0);
+    limb(from, elbow, look.sleeves ? sleeveOf(look) : skin, 0);
     const cuff = { x: from.x + (elbow.x - from.x) * 0.6, y: from.y + (elbow.y - from.y) * 0.6 };
     limb(from, cuff, sleeveOf(look), 0);
-    box(ctx, skin, side(Math.round(end.x) - 1, 6), Math.round(end.y) - 1, 6, 6);
+    box(ctx, look.gloves ? rgb(look.gloves) : skin, side(Math.round(end.x) - 1, 6), Math.round(end.y) - 1, 6, 6);
     if (look.body === 'dirndl') {
         box(ctx, WHITE, ...puffOf(look, ty, mirrored ? 1 : -1));
     }

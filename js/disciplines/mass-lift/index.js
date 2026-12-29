@@ -15,6 +15,11 @@ export default {
         { text: '3. [B] = BREATHE: POWER BACK...', color: rgb([7, 6, 1]) },
         { text: '   ...AND IT BLOWS PESTS AWAY!', color: rgb([7, 4, 0]) }
     ],
+    brief: [            // for whoever has played it before
+        { text: '[A] = LIFT. STAY AT THE CORD', color: '#00FF49' },
+        { text: '[B] = BREATHE AND BLOW', color: rgb([7, 6, 1]) }
+    ],
+    takes: 40,         // s for each player, from the card to the result: for the slate of the innkeeper
     metric: { label: 'HOLD', unit: 's', decimals: 1, better: 'higher' },
     record: 32,    // world record to beat, in the metric's unit, until a player does better
     mistakes: 'SPILLS',

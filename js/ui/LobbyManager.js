@@ -1,7 +1,5 @@
-import { inLight } from '../render/light.js';
 import { rgb } from '../render/palette.js';
 import { drawWavingFlag } from '../shared/Flags.js';
-import { shouldersUp } from '../shared/athlete/builds.js';
 import { drawFrontFigure } from '../shared/athlete/front.js';
 import { drawAura } from '../shared/athlete/quirks.js';
 import { LOOKS, MEN, getLook, suggestLook } from '../shared/athlete/looks.js';
@@ -9,7 +7,6 @@ import { PERKS } from '../shared/athlete/perks.js';
 import { STORIES } from '../shared/athlete/stories.js';
 import { drawPortrait } from '../shared/athlete/portrait.js';
 import { drawText, textWidth } from '../render/PixelFont.js';
-import { painted } from '../render/painted.js';
 import { view } from '../render/view.js';
 import { box as fill, chalkDust, chalkLine, drawShelf, drawShelfHint, drawSign, drawWall } from '../render/woodwork.js';
 import { board } from '../shared/Hud.js';
@@ -19,32 +16,15 @@ import { FADED, INK, drawNote } from '../shared/inn/paper.js';
 import { drawTeam, seatAt } from './wings.js';
 import { backdropOf } from './backdrops/index.js';
 import { KEYS, OK_KEY, centreOf, cleanName, keyAt, stepKey, stepRow } from './nameKeyboard.js';
+import { PHOTO_SIZE, bustOf, inBrown, inColour } from './photos.js';
 import { drawChoices, drawMats, drawOffice, drawRoster, slotAt } from './signUpDesk.js';
 
 // The figure picker: a row of men and a row of women, indexes as in LOOKS.
 const FIGURES_PER_ROW = MEN.length;
 const FIGURE_CELL = { x: 95, w: 26, h: 42, rows: [34, 75] };
-const PHOTO = { dx: 1, w: 23, h: 38 }; // of a cell: a photograph with its white edge
+const PHOTO = { dx: 1, ...PHOTO_SIZE }; // of a cell: a photograph with its white edge
 
 const GOAL_LABEL = 'HERE FOR:';
-
-// Everybody hangs on the wall of the clubhouse: head and shoulders, all shoulders at the same height, so that sixteen
-// of them make a row and not a crowd. Whose hat is too high for that moves down until it fits.
-const HEADROOM = 40;
-const WAIST = 47;    // px from there to the ground, for somebody of ordinary size
-const portraits = (w, h, shoulders, light = null) => new Map(LOOKS.map((look) => [look, painted(w, h, (ctx) => {
-    const sheet = document.createElement('canvas');
-    [sheet.width, sheet.height] = [w, h + HEADROOM];
-    const paper = sheet.getContext('2d');
-    inLight(paper, light, () => drawFrontFigure(paper, look, w >> 1, HEADROOM + shoulders + WAIST + shouldersUp(look)));
-    const { data } = paper.getImageData(0, 0, w, h + HEADROOM);
-    const top = Math.floor(data.findIndex((value, at) => at % 4 === 3 && value > 0) / 4 / w);
-    ctx.drawImage(sheet, 0, Math.max(0, HEADROOM + 1 - top) - HEADROOM);
-})]));
-const inColour = portraits(PHOTO.w - 2, PHOTO.h - 2, 32);
-const inBrown = portraits(PHOTO.w - 2, PHOTO.h - 2, 32, 'photo');
-const busts = portraits(25, 43, 31); // for the seats of the team
-const bustOf = (look) => busts.get(look)();
 
 const PHRASE = { '6/8': 24 }; // beats, else 16: after a sponsor's song the lobby's tune goes on with the phrase it was in
 const PULSE = { '6/8': 1.5 }; // beats, else 1: to that they nod
@@ -143,6 +123,7 @@ export default class LobbyManager {
     }
 
     exit() {
+        this.leaveTune(); // the innkeeper's slate goes on with it
         this.isActive = false;
         this.input?.setTextEntryMode(false);
         this.musicPlayer?.stop();

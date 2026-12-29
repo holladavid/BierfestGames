@@ -1,5 +1,6 @@
+import { drawn } from '../../render/phases.js';
 import { TRICKS } from './tricks.js';
-import { drawn, ease, part } from './stage.js';
+import { ease, part } from './stage.js';
 
 // What a trick does to the two on their stools and to the innkeeper. The pictures that come with it
 // are in effects.js; both work from the same clock, so everything fits together.

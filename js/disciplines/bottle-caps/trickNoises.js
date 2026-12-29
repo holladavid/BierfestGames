@@ -48,15 +48,6 @@ export function playGulp(synth) {
     synth.playNoise(now + 0.04, 0.12, 0.2, null, 640, 'bandpass', 4);
 }
 
-/** That was one breath too many. */
-export function playHic(synth) {
-    shout(synth, 0, { pitch: 349, to: 698, length: 0.09, volume: 0.26, vowel: 'i' });
-    const now = at(synth, 0.07);
-    if (now === null) return;
-    synth.playNoise(now, 0.03, 0.3, null, 1900, 'bandpass', 2);
-    synth.playTone(1175, now, 0.05, 0.18, 0, 'whistle', null, 0, dry);
-}
-
 /** "Mwah!", all the way over the table. */
 export function playKiss(synth) {
     const now = at(synth, 0);

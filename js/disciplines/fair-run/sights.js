@@ -1,5 +1,6 @@
 import { litStyle, inLight } from '../../render/light.js';
 import { rgb } from '../../render/palette.js';
+import { drawn } from '../../render/phases.js';
 import { plate } from '../../render/plate.js';
 import { box, grainAt } from '../../render/woodwork.js';
 import { SMITH_LOOK } from '../../shared/athlete/looks.js';
@@ -14,7 +15,6 @@ import { GROUND, disc, drawFence, drawSmoke, lettering, line } from './stalls.js
 
 const flip = (time, pace) => Math.floor(time * pace) % 2;
 const mod = (a, b) => ((a % b) + b) % b;
-const drawn = (time, pace = 12) => Math.floor(time * pace) / pace;
 const paint = (light) => (colour) => litStyle(rgb(colour), light);
 
 // --- Start and finish -----------------------------------------------------------------------------------------

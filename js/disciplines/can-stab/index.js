@@ -4,7 +4,7 @@ import CanStabRun from './CanStabRun.js';
 import { COACH } from './coach.js';
 import { TRICKS, TRICK_TEXTS } from './tricks.js';
 
-/** Discipline 5: Can Stab ("Dosenstechen"), behind the tent, because cans are forbidden inside. */
+/** Discipline 6: Can Stab ("Dosenstechen"), behind the tent, because cans are forbidden inside. */
 export default {
     id: 'dosenstechen',
     name: 'CAN STAB',
@@ -19,6 +19,11 @@ export default {
         { text: 'BARREL GOLD: LET GO = GULP', color: rgb([7, 6, 1]) },
         { text: 'HOST LOOKS? HANDS OFF!', color: rgb([7, 4, 0]) }
     ],
+    brief: [            // for whoever has played it before
+        { text: 'GOLD = LET GO!', color: rgb([7, 6, 1]) },
+        { text: 'HOST? HANDS OFF!', color: rgb([7, 4, 0]) }
+    ],
+    takes: 35,         // s for each player, from the card to the result: for the slate of the innkeeper
     recordId: 'dosenstechen_2', // since a gullet gets the hang of it: whoever is good is faster
     metric: { label: 'BEST CAN', unit: 's', decimals: 2, better: 'lower' },
     record: 7.0,       // world record to beat, in the metric's unit, until a player does better

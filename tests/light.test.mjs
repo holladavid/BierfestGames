@@ -10,6 +10,7 @@ import { castShadow, halo, inRaster, raster } from '../js/render/raster.js';
 import { CAST, drawBack } from '../js/shared/tent/firstRow.js';
 import { drawFarCrowd } from '../js/shared/tent/farCrowd.js';
 import Festzelt, { ACTS } from '../js/shared/tent/Festzelt.js';
+import { SLOW } from './slow.mjs';
 
 /** Remembers every box; half a pixel or a colour nobody has mixed is an error. */
 function recorder() {
@@ -80,7 +81,7 @@ test('dots: every second one, every fourth one, and a shadow does not flicker wh
     assert.equal(new Set(ctx.boxes.map(([x, y]) => `${x} ${y}`)).size, ctx.boxes.length, 'no dot twice');
 });
 
-test('the first row: everybody has a face of their own, seen from behind, and something to do', () => {
+test('the first row: everybody has a face of their own, seen from behind, and something to do', SLOW, () => {
     const looks = new Set();
     for (const [id, who] of Object.entries(CAST)) {
         const { map } = who.head;

@@ -15,6 +15,11 @@ export default {
         { text: '3. GREEN = TAP! LONG NOTE, BIG GULP', color: '#00FF49' },
         { text: '4. WHEN KARL JUMPS: TAP LIKE MAD!', color: rgb([7, 6, 1]) }
     ],
+    brief: [            // for whoever has played it before
+        { text: '[A] AND [B] IN TURN', color: '#00FF49' },
+        { text: 'RED = WAIT!', color: rgb([7, 4, 0]) }
+    ],
+    takes: 35,         // s for each player, from the card to the result: for the slate of the innkeeper
     metric: { label: 'TIME', unit: 's', decimals: 2, better: 'lower' },
     record: 9,     // world record to beat, in the metric's unit, until a player does better
     recordId: 'trichter_exen_2', // since the gulps follow the song; before that 4 s were enough

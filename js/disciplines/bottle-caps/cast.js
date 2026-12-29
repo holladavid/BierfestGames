@@ -1,10 +1,10 @@
+import { drawn } from '../../render/phases.js';
 import { view } from '../../render/view.js';
 import { box } from '../../render/woodwork.js';
 import { drawFrontFigure } from '../../shared/athlete/front.js';
 import { getLook } from '../../shared/athlete/looks.js';
 import { stanceAt } from '../../shared/promille.js';
 import { MIDDLE, TOP } from './perspective.js';
-import { drawn } from './things.js';
 import { trickPose, witnessPose } from './trickPoses.js';
 import { drawAtFigure, fingerCap } from './trickViews.js';
 

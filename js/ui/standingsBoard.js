@@ -55,7 +55,7 @@ export function drawSlate(ctx, time) {
     const { x, y, w, h } = SLATE;
     board(ctx, x, y, w, h);
     chalkDust(ctx, x, y, w, h);
-    drawCat(ctx, 238, y - 3, time);
+    drawCat(ctx, 243, y - 3, time);
     // the ledge: chalk, and a sponge on a string
     box(ctx, '#000000', 60, y + h + 2, 200, 4);
     box(ctx, [5, 3, 1], 61, y + h + 3, 198, 2);

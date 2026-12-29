@@ -9,7 +9,7 @@ export { playBark } from '../../shared/Waldi.js';
 // left is heard on the left, as far as a phone has such a thing.
 
 const dry = { echo: 0 };
-const panOf = (side) => (side ? 0.5 : -0.5);
+export const panOf = (side) => (side ? 0.5 : -0.5);
 
 /** The referee: step 0 "Fer-tig!", step 1 "Ziagt's!" */
 export function playCall(synth, step) {
@@ -71,13 +71,6 @@ export function playPuff(synth, side) {
     const freq = side ? 1700 : 1350;
     synth.playNoise(now, 0.16, 0.2, null, freq, 'bandpass', 1.4);
     synth.playNoise(now + 0.14, 0.2, 0.1, null, freq * 1.5, 'bandpass', 1.8);
-}
-
-/** Now! Two short high ones, on the side of whoever could pull: the ears are faster than the eyes. */
-export function playChance(synth, side) {
-    const now = at(synth, 0);
-    if (now === null) return;
-    [1760, 2349].forEach((freq, i) => synth.playTone(freq, now + i * 0.045, 0.05, 0.13, 0, 'marimba', null, 0, { echo: 0, pan: panOf(side) }));
 }
 
 /** Not a breath left. */
@@ -182,14 +175,6 @@ export function playFire(synth) {
     synth.playNoise(now, 0.5, 0.28, null, 900, 'bandpass', 0.7);
     synth.playNoise(now + 0.05, 0.4, 0.14, null, 2600, 'bandpass', 0.8);
     for (let i = 0; i < 9; i++) synth.playTone(1480 + i * 88, now + 0.04 + i * 0.05, 0.045, 0.07, 0, 'whistle', null, 0, dry); // the kettle
-}
-
-export function playHiccup(synth, side) {
-    const now = at(synth, 0);
-    if (now === null) return;
-    const freq = side ? 660 : 523;
-    synth.playTone(freq, now, 0.045, 0.24, 0, 'lead', null, 0, dry);
-    synth.playTone(freq * 2.1, now + 0.045, 0.06, 0.24, 0, 'lead', null, 0, dry);
 }
 
 /** The whole table melts. */

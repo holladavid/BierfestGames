@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import Ym2149, { DAC, envelopeLevel } from '../js/audio/Ym2149.js';
 import { TUNE } from '../js/disciplines/chug-siphon/sounds.js';
 import YmReplayer, { noteToMidi } from '../js/audio/YmReplayer.js';
+import { SLOW } from './slow.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RATE = 22050;
@@ -108,7 +109,7 @@ test('the bossa hides the refrain of the title waltz, first in the sax, then in 
     assert.deepEqual(played('trumpet').slice(0, 13), TUNE.slice(0, 13).map((midi) => midi + 12));
 });
 
-test('no bass note gets lost: all of a song are equally loud', () => {
+test('no bass note gets lost: all of a song are equally loud', SLOW, () => {
     for (const song of songs.filter(({ ym }) => ym?.bass !== 'pluck')) {
         const player = new YmReplayer(song, { sampleRate: RATE, loop: false });
         player.round.drums.length = 0;
@@ -158,7 +159,7 @@ test('a snare roll leads into each chorus', () => {
     assert.deepEqual(roll.map((d) => d.inst), ['snare', 'snare', 'snare', 'clap']);
 });
 
-test('every song renders: audible, finite and without clipping, sober and drunk', () => {
+test('every song renders: audible, finite and without clipping, sober and drunk', SLOW, () => {
     for (const song of songs) {
         for (const bac of [0, 2.4]) {
             const player = new YmReplayer(song, { sampleRate: RATE, bac });

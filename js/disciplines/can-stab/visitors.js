@@ -1,3 +1,4 @@
+import { drawn } from '../../render/phases.js';
 import { raster } from '../../render/raster.js';
 import { box } from '../../render/woodwork.js';
 import { drawFrontFigure } from '../../shared/athlete/front.js';
@@ -17,7 +18,6 @@ const WAY = [[0, 352], [0.26, 300], [0.46, 296], [1, 178]];
 const GROUND = GRASS - 2;
 const CRACK = 0.3;                      // how far it stays open when somebody only pretends to go
 
-export const drawn = (seconds, phases = 12) => Math.floor(seconds * phases + 1e-6) / phases;
 const flip = (time, pace) => Math.floor(time * pace) % 2;
 
 // --- Giants on the canvas -----------------------------------------------------------------------------

@@ -88,15 +88,20 @@ export default class DisciplineRunner {
      * @param {number} eventNumber position of the event in the tournament, from 1
      * @param {{value: number, name: string}|null} best the best result of this event so far
      * @param {object|null} practice core/Training.js if this is only training
-     * @param {number} field how many take part in the tournament
+     * @param {object} evening how many take part in the tournament (`field`), and how many `events` it has
      */
-    start(discipline, players, eventNumber = 1, best = null, practice = null, field = 1) {
+    start(discipline, players, eventNumber = 1, best = null, practice = null, { field = 1, events = 1 } = {}) {
         this.leave();
         this.musicPlayer?.stop();
         this.discipline = discipline;
         this.players = [players].flat();
         this.ready = this.players.map((player) => Boolean(player.house)); // the house always is
         this.eventNumber = eventNumber;
+        this.events = events;
+
+        // what everybody of this turn has done in it so far, or null if somebody is new to it
+        const seen = this.players.map(({ house, knows }) => (house ? null : knows?.[discipline.id]));
+        this.bests = practice || seen.includes(undefined) ? null : seen.map((value) => (value === null ? null : formatValue(discipline.metric, value, { gap: true })));
 
         this.enter(PHASE.INTRO);
         this.totalTimer = 0;
@@ -158,6 +163,20 @@ export default class DisciplineRunner {
     /** What the band plays to a good turn: the event's own song, or the one for all of them. */
     partySong() {
         return this.musicPlayer?.getTrack?.(this.discipline.party) ?? this.partyTrack;
+    }
+
+    /** What the card before a turn calls it: `EVENT 2/3`, and the last one the finale if it counts more. */
+    get heading() {
+        if (this.practice) return 'TRAINING';
+        const { discipline: { counts = 1 }, eventNumber, events } = this;
+        const finale = counts > 1 && events > 1 && eventNumber === events;
+        return `${finale ? 'FINALE' : `EVENT ${eventNumber}${events > 1 ? `/${events}` : ''}`}${counts > 1 ? ` (x${counts})` : ''}`;
+    }
+
+    /** What the card says: all of it, or only what matters, if everybody of this turn has played it before. */
+    get rules() {
+        const { rules, brief } = this.discipline;
+        return this.bests && brief ? { rules: brief, bests: this.bests } : { rules };
     }
 
     enter(phase) {
@@ -394,6 +413,11 @@ export default class DisciplineRunner {
             });
             return;
         }
+        this.players.filter(({ house }) => !house).forEach((player, i) => { // from now on the short card will do
+            const known = player.knows?.[discipline.id];
+            const { value } = this.outcomes[i];
+            player.knows = { ...player.knows, [discipline.id]: known !== undefined && compareRaw(discipline.metric, known, value) < 0 ? known : value };
+        });
         // Saved the moment it happens: whatever becomes of the tournament, the run was made. Of two
         // only the better one can have set a record, and the house does not take part in that
         const book = this.players.map((player, i) => ({ player, i, value: this.outcomes[i].value }))
@@ -478,9 +502,9 @@ export default class DisciplineRunner {
             drawDuelCard(ctx, {
                 players,
                 ready: this.ready,
-                heading: this.practice ? 'TRAINING' : `EVENT ${this.eventNumber}${discipline.counts > 1 ? ` (x${discipline.counts})` : ''}`,
+                heading: this.heading,
                 title: discipline.title,
-                rules: discipline.rules,
+                ...this.rules,
                 perks: players.map((each) => this.trick(each)),
                 mobile: this.isMobile(),
                 blink,
@@ -490,9 +514,9 @@ export default class DisciplineRunner {
             drawTableCard(ctx, {
                 players,
                 perks: players.map((each) => this.trick(each)),
-                heading: this.practice ? 'TRAINING' : `EVENT ${this.eventNumber}${discipline.counts > 1 ? ` (x${discipline.counts})` : ''}`,
+                heading: this.heading,
                 title: discipline.title,
-                rules: discipline.rules,
+                ...this.rules,
                 mobile: this.isMobile(),
                 blink,
                 time: this.totalTimer
@@ -500,9 +524,9 @@ export default class DisciplineRunner {
         } else if (this.phase === PHASE.INTRO) {
             drawRulesCard(ctx, {
                 player,
-                heading: this.practice ? 'TRAINING' : `EVENT ${this.eventNumber}${discipline.counts > 1 ? ` (x${discipline.counts})` : ''}`,
+                heading: this.heading,
                 title: discipline.title,
-                rules: discipline.rules,
+                ...this.rules,
                 perk: this.trick(),
                 mobile: this.isMobile(),
                 blink,

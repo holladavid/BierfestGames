@@ -1,3 +1,4 @@
+import { drawn } from '../../render/phases.js';
 import { drawFrontFigure } from '../../shared/athlete/front.js';
 import { getLook } from '../../shared/athlete/looks.js';
 import { stanceAt } from '../../shared/promille.js';
@@ -8,7 +9,6 @@ import { DOES, FULL } from './Drinker.js';
 import { FLOOR, SPOTS } from './yard.js';
 import { trickPose } from './trickPoses.js';
 import { drawBehindTrick, drawInFront } from './trickViews.js';
-import { drawn } from './visitors.js';
 
 // What the two on the trailer do with their hands, their cheeks and the can. Both hold it on the side of the way
 // out, so that the innkeeper sees it first.

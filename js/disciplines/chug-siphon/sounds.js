@@ -56,14 +56,6 @@ export function playRush(synth, n) {
     synth.playDrum(n % 2 ? 260 : 110, now, 0.06, 0.24, null, n % 2 ? 'clap' : 'kick');
 }
 
-/** Two on one side: it goes down the wrong way, but only a little. */
-export function playHiccup(synth) {
-    if (!synth?.ctx) return;
-    const now = synth.ctx.currentTime;
-    synth.playTone(420, now, 0.05, 0.24, 0, 'whistle', null, 0, { echo: 0 });
-    synth.playTone(740, now + 0.05, 0.07, 0.24, 0, 'whistle', null, 0, { echo: 0 });
-}
-
 /** The trombone's comment on a cough. */
 export function playWahWah(synth, delay = 0.35) {
     if (!synth?.ctx) return;

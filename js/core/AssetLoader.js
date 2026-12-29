@@ -19,7 +19,6 @@ export default class AssetLoader {
             img.onload = () => {
                 this.loadedAssets++;
                 this.images[key] = img;
-                console.log(`[AssetLoader] Loaded: ${key} (${src})`);
                 resolve(img);
             };
 

@@ -11,7 +11,11 @@ import { drawGuest, swayOffset } from '../shared/tent/SchunkelCrowd.js';
 import { paintedWide } from '../render/painted.js';
 import { STAGE, view } from '../render/view.js';
 import { drawShelf, drawSign } from '../render/woodwork.js';
+import { drawPortrait } from '../shared/athlete/portrait.js';
+import { getLook } from '../shared/athlete/looks.js';
 import { drawHorn, ticker } from '../shared/inn/announcements.js';
+import { drawFlyUpClose } from '../shared/inn/fly.js';
+import { INK, drawMat, drawRing, drawTally } from '../shared/inn/paper.js';
 import { COPYRIGHT, SQUIRREL, companyWidth, drawCompany, drawSquirrel } from './company.js';
 import { drawFlotsam } from './inTheBeer.js';
 import Actor from './opening/Actor.js';
@@ -23,7 +27,11 @@ const BOTTOM = 179;  // above the scroller
 const BEER = [[7, 7, 2], [7, 6, 1], [7, 6, 0], [7, 5, 0], [7, 4, 0], [6, 3, 0]]; // bright at the top
 const SIGNS = { training: { x: 66, y: 165, w: 60, h: 12 }, jukebox: { x: 130, y: 165, w: 60, h: 12 }, intro: { x: 194, y: 165, w: 60, h: 12 } };
 const LABELS = { training: ['TRAINING', 'T'], jukebox: ['MUSIC BOX', 'J'], intro: ['INTRO', 'I'] };
-const ROW = ['signup', ...Object.keys(SIGNS)];  // what one can choose, from one to the next
+const BIG = { x: 62, y: 143, w: 196, h: 18 };
+const HALVES = [{ x: 62, y: 143, w: 109, h: 18 }, { x: 175, y: 143, w: 83, h: 18 }]; // while a tab is open
+const BIG_LABELS = { signup: ['TAP TO SIGN UP', 'SPACE: SIGN UP'], carry: ['TAP TO CARRY ON', 'SPACE: CARRY ON'] };
+const SMALL_LABELS = { signup: ['NEW SIGN-UP', 'N'], carry: ['CARRY ON', 'C'] };
+const TAB = { x: 62, y: 116, w: 196, h: 24 };
 const BPM = 170; // of the title waltz, should it be silent
 const IMPRINT = `BIERFEST GAMES   ***   ${COPYRIGHT}   ***   8 PARODY SPONSORS   ***   UP TO 8 PLAYERS   ***   ATTENTION, PLEASE:   `;
 
@@ -83,6 +91,17 @@ const foamEdge = (x, t) => Math.round(34 + 2.2 * Math.sin(x / 11 + t * 0.5) + 1.
 /** White with blue lozenges, as on the flag; (x, y) in game pixels. */
 const lozenge = (x, y) => Math.abs((x % 8) - 4) + Math.abs((y % 8) - 4) < 3.2;
 
+/** What is written on the tab: how far they have come, and what is next. `tab` comes from SavedGame.peek(). */
+export function tabLine({ stage, number, events, event, next }) {
+    const at = events > 1 ? `EVENT ${number}/${events}` : event;
+    if (stage === 'ceremony') return 'THE PRIZE-GIVING IS WAITING.';
+    if (stage === 'standings') return `${at} IS OVER. ${number < events ? 'NEXT ONE!' : 'WHO HAS WON?'}`;
+    if (stage === 'judges') return `${at}: THE JUDGES ARE WAITING.`;
+    const who = next.length > 2 ? `${next.length} OF YOU` : next.join(' & ');
+    if (events > 1 && who.length > 16) return `${at}: ${who}`; // with two such names there is no room for more
+    return events > 1 ? `${at}: ${event} - ${who}` : `${event} - ${who}`;
+}
+
 export default class TitleScreen {
     constructor({ renderer, musicPlayer, isMobile }) {
         this.renderer = renderer;
@@ -93,17 +112,30 @@ export default class TitleScreen {
         this.logos = new Map(); // each word at each angle, painted once
         this.master = new Actor(MASTER);
         this.maid = new Actor(MAID);
-        this.chosen = 0;        // of ROW: for whoever has no finger and no mouse
+        this.chosen = 0;        // of the row: for whoever has no finger and no mouse
+        this.tab = null;        // what is still open, if anything
     }
 
-    /** Somebody is back, or here for the first time: the big board first. */
-    enter() { this.chosen = 0; }
+    /** Somebody is back, or here for the first time: the big board first. `tab`: what they have not finished. */
+    enter(tab = null) {
+        this.chosen = 0;
+        this.tab = tab;
+        this.since = this.time;
+    }
+
+    /** What the big board says: go on with it, unless that was some other evening. */
+    get main() { return this.tab?.fresh ? 'carry' : 'signup'; }
+    /** What one can choose, from one to the next. */
+    get row() {
+        const other = this.main === 'carry' ? 'signup' : 'carry';
+        return [this.main, ...(this.tab ? [other] : []), ...Object.keys(SIGNS)];
+    }
 
     /** The next one, or the one before. */
-    choose(step) { this.chosen = (this.chosen + step + ROW.length) % ROW.length; }
+    choose(step) { this.chosen = (this.chosen + step + this.row.length) % this.row.length; }
 
-    /** Where START leads: 'signup', 'training', 'jukebox' or 'intro'. */
-    get choice() { return ROW[this.chosen]; }
+    /** Where START leads: 'signup', 'carry', 'training', 'jukebox' or 'intro'. */
+    get choice() { return this.row[this.chosen]; }
 
     update(dt) {
         this.time += dt;
@@ -114,9 +146,10 @@ export default class TitleScreen {
         this.maid.update(dt);
     }
 
-    /** Which of the small signs is at (x, y): 'training', 'jukebox', 'intro' or null. */
+    /** Which of the signs besides the big one is at (x, y): 'training', 'jukebox', 'intro', the other half of the big one, or null. */
     signAt(vx, vy) {
-        const hit = Object.entries(SIGNS).find(([, { x, y, w, h }]) => vx >= x - 1 && vx <= x + w + 1 && vy >= y - 2 && vy <= y + h + 3);
+        const signs = { ...SIGNS, ...(this.tab && { [this.row[1]]: HALVES[1] }) };
+        const hit = Object.entries(signs).find(([, { x, y, w, h }]) => vx >= x - 1 && vx <= x + w + 1 && vy >= y - 2 && vy <= y + h + 3);
         return hit?.[0] ?? null;
     }
 
@@ -229,14 +262,49 @@ export default class TitleScreen {
 
     drawPanels(ctx, t) {
         const blink = Math.floor(t * 3) % 2 === 0;
-        drawSign(ctx, { x: 70, y: 118, w: 180, h: 15 }, 'THE BEER TENT TOURNAMENT', { font: 'bold 8px monospace', base: 11 });
-        drawSign(ctx, { x: 62, y: 143, w: 196, h: 18 }, this.isMobile() ? 'TAP THE SCREEN TO SIGN UP' : 'PRESS SPACE / START TO SIGN UP', {
-            kind: 'go', hot: blink && this.choice === 'signup', font: 'bold 8px monospace', base: 13
-        });
+        const mobile = this.isMobile();
+        const { main, choice, row: [, other] } = this;
+        const go = { kind: 'go', hot: blink && choice === main, font: 'bold 8px monospace', base: 13 };
+        if (this.tab) {
+            this.drawTab(ctx, t);
+            const [label, key] = SMALL_LABELS[other];
+            drawSign(ctx, HALVES[0], BIG_LABELS[main][mobile ? 0 : 1], go);
+            drawSign(ctx, HALVES[1], mobile ? label : `${label} [${key}]`, { hot: blink && choice === other, font: 'bold 6px monospace', base: 11 });
+        } else {
+            drawSign(ctx, { x: 70, y: 118, w: 180, h: 15 }, 'THE BEER TENT TOURNAMENT', { font: 'bold 8px monospace', base: 11 });
+            drawSign(ctx, BIG, mobile ? 'TAP THE SCREEN TO SIGN UP' : 'PRESS SPACE / START TO SIGN UP', go);
+        }
         for (const [name, place] of Object.entries(SIGNS)) {
             const [label, key] = LABELS[name];
-            drawSign(ctx, place, this.isMobile() ? label : `${label} [${key}]`, { hot: blink && this.choice === name, font: 'bold 6px monospace', base: 8 });
+            drawSign(ctx, place, mobile ? label : `${label} [${key}]`, { hot: blink && choice === name, font: 'bold 6px monospace', base: 8 });
         }
+    }
+
+    /** The mat the innkeeper keeps count on: a stroke for every event, who is on it, and what comes next. */
+    drawTab(ctx, t) {
+        const { tab } = this;
+        const { x, w, h } = TAB;
+        const y = TAB.y - (t - this.since < 1 / 12 ? 3 : 0); // he has only just put it there
+        drawMat(ctx, x, y, w, h);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x + 2, y + 2, w - 4, h - 5);
+        ctx.clip();
+        drawRing(ctx, x + 122, y + 1, 11);
+        ctx.restore();
+        ctx.save();
+        ctx.textAlign = 'left';
+        ctx.font = 'bold 6px monospace';
+        ctx.fillStyle = INK;
+        drawText(ctx, 'YOUR TAB IS STILL OPEN', x + 7, y + 10);
+        ctx.font = '6px monospace';
+        ctx.fillStyle = rgb([4, 1, 0]);
+        const strokes = tab.over ? 11 + 13 * Math.floor((tab.over - 1) / 5) : 0;
+        drawText(ctx, tabLine(tab), x + 7, y + 20, w - 16 - strokes);
+        ctx.restore();
+        drawTally(ctx, x + w - 5 - strokes, y + 13, tab.over);
+        tab.players.forEach((player, i) => drawPortrait(ctx, getLook(player.look), x + w - 6 - (tab.players.length - i) * 11, y + 3));
+        drawFlyUpClose(ctx, x + 18, y + 2, { rubs: t % 3.1 < 1.7, time: t });
     }
 
     /** Whatever the loudspeaker has to say this evening. */

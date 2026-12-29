@@ -1,9 +1,10 @@
+import { drawn } from '../../render/phases.js';
 import { spun } from '../../render/spun.js';
 import { box } from '../../render/woodwork.js';
 import { drawFrontFigure } from '../../shared/athlete/front.js';
 import { mug } from '../../shared/trickArt.js';
 import { drawSeated } from './pullers.js';
-import { FLOOR, SEAT, SEATS, TABLE, drawn, ease, part, settle } from './stage.js';
+import { FLOOR, SEAT, SEATS, TABLE, ease, part, settle } from './stage.js';
 
 // The end of a round. The strap gives, and both of them go the same way: the loser over the table on
 // the belly, through whatever stands on it, and the winner backwards off the stool, into the arms of

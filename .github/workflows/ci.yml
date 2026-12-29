@@ -1,7 +1,9 @@
 name: CI
 
+# A few minutes, for every push. The whole evening with eight players is in evening.yml.
 on:
   push:
+    branches: ['**']
   pull_request:
 
 permissions:
@@ -10,15 +12,16 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 75 # the browser test plays six events with eight players in real time: about 40 minutes
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: npm install
+          cache: npm
+      - run: npm ci
       - run: npm run lint
-      - run: npm test
+      - run: npm run test:all
       # Plays the files exactly as they are committed; there is no build step
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - run: npm run test:screens

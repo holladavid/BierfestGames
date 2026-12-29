@@ -19,6 +19,7 @@ import { LOOKS } from '../js/shared/athlete/looks.js';
 import { PERKS } from '../js/shared/athlete/perks.js';
 import { seeded } from './bots.mjs';
 import { LEVELS, legs } from './run-bots.mjs';
+import { SLOW } from './slow.mjs';
 
 const DT = 1 / 60;
 const IDLE = { a: false, b: false, freshA: false, freshB: false, pulse: 0 };
@@ -161,7 +162,7 @@ test('the jury sees the stains, not every single bump', () => {
     assert.ok(details.endsWith('BUMPS:9'));
 });
 
-test('no trick is a burden, and none wins the evening alone', () => {
+test('no trick is a burden, and none wins the evening alone', SLOW, () => {
     const EVENINGS = 70;
     const found = [];
     for (const course of [LONG, SHORT]) for (const level of LEVELS) {

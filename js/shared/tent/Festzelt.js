@@ -151,7 +151,8 @@ function people() {
 }
 
 export default class Festzelt {
-    constructor({ player = null, random = Math.random, early = false } = {}) {
+    /** `without`: parts of the band that would be hidden behind something, or look like somebody's hat. */
+    constructor({ player = null, random = Math.random, early = false, without = [] } = {}) {
         this.player = player;
         this.early = early;
         this.random = random;
@@ -170,7 +171,7 @@ export default class Festzelt {
         this.nextHeckle = HECKLE.from;
         this.tint = null;      // a light from outside: 'blue' or 'red' while the fire brigade is here
         this.absent = [];      // 'waitress', 'dog': they are on the stage just now
-        this.band = new BrassBand(random, { players: MUSICIANS, backY: 98 });
+        this.band = new BrassBand(random, { players: MUSICIANS.filter(({ part }) => !without.includes(part)), backY: 98 });
         this.hum = new TentHum();
     }
 

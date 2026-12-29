@@ -20,9 +20,10 @@ const accentOf = (player) => player.sponsor?.ui_accent || '#FFDB00';
 
 /**
  * Both of them, the rules between them, and under each what they have to press to say that they are
- * ready. `perks`: the trick of each if it counts here, or null.
+ * ready. `perks`: the trick of each if it counts here, or null. `bests`: the short card, for two who have
+ * played it before, and the best of each so far (null for the house).
  */
-export function drawDuelCard(ctx, { players, ready, heading, title, rules, perks, mobile, blink, time = 0 }) {
+export function drawDuelCard(ctx, { players, ready, heading, title, rules, bests = null, perks, mobile, blink, time = 0 }) {
     board(ctx, 30, 40, 260, 137);
     chalkDust(ctx, 30, 40, 260, 137);
     ctx.textAlign = 'center';
@@ -33,11 +34,21 @@ export function drawDuelCard(ctx, { players, ready, heading, title, rules, perks
     drawText(ctx, title, MIDDLE, 65, 118);
     chalkLine(ctx, 104, 69, 112, rgb([7, 6, 1]));
 
-    ctx.font = '7px monospace';
+    ctx.font = bests ? 'bold 8px monospace' : '7px monospace';
     rules.forEach((rule, i) => {
         ctx.fillStyle = rule.color;
-        drawText(ctx, rule.text, MIDDLE, 82 + i * 11, 118);
+        drawText(ctx, rule.text, MIDDLE, 83 + i * (bests ? 12 : 11), 118);
     });
+    ctx.font = '7px monospace';
+    if (bests) {
+        ctx.fillStyle = '#AAAAAA';
+        drawText(ctx, 'BEST SO FAR', MIDDLE, 108);
+        bests.forEach((best, i) => {
+            if (best === null) return;
+            ctx.fillStyle = accentOf(players[i]);
+            drawText(ctx, best, MIDDLE + (i ? 28 : -28), 117);
+        });
+    }
     const tricks = perks.map((perk, i) => perk && { perk, i }).filter(Boolean);
     if (tricks.length) chalkLine(ctx, 110, 120, 100, [4, 4, 4]);
     tricks.forEach(({ perk, i }, row) => { // and what is so special about each of them

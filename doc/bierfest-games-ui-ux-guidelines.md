@@ -1,4 +1,4 @@
-# Bierfest Games — UI/UX & Multi-Device Control Guidelines (`v0.8.0`)
+# Bierfest Games — UI/UX & Multi-Device Control Guidelines (`v0.9.0`)
 
 This document defines the binding UI/UX and input design standards for *Bierfest Games* across **Desktop (Keyboard + Mouse)**, **Mobile (Portrait & Landscape Touch)**, and **Gamepad**. Every existing screen and every future discipline must follow these rules so the game stays effortless to pick up — true to the *Epyx Summer Games* spirit of **"Easy to Learn, Hard to Master"**.
 
@@ -33,6 +33,9 @@ All physical input devices map onto four virtual actions with edge detection (`i
   * Mouse clicks MUST **never** call `markTouchActive()`, keeping `#mobile-controls` and `#mobile-name-bar` hidden on desktop.
 * **1-Frame Tap Latch (`pendingPulse`, `keyPulse`):** Fast taps and key presses that start and end between two `requestAnimationFrame` ticks are latched for one `update()` cycle so rapid alternating taps (e.g., *Chug Siphon*) are never dropped.
 * **No Stuck Buttons (`releaseAll`):** When the window loses focus or the tab is hidden, every held key and pointer is released, because the matching "up" event may never arrive.
+* **Gamepads (`readPads`):** all connected ones count, in whichever slot they are; one that was unplugged often comes back in another. In a duel (`canvasMode: 'two'`) with two pads the first plays on the left and the second on the right, whatever is pressed on them. With one pad for two it is left and right on that pad.
+* **Keys with Ctrl, Cmd or Alt** belong to the browser: no shortcut listens to them. Behind an open card (`menu.isOpen`) no shortcut works at all.
+* **Title Screen:** a click or a tap is where it is. One of the small signs opens that one, anywhere else is `SIGN UP`, whatever the arrow keys have chosen.
 * **Multi-Touch Pointer Tracking:** Touch buttons track active `pointerId`s in a `Set` with `setPointerCapture()`, enabling true simultaneous two-thumb input without stuck buttons or 300ms click delays.
 * **Text Entry Protection (`textEntryMode`):** While renaming a player in the Lobby, physical keyboard action bindings (`A`, `D`, `B`, `Space`, `Enter`, arrows) are suppressed so names like `ANNA`, `BOB`, or `DAVE` never trigger navigation. Listeners also ignore events whose target is an `<input>` element to avoid double entry.
 * **Direct Canvas Hitboxes (`onCanvasTap(vx, vy)`):** Coordinates are normalized into the `320x200` space of the stage; in the wings x is below `0` or above `319`. If a screen handles the hit directly and returns `true`, `UnifiedInput` suppresses the fallback `BUTTON_A` / `BUTTON_B` / `START` pulse.
@@ -114,6 +117,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 | **`LOBBY` (`NAME`)** | `'split'` | **`<`** | **`OK`** | **`>`** | Tap the name box → phone keyboard (mobile); tap the QWERTZ keys directly |
 | **`LOBBY` (`NEXT`)** | `'split'` | **`<`** | **`OK`** | **`>`** | Tap `+ ADD P<n>`, `DEL PLAYER`, or `START!` directly |
 | **`LOBBY` (`DELETE`)** | `'split'` | **`<`** | **`OK`** | **`>`** | 1st tap highlights player, 2nd tap deletes; lower card cancels |
+| **`PROGRAMME`** | `'split'` | **`◀`** | **`START!`** | **`▶`** | The three signs; a beer mat puts an event in or takes it out, and the feast is `YOUR CHOICE` from then on; `ASK HER AGAIN` (short feast only), `< SIGN-UP`. Taps elsewhere are ignored. On a keyboard left and right change the sign, down leads to the mats and further to `START!`. Nobody has to touch any of it: `START!` plays the short feast |
 | **`PLAYING` (`INTRO`/`FINISHED`)** | `'start'` | *(hidden)* | **`START` / `NEXT`** | *(hidden)* | Anywhere starts/continues |
 | **`PLAYING` (`WARMUP`)** | `'start'` | *(hidden)* | **`SKIP`** | *(hidden)* | Anywhere goes on to the countdown |
 | **`PLAYING` (`COUNTDOWN`, count-in after pause)** | `'split'` | `WAIT` *(dim)* | *(hidden)* | `WAIT` *(dim)* | Ignored |
@@ -122,6 +126,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 | **`PLAYING` (rules card of a duel)** | `'two'` | **`READY?`** | *(hidden)* | **`READY?`** | Each player taps their half; it starts when both have |
 | **`PLAYING` (`WARMUP` of a duel, both rituals at once)** | `'start'` | *(hidden)* | **`SKIP`** | *(hidden)* | Anywhere goes on to the table |
 | **`PLAYING` (active *Finger Pull*)** | `'two'` | **`PULL`** (hold) / `WAIT` *(dim)* | *(hidden)* | **`PULL`** (hold) / `WAIT` *(dim)* | Each player holds down their half; both at once are not `START`. The barrel turns gold while a jerk is possible (`JERK!`, or `AGAIN!` if the button has to come up first); the accordion below it is the breath. On a computer each has a half of the keyboard |
+| **`PLAYING` (active *Table Four*)** | `'split'` | `WAIT` *(dim)*, **`LEFT`**, **`DRINK`** (hold) | *(hidden)*, **`SKIP`** during a ritual | `WAIT` *(dim)*, **`RIGHT`** | Left half = the left mat, right half = the right one, then the left half held = drink, both halves at once with Mr Tanaka. A golden bubble is the signal, a white one never is. Afterwards a golden barrel means that thumb, and says what it should do; `STOP!` wants it off (**`LET GO`**). The barrels hang lower than elsewhere, or they would hide the first and the last guest |
 | **`PLAYING` (active *Bottle Caps*)** | `'split'` | **`HOLD`** (hold) / `WAIT` *(dim)* | *(hidden)*, **`SKIP`** during a ritual | **`BLOW`** *(dim while nothing slides)* | Left half held and let go = flick, right half = blow. The phone goes round after every cap, or stays in the middle of the table |
 | **`PLAYING` (active *Can Stab*)** | `'two'` | **`STAB`**, **`DRINK`** (hold), **`CRUSH`** / `STILL`, `WAIT`, `DONE` *(dim)* | *(hidden)* | the same | Each player has a half, as at *Finger Pull*. Below the barrels it says what the thumb should do now |
 | **`PLAYING` (active *The Fair Run*)** | `'split'` | **`RUN`** (hold) | *(hidden)* | **`JUMP`** | The rim of barrel A is the pulse, that of barrel B the bladder, below them is what the thumb should do. A `B` hangs above the next thing to jump over and turns green, as does the barrel, for as long as a jump gets over it. Near a WC sign a green B hops on top of it, for as long as turning off makes sense. On a narrow screen both barrels hang in the sky at the sides, so that nothing on the way hides behind them. At the wheat beer, the cans, the sausage and on the chairoplane a frame opens in the middle (`stations/panel.js`), below the board with the news and between the barrels; the words below the barrels are the only instructions there are |
@@ -135,7 +140,8 @@ All physical input devices map onto four virtual actions with edge detection (`i
 ### Pause, Skip, Abort, Rematch
 * `PAUSE` works while playing and while the judges score. Hiding the tab or turning the phone upright pauses too.
 * The pause menu offers **Resume** (preselected), **Skip Player** (**Skip Duel** where two are playing, **Skip Table** for a whole table; only while a run is unfinished) and **Abort Event** (`END GAME` when there are several events). Resuming mid-run counts in for 1.5 s.
-* With several events, leaving early (**Abort**, or **Sign-Up** on a table) asks `CLOSING TIME?`.
+* With several events, leaving early (**Abort**, or **Sign-Up** on a table) asks `CLOSING TIME?`, and says that nobody has to do that who only wants to go on later: closing the game is enough.
+* **The tab** (`js/core/SavedGame.js`): on entering a turn, the judges, a table or the prize-giving the tournament is written to the browser. While there is one, the title screen shows it on a beer mat, the big sign says `CARRY ON` (and so does a tap anywhere), a smaller one `NEW SIGN-UP` (`N`), and the first screen leads there without the intro. After twelve hours it is the other way round: the big sign is for signing up, `CARRY ON` (`C`) the smaller one. Signing up tears up nothing yet; that takes a new tournament, `END IT`, or the end of the prize-giving. A turn that was being played starts again.
 * **Skip**, **Abort** and **Rematch** ask first, with the harmless answer preselected. A tap on a result screen only ever means "continue".
 * In training the menu offers **Resume**, **Start Over** and **Enough**, and asks nothing: there is nothing to lose.
 * A new menu ignores input for `0.25s`, so the press that opened it cannot pick an option.
@@ -153,7 +159,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
    * **Good / Ready / High Score (`>= 8.0`):** Bright Atari green (`[0, 7, 1]` / `#00FF00`)
    * **Primary / Highlight / Medium Score (`5.0–7.9`):** Gold / Amber (`[7, 6, 1]` / `[7, 5, 0]`)
    * **Warning / Penalty / Low Score (`< 5.0`):** Red (`[7, 0, 0]` / `[7, 2, 2]`)
-   * **Now or never:** a **gold barrel** with a word in it (`JERK!`, `NOW!`, `GULP!`), through `calls` of `drawActionButtons()`. Gold means the same everywhere, so nothing else may turn a barrel gold. What the button does otherwise is on the wooden board below it (`subs`).
+   * **Now or never:** a **gold barrel** with a word in it (`JERK!`, `NOW!`, `GULP!`), through `calls` of `drawActionButtons()`. Gold means the same everywhere, so nothing else may turn a barrel gold. It also **sounds** the same everywhere: `playGold(synth, pan)` in `js/shared/trickSounds.js`, once, at the moment it turns, on the side of the thumb it is for. What the button does otherwise is on the wooden board below it (`subs`).
    * **Disabled / Wait Controls:** Dimmed (`opacity: 0.35`, `#555555`)
 6. **Subtle Tactile Polish:** Gentle haptic tick (`navigator.vibrate?.(8)`) on mobile button press (silently skipped where unsupported).
 
@@ -165,6 +171,8 @@ All physical input devices map onto four virtual actions with edge detection (`i
 * **Rename Only If Wanted:** `RENAME` on the sponsor screen (arrow up, D-pad up) opens the on-screen keyboard in the German **QWERTZ** layout with `Ä Ö Ü ß` (`js/ui/nameKeyboard.js`); a physical or the phone's own keyboard works too. The figure's name starts selected, so the first letter replaces it. `OK` keeps the new name (empty falls back to the figure's), `Esc` / `< BACK` drops it.
 * **Way Back:** Every lobby mode has a `< TITLE` / `< BACK` button bottom left (`Esc` on desktop). It steps back one mode; only the keyboard's own changes are dropped.
 * **No Forced Registration on Return:** Returning to the Lobby with `>= 1` player opens the **`NEXT`** hub with **`START!`** pre-selected so groups can immediately rematch, add players, or delete anyone.
+* **What Is Played Comes After Who Plays:** `START!` leads to the innkeeper's slate (`js/core/Programme.js`, `js/ui/ProgrammeScreen.js`): a **short feast** (two events that are drawn, and the finale), the **whole feast**, or **your choice**. It always opens with the short one, whatever it was last time, says how long it will take with so many people, and does not draw what was played last. `?event=` in the address skips it.
+* **Whoever Knows an Event Reads Less:** once everybody of a turn has played it (`player.knows`, kept while they are in the book), the card before it shows its two lines of `brief` in large letters and what there is to beat.
 * **Safe Deletion:** `CROSS OUT` shows the red pencil on the name in the book first, and there is always `KEEP EVERYBODY` (`ESC` on desktop). Deleting the final player seamlessly returns to the figure picker.
 * **Full 8-Player Parity:** Always keep **8 unique parody sponsors** available so a full lobby can assign distinct colors, flags, and anthems to every player.
 
@@ -182,5 +190,5 @@ Before merging a new discipline:
 - [ ] Full canvas buffer cleared every frame (no ghost pixels at boundaries or animated crowds).
 - [ ] Short `actionLock` (`0.3s–0.45s`) after `INTRO` and `FINISHED` phases so frantic taps never skip results.
 - [ ] The clock stops while paused, nothing runs on `setTimeout` that pausing would miss, and `destroy()` stops any loop or timer the run started.
-- [ ] `npm run lint`, `npm test` and `npm run test:e2e` pass.
+- [ ] `npm run lint`, `npm run test:all` and `npm run test:e2e` pass.
 - [ ] Smoke-tested on Desktop (keyboard + mouse) and Mobile (portrait + landscape, iOS Safari / Android Chrome).

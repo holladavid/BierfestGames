@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import DisciplineRunner from '../js/disciplines/DisciplineRunner.js';
 import chugSiphon from '../js/disciplines/chug-siphon/index.js';
 import tapSprint from './fixtures/tap-sprint.js';
+import { SLOW } from './slow.mjs';
 import Festzelt, { ACTS } from '../js/shared/tent/Festzelt.js';
 import { gameAt, slams, theftAt } from '../js/shared/tent/tableHabits.js';
 import { LOOKS } from '../js/shared/athlete/looks.js';
@@ -178,7 +179,7 @@ test('the pretzel only gets smaller while he has it in his mouth, and in the end
     assert.equal(news, 1);
 });
 
-test('the tent can do everything an event asks of it', () => {
+test('the tent can do everything an event asks of it', SLOW, () => {
     globalThis.document = { createElement: () => ({ getContext: () => fakeContext() }) };
     try {
         for (const [act, early] of [null, ...ACTS].flatMap((each) => [[each, false], [each, true]])) {

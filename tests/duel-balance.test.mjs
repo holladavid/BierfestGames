@@ -10,6 +10,7 @@ import { fightOf, scoreOf } from '../js/disciplines/finger-pull/FingerPullRun.js
 import { TRICKS } from '../js/disciplines/finger-pull/tricks.js';
 import ScoringScreen from '../js/ui/ScoringScreen.js';
 import { seeded } from './bots.mjs';
+import { SLOW } from './slow.mjs';
 
 const RUNS = 500;
 const DT = 1 / 60;
@@ -99,7 +100,7 @@ const LIMITS = {
 };
 
 for (const [name, { wins, gain }] of Object.entries(LIMITS)) {
-    test(`${name}: every trick wins between ${wins.join(' and ')} per cent, and the judges stay calm`, () => {
+    test(`${name}: every trick wins between ${wins.join(' and ')} per cent, and the judges stay calm`, SLOW, () => {
         const plain = average(HEADS[name], null);
         for (const perk of Object.keys(TRICKS)) {
             const now = average(HEADS[name], perk);

@@ -55,6 +55,9 @@ async function measure([files, fading]) {
     const mass = await import('/js/disciplines/mass-lift/sounds.js');
     const pull = await import('/js/disciplines/finger-pull/sounds.js');
     const caps = await import('/js/disciplines/bottle-caps/sounds.js');
+    const four = await import('/js/disciplines/table-four/sounds.js');
+    const helps = await import('/js/disciplines/table-four/trickNoises.js');
+    const { GUESTS } = await import('/js/disciplines/table-four/guests.js');
     const favours = await import('/js/disciplines/bottle-caps/trickNoises.js');
     const cans = await import('/js/disciplines/can-stab/sounds.js');
     const outside = await import('/js/disciplines/can-stab/trickNoises.js');
@@ -156,7 +159,6 @@ async function measure([files, fading]) {
         'perfect gulp': (s) => chug.playGulp(s, 6, true),
         'the rush, first': (s) => chug.playRush(s, 0),
         'the rush, last': (s) => chug.playRush(s, 11),
-        'hiccup in the rush': (s) => chug.playHiccup(s),
         'count-in oans': (s) => tent.playCountIn(s, 0),
         'count-in drei': (s) => tent.playCountIn(s, 2),
         "g'suffa": (s) => tent.playCountIn(s, 3),
@@ -174,6 +176,8 @@ async function measure([files, fading]) {
             hum.setHeat(0.72);
         },
         'heartbeat': (s) => chug.playHeartbeat(s, 0.13),
+        'hiccup, everywhere': (s) => trick.playHic(s),
+        'gold: now!': (s) => trick.playGold(s, -0.5),
         'mugs clinking': (s) => trick.playClink(s),
         'slurp': (s) => trick.playSlurp(s),
         'drain gurgle': (s) => trick.playDrain(s),
@@ -219,7 +223,6 @@ async function measure([files, fading]) {
         "pull: ziagt's": (s) => pull.playCall(s, 1),
         'pull: jerk, weak': (s) => pull.playJerk(s, 0, 0),
         'pull: jerk, strong': (s) => pull.playJerk(s, 1, 1),
-        'pull: now!': (s) => pull.playChance(s, 0),
         'pull: strap at the edge': (s) => pull.playStrain(s, 1),
         ...Object.fromEntries(['Step', 'Touch', 'Slip', 'Clack', 'Bite', 'Spit', 'Snort', 'Cackle', 'Pling', 'Drop'].map((name) => [`caps ${name.toLowerCase()}`, (s) => caps[`play${name}`](s)])),
         ...Object.fromEntries(['puddle', 'arm', 'teeth', 'hen'].map((id) => [`caps: a ${id} comes`, (s) => caps.playPutDown(s, id)])),
@@ -235,6 +238,24 @@ async function measure([files, fading]) {
         ...Object.fromEntries([['applause', (s) => tent.playOvation(s, 0.5)], ['groan', tent.playGroan], ['chant', (s) => tent.playChant(s)]]
             .map(([name, play]) => [`morning: ${name}`, (s) => { tent.setAudience(true); play(s); tent.setAudience(false); }])),
         ...Object.fromEntries(Object.entries(favours).map(([name, play]) => [`caps trick: ${name.slice(4).toLowerCase()}`, (s) => play(s, name === 'playTrot' ? 0.6 : 0)])),
+        ...Object.fromEntries(GUESTS.flatMap((guest) => [
+            [`toast: ${guest.id} calls`, (s) => four.playCall(s, guest)], [`toast: ${guest.id} means nothing by it`, (s) => four.playFeint(s, guest, guest.feint.how)],
+            [`toast: ${guest.id} is pleased`, (s) => four.playVerdict(s, guest, true)], [`toast: ${guest.id} is not`, (s) => four.playVerdict(s, guest, false)],
+            [`toast: a ${guest.vessel} comes over`, (s) => four.playServed(s, guest.vessel)], [`toast: ${guest.vessel} on ${guest.vessel}`, (s) => four.playClink(s, guest.vessel)],
+            [`toast: ${guest.id}'s custom`, (s) => four.playCustom(s, guest.vessel)], [`toast: ${guest.id}'s custom, missed`, (s) => four.playMissed(s, guest.vessel)],
+            [`toast: a ${guest.vessel} is empty`, (s) => four.playEmpty(s, guest.vessel)]
+        ])),
+        ...Object.fromEntries(['Rises', 'Tuba', 'Mumble', 'Fumble', 'Stop', 'Mats', 'Early', 'Wrong', 'Thump', 'Stroke'].map((name) => [`toast ${name.toLowerCase()}`, (s) => four[`play${name}`](s)])),
+        ...Object.fromEntries([0, 1, 2, 3].map((beat) => [`toast: Lan counts ${beat + 1}`, (s) => four.playBeat(s, GUESTS[1], beat)])),
+        ...Object.fromEntries(Object.entries(helps).map(([name, play]) => [`toast trick: ${name.slice(4).toLowerCase()}`, (s) => play(s)])),
+        'toast: six people sing': (s) => four.playSing(s, 67, 'i'),
+        'inn: the slate comes down': (s) => inn.playHang(s),
+        'inn: mats are dealt': (s) => inn.playDeal(s, 5),
+        'inn: the fly takes off': (s) => inn.playBuzz(s, 0.2, 0.6),
+        'toast: from behind the bench': (s) => four.playShout(s, 'RIGHT!'),
+        'toast: the neighbour whispers': (s) => four.playCall(s, GUESTS[2], { soft: true }),
+        'toast: gulp, full': (s) => four.playGulp(s, 1),
+        'toast: gulp, nearly empty': (s) => four.playGulp(s, 0.1),
         'caps: finger half bent': (s) => caps.playBend(s, 0.5),
         'caps: flick, soft': (s) => caps.playFlick(s, 0.4),
         'caps: flick, hard': (s) => caps.playFlick(s, 1.6),
@@ -243,7 +264,7 @@ async function measure([files, fading]) {
         'caps: two meet': (s) => caps.playClick(s, 0.4),
         'caps: radish': (s) => caps.playThud(s, 0.4),
         ...Object.fromEntries(['Fault', 'Hook', 'Strain', 'Thud', 'Puff', 'Dry', 'Slide', 'Sit', 'Snap', 'Catch', 'Back', 'Gulp', 'Time',
-            'Knock', 'Prost', 'Schnapps', 'Fire', 'Hiccup', 'Aww', 'Stifled', 'Yawn', 'Lock', 'Cowbell', 'Wake', 'Braces', 'Phew', 'Cards'].map((name) => [`pull ${name.toLowerCase()}`, (s) => pull[`play${name}`](s, 0)])),
+            'Knock', 'Prost', 'Schnapps', 'Fire', 'Aww', 'Stifled', 'Yawn', 'Lock', 'Cowbell', 'Wake', 'Braces', 'Phew', 'Cards'].map((name) => [`pull ${name.toLowerCase()}`, (s) => pull[`play${name}`](s, 0)])),
         // behind the tent, where everybody whispers
         ...Object.fromEntries(['Take', 'Horn', 'Moo', 'Ha', 'Phew', 'Battery', 'Cricket'].map((name) => [`cans ${name.toLowerCase()}`, (s) => cans[`play${name}`](s)])),
         ...Object.fromEntries(['Shower', 'Cough', 'Empty', 'Klonk', 'Clatter', 'Whistling'].map((name) => [`cans ${name.toLowerCase()}`, (s) => cans[`play${name}`](s, 0)])),
@@ -255,7 +276,6 @@ async function measure([files, fading]) {
         'cans: glug, nearly empty': (s) => cans.playGlug(s, 1, 0.1, 0.9),
         'cans: in one': (s) => cans.playSwallow(s, 0, true),
         'cans: in one, for the fifth time': (s) => cans.playSwallow(s, 0, true, 5),
-        'cans: gold': (s) => cans.playNow(s, 0),
         'cans: aaah': (s) => cans.playAah(s, 1, 2),
         'cans: through the nose': (s) => cans.playBreath(s, 0),
         'cans: the wasp leaves': (s) => cans.playBuzz(s, 0),
