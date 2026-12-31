@@ -177,6 +177,12 @@ export const DIETER_LOOK = man('dieter', 'DIETER', {
     build: 'barrel', shirt: 'check', top: 'red', hair: 'chestnut', hat: 'alpine', hatColor: [[0, 4, 1], [0, 2, 0]], beard: 'full', mouth: 'grin', girth: 1
 });
 
+/** The judge (shared/judges/svetlana.js), on her way to somebody's cheek: platinum waves and a velvet Dirndl. She is not a member. She is the treasurer. */
+export const SVETLANA_LOOK = {
+    ...woman('svetlana', 'SVETLANA', { build: 'plain', top: 'red', apron: 'white', hair: 'blond', style: 'loose', accent: [7, 0, 2], eyes: 'wink', mouth: 'smirk' }),
+    hair: [[7, 7, 5], [6, 4, 0]], top: [[5, 0, 1], [3, 0, 0]], apron: [[2, 0, 1], [1, 0, 0]]
+};
+
 /** The fire brigade: ready for action. Only standing up is difficult. */
 export const FIREMEN = ['beanpole', 'barrel'].map((build) => man('fireman', 'THE BRIGADE', {
     build, top: 'royalBlue', hair: build === 'barrel' ? 'ginger' : 'black', beard: build === 'barrel' ? 'moustache' : null, legwear: 'black', strap: [6, 6, 6]

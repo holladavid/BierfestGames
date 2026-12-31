@@ -121,6 +121,31 @@ Between two events everybody can go behind the tent and have some of their own f
 
 Rules for a drink: it exists, it fits the story and it takes 4 to 5.5 seconds. Something goes wrong or somebody else gets a share, and in the end everything is back in its place. A man and a woman with the same trick have drinks of the same strength; Alois and Traudl feel half of it.
 
+## What they get if they win
+
+The reason to enter is in the sign-up book (`goal` in `js/shared/athlete/stories.js`), and whoever wins gets it on the podium, between the three cheers and the flag (`js/ui/prizegiving/wishes/`):
+
+| | Signed up for | What comes of it | What stays |
+| :--- | :--- | :--- | :--- |
+| **Sepp** | A cushion for the chair | The chair sighs. *Who was that?* Nobody | The cushion |
+| **Vroni** | To be served, just once | She sits down, and the master of ceremonies brings her a Mass as if it were a raw egg. *Keep the change* | |
+| **Xaver** | Something that goes down smoother | A dumpling. He chews, for the first time, and the whole village chews along | |
+| **Resi** | To finish a sentence | Nobody makes a sound, letter by letter: *I am so happy.* Then the butcher raises his hand and the band is sold | The sign on the band |
+| **Flori** | The beer, and Svetlana | One kiss. She enters it in the cash book: two marks | The lipstick |
+| **Zenzi** | Gertrud made her do it | Gertrud gets a medal of her size and thanks herself | The medal, and three flowers' worth of pride |
+| **Hias** | Fresh air | A gust from the Alps takes along what has gathered in twenty years. The others get a clothes peg, the echo coughs | The pegs |
+| **Gretl** | Inner peace, it has to get out | It does, the first row ducks. It is white and has a twig | It sits on the tuba |
+| **Wastl** | Nobody has told him | Now somebody tells him. The third eye opens: *Entered what?* | |
+| **Toni** | This is her break | A sign on a long pole, for nobody dares to come closer. One of them takes a photo; that was his camera | The sign |
+| **Korbi** | Anarchy, and a small pretzel | *Thank you.* He has heard it himself | |
+| **Mitzi** | To thaw | Below the snow there is a skier, who asks for the lift | No snow, and a puddle |
+| **Girgl** | The angel has not been paid | An arm from a cloud takes the Mass and stamps the bill. *Next year: two* | A halo |
+| **Liesl** | Toaster number 15 | Gustl eats the wreath of hops, the toast flies, and Gustl gets that as well | The toaster |
+| **Alois** | He thought this was the bus stop | The bus stops, for the only time. *Not now. I have won.* | |
+| **Traudl** | New knees | She dances so that the commander of the fire brigade calls for a medic. The curlers hold | The knees |
+
+Rules for a wish: it says what is in the book, it takes 5 to 6.5 seconds after a second for reading, there is one star and one punchline, and nobody comes to any harm. It never goes wrong, and it never comes quite as it was meant. `tests/wishes.test.mjs` paints every moment of all sixteen, narrow and wide. A new figure needs one as well.
+
 ## Where it lives
 
 | File | What |
@@ -134,6 +159,7 @@ Rules for a drink: it exists, it fits the story and it takes 4 to 5.5 seconds. S
 | `js/shared/athlete/quirks.js` | trademarks in the front view (lobby, disciplines), and what drifts up beside the figure in the lobby |
 | `js/shared/athlete/rituals/` | what they do before a turn: `men.js`, `women.js`, `props.js` with the things, `sounds.js` |
 | `js/shared/athlete/drinks/` | their favourite drinks: `men.js`, `women.js`, `vessels.js` with whatever they drink from, `sounds.js` |
+| `js/ui/prizegiving/wishes/` | what they get if they win: `men.js`, `women.js`, `things.js`, `sounds.js`; `index.js` says how such a scene is written |
 | `js/shared/athlete/closeUp.js` | the hand from close up: how the fingers play, nails, rings, plasters |
 | `js/shared/athlete/sideQuirks.js` | trademarks in the side view (intro) |
 | `js/shared/athlete/portrait.js` | the 9 x 9 heads in lists and tables |

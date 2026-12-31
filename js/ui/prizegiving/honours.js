@@ -4,7 +4,8 @@
  *
  *   3  Certificates (desk.js): from the last one to the fourth, each with something that has really happened
  *      (certificates.js). Whoever is last gets the red lantern as well, and it is lit.
- *   4  The podium (VictoryPodium.js): three of them are standing there already, below tablecloths. Third, second, silence, first.
+ *   4  The podium (VictoryPodium.js): three of them are standing there already, below tablecloths. Third, second, silence,
+ *      first; three cheers; the winner gets what it says in the sign-up book (wishes/); and then the flag.
  */
 
 // --- 3  Certificates --------------------------------------------------------------------------------------------------
@@ -51,24 +52,28 @@ export const CHEERS = [0, 4, 10];
 export const HOCH = { bpm: 126, beats: 12 };
 const SINGS = (HOCH.beats * 60) / HOCH.bpm;
 
-/** calls: [first, second, third] in s; rolls: [from, to]; hush: nobody breathes; hoch: they sing; hoist: the flag. */
-export function honoursOf({ short = false } = {}) {
+/**
+ * calls: [first, second, third] in s; rolls: [from, to]; hush: nobody breathes; hoch: they sing; wish: the winner gets it;
+ * hoist: the flag. `wish`: s that it takes (wishes/index.js).
+ */
+export function honoursOf({ short = false, wish = 0 } = {}) {
     if (short) {
         const calls = [5.6, 3.4, 1.2];
-        return { calls, rolls: calls.map((call) => [call - 0.6, call]), hush: [0, 0], hoch: 7.2, hoist: 7.2 + SINGS };
+        return { calls, rolls: calls.map((call) => [call - 0.6, call]), hush: [0, 0], hoch: 7.2, wish: 7.2 + SINGS, hoist: 7.2 + SINGS + wish };
     }
     const calls = [12.6, 5.8, 1.7];
-    return { calls, rolls: [[11.0, 12.6], [4.9, 5.8], [0.8, 1.7]], hush: [9.4, 11.0], hoch: 14.9, hoist: 14.9 + SINGS };
+    return { calls, rolls: [[11.0, 12.6], [4.9, 5.8], [0.8, 1.7]], hush: [9.4, 11.0], hoch: 14.9, wish: 14.9 + SINGS, hoist: 14.9 + SINGS + wish };
 }
 
-/** Everything that happens once, in order: [{ at, what, rank }]. */
-export function cuesOf({ calls, rolls, hush, hoch, hoist }) {
+/** Everything that happens once, in order: [{ at, what, rank }]; `sounds` of the wish: [{ at: s after it has begun, play }]. */
+export function cuesOf({ calls, rolls, hush, hoch, wish, hoist }, sounds = []) {
     const cues = calls.flatMap((call, rank) => [
         { at: rolls[rank][0], what: 'roll', rank }, { at: call, what: 'call', rank }, { at: call + HANDS.down, what: 'medal', rank },
         ...ECHO.map(([after], i) => ({ at: call + after, what: 'echo', rank, i })), { at: call + FACT, what: 'fact', rank }
     ]);
     if (hush[1] > hush[0]) cues.push({ at: hush[0], what: 'hush' });
     cues.push(...CHEERS.map((beat, i) => ({ at: hoch + (beat * 60) / HOCH.bpm, what: 'cheer', i })), { at: hoch, what: 'hoch' }, { at: hoist, what: 'hoist' });
+    if (hoist > wish) cues.push({ at: wish, what: 'wish' }, ...sounds.map(({ at, play }) => ({ at: wish + at, what: 'sound', play })));
     return cues.sort((a, b) => a.at - b.at || (a.what === 'hoch' ? -1 : 0));
 }
 
@@ -89,8 +94,8 @@ export function handsAt(since) {
 }
 
 /** Which beat of the three cheers was the last one, and how many seconds ago: { i, since } or null. */
-export function cheerAt(time, { hoch, hoist }) {
-    if (time < hoch || time >= hoist) return null;
+export function cheerAt(time, { hoch, wish }) {
+    if (time < hoch || time >= wish) return null;
     const i = CHEERS.findLastIndex((beat) => time >= hoch + (beat * 60) / HOCH.bpm);
     return { i, since: time - hoch - (CHEERS[i] * 60) / HOCH.bpm };
 }

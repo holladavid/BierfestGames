@@ -153,7 +153,7 @@ export default class PrizeGiving {
     clap(left, right) {
         const many = left + right;
         if (!many || this.lock > 0) return;
-        if (this.picture === 'podium' && this.podium.hushed) return this.podium.shush();
+        if (this.picture === 'podium' && this.podium.wantsSilence) return this.podium.shush();
         for (let i = 0; i < Math.min(3, many); i++) playHands(this.synth, i < left ? -0.5 : 0.5, i * 0.02);
         if (!this.applause.tap(many)) return;
         this.hats.fly();

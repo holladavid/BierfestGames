@@ -1227,6 +1227,8 @@ async function watchPrizeGiving(page, { shots = false, hurry = false, battery = 
         await show('c.podium.awarded === 3 || (c.podium.awarded === 2 && c.lock <= 0)', 3000);
         assert.equal(await field('isOver'), false, 'nobody shall miss who has won');
         await tapShorter(page);
+        await show('c.podium.wish.isOn && c.lock <= 0', 3000);
+        await tapShorter(page);
         await show('c.isOver && c.podium.actionLock <= 0', 3000);
         log('the prize-giving, for people in a hurry');
         return;
@@ -1271,6 +1273,11 @@ async function watchPrizeGiving(page, { shots = false, hurry = false, battery = 
     await look('13l_hoch');
     assert.equal(await song(page), 'hoch');
     assert.notEqual(await tabOf(page), 'null', 'the tab is torn up before everybody has seen it');
+    for (const [name, t] of [['13m_wish', 1.3], ['13n_wish', 3.6], ['13o_granted', 'c.podium.wish.scene.seconds - 0.4']]) {
+        await show(`c.podium.wish.isActing && c.podium.wish.t > ${t}`);
+        await look(name);
+    }
+    assert.ok((await field('podium.announcement()')).endsWith("'S WISH"));
     await show('c.isOver && c.podium.actionLock <= 0');
     await sleep(700);
     await look('14_podium_party');
@@ -1281,7 +1288,7 @@ async function watchPrizeGiving(page, { shots = false, hurry = false, battery = 
     await look('14a_final_slate');
     await tapCanvas(page, 160, 90);
     await show('c.slate === null && c.podium.actionLock <= 0');
-    log('the prize-giving: the morning after, everybody marches in, certificates, tablecloths, the podium, the slate');
+    log('the prize-giving: the morning after, everybody marches in, certificates, tablecloths, the podium, a wish, the slate');
 }
 
 /** In the middle of the tournament the battery is empty: the page is gone. It comes back, and everything is where it was. */

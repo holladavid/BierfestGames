@@ -12,7 +12,8 @@ import { ECHO } from './honours.js';
 
 const HORN = { x: MAST.x - 11, y: 44 };
 const SPEAKS = 0.8;                                  // s
-const SLATE = { x: 214, y: 29, w: 104 };
+export const SLATE = { x: 214, y: 29, w: 104 };
+export const SLATE_ROOM = SLATE.w - 4;               // for a line
 const LINE = 8;
 
 /** The echo of a name. It was handed in at the bar once, and it has to get used to this: the first time it asks. */

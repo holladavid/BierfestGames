@@ -8,6 +8,7 @@ import { LOOKS } from '../js/shared/athlete/looks.js';
 import { textWidth } from '../js/render/PixelFont.js';
 import { MUGS, SIZE, TABLE, goldAt } from '../js/ui/GoldenBeer.js';
 import VictoryPodium from '../js/ui/VictoryPodium.js';
+import Wish from '../js/ui/prizegiving/Wish.js';
 import { BLOCK_W, MAST, SPOTS } from '../js/ui/ceremonyStage.js';
 import { glintAt } from '../js/ui/medals.js';
 import { HANDS, honoursOf, medalHeight } from '../js/ui/prizegiving/honours.js';
@@ -32,7 +33,7 @@ const PLAN = honoursOf();
 /** A ceremony at one moment: beat, seconds since it began, promille of all three. */
 function ceremony(looks, { beat = 0, phase = 'CELEBRATE', promille = 0, timer = 50, plan = PLAN } = {}) {
     return Object.assign(Object.create(VictoryPodium.prototype), {
-        timer, scenery: timer, phase, plan, winner: null, bodies: [], facts: new Map(),
+        timer, scenery: timer, phase, plan, winner: null, wish: new Wish(), bodies: [], facts: new Map(),
         topThree: looks.map((look) => ({ look: look.id, player_name: look.name, promille, calculated_score: 9 })),
         musicPlayer: { isPlaying: true, getCurrentBeat: () => beat }
     });

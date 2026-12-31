@@ -103,15 +103,17 @@ test('one certificate after the other, from the last place to the fourth; the th
 
 test('third, second, silence, first; then three cheers, then the flag: one thing after the other', () => {
     for (const short of [false, true]) {
-        const plan = honoursOf({ short });
-        const { calls: [first, second, third], rolls, hush, hoch, hoist } = plan;
-        assert.ok(third < second && second < first && first < hoch && hoch < hoist);
+        const plan = honoursOf({ short, wish: 7 });
+        const { calls: [first, second, third], rolls, hush, hoch, wish, hoist } = plan;
+        assert.ok(third < second && second < first && first < hoch && hoch < wish && wish < hoist);
+        assert.equal(honoursOf({ short }).hoist, wish, 'nothing to wish for: straight to the flag');
         for (const [rank, [from, to]] of rolls.entries()) {
             assert.equal(to, plan.calls[rank], 'the drum stops when the cloth flies');
             assert.ok(from > (plan.calls[rank + 1] ?? -HANDS.gone) + HANDS.down, 'the one before has a medal');
         }
         if (!short) assert.ok(hush[0] > second + FACT + 1.5 && hush[1] === rolls[0][0]);
-        const cues = cuesOf(plan);
+        const cues = cuesOf(plan, [{ at: 2, play: 'hello' }]);
+        assert.deepEqual(cues.slice(-3).map(({ at, what }) => [at - wish, what]), [[0, 'wish'], [2, 'sound'], [7, 'hoist']].map(([at, what]) => [wish + at - wish, what]));
         assert.deepEqual(cues.filter(({ what }) => what === 'medal').map(({ rank }) => rank), [2, 1, 0]);
         assert.deepEqual(cues.map(({ at }) => at), cues.map(({ at }) => at).sort((a, b) => a - b));
         assert.ok(cues.findIndex(({ what }) => what === 'hoch') < cues.findIndex(({ what }) => what === 'cheer'));

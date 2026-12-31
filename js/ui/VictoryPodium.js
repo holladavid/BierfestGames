@@ -8,6 +8,7 @@ import { bubble } from '../shared/tent/pixelMaps.js';
 import BrassBand from '../shared/tent/BrassBand.js';
 import { pretzel } from '../shared/tent/hangings.js';
 import { PODIUM_BUTTONS, drawFooterButtons, hitFooterButton } from '../shared/FooterButtons.js';
+import { playHang } from '../shared/inn/sounds.js';
 import GoldenBeer from './GoldenBeer.js';
 import { drawMedal } from './medals.js';
 import {
@@ -15,10 +16,11 @@ import {
 } from './ceremonyStage.js';
 import { drawCall, drawCheer, drawFact } from './prizegiving/call.js';
 import { STAND_INS } from './prizegiving/certificates.js';
-import { CLOTHS, GONE, drawArms, drawCovered, drawFlying, drawHands } from './prizegiving/covers.js';
+import Wish from './prizegiving/Wish.js';
+import { CLOTHS, GONE, drawArms, drawCovered, drawFlying, drawHands, drawPole } from './prizegiving/covers.js';
 import { FACT, HANDS, cheerAt, cuesOf, handsAt, honoursOf, medalHeight } from './prizegiving/honours.js';
 import { playCall, playHats, playHoch, playPat, playRoll, playShush, playTusch, playWhip } from './prizegiving/sounds.js';
-import { drawVillage } from './prizegiving/villagers.js';
+import { drawVillage, placeInRow } from './prizegiving/villagers.js';
 import { painted } from '../render/painted.js';
 import { drawText } from '../render/PixelFont.js';
 import { view } from '../render/view.js';
@@ -38,7 +40,7 @@ const SILENT = { claps: () => false, together: () => false };
  * The medal ceremony on the fairground, in the spirit of the great winter and summer games: the three best in full size.
  * They are standing there from the beginning, below tablecloths. From bronze to gold a cloth flies off, the loudspeaker
  * calls the name, and the Maid puts the medal round a neck, from behind; before gold everything stops. Then three cheers,
- * and the winner's flag goes up while the band plays the anthem, the slower and the more slurred the more the winner has
+ * the winner gets what it says in the sign-up book (prizegiving/Wish.js), and the flag goes up while the band plays the anthem, the slower and the more slurred the more the winner has
  * had. It is the last picture of the prize-giving (PrizeGiving.js; when what happens is in prizegiving/honours.js), and
  * only when the flag is up can anybody leave.
  */
@@ -62,6 +64,7 @@ export default class VictoryPodium {
         this.winnerBac = 0.0;
 
         this.plan = honoursOf();
+        this.wish = new Wish();
         this.phase = 'HONOURS'; // 'HONOURS' | 'HOIST' | 'CELEBRATE'
         this.timer = 0;
         this.phaseTimer = 0;
@@ -97,8 +100,9 @@ export default class VictoryPodium {
         this.winner = this.topThree[0] || null;
         this.winnerBac = this.winner ? this.winner.promille : 0.0;
 
-        this.plan = honoursOf({ short });
-        this.cues = cuesOf(this.plan);
+        this.wish = new Wish(this.winner?.look ? getLook(this.winner.look) : null);
+        this.plan = honoursOf({ short, wish: this.wish.lasts });
+        this.cues = cuesOf(this.plan, this.wish.sounds);
         this.facts = facts;
         this.bodies = [];
         this.phase = 'HONOURS';
@@ -134,7 +138,8 @@ export default class VictoryPodium {
         this.phaseTimer += dt;
         if (this.actionLock > 0) this.actionLock = Math.max(0, this.actionLock - dt);
 
-        if (!this.hushed) this.scenery += dt;
+        this.wish.time = this.timer - this.plan.wish;
+        if (!this.hushed) this.scenery += dt * this.wish.rush;
         while (this.cues.length && this.cues[0].at <= this.timer) this.happens(this.cues.shift());
         if (this.isRolling) this.band.roll();
 
@@ -157,7 +162,7 @@ export default class VictoryPodium {
             }
         }
 
-        if (!this.hushed) this.band.update(dt, { notes: this.musicPlayer?.getNotes?.() ?? null, beat: this.musicPlayer?.isPlaying ? this.pulse() : null });
+        if (!this.wantsSilence) this.band.update(dt, { notes: this.musicPlayer?.getNotes?.() ?? null, beat: this.musicPlayer?.isPlaying ? this.pulse() : null });
 
         this.particles.forEach(p => {
             p.x += p.vx * dt;
@@ -196,19 +201,17 @@ export default class VictoryPodium {
         this.spawnFirework(196, 48);
     }
 
-    /** SHORTER, PLEASE: first to gold, and from there to the flag. Whatever is left out has happened all the same. */
+    /** SHORTER, PLEASE: first to gold, then to the wish, and from there to the flag. Whatever is left out has happened all the same. */
     hurry() {
         if (this.phase === 'CELEBRATE') return;
-        const { calls, hoist } = this.plan;
+        const { calls, wish, hoist } = this.plan;
         const gold = calls[0] - HASTE;
-        const to = this.timer < gold ? gold : hoist;
+        const to = [gold, wish, hoist].find((point) => this.timer < point) ?? hoist;
         this.timer = Math.max(this.timer, to);
-        this.cues = this.cues.filter(({ at }) => at > to);
+        this.cues = this.cues.filter(({ at }) => at > to || (to === wish && at === wish));
         this.awarded = to === gold ? 2 : 3;
-        if (to === gold) {
-            this.musicPlayer?.stop();
-            return;
-        }
+        this.musicPlayer?.stop();
+        if (to < hoist) return;
         this.hoistProgress = 1;
         this.startAnthem();
         this.celebrate();
@@ -221,6 +224,8 @@ export default class VictoryPodium {
         const [from, to] = this.plan.hush;
         return this.timer >= from && this.timer < to;
     }
+    /** ...or somebody on the podium needs it to be quiet. */
+    get wantsSilence() { return this.hushed || this.wish.isQuiet; }
     get isRolling() { return this.plan.rolls.some(([from, to]) => this.timer >= from && this.timer < to); }
     /** Seconds since number `rank` was called, below 0 before. */
     since(rank) { return this.timer - this.plan.calls[rank]; }
@@ -233,7 +238,7 @@ export default class VictoryPodium {
         playShush(this.synth);
     }
 
-    happens({ what, rank, i }) {
+    happens({ what, rank, i, play }) {
         const { synth, plan } = this;
         if (what === 'roll') playRoll(synth, plan.rolls[rank][1] - plan.rolls[rank][0]);
         else if (what === 'call') {
@@ -241,7 +246,13 @@ export default class VictoryPodium {
             playCall(synth);
         } else if (what === 'echo') playCall(synth, i ? 0.5 : 0.75, i ? -0.7 : 0.3);
         else if (what === 'medal') this.award(rank);
-        else if (what === 'hoch') this.musicPlayer?.playTrack(this.song(), 0, { loop: false });
+        else if (what === 'sound') play(synth);
+        else if (what === 'wish') {
+            this.musicPlayer?.stop();
+            this.band.tusch(1);
+            playTusch(synth, 1);
+            playHang(synth, 0.25);
+        } else if (what === 'hoch') this.musicPlayer?.playTrack(this.song(), 0, { loop: false });
         else if (what === 'cheer') {
             playHoch(synth);
             if (i < 2) return;
@@ -325,7 +336,7 @@ export default class VictoryPodium {
             this.flash.life -= dt;
             if (this.flash.life <= 0) this.flash = null;
         }
-        if (this.hushed) return;
+        if (this.wantsSilence) return;
         this.nextFlashIn -= dt;
         if (this.nextFlashIn > 0) return;
 
@@ -364,6 +375,7 @@ export default class VictoryPodium {
         if (this.phase !== 'HONOURS' && this.winner?.sponsor) return `${this.getBacLabel(this.winnerBac)} ${this.winnerBac.toFixed(1)}‰`;
         if (cheerAt(this.timer, this.plan)) return 'HOCH! HOCH! HOCH!';
         if (this.hushed) return 'NOT A SOUND!';
+        if (this.wish.isOn) return `${this.winner.player_name}'S WISH`;
         const rank = [0, 1, 2].find((place) => !this.isCovered(place) && (place === 0 || this.timer < this.plan.rolls[place - 1][0]));
         return rank === undefined ? 'WHO IS IT?' : `${['FIRST', 'SECOND', 'THIRD'][rank]}: ${this.placeOf(rank).name}`;
     }
@@ -381,6 +393,7 @@ export default class VictoryPodium {
         const party = this.phase === 'CELEBRATE';
 
         drawFairground(ctx, this.scenery);
+        this.wish.drawFar(ctx);
         this.particles.forEach(p => {
             ctx.fillStyle = p.css;
             ctx.fillRect(Math.floor(p.x), Math.floor(p.y), p.size, p.size);
@@ -400,6 +413,7 @@ export default class VictoryPodium {
         [2, 1, 0].forEach((rank) => this.drawPlace(ctx, rank, beat));
         [2, 1, 0].forEach((rank) => { if (this.since(rank) < GONE) drawFlying(ctx, SPOTS[rank].x, SPOTS[rank].y, this.since(rank), rank === 1 ? -1 : 1, CLOTHS[rank]); });
         this.drawWords(ctx);
+        this.wish.drawOver(ctx, { bodies: this.bodies, seat: placeInRow('kommandant') });
 
         this.drawVillage(ctx, beat, party);
         if (this.flash) {
@@ -428,11 +442,14 @@ export default class VictoryPodium {
         const hoch = cheerAt(this.timer, this.plan);
         const up = hoch && hoch.since < JOY;
         const looked = this.timer - this.shushed < QUIET;
+        const { row } = this.wish;
+        const chews = row.chews ? Math.floor(this.timer * 4) % 2 : 0;
         drawVillage(ctx, {
-            time: this.scenery, y: 185 - (party ? Math.min(8, Math.floor(this.phaseTimer * 24)) : 0), // they get up, or the shelf would hide them
-            claps: (n) => !this.hushed && (up || applause.claps(n, hoch ? 1 : medal > 0 && medal < 1.1 ? 0.7 : 0)), together: !up && applause.together(beat),
+            time: this.scenery, still: row.still, y: 185 - (party ? Math.min(8, Math.floor(this.phaseTimer * 24)) : 0), // they get up, or the shelf would hide them
+            claps: (n) => !this.wantsSilence && !row.still && (up || applause.claps(n, hoch ? 1 : row.claps || (medal > 0 && medal < 1.1) ? 0.7 : 0)), together: !up && applause.together(beat),
             raises: (n, x) => party && n & 1 && (x < 6 || x > 200), // not in front of a name
-            hops: (n) => (up ? Math.round(Math.sin((hoch.since / JOY) * Math.PI) * 5) : party ? (Math.floor(beat) + n) & 1 : 0)
+            hops: (n) => (up ? Math.round(Math.sin((hoch.since / JOY) * Math.PI) * 5) : party ? (Math.floor(beat) + n) & 1 : (row.hops ?? 0) * (n & 1)),
+            holds: () => Boolean(row.holds), lower: (who, n) => (row.ducks ?? 0) + (row.who?.[who] ?? 0) + (chews ^ (n & 1) && row.chews ? 1 : 0)
         });
         if (looked) SHUSHERS.forEach(([x, y]) => bubble(ctx, 'PSSST!', x, y, x + 6));
         if (hoch) drawCheer(ctx, hoch);
@@ -466,7 +483,7 @@ export default class VictoryPodium {
         if (this.phase !== 'HONOURS') return;
         const rank = [0, 1, 2].find((place) => !this.isCovered(place)) ?? 2;
         const since = this.since(rank);
-        drawCall(ctx, { name: this.placeOf(rank).name, rank }, since, this.timer);
+        drawCall(ctx, { name: this.placeOf(rank).name, rank }, since, this.timer); // the horn hangs there all the time
         const next = rank ? this.plan.rolls[rank - 1][0] : this.plan.hoch;
         const fact = this.factOf(rank);
         if (since >= FACT && this.timer < next && fact.lines.length) drawFact(ctx, fact, since - FACT);
@@ -487,16 +504,19 @@ export default class VictoryPodium {
         const chest = this.bodies[rank] ?? (entry ? { x, y: y - 36 } : { x, y: y - (rank === 1 ? 7 : 11) });
         const height = medalHeight(since);
         const reach = handsAt(since);
-        if (height !== null || reach !== null) drawArms(ctx, chest.x, chest.y, height ?? 34, reach);
+        const hold = entry?.look === 'toni' ? 'pole' : 'hands'; // she does not like it when somebody stands behind her
+        if (reach !== null && hold === 'hands') drawArms(ctx, chest.x, chest.y, height ?? 34, reach);
         if (entry) this.drawAthlete(ctx, rank, beat);
         else this.drawStandIn(ctx, rank);
-        if (reach !== null) drawHands(ctx, chest.x, chest.y, height ?? 34, reach, since > HANDS.down && Math.floor((since - HANDS.down) * 8) % 2);
+        if (reach !== null && hold === 'pole') drawPole(ctx, chest.x, chest.y, height ?? 34, reach, this.timer);
+        else if (reach !== null) drawHands(ctx, chest.x, chest.y, height ?? 34, reach, since > HANDS.down && Math.floor((since - HANDS.down) * 8) % 2);
     }
 
     drawStandIn(ctx, rank) {
         const { x, y } = SPOTS[rank];
         const hop = this.hop(rank);
         STANDING[rank]?.(ctx, x, y - hop);
+        this.bodies[rank] = { x, y: y - (rank === 1 ? 7 : 11), mouth: { x, y: y - hop - (rank === 1 ? 6 : 12) } };
         const height = medalHeight(this.since(rank)); // fair is fair
         if (height !== null) drawMedal(ctx, x, y - (rank === 1 ? 7 : 11) - hop - height, rank, this.timer);
     }
@@ -515,17 +535,29 @@ export default class VictoryPodium {
         const full = look.id === 'vroni';     // both hands are
         const cheer = cheerAt(this.timer, this.plan);
         const cheers = rank === 0 ? party : party && Math.floor(beat / 4) % 2 === rank - 1; // the others in turn
+        const { wish } = this;
+        const hangs = (now) => {
+            this.bodies[rank] = { ...now, x: now.belt.x, y: now.belt.y - 6 };
+            const height = medalHeight(this.since(rank));
+            if (height !== null) drawMedal(ctx, now.belt.x, now.belt.y - 6 - height, rank, this.timer);
+        };
+        if (rank === 0 && wish.isActing) {
+            wish.draw(ctx, { x, y, body: this.bodies[0], chest: hangs });
+            return;
+        }
 
+        if (rank === 0) wish.drawUnder(ctx, { x, y: y - air });
         const body = drawFrontFigure(ctx, look, x, y, {
             time: this.timer, air, bob, sway,
             mood: rank === 0 && (cheers || (cheer && cheer.since < 0.8 && !full)) ? 'done' : 'normal',
             arms: cheers && rank > 0 ? 'hold' : 'rest',
             eyes: moved && !look.glasses ? 'mug' : null,
-            free: moved && rank === 0 && !full ? HEART : null
+            free: moved && rank === 0 && !full ? HEART : null,
+            act: rank === 0 ? wish.act : {},
+            ...(rank ? wish.others(rank) : {})
         });
-        const height = medalHeight(this.since(rank));
-        this.bodies[rank] = { x: body.belt.x, y: body.belt.y - 6 + bob };
-        if (height !== null) drawMedal(ctx, body.belt.x, body.belt.y - 6 + bob - height, rank, this.timer);
+        hangs({ ...body, belt: { x: body.belt.x, y: body.belt.y + bob } });
+        if (rank === 0) wish.drawRest(ctx, { x, y, air, body, bodies: this.bodies, time: this.timer });
 
         const lift = beat % 1 < 0.5 ? 2 : 0;
         if (cheers && rank === 0) { // a full Mass in each hand

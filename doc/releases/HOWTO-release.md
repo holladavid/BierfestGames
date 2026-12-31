@@ -83,6 +83,7 @@ Then by hand what a script cannot judge (sound, real phones), via VS Code Live S
 - [ ] **Standings & Podium:** Columns aligned, `B` returns to Lobby from Standings, `REMATCH` asks first, a tap elsewhere continues.
 - [ ] **Prize-Giving:** Everybody who has played marches in, tapping claps (several fingers at once), nothing ends by tapping, `SHORTER, PLEASE` does; the keg rings when the flute stops. After a rematch the short version.
 - [ ] **Nobody Knows Who Has Won:** After the last event the slate is below a cloth, and on the podium name and points are only to be seen once the cloth has flown off. With more than three players everybody else gets a certificate, no two the same, and what it says is true. `THE SLATE` shows the final result.
+- [ ] **The Wish:** After the three cheers the winner gets what it says in the sign-up book; the slate reads the same, it ends with `GRANTED`, and then the flag goes up. `SHORTER, PLEASE` leads to it first and past it with the next press.
 - [ ] **Pause:** `Esc` / `P` / `PAUSE` stops the clock; resume counts in; skip and abort ask first.
 - [ ] **Desktop Mouse:** Left-clicks work on menus, lobby & gameplay **without** showing `#mobile-controls`.
 - [ ] **Mobile Touch (Portrait + Landscape):** Check button labels, nothing important behind thumbs or camera, the rotate notice, full screen, native name keyboard (no iOS auto-zoom), and WebAudio unlock on first tap.

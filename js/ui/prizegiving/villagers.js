@@ -23,16 +23,20 @@ export function rowOf({ left, right } = view) {
     return row;
 }
 
+/** Where somebody of them sits, or undefined if the picture is too narrow for that: { who, x, n }. */
+export const placeInRow = (name) => rowOf().find(({ who }) => who === name);
+
 /**
  * @param {object} state time; y: their shoulders; claps(n) and together: Applause.js; raises(n, x): they hold up a mug;
- *        holds(x): they have to hold their noses; hops: px that they are off the ground on this beat
+ *        holds(x): they have to hold their noses; hops(n): px that they are off the ground on this beat; still: nobody fidgets;
+ *        lower(who, n): px that somebody is lower than usual
  */
-export function drawVillage(ctx, { time, y = 185, claps = () => false, together = false, raises = () => false, holds = () => false, hops = () => 0 }) {
+export function drawVillage(ctx, { time, y = 185, claps = () => false, together = false, raises = () => false, holds = () => false, hops = () => 0, lower = () => 0, still = false }) {
     for (const { who, x, n } of rowOf()) {
         const up = hops(n);
         const arms = holds(x) ? 'head' : claps(n) ? 'clap' : raises(n, x) ? 'mug' : null;
-        const at = y + (n & 1) - up;
-        drawBack(ctx, CAST[who], { x, y: at, arms, side: n & 1 ? 1 : -1, together, time: time + n * 1.9 + 9 });
+        const at = y + (n & 1) - up + lower(who, n);
+        drawBack(ctx, CAST[who], { x, y: at, arms, side: n & 1 ? 1 : -1, together, still, time: time + n * 1.9 + 9 });
         if (who === HEN_ON) drawTheHen(ctx, x + 1, at - 11, { kind: up ? 'flutters' : 'stands', left: true });
     }
 }

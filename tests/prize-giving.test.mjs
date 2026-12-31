@@ -228,7 +228,7 @@ test('morning, entrance, certificates, podium: from one to eight, each with its 
         assert.deepEqual(seen, many > 3 ? ['morning', 'entrance', 'desk', 'podium'] : ['morning', 'entrance', 'podium'], `${many} players`);
         assert.deepEqual(cuts, seen.slice(0, -1));
         assert.deepEqual(heard.map(([id]) => id), ['morgenstimmung', 'radetzky', 'hoch', results[0].sponsor.id]);
-        assert.ok(time < (many > 3 ? 72 : 50), `${many} players: ${time} s until somebody can leave`);
+        assert.ok(time < (many > 3 ? 80 : 59), `${many} players: ${time} s until somebody can leave`);
         assert.deepEqual(show.players, players, 'they come in as they have signed up: nobody can guess anything');
         assert.equal(show.podium.standings, results);
         assert.equal(show.exitAction, null);
@@ -278,9 +278,11 @@ test('SHORTER, PLEASE: to the point of each picture, and then on', () => {
     press();
     assert.ok(!show.isOver && show.podium.timer < show.podium.plan.calls[0] && show.podium.awarded === 2, 'nobody shall miss who has won');
     press();
+    assert.equal(show.podium.awarded, 3);
+    assert.ok(!show.isOver && show.podium.wish.isOn && show.podium.wish.time < 1, 'nor what for');
+    press();
     assert.ok(show.isOver);
     assert.equal(show.exitAction, null);
-    assert.equal(show.podium.awarded, 3);
     step(1.2);
     press();
     assert.equal(show.exitAction, 'LOBBY');
@@ -295,7 +297,8 @@ test('a rematch does not sleep again, and is quickly there', () => {
     assert.ok(time < 7.5, `${time} s`);
     assert.deepEqual([show.picture, show.desk.atOnce], ['desk', true], 'one certificate has to do');
     for (; !show.isOver && time < 60; time += 0.1) step(0.1);
-    assert.ok(time < 31, `${time} s for all of it`);
+    assert.ok(time < 39, `${time} s for all of it`);
+    assert.ok(show.podium.wish.isOver, 'whoever wins twice gets it twice');
 });
 
 test('whoever has not played is not there, and if nobody has a place there is only the podium', () => {
@@ -336,10 +339,8 @@ test('the final result hangs behind a sign of its own, and any tap takes it away
     const { show, step } = stage(5, { short: true });
     show.show('podium');
     step(1);
-    show.shorten();
-    step(0.4);
-    show.shorten();
-    step(1.2);
+    for (let i = 0; i < 3; i++) { show.shorten(); step(0.4); }
+    step(0.8);
     assert.ok(show.isOver);
     show.handleCanvasTap(270, 189);
     step(0.1);

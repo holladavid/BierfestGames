@@ -113,11 +113,14 @@ export function drawFlying(ctx, x, y, since, side, cloth) {
 // --- The hands of the Maid ----------------------------------------------------------------------------------------------
 
 const [SKIN, SKIN_SHADE] = [rgb([7, 5, 4]), rgb([6, 4, 3])];
+/** Whose hands they are: how much of the arm is sleeve, and its colours; his has a green cuff, for he belongs to the festival. */
+export const MAID = { from: 0.45, sleeve: [[7, 7, 7], [5, 5, 6]] };
+export const MASTER = { from: 0.12, sleeve: [[7, 7, 7], [5, 5, 6]], cuff: [0, 4, 1] };
 /** Where her hands are: (x, y) the middle of the medal once it hangs, `up` px above that it is just now. */
 const grip = (x, y, up, side) => [x + side * 12, y - 14 - up];
 
 /** Her arms, from behind the shoulders: before whoever gets the medal is painted. `reach`: 0 to 1, handsAt(). */
-export function drawArms(ctx, x, y, up, reach) {
+export function drawArms(ctx, x, y, up, reach, who = MAID) {
     if (reach === null) return;
     for (const side of [-1, 1]) {
         const [hx, hy] = grip(x, y, up, side);
@@ -125,12 +128,24 @@ export function drawArms(ctx, x, y, up, reach) {
         const to = Math.round(from + (hy - from) * reach);
         for (let at = to; at <= from; at++) {
             const out = Math.round(3 * Math.sin(((at - to) / Math.max(1, from - to)) * Math.PI)) * side; // the elbow
-            const sleeve = at > to + (from - to) * 0.45;
+            const sleeve = at > to + (from - to) * who.from;
+            const cuff = who.cuff && sleeve && at < to + (from - to) * who.from + 4;
             box(ctx, '#000000', hx + out - 4, at, 8, 1);
-            box(ctx, sleeve ? [7, 7, 7] : SKIN, hx + out - 3, at, 6, 1);
-            box(ctx, sleeve ? [5, 5, 6] : SKIN_SHADE, hx + out + (side < 0 ? 1 : 2), at, side < 0 ? 2 : 1, 1);
+            box(ctx, cuff ? who.cuff : sleeve ? who.sleeve[0] : SKIN, hx + out - 3, at, 6, 1);
+            if (!cuff) box(ctx, sleeve ? who.sleeve[1] : SKIN_SHADE, hx + out + (side < 0 ? 1 : 2), at, side < 0 ? 2 : 1, 1);
         }
     }
+}
+
+/** For somebody whom nobody wants to get close to: a very long pole with a hook, and the ribbon hangs on that. */
+export function drawPole(ctx, x, y, up, reach, time) {
+    if (reach === null) return;
+    const end = Math.round(y - 15 - up - (1 - reach) * 60);
+    const shakes = Math.floor(time * 13) % 2;
+    box(ctx, '#000000', x - 2 + shakes, 24, 4, Math.max(0, end - 24));
+    box(ctx, [6, 4, 1], x - 1 + shakes, 24, 2, Math.max(0, end - 25));
+    box(ctx, '#000000', x - 4, end - 1, 8, 4);
+    box(ctx, [6, 6, 7], x - 3, end, 6, 2);
 }
 
 /** Her hands, with the ribbon between them; then they pat both shoulders, and are gone. */

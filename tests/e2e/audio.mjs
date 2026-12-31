@@ -71,6 +71,7 @@ async function measure([files, fading]) {
     const training = await import('/js/shared/training/sounds.js');
     const morning = await import('/js/shared/tent/morningSounds.js');
     const { RITUALS, ritualOf } = await import('/js/shared/athlete/rituals/index.js');
+    const { WISHES } = await import('/js/ui/prizegiving/wishes/index.js');
     const { DRINKS } = await import('/js/shared/athlete/drinks/index.js');
     const hand = await import('/js/shared/athlete/rituals/sounds.js');
     const { default: Intro } = await import('/js/ui/IntroAnimation.js');
@@ -308,6 +309,8 @@ async function measure([files, fading]) {
         'prizes: all of them clap': (s) => prizes.playRow(s, 1),
         // before a turn: what each of the sixteen does, and the hand from close up
         ...Object.fromEntries(Object.entries({ ...RITUALS, smith: ritualOf({ id: 'smith' }), burgl: ritualOf({ id: 'burgl' }) }).flatMap(([id, { cues }]) => cues.map(([at, play]) => [`${id} at ${at.toFixed(2)}`, play]))),
+        // on the podium: what each of them has wished for
+        ...Object.fromEntries(Object.entries(WISHES).flatMap(([id, { cues }]) => cues.map(([at, play]) => [`${id}'s wish at ${at.toFixed(2)}`, play]))),
         // behind the tent: what each of them drinks
         ...Object.fromEntries(Object.entries(DRINKS).flatMap(([id, { cues }]) => cues.map(([at, play]) => [`${id} drinks ${at.toFixed(2)}`, play]))),
         ...Object.fromEntries([0, 1, 2, 3].flatMap((i) => [
