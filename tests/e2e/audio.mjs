@@ -40,6 +40,7 @@ const tracks = [
     'data/music/wellen_retour.json',
     'data/music/morgenstimmung.json',
     'data/music/radetzky.json',
+    'data/music/hoch.json',
     ...sponsors.map((sponsor) => sponsor.anthem_file.replace(/^\.\//, ''))
 ];
 
@@ -298,7 +299,11 @@ async function measure([files, fading]) {
         ...Object.fromEntries(Object.entries(stops).filter(([name]) => !['playTrickle', 'playComes', 'playScold', 'playRelief'].includes(name)).map(([name, play]) => [`stop ${name.slice(4).toLowerCase()}`, (s) => play(s)])),
         ...Object.fromEntries(['geraniums', 'tuba', 'bulldog', 'drum'].flatMap((place) => [['Trickle', 3], ['Comes'], ['Scold'], ['Relief']].map(([name, n]) => [`${place} ${name.toLowerCase()}`, (s) => stops[`play${name}`](s, place, n)]))),
         // the prize-giving
-        ...Object.fromEntries(['Birds', 'Crow', 'Keg', 'Cloths', 'Hands', 'Hats', 'Name'].map((name) => [`prizes ${name.toLowerCase()}`, (s) => prizes[`play${name}`](s)])),
+        ...Object.fromEntries(['Birds', 'Crow', 'Keg', 'Cloths', 'Hands', 'Hats', 'Name', 'Tusch', 'Call', 'Whip', 'Pat', 'Shush', 'Lantern', 'Hoch'].map((name) => [`prizes ${name.toLowerCase()}`, (s) => prizes[`play${name}`](s)])),
+        'prizes: a drum roll': (s) => prizes.playRoll(s, 1.4),
+        'prizes: the first echo': (s) => prizes.playCall(s, 0.75, 0.3),
+        'prizes: the second echo': (s) => prizes.playCall(s, 0.5, -0.7),
+        'the cat of the house': (s) => inn.playMeow(s),
         'prizes: two or three clap': (s) => prizes.playRow(s, 0.1),
         'prizes: all of them clap': (s) => prizes.playRow(s, 1),
         // before a turn: what each of the sixteen does, and the hand from close up

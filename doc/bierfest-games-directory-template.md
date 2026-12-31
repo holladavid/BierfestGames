@@ -98,7 +98,10 @@ bierfest-games/
 │       ├── wings.js             # Neben der Bühne: das Team, Lautsprecher, der Beste und die Rote Laterne
 │       ├── fairground.js        # Rummel der Siegerehrung: Riesenrad, Kettenkarussell, Bierzelt
 │       ├── PrizeGiving.js       # Siegerehrung: ein Bild nach dem anderen, Klatschen, „SHORTER, PLEASE“
-│       ├── prizegiving/         # Drehbuch (script.js), der Morgen (meadow.js), der Einzug (parade.js, gaits.js), Applaus (Applause.js, FlyingHats.js), erste Reihe (villagers.js), Töne
+│       ├── prizegiving/         # Drehbuch (script.js), der Morgen (meadow.js), der Einzug (parade.js, gaits.js), Applaus (Applause.js, FlyingHats.js), erste Reihe (villagers.js), Töne;
+│       │                        # Drehbuch der Ehrung (honours.js), Urkunden (certificates.js, desk.js), Tischtücher und die Hände der Maid (covers.js), Ausrufer und Echo (call.js)
+│       ├── coveredSlate.js      # Der Endstand unter dem Tischtuch, und die Katze
+│       ├── lantern.js           # Die rote Laterne, bei der Ehrung und neben der Tafel
 │       ├── ceremonyStage.js     # Schauplatz dazu: Festplatz, Podest, Kapelle, Tisch mit Waldi
 │       ├── GoldenBeer.js        # Die Krüge mit dem flüssigen Gold
 │       ├── fullScreenHelp.js    # Hinweis beim Start & iPhone-Karte „Zum Home-Bildschirm“
@@ -108,7 +111,7 @@ bierfest-games/
 │       ├── inTheBeer.js         # Was im Bier des Titelbilds schwimmt
 │       ├── nameKeyboard.js      # QWERTZ-Bildschirmtastatur: Tasten, Cursor, erlaubte Zeichen
 │       ├── ScoringScreen.js     # Visualisierung der Schiedsrichter-Noten & Animationen
-│       └── VictoryPodium.js     # Das Podest: Medaillen, Fahne, lallende Hymne
+│       └── VictoryPodium.js     # Das Podest: Enthüllung, Medaillen, drei Hochrufe, Fahne, lallende Hymne
 ├── doc/                         # Spezifikationen; eine Liste mit einem Satz zu jeder steht in der README
 │   └── releases/                # Release Notes, Pull-Request-Texte, HOWTO-release.md
 ├── tests/                       # Unit-Tests für `node --test`; e2e/ spielt im echten Browser

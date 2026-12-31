@@ -17,7 +17,7 @@ import { placesFor } from './wings.js';
 
 const HORIZON = 132;
 const FLOOR = 150;  // the boards begin
-const FOOT = 166;   // the podium stands here
+export const FOOT = 166; // the podium stands here
 
 /** Where they stand: first, second, third. Everybody has 64 pixels, for Vroni needs them. */
 export const SPOTS = [{ x: 104, y: 118 }, { x: 40, y: 131 }, { x: 168, y: 136 }];
@@ -111,11 +111,13 @@ const blocks = painted(STAGE.width, STAGE.height, (ctx) => {
 
 export const drawBoards = (ctx) => boards(ctx, FLOOR);
 
-/** The blocks with numbers and names. `places`: [{ name, note, title? }] from first to third. */
+/** The blocks with numbers and names. `places`: [{ name, note, title? }] from first to third, null where nobody shall know yet. */
 export function drawPodium(ctx, places) {
     ctx.drawImage(blocks(), 0, 0);
     ctx.save();
-    places.forEach(({ name, note, title }, rank) => {
+    places.forEach((place, rank) => {
+        if (!place) return;
+        const { name, note, title } = place;
         const { x, y } = SPOTS[rank];
         ctx.textAlign = 'left';
         ctx.font = 'bold 12px monospace';

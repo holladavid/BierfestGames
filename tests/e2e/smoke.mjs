@@ -1120,6 +1120,7 @@ async function landscapeTournament(browser, base) {
     await page.waitForFunction(() => window.app.standingsPage === 'overall');
     await sleep(1000);
     await shot(page, '79i_overall');
+    assert.equal(await page.evaluate(() => window.app.isSlateCovered), true, 'who has won is said on the podium');
     await tapCanvas(page, 40, 100);
     await inState(page, 'PODIUM');
     assert.equal(await page.evaluate(() => window.app.tournament.finishedEvents), 7);
@@ -1203,8 +1204,8 @@ async function tapShorter(page) {
 }
 
 /**
- * The whole prize-giving, until there are signs to leave it: the morning, the entrance, the podium. Taps in the picture are
- * applause. `hurry`: from point to point; `battery`: in the middle of it the phone goes off.
+ * The whole prize-giving, until there are signs to leave it: the morning, the entrance, certificates if there are more than
+ * three, the podium. Taps in the picture are applause, but for the silence before gold. `hurry`: from point to point; `battery`: in the middle of it the phone goes off.
  */
 async function watchPrizeGiving(page, { shots = false, hurry = false, battery = false } = {}) {
     const look = async (name) => { if (shots) await shot(page, name); };
@@ -1214,13 +1215,17 @@ async function watchPrizeGiving(page, { shots = false, hurry = false, battery = 
     for (let i = 0; i < 3; i++) await tapCanvas(page, 60 + i * 90, 100);
     assert.deepEqual([await field('applause.taps'), await field('picture'), await state(page)], [3, 'morning', 'PODIUM'], 'a tap is applause');
     if (hurry) {
-        for (const picture of ['morning', 'entrance']) {
+        for (const picture of ['morning', 'entrance', 'desk']) {
+            await show(`c.picture !== 'morning' || '${picture}' === 'morning'`);
             for (let i = 0; i < 2; i++) {
                 await show(`c.picture !== '${picture}' || c.lock <= 0`);
                 if (await field('picture') === picture) await tapShorter(page);
             }
         }
         await show("c.picture === 'podium' && c.lock <= 0");
+        await tapShorter(page);
+        await show('c.podium.awarded === 3 || (c.podium.awarded === 2 && c.lock <= 0)', 3000);
+        assert.equal(await field('isOver'), false, 'nobody shall miss who has won');
         await tapShorter(page);
         await show('c.isOver && c.podium.actionLock <= 0', 3000);
         log('the prize-giving, for people in a hurry');
@@ -1245,15 +1250,38 @@ async function watchPrizeGiving(page, { shots = false, hurry = false, battery = 
     await look('13e_hats');
     await show("c.picture === 'entrance' && c.time > c.plan.arrives.at(-1) + 1");
     await look('13f_all_there');
-    await show("c.picture === 'podium' && c.time > 2.6");
-    await look('13g_podium_hoist');
+    if (PLAYERS > 3) {
+        await show("c.picture === 'desk' && c.time > 3");
+        await look('13g_certificate');
+        assert.equal(await page.evaluate(() => new Set([...window.app.prizeGiving.facts.values()].map(({ lines }) => lines.join())).size), PLAYERS, 'everybody has a line of their own');
+    }
+    await show("c.picture === 'podium' && c.podium.timer > 0.9", 40000);
+    await look('13h_who_is_it');
+    assert.equal(await field('podium.announcement()'), 'WHO IS IT?');
+    await show('c.podium.since(2) > 2');
+    await look('13i_bronze');
+    await show('c.podium.hushed');
+    const claps = await field('applause.taps');
+    await tapCanvas(page, 100, 90);
+    await look('13j_silence');
+    assert.equal(await field('applause.taps'), claps, 'somebody has clapped in the silence');
+    await show('c.podium.since(0) > 0.9');
+    await look('13k_gold');
+    await show("c.podium.announcement().startsWith('HOCH')");
+    await look('13l_hoch');
+    assert.equal(await song(page), 'hoch');
     assert.notEqual(await tabOf(page), 'null', 'the tab is torn up before everybody has seen it');
     await show('c.isOver && c.podium.actionLock <= 0');
     await sleep(700);
     await look('14_podium_party');
     assert.equal(await tabOf(page), 'null');
     assert.equal(await page.evaluate(() => window.app.musicPlayer.isPlaying), true);
-    log('the prize-giving: the morning after, everybody marches in, the podium');
+    await tapCanvas(page, 270, 189); // THE SLATE: what was below the cloth
+    await show('c.slate > 1');
+    await look('14a_final_slate');
+    await tapCanvas(page, 160, 90);
+    await show('c.slate === null && c.podium.actionLock <= 0');
+    log('the prize-giving: the morning after, everybody marches in, certificates, tablecloths, the podium, the slate');
 }
 
 /** In the middle of the tournament the battery is empty: the page is gone. It comes back, and everything is where it was. */

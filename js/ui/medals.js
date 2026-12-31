@@ -18,17 +18,6 @@ const GLINT_EVERY = 2.6; // seconds; it runs from first to second to third
 const SWEEP = 0.32;
 const STAR = 0.3;
 
-/** When each medal is hung round its neck, in seconds after the anthem starts: bronze first. */
-export const AWARD_AT = [2.2, 1.3, 0.4];
-export const FALL = 0.3;
-
-/** How far above the chest the medal of `rank` still is, or null before it is awarded. */
-export function medalHeight(rank, sinceAnthem) {
-    const t = (sinceAnthem - AWARD_AT[rank]) / FALL;
-    if (t < 0) return null;
-    return t >= 1 ? 0 : Math.round(34 * (1 - t * t));
-}
-
 /** Where a glint is: { sweep: 0..1 } across the metal, then { star: 0..1 }, else null. */
 export function glintAt(rank, time) {
     const t = (((time - rank * 0.4) % GLINT_EVERY) + GLINT_EVERY) % GLINT_EVERY;

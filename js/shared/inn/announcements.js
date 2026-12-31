@@ -59,11 +59,11 @@ export function playAnnouncement(synth, delay = 0) {
 const HORN = ['......kkk', '....kkgGk', '..kkgggGk', 'kkkggggGk', 'kbkggggGk', 'kkkggggGk', '..kkgggGk', '....kkgGk', '......kkk'];
 const HORN_COLOURS = { k: '#000000', g: rgb([5, 5, 6]), G: rgb([7, 7, 7]), b: rgb([3, 1, 0]) };
 
-/** The loudspeaker; `loud` lets it tremble. */
-export function drawHorn(ctx, x, y, time, loud) {
+/** The loudspeaker; `loud` lets it tremble. It looks to the right, `flip`ped to the left. */
+export function drawHorn(ctx, x, y, time, loud, flip = false) {
     const shake = loud ? Math.floor(time * 24) % 2 : 0;
-    stamp(ctx, HORN, x + shake, y, HORN_COLOURS);
+    stamp(ctx, HORN, x + shake, y, HORN_COLOURS, flip);
     if (!loud) return;
     ctx.fillStyle = rgb([7, 7, 4]);
-    [[11, 0, 1], [12, 1, 2], [12, 6, 2], [11, 8, 1]].forEach(([dx, dy, h]) => ctx.fillRect(x + dx, y + dy, 1, h));
+    [[11, 0, 1], [12, 1, 2], [12, 6, 2], [11, 8, 1]].forEach(([dx, dy, h]) => ctx.fillRect(flip ? x + 8 - dx : x + dx, y + dy, 1, h));
 }

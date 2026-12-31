@@ -30,7 +30,7 @@ const BAR_BEATS = { '2/4': 2, '4/4': 4, '3/4': 3, '6/8': 3 };
 const CHORDS = {
     Bb: [10, 'maj'], C: [0, 'maj'], C7: [0, '7'], D: [2, 'maj'], D7: [2, '7'], Dm: [2, 'min'],
     E: [4, 'maj'], Em: [4, 'min'], F: [5, 'maj'], G: [7, 'maj'], G7: [7, '7'],
-    A: [9, 'maj'], 'F#7': [6, '7'], Bm: [11, 'min'],
+    A: [9, 'maj'], 'F#7': [6, '7'], F7: [5, '7'], Bm: [11, 'min'],
     A7: [9, '7'], Am: [9, 'min'], B7: [11, '7'], Gm: [7, 'min'], E7: [4, '7'], Fm: [5, 'min'], Db: [1, 'maj'],
     Dm9: [2, 'min7', [-9, -2, 2]], Dm7: [2, 'min7', [-9, -5, -2]],
     Gm9: [7, 'min7', [3, 10, 14]], Gm7: [7, 'min7', [3, 7, 10]],
@@ -150,6 +150,7 @@ const DRUMS = {
     fanfare: [[0, 'snare'], [0.25, 'snare'], [0.5, 'kick'], [1, 'snare'], [1.25, 'snare'], [1.5, 'kick']],
     // 4/4
     march: hits(1, 'kick', 'snare', 'kick', 'snare'),
+    dreimal: [[0, 'clap'], [1, 'clap'], [2, 'kick'], [2.5, 'clap'], [3, 'snare'], [3.25, 'snare'], [3.5, 'snare'], [3.75, 'snare']], // three times, and on it goes
     marchRoll: [[0, 'kick'], [1, 'snare'], [2, 'kick'], [2.5, 'snare'], [3, 'snare'], [3.5, 'snare']],
     brushes: hits(1, 'kick', 'rim', 'kick', 'rim'),
     stomp: hits(1, 'kick', 'clap', 'kick', 'clap'),
@@ -376,6 +377,18 @@ const MORGEN = [
     ['D', 'A5:.5 F#5 E5 D5 E5 F#5'], ['D', 'A5:.5 F#5 E5 D5 E5:.25 F#5 E5 F#5'], ['D', 'A5:.5 F#5 A5 B5 F#5 B5'], ['D', 'A5:.5 F#5 E5 R:1.5']
 ];
 const MORGEN_HORN = ['R:3', 'R:1.5 D4:1.5', 'D4:1.5 G4:1.5', 'F#4:1.5 R:1.5'];
+
+// "Hoch soll er leben", nobody knows by whom; sung by 1900 at the latest. Five notes are enough for it, and everybody has them.
+// The melody as at melodiemeister.com (there in F); chords, drums and what the flute makes of it are ours.
+const HOCH = [ // "Hoch soll er leben, hoch soll er leben, drei-mal hoch!"
+    ['Bb', 'Bb4:1 Bb4:.5 Bb4 Bb4:1 F4'], ['Bb', 'D5:1 D5:.5 D5 D5:1 Bb4'], ['F7 Bb', 'F5:1 A4 Bb4:2', 'dreimal']
+];
+const LEBE_HOCH = [ // "Er le-be hoch, er le-be hoch, er le-be drei-mal hoch!"
+    ['Bb', 'F4:1 F4:.5 F4 Bb4:2'], ['Bb', 'Bb4:1 F4:.5 Bb4 D5:2'], ['Bb F7', 'D5:1 Bb4:.5 D5 F5:1 A4'], ['Bb', 'Bb4:2 R', 'dreimal']
+];
+const HOCH_FLINK = [ // whoever plays the flute has had two already
+    ['Bb', 'Bb5:.5 D5:.25 F5 Bb5:.5 F5 D5:.25 Eb5 D5 C5 Bb4:.5 F5'], ['Bb', 'D6:.5 Bb5:.25 F5 D6:.5 Bb5 F5:.25 G5 F5 Eb5 D5:.5 F5'], ['F7 Bb', 'A5:.25 G5 F5 Eb5 D5 C5 A4 C5 Bb4:1 R', 'dreimal']
+];
 
 // "Radetzky-Marsch" op. 228, Johann Strauss the Elder (1804-1849), 1848. Melody, chords and the call of the trumpets as in a MIDI
 // file supplied with the project; two notes there are one beat here. Drums, voices and who has which line are ours.
@@ -905,6 +918,19 @@ const SONGS = [
             { section: 'VERSE', lead: 'trumpet', drums: 'galop', harmony: true, bars: RADETZKY_STOLZ },
             { section: 'VERSE', lead: 'trumpet', comping: 'final', drums: 'fanfare', harmony: true, bars: RADETZKY_HUFE },
             { section: 'CHORUS', lead: 'whistle', drums: 'oompah', second: RADETZKY().map(([, line]) => line), secondInst: 'accordion', bars: barsUp(RADETZKY('D4:.5 D4 D4 F#4:.25 F4'), 12) }
+        ]
+    },
+    {
+        // three cheers for whoever has won: the podium only needs the first three bars (ui/prizegiving/honours.js)
+        file: 'data/music/hoch.json', id: 'hoch', title: 'Hoch soll er leben',
+        meter: '4/4', bpm: 126, gain: 0.8, scale: 'F', flats: true, chords: 'brass', harmony: 'horn',
+        ym: { bass: 'tri' },
+        parts: [
+            { section: 'CHORUS', lead: 'trumpet', drums: 'stomp', harmony: true, bars: HOCH },
+            { section: 'CHORUS', lead: 'accordion', drums: 'stomp', harmony: true, bars: HOCH },
+            { section: 'VERSE', lead: 'horn', answer: 'trumpet', drums: 'march', harmony: true, bars: LEBE_HOCH },
+            { section: 'VERSE', lead: 'flute', drums: 'march', bars: HOCH_FLINK },
+            { section: 'CHORUS', lead: 'trumpet', drums: 'stomp', harmony: true, bars: [...HOCH, ...LEBE_HOCH] }
         ]
     },
     {

@@ -202,7 +202,7 @@ function stage(many, options = {}) {
     let taps = { left: 0, right: 0 };
     const input = { isMobileMode: () => true, takeTaps: () => { const now = taps; taps = { left: 0, right: 0 }; return now; } };
     const show = new PrizeGiving({
-        renderer: {}, synth, musicPlayer, input, tracks: () => ({ morgenstimmung: { id: 'morgenstimmung' }, radetzky: { id: 'radetzky' } }), cut: () => cuts.push(show.picture)
+        renderer: {}, synth, musicPlayer, input, tracks: () => ({ morgenstimmung: { id: 'morgenstimmung' }, radetzky: { id: 'radetzky' }, hoch: { id: 'hoch' } }), cut: () => cuts.push(show.picture)
     });
     show.start(results, players, options);
     let held = {};
@@ -216,19 +216,19 @@ function stage(many, options = {}) {
     return { show, step, heard, cuts, players, results, tap: (left, right = 0) => { taps.left += left; taps.right += right; } };
 }
 
-test('morning, entrance, podium: from one to eight, each with its music, and nobody has to do anything', () => {
+test('morning, entrance, certificates, podium: from one to eight, each with its music, and nobody has to do anything', () => {
     for (let many = 1; many <= 8; many++) {
         const { show, step, heard, cuts, players, results } = stage(many);
         const seen = [];
         let time = 0;
-        for (; !show.isOver && time < 60; time += 0.1) {
+        for (; !show.isOver && time < 90; time += 0.1) {
             if (seen.at(-1) !== show.picture) seen.push(show.picture);
             step(0.1);
         }
-        assert.deepEqual(seen, ['morning', 'entrance', 'podium'], `${many} players`);
-        assert.deepEqual(cuts, ['morning', 'entrance']);
-        assert.deepEqual(heard.map(([id]) => id), ['morgenstimmung', 'radetzky', results[0].sponsor.id]);
-        assert.ok(time < 34, `${many} players: ${time} s until somebody can leave`);
+        assert.deepEqual(seen, many > 3 ? ['morning', 'entrance', 'desk', 'podium'] : ['morning', 'entrance', 'podium'], `${many} players`);
+        assert.deepEqual(cuts, seen.slice(0, -1));
+        assert.deepEqual(heard.map(([id]) => id), ['morgenstimmung', 'radetzky', 'hoch', results[0].sponsor.id]);
+        assert.ok(time < (many > 3 ? 72 : 50), `${many} players: ${time} s until somebody can leave`);
         assert.deepEqual(show.players, players, 'they come in as they have signed up: nobody can guess anything');
         assert.equal(show.podium.standings, results);
         assert.equal(show.exitAction, null);
@@ -270,7 +270,13 @@ test('SHORTER, PLEASE: to the point of each picture, and then on', () => {
     press();
     assert.ok(show.picture === 'entrance' && show.time > show.plan.arrives.at(-1), 'everybody is there');
     press();
+    assert.deepEqual([show.picture, show.desk.atOnce], ['desk', false]);
+    press();
+    assert.deepEqual([show.picture, show.desk.atOnce, show.sheet.guests.length], ['desk', true, 5], 'all of them on one sheet');
+    press();
     assert.equal(show.picture, 'podium');
+    press();
+    assert.ok(!show.isOver && show.podium.timer < show.podium.plan.calls[0] && show.podium.awarded === 2, 'nobody shall miss who has won');
     press();
     assert.ok(show.isOver);
     assert.equal(show.exitAction, null);
@@ -287,6 +293,9 @@ test('a rematch does not sleep again, and is quickly there', () => {
     let time = 0;
     for (; show.picture === 'entrance'; time += 0.1) step(0.1);
     assert.ok(time < 7.5, `${time} s`);
+    assert.deepEqual([show.picture, show.desk.atOnce], ['desk', true], 'one certificate has to do');
+    for (; !show.isOver && time < 60; time += 0.1) step(0.1);
+    assert.ok(time < 31, `${time} s for all of it`);
 });
 
 test('whoever has not played is not there, and if nobody has a place there is only the podium', () => {
@@ -304,4 +313,45 @@ test('the phone in a pocket: silence, and then this picture once more', () => {
     assert.equal(show.musicPlayer.isPlaying, false);
     show.setHidden(false);
     assert.deepEqual([show.picture, show.time, heard.length], ['morning', 0, 2]);
+});
+
+test('in the silence before gold a tap is a mistake, and nothing moves', () => {
+    const { show, step, tap } = stage(3);
+    show.show('podium');
+    step(1);
+    while (!show.podium.hushed) step(0.05);
+    const [{ taps }, { scenery }] = [show.applause, show.podium];
+    tap(1);
+    step(0.1);
+    assert.equal(show.applause.taps, taps, 'nobody claps');
+    assert.ok(show.podium.timer - show.podium.shushed < 0.2, 'and everybody turns round');
+    step(0.6);
+    assert.equal(show.podium.scenery, scenery, 'the wheel stands still');
+    while (show.podium.hushed) step(0.05);
+    step(0.1);
+    assert.ok(show.podium.scenery > scenery);
+});
+
+test('the final result hangs behind a sign of its own, and any tap takes it away again', () => {
+    const { show, step } = stage(5, { short: true });
+    show.show('podium');
+    step(1);
+    show.shorten();
+    step(0.4);
+    show.shorten();
+    step(1.2);
+    assert.ok(show.isOver);
+    show.handleCanvasTap(270, 189);
+    step(0.1);
+    assert.ok(show.slate !== null && show.exitAction === null);
+    assert.equal(show.controls().labels.start, 'PODIUM');
+    step(0.5);
+    show.handleCanvasTap(160, 90);
+    assert.equal(show.slate, null);
+    step(0.5);
+    step(0.05, { BUTTON_B: true });
+    assert.ok(show.slate !== null, 'the same with a key');
+    step(0.5);
+    step(0.05, { BUTTON_B: true });
+    assert.equal(show.exitAction, 'LOBBY');
 });

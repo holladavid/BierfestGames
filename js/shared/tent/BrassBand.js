@@ -23,6 +23,7 @@ const PUT_DOWN_AFTER = 1.2; // seconds of silence until an instrument goes to th
 /** When the chords of the Tusch sound (IntroAnimation.playBierzeltTusch): [start, length] in s. */
 const TUSCH = [[0, 0.11], [0.14, 0.22], [0.42, 0.11], [0.56, 0.22], [0.86, 0.65]];
 const TUSCH_END = 1.6;
+const LOWERED = 0.1;        // s after the last chord of a shorter one
 
 const UNIFORM = {
     v: [5, 0, 1], l: [3, 1, 0], s: [7, 7, 6], t: [0, 3, 1], T: [5, 4, 0],
@@ -161,6 +162,7 @@ export default class BrassBand {
         this.time = 0;
         this.rollAge = Infinity;
         this.tuschAge = Infinity;
+        this.tuschEnds = TUSCH_END;
         this.lastPlayed = this.players.map(() => -Infinity);
         this.notes = null;
         this.floating = []; // little notes rising from the band
@@ -170,7 +172,12 @@ export default class BrassBand {
     /** One stroke of the drum roll before the keg is hit. */
     roll() { this.rollAge = 0; }
 
-    tusch() { this.tuschAge = 0; }
+    /** `chords`: how many of the five; a short one is over sooner. */
+    tusch(chords = TUSCH.length) {
+        const [start, length] = TUSCH[chords - 1];
+        this.tuschAge = 0;
+        this.tuschEnds = chords < TUSCH.length ? start + length + LOWERED : TUSCH_END;
+    }
 
     /** notes: MusicPlayer.getNotes(), or null while no music plays. */
     update(dt, { notes = null, beat = null } = {}) {
@@ -196,7 +203,7 @@ export default class BrassBand {
 
     /** The notes of the drum roll and the Tusch, which are not part of a song. */
     cued() {
-        if (this.tuschAge < TUSCH_END) {
+        if (this.tuschAge < this.tuschEnds) {
             const chord = TUSCH.find(([start, length]) => this.tuschAge >= start && this.tuschAge < start + length);
             if (!chord) return null;
             const note = { age: this.tuschAge - chord[0], midi: 65 };
@@ -348,7 +355,7 @@ export default class BrassBand {
         const turned = beat !== null && Math.floor(beat / perBar) % 16 >= 12;
 
         let hand = [1, 8];
-        if (this.tuschAge < TUSCH_END) hand = this.cued() ? [7, 1] : [6, -8];
+        if (this.tuschAge < this.tuschEnds) hand = this.cued() ? [7, 1] : [6, -8];
         else if (beat !== null) hand = strokeAt(beat, perBar);
         else if (ready) hand = [6, -7 + (Math.floor(this.time * 14) % 2)];
         const nod = beat !== null && beat % perBar < 0.3 ? 1 : 0;

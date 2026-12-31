@@ -32,7 +32,8 @@ const BONUS_TRACKS = [
     ['wellen', 'ÜBER DEN WELLEN', 'THE CHAIROPLANE'],
     ['wellen_retour', 'NELLEW NED REBÜ', 'REVERSE GEAR'],
     ['morgenstimmung', 'MORGENSTIMMUNG', 'THE MORNING AFTER'],
-    ['radetzky', 'RADETZKYMARSCH', 'THE PRIZE-GIVING']
+    ['radetzky', 'RADETZKYMARSCH', 'THE PRIZE-GIVING'],
+    ['hoch', 'HOCH SOLL ER LEBEN', 'THREE CHEERS']
 ];
 
 const SFX_PADS = [

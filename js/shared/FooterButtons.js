@@ -14,7 +14,8 @@ export const summaryButtons = (next) => [
 
 export const PODIUM_BUTTONS = [
     { id: 'rematch', x: 8, w: 84, key: 'A: ', label: 'REMATCH' },
-    { id: 'lobby', x: 102, w: 116, key: 'SPACE: ', label: 'SIGN-UP', primary: true }
+    { id: 'lobby', x: 102, w: 116, key: 'SPACE: ', label: 'SIGN-UP', primary: true },
+    { id: 'slate', x: 228, w: 84, key: 'B: ', label: 'THE SLATE' }
 ];
 
 const BAR_TOP = 178;

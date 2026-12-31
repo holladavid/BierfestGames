@@ -10,6 +10,7 @@ import { drawBarrow } from '../../shared/fair/tablecloths.js';
 import { board } from '../../shared/Hud.js';
 import { bubble } from '../../shared/tent/pixelMaps.js';
 import { SPOTS, drawBandstand, drawBoards, drawFairground, drawMast, drawTable } from '../ceremonyStage.js';
+import { CLOTHS, check } from './covers.js';
 import { drawWhatComesWith, gaitAt } from './gaits.js';
 import { AT_ONCE, BARROW_FROM, MARKS, allThere, calledAt, leadsAt, walkAt } from './script.js';
 
@@ -18,7 +19,7 @@ import { AT_ONCE, BARROW_FROM, MARKS, allThere, calledAt, leadsAt, walkAt } from
 const flip = (time, pace) => Math.floor(time * pace) % 2;
 const SEAT = 11;           // px above the ground, in the barrow
 
-/** The podium from further away, and below a tablecloth: nobody shall see a number. */
+/** The podium from further away, and below tablecloths: nobody shall see a number. */
 const COVERED = { x: SPOTS[0].x - 46, y: 124, w: 92, h: 32 };
 const covered = painted(COVERED.w, COVERED.h, (ctx) => {
     const top = (x) => (x < 31 ? 10 : x < 62 ? 1 : 14);
@@ -28,7 +29,7 @@ const covered = painted(COVERED.w, COVERED.h, (ctx) => {
         for (let y = from; y < hem; y++) {
             const edge = y === from || y === hem - 1 || x === 0 || x === COVERED.w - 1 || top(Math.max(0, x - 1)) > y || top(Math.min(COVERED.w - 1, x + 1)) > y;
             const fold = x % 13 === 6 && y > from + 6;
-            box(ctx, edge ? '#000000' : ((x >> 2) + (y >> 2)) % 2 ? (fold ? [0, 2, 5] : [1, 3, 6]) : fold ? [5, 5, 6] : [7, 7, 7], x, y, 1, 1);
+            box(ctx, edge ? '#000000' : check(CLOTHS[x < 31 ? 1 : x < 62 ? 0 : 2], x * 1.5, y * 1.5, fold), x, y, 1, 1);
         }
     }
 });

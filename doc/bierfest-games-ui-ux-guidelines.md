@@ -134,9 +134,10 @@ All physical input devices map onto four virtual actions with edge detection (`i
 | **`PLAYING` (in training, after a go)** | `'start'` | **`AGAIN`** | **`AGAIN`** | **`ENOUGH`** | Anywhere = again, `ENOUGH` in the picture = back to the training screen. While the finish still plays a tap opens the card, and the card ignores taps for its first 0.7 s |
 | **`JUDGES_SCORING` (two or more players, cards going up)** | `'many'` | **`CHEER`** | *(hidden)* | **`BOO`** | Left half = pull for the contestant, right half = against; after a duel each half is for one of the two and carries the name. Every finger counts. `Space` shows all scores at once |
 | **`JUDGES_SCORING` (alone, or the total is up)** | `'start'` | *(hidden)* | **`REVEAL` / `NEXT`** | *(hidden)* | Fast-forwards reveal / continues |
-| **`SUMMARY`** | `'start'` | **`REMATCH`** | **`PODIUM`** (with several events also `TOTALS` / `NEXT`) | **`SIGN-UP`** | `REMATCH` / `SIGN-UP` buttons in the picture; anywhere else continues |
-| **`PODIUM`** (until the flag is up) | `'many'` | **`CLAP`** | **`SHORTER`** | **`CLAP`** | Every tap is applause; only `SHORTER, PLEASE` goes on, first to the point of the picture, then to the next one |
-| **`PODIUM`** (flag up) | `'start'` | **`REMATCH`** | **`SIGN-UP`** | *(hidden)* | The two signs, for a second after they have appeared not even those; anywhere else is still applause |
+| **`SUMMARY`** | `'start'` | **`REMATCH`** | **`PRIZE-GIVING`** (with several events also `TOTALS` / `NEXT`) | **`SIGN-UP`** | `REMATCH` / `SIGN-UP` buttons in the picture; anywhere else continues |
+| **`PODIUM`** (until the flag is up) | `'many'` | **`CLAP`** | **`SHORTER`** | **`CLAP`** | Every tap is applause, but for the silence before gold: there it earns a `PSSST!`. Only `SHORTER, PLEASE` goes on, first to the point of the picture (all certificates on one sheet; the name of the winner), then to the next one |
+| **`PODIUM`** (flag up) | `'start'` | **`REMATCH`** | **`SIGN-UP`** | **`SLATE`** | The three signs, for a second after they have appeared not even those; anywhere else is still applause |
+| **`PODIUM`** (the final slate) | `'start'` | **`REMATCH`** | **`PODIUM`** | **`SIGN-UP`** | `REMATCH` / `SIGN-UP` buttons in the picture; anywhere else takes the slate away again |
 | **Menu / Question open** | `'start'` | **`<`** | **`OK`** | **`>`** | Tap a choice; taps elsewhere are ignored |
 
 ### Pause, Skip, Abort, Rematch

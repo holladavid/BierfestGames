@@ -24,6 +24,7 @@ const tracks = [
     'data/music/landmann.json',
     'data/music/cancan.json',
     'data/music/radetzky.json',
+    'data/music/hoch.json',
     ...sponsors.map((s) => s.anthem_file)
 ];
 

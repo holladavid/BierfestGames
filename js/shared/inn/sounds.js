@@ -62,3 +62,10 @@ export function playChalk(synth, delay = 0, seconds = 0.6) {
     }
     if (strokes > 6) synth.playTone(2637, now + seconds * 0.7, 0.05, 0.035, 0, 'whistle', null, 0, { echo: 0 });
 }
+
+/** The cat of the house has something to say, and she says it only once. */
+export function playMeow(synth, delay = 0) {
+    const now = at(synth, delay);
+    if (now === null) return;
+    [[0, 622, 0.07], [0.06, 740, 0.09], [0.14, 831, 0.12], [0.25, 740, 0.1], [0.34, 587, 0.14]].forEach(([after, freq, length]) => synth.playTone(freq, now + after, length, 0.17, 0, 'erhu', null, 0, { echo: 0.08 }));
+}

@@ -13,8 +13,10 @@ import { DISCIPLINES, eventsFor } from '../disciplines/registry.js';
 import { drawGetReady } from '../shared/Overlays.js';
 import { hitPractice } from '../shared/training/PracticeCard.js';
 import { drawEventTable, drawOverallTable, writingTime } from '../ui/Standings.js';
+import { CAT, drawCoveredTable } from '../ui/coveredSlate.js';
+import { playCloths } from '../ui/prizegiving/sounds.js';
 import { ANNOUNCEMENTS, playAnnouncement } from '../shared/inn/announcements.js';
-import { playChalk, playDeal } from '../shared/inn/sounds.js';
+import { playChalk, playDeal, playMeow } from '../shared/inn/sounds.js';
 import ScoringScreen from '../ui/ScoringScreen.js';
 import PrizeGiving from '../ui/PrizeGiving.js';
 import BreakScreen from '../ui/BreakScreen.js';
@@ -315,7 +317,7 @@ class App {
         this.breakScreen = new BreakScreen(this.renderer, this.synth, this.musicPlayer);
         this.prizeGiving = new PrizeGiving({
             renderer: this.renderer, synth: this.synth, musicPlayer: this.musicPlayer, input: this.input,
-            tracks: () => this.musicAssets, cut: () => this.transition.start()
+            tracks: () => this.musicAssets, cut: () => this.transition.start(), table: (time) => this.renderFinalTable(time)
         });
         this.podium = this.prizeGiving.podium;
         this.jukebox = new JukeboxScreen(
@@ -493,7 +495,7 @@ class App {
                 this.summaryTimer += dt;
                 if (this.summaryTimer >= this.newsAt) {
                     this.newsAt = Infinity;
-                    playAnnouncement(this.synth);
+                    (this.isSlateCovered ? playMeow : playAnnouncement)(this.synth);
                 }
                 if (this.summaryLockTimer > 0) this.summaryLockTimer = Math.max(0, this.summaryLockTimer - dt);
                 if (this.summaryLockTimer <= 0) {
@@ -513,7 +515,7 @@ class App {
         });
 
         this.stateMachine.registerState(STATES.PODIUM, {
-            onEnter: () => this.prizeGiving.start(this.ceremonyResults(), this.tournament.players, { short: this.tournament.encore }),
+            onEnter: () => this.prizeGiving.start(this.ceremonyResults(), this.tournament.players, { short: this.tournament.encore, book: this.tournament }),
             update: (dt, input) => {
                 const { prizeGiving } = this;
                 prizeGiving.update(dt, input);
@@ -695,7 +697,8 @@ class App {
             wellen: './data/music/wellen.json',
             wellen_retour: './data/music/wellen_retour.json',
             morgenstimmung: './data/music/morgenstimmung.json',
-            radetzky: './data/music/radetzky.json'
+            radetzky: './data/music/radetzky.json',
+            hoch: './data/music/hoch.json'
         };
 
         await Promise.all(
@@ -907,14 +910,22 @@ class App {
     /** START on the tables leads to: the overall table, the next event or the ceremony. */
     get afterStandings() {
         if (this.standingsPage === 'event' && this.tournament.finishedEvents > 1) return 'TOTALS';
-        return this.tournament.hasNextEvent ? 'NEXT EVENT' : 'PODIUM';
+        return this.tournament.hasNextEvent ? 'NEXT EVENT' : 'PRIZE-GIVING';
     }
+
+    /** Everything has been played: who has won is said on the podium (ui/coveredSlate.js). */
+    get isSlateCovered() { return this.standingsPage === 'overall' && !this.tournament.hasNextEvent; }
 
     showStandings(page) {
         this.standingsPage = page;
         this.summaryTimer = 0;
         this.summaryLockTimer = 0.8; // a double tap must not skip the table
         this.news = Math.floor(Math.random() * ANNOUNCEMENTS.length);
+        if (this.isSlateCovered) {
+            playCloths(this.synth);
+            this.newsAt = CAT.out;
+            return;
+        }
         const rows = page === 'event' ? this.tournament.results.length : this.tournament.standings().length;
         playChalk(this.synth, 0.25, rows * 0.16);
         this.newsAt = rows < 7 ? writingTime(rows) + 0.4 : Infinity; // with more names there is no room for it
@@ -992,7 +1003,8 @@ class App {
             news: this.news
         };
         const { tournament } = this;
-        if (this.standingsPage === 'event') {
+        if (this.isSlateCovered) drawCoveredTable(this.renderer, page);
+        else if (this.standingsPage === 'event') {
             drawEventTable(this.renderer, {
                 ...page,
                 discipline: tournament.event,
@@ -1007,6 +1019,15 @@ class App {
                 played: tournament.finishedEvents
             });
         }
+    }
+
+    /** What was below the cloth, once everybody has been honoured. */
+    renderFinalTable(time) {
+        const { tournament: { events, history, players, finishedEvents: played }, renderer } = this;
+        const page = { time, mobile: this.input.isMobileMode(), next: 'PODIUM', news: this.news ?? 0 };
+        const only = history.findIndex((results) => results.length > 0); // one event ranks by its own table
+        if (played > 1) drawOverallTable(renderer, { ...page, events, rows: this.tournament.standings(), played });
+        else drawEventTable(renderer, { ...page, discipline: events[only], results: history[only], players });
     }
 
     /** What the slate says is what is played: a new tournament, everybody sober again. */
