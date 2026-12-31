@@ -14,23 +14,21 @@ bierfest-games/
 ├── .github/                     # GitHub-spezifische Konfigurationen
 │   └── workflows/
 │       ├── ci.yml               # Bei jedem Push: Lint, alle Unit-Tests, Bildschirme und Lautstärke (wenige Minuten)
-│       └── evening.yml          # Vor einem Release oder auf Wunsch: der ganze Abend mit acht Spielern (50 Minuten)
+│       ├── evening.yml          # Vor einem Release oder auf Wunsch: der ganze Abend mit acht Spielern (50 Minuten)
+│       └── pages.yml            # Bei jedem Push auf main: das Spiel auf GitHub Pages
 ├── .husky/                      # Git-Hooks (z.B. pre-commit zur Prüfung von Commit-Messages)
 │   ├── _/
 │   └── commit-msg               # Hook-Skript zur Validierung der Conventional Commits
-├── assets/                      # Statische Grafik- und Audio-Assets
-│   ├── fonts/
-│   │   └── atari-classic.woff2  # Atari ST Systemfont (8x8 Monospace-Pixel-Schriftart)
-│   └── gfx/                     # Bild-Assets im indizierten Atari ST Farbraum (max. 16 Farben)
-│       ├── background/
-│       │   └── intro.png        # Startbildschirm (320x200 Pixel)
-│       └── sprites/
-│           ├── athletes_sheet.png # Spritesheet der Athleten (Animationsphasen)
-│           └── ui_sheet.png     # UI-Elemente, Flaggen-Muster, Ladebalken
+├── assets/
+│   ├── gfx/background/
+│   │   └── stadium_intro.png    # Das eine gemalte Bild: das Zelt der Eröffnung
+│   └── icons/                   # App-Symbole (tools/generate_app_icons.mjs)
+├── aseprite/                    # Woraus das gemalte Bild entstanden ist
 ├── css/                         # Stylesheets
 │   └── retro.css                # CRT-Scanline-Simulation, Pixelated Rendering, CSS Grid
-├── data/                        # JSON-Konfigurationsdateien (Datenschicht)
-│   └── sponsors.json            # Marken-Parodien, 9-Bit-Paletten und Chiptune-Noten-Arrays
+├── data/                        # JSON-Dateien (Datenschicht)
+│   ├── sponsors.json            # Marken-Parodien: Farben, Flagge, Hymne
+│   └── music/                   # Die Lieder (tools/generate_music.mjs), Hymnen in anthems/
 ├── js/                          # JavaScript-Quellcode (ES6 Module)
 │   ├── audio/
 │   │   ├── Ym2149.js            # Yamaha-YM2149-Emulator (ohne Web Audio)
@@ -39,9 +37,10 @@ bierfest-games/
 │   │   ├── MusicPlayer.js       # Streamt die Musik an die Lautsprecher
 │   │   └── ChiptuneSynth.js     # Mischpult & Soundeffekte (Web Audio API)
 │   ├── core/
-│   │   ├── App.js               # Einstiegspunkt & Initialisierung (bootstrap)
-│   │   ├── AssetLoader.js       # Asynchroner Preloader für Grafiken und Fonts
-│   │   ├── GameLoop.js          # Präzises Delta-Time-Timing (Atari ST 50Hz/60Hz V-Sync)
+│   │   ├── App.js               # Einstiegspunkt: lädt alles, kennt alle Bildschirme und führt von einem zum nächsten
+│   │   ├── AssetLoader.js       # Lädt die Bilder
+│   │   ├── GameLoop.js          # Ein Schritt und ein Bild je Bild des Bildschirms
+│   │   ├── Meter.js             # Wie gut ein Gerät mitkommt: Bilder je Sekunde, Arbeit je Bild, Note
 │   │   ├── FullScreen.js        # Vollbild: was der Browser kann, hinein, hinaus, Querformat
 │   │   ├── Programme.js         # Was gespielt wird: Kurzes Fest, Ganzes Fest, eigene Auswahl (ohne Bild und Ton)
 │   │   ├── SavedGame.js         # Der Deckel: das Turnier nach jedem Zug im Browser gesichert, und wieder gelesen
@@ -61,7 +60,7 @@ bierfest-games/
 │   ├── input/
 │   │   └── UnifiedInput.js      # Tastatur-, Touchscreen-Zweizonen- & HTML5-Gamepad-Mapper
 │   ├── render/
-│   │   ├── AtariRenderer.js     # Canvas-Renderer mit Scanline-Rasterung & Palette-Splits
+│   │   ├── AtariRenderer.js     # Malt das Bild in 320x200 und kopiert es groß auf den Schirm, mit Bildzeilen
 │   │   ├── PixelFont.js         # Eigene Bitmap-Schrift (Zeichen in glyphs.js)
 │   │   ├── view.js              # Wie viel vom Zelt ein breiter Schirm neben der Bühne zeigt
 │   │   ├── phases.js            # Zwölf Bilder in der Sekunde: drawn()
@@ -88,6 +87,8 @@ bierfest-games/
 │       ├── FullScreenButton.js  # Knopf neben SOUND, Taste F, „TURN IT FOR ME“
 │       ├── opening/             # Eröffnung: Drehbuch (script.js), die zwei Hauptrollen (leads.js, Actor.js), Bühnenlicht (painting.js), Saal (hall.js), Herzen (feelings.js), Kauziges (oddities.js), Tierstimmen
 │       ├── backdrops/           # Woher die Figuren kommen: die Kulissen in der Auswahl
+│       ├── CheckScreen.js       # Das Prüfamt: Hält das Gerät ein Fest aus? (`?check`)
+│       ├── check/               # Der Prüfer (inspector.js), was er sich anschaut (scenes.js), sein Bericht (report.js, reportSheet.js)
 │       ├── ProgrammeScreen.js   # Die Tafel des Wirts dazu, mit der Fliege als Losfee
 │       ├── photos.js            # Kopf und Schultern jeder Figur, für Fotowand und Mannschaft
 │       ├── TrainingScreen.js    # Training: Disziplin, Figur, Pegel und Gegner aussuchen
@@ -98,23 +99,17 @@ bierfest-games/
 │       ├── ceremonyStage.js     # Schauplatz der Siegerehrung am Morgen danach: Podest, Kapelle, Zuschauer, Waldi
 │       ├── GoldenBeer.js        # Die Krüge mit dem flüssigen Gold
 │       ├── fullScreenHelp.js    # Hinweis beim Start & iPhone-Karte „Zum Home-Bildschirm“
-│       ├── LobbyManager.js      # Spieler-Registrierung, Sponsoren-Auswahl & sample-Trigger
+│       ├── LobbyManager.js      # Anmeldung: Figur, Sponsor, Name
 │       ├── signUpDesk.js        # Anmeldetisch: Gästebuch, Festbüro, Bierdeckel als Tasten
 │       ├── standingsBoard.js    # Die große Schiefertafel im Zelt, auf die Standings.js schreibt
 │       ├── inTheBeer.js         # Was im Bier des Titelbilds schwimmt
 │       ├── nameKeyboard.js      # QWERTZ-Bildschirmtastatur: Tasten, Cursor, erlaubte Zeichen
 │       ├── ScoringScreen.js     # Visualisierung der Schiedsrichter-Noten & Animationen
 │       └── VictoryPodium.js     # Siegerehrungs-Ablauf, Flaggen-Hissen & verlangsamtes Audio
-├── docs/                        # Technische Spezifikationen (Markdown)
-│   ├── bierfest-games-architecture.md
-│   ├── bierfest-games-asset-workflow.md
-│   ├── bierfest-games-disciplines.md
-│   ├── bierfest-games-dorfkolorit.md   # Designdokument: Ort, Bewohner, Material, Humor, Dosierung
-│   ├── bierfest-games-judges.md
-│   ├── bierfest-games-pixel-art-specifications.md
-│   ├── bierfest-games-programming-conventions.md
-│   ├── bierfest-games-sponsors-audio.md
-│   └── bierfest-games-ui-lobby.md
+├── doc/                         # Spezifikationen; eine Liste mit einem Satz zu jeder steht in der README
+│   └── releases/                # Release Notes, Pull-Request-Texte, HOWTO-release.md
+├── tests/                       # Unit-Tests für `node --test`; e2e/ spielt im echten Browser
+├── tools/                       # Musik, Symbole, und was ins Netz geht (collect_site.mjs)
 ├── .gitignore                   # Git-Ausschlussregeln
 ├── index.html                   # HTML-Grundgerüst mit `<canvas>`
 ├── package.json                 # Node-Konfiguration (ausschließlich für lokale Dev-Server & Linter)
@@ -126,31 +121,7 @@ bierfest-games/
 ## 2. Essenzielle Konfigurationsdateien
 
 ### 2.1 `.gitignore`
-Diese Datei verhindert das Committen von unnötigen VS Code Workspace-Caches, Node-Paketen oder temporären Dateien.
-
-```ini
-# .gitignore
-
-# Dependencies
-node_modules/
-
-# IDEs and Editors
-.vscode/
-.idea/
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.swp
-
-# OS-specific files
-.DS_Store
-Thumbs.db
-
-# Build/Dist (Falls später hinzugefügt)
-dist/
-build/
-```
+Es gilt die Datei im Repo. Draußen bleiben Node-Pakete, Editor-Dateien und `_site/`, der Ordner, in dem `tools/collect_site.mjs` das Spiel fürs Netz zusammenstellt.
 
 ### 2.2 `package.json`
 Verwendet ausschließlich moderne, ressourcenschonende Tools für die lokale Entwicklung. Als lokaler Web-Server wird **Vite** empfohlen, da er native ES6-Module direkt unterstützt, ohne das Projekt in eine unlesbare Bundle-Datei (wie Webpack) umzuwandeln.
@@ -160,58 +131,17 @@ Es gilt die Datei im Repo, hier steht keine Kopie, die veralten kann. Was die Sk
 ### 2.3 Husky Commit-Msg Hook (`.husky/commit-msg`)
 Dieser Git-Hook erzwingt, dass jedes Teammitglied die *Conventional Commit*-Konventionen einhält. Falls eine Commit-Nachricht nicht den Regeln entspricht, bricht der Commit mit einer Fehlermeldung ab.
 
-Erstelle die Datei `.husky/commit-msg` mit folgendem Inhalt:
-
-```bash
-#!/bin/sh
-. "$(dirname "$0")/_/husky.sh"
-
-# Regex zur Validierung der Conventional Commits
-commit_message="$(cat "$1")"
-pattern="^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9\-]+\))?: .+"
-
-if ! echo "$commit_message" | grep -iqE "$pattern"; then
-  echo "\n\033[31m[ERROR] Ungültiges Commit-Nachrichten-Format!\033[0m"
-  echo "Erwartet wird ein Format wie:"
-  echo "  \033[32mfeat(audio): implement native square wave synth\033[0m"
-  echo "  \033[32mfix(sponsors): correct 9-bit palette for Grinness\033[0m"
-  echo "  \033[32mdocs(specs): update disciplines documentation\033[0m"
-  echo "Bitte lies 'docs/bierfest-games-programming-conventions.md' für Details.\n"
-  exit 1
-fi
-```
+Erlaubt sind `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` und `revert`, dahinter auf Wunsch der Bereich in Klammern: `feat(prize-giving): certificates for everybody`. Was wann passt, steht in den [Programmierrichtlinien](./bierfest-games-programming-conventions.md).
 
 ---
 
 ## 3. Einbindung in Visual Studio Code (VS Code)
 
-Damit das Team optimal in VS Code arbeiten kann, wird die Erstellung einer `.vscode/settings.json` empfohlen. **Diese Datei sollte nicht global ignoriert, sondern ins Repository eingecheckt werden**, um einheitliche Editor-Einstellungen zu garantieren:
-
-Erstelle `.vscode/settings.json`:
-```json
-{
-  "editor.tabSize": 2,
-  "editor.insertSpaces": true,
-  "editor.formatOnSave": true,
-  "editor.defaultFormatter": "esbenp.prettier-vscode",
-  "files.eol": "\n",
-  "files.trimTrailingWhitespace": true,
-  "files.insertFinalNewline": true,
-  "eslint.workingDirectories": [
-    "./"
-  ]
-}
-```
+Im Repo liegt eine kleine `.vscode/settings.json` mit dem Port für **Live Server**. Damit öffnet auch ein Handy im selben WLAN das Spiel, siehe [README](../README.md#quick-start-local-dev).
 
 ---
 
 ## 4. Workflows zur Sponsoren- und Disziplinen-Erweiterung
 
-*   **Neuen Sponsor hinzufügen:**
-    1. Trage die Parodie-Marke in `data/sponsors.json` ein (Name, 9-Bit-Atari-Farbpalette, Symbole, Chiptune-Akkorde).
-    2. Füge das neue Flaggen-Icon in das Spritesheet `assets/gfx/sprites/ui_sheet.png` ein.
-    3. Committe die Anpassung mit: `feat(sponsors): add Caronas Extra parody brand`
-*   **Neue Disziplin hinzufügen:**
-    1. Erstelle die neue Klasse (z.B. `MyNewGame.js`) im Ordner `js/disciplines/` und implementiere das `IDiscipline`-Interface.
-    2. Registriere die Klasse in der globalen Spiel-Ladeliste in `js/core/StateMachine.js`.
-    3. Committe die Anpassung mit: `feat(disciplines): implement MyNewGame physics and controls`
+*   **Neuen Sponsor hinzufügen:** Marke in `data/sponsors.json` eintragen, Wappen in `js/shared/flagArt.js` zeichnen, Hymne in `tools/generate_music.mjs` setzen. Regeln für Namen, Zeichen und Rechte: [Sponsoren & Audio](./bierfest-games-sponsors-audio.md).
+*   **Neue Disziplin hinzufügen:** ein Ordner unter `js/disciplines/` und eine Zeile in `registry.js`. Schritt für Schritt: [`ADDING_A_DISCIPLINE.md`](./ADDING_A_DISCIPLINE.md).

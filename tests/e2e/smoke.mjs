@@ -13,15 +13,18 @@
  * 6. Full screen: the button on Android, the card on an iPhone, the key on a computer.
  * 7. Training, by touch and by keyboard: choose, play, again, start over, enough; no record is broken.
  * 8. The front door: no network when the beer is ordered, and every way to open a sign of the title screen.
+ * 9. The site as GitHub Pages serves it, one folder below the root, and in it the whole form of the testing office.
  *
- * --only=screens for parts 5, 6 and 8 alone, --only=training for part 7, --only=evening for the rest; more than one with commas.
+ * --only=screens for parts 5, 6, 8 and 9 alone, --only=training for part 7, --only=evening for the rest; more than one with commas.
  * Env: PLAYERS=2 for a shorter evening, ONLY=... the same as --only, SHOTS=<dir> to keep screenshots,
  *      ALLOW_MISSING_IMAGES=1 if the binary art is not checked out.
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { collect } from '../../tools/collect_site.mjs';
 import { serve } from './serve.mjs';
 
 const PLAYERS = Number(process.env.PLAYERS || 8);
@@ -123,7 +126,7 @@ async function tapKeys(page, keys) {
 /** Where the picture is on the screen, and how much of the scene it shows (js/render/view.js). */
 async function pictureOf(page) {
     const view = await page.evaluate(async () => {
-        const { view: v } = await import('/js/render/view.js');
+        const { view: v } = await import(new URL('js/render/view.js', document.baseURI).href);
         return { left: v.left, width: v.width, wing: v.wing, title: v.title, thumbs: v.thumbs, buttons: v.buttons };
     });
     const box = await page.locator('#atari-canvas').boundingBox();
@@ -1885,6 +1888,95 @@ async function frontDoor(browser, base) {
     await context.close();
 }
 
+// --- 9. the site, and the testing office ---------------------------------------------
+/** Only what is published, where it is published. The man from the testing office looks at everything there is. */
+async function testingOffice(browser) {
+    console.log('The site in its folder, and the testing office');
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'bierfest-site-'));
+    const files = collect(folder);
+    const site = await serve({ root: folder, prefix: '/bierfest-games' });
+    const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, permissions: ['clipboard-read', 'clipboard-write'] });
+    const page = await context.newPage();
+    const asked = [];
+    page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
+    page.on('request', (request) => asked.push(request.url()));
+    page.on('response', (r) => { if (r.status() >= 400 && !r.url().endsWith('/favicon.ico')) problems.push(`HTTP ${r.status()} ${r.url()}`); });
+    await page.goto(`${site.base}/`); // no index.html: that is how people type it
+    await page.waitForFunction(() => window.app?.isLoaded, null, { timeout: 15000 });
+    assert.deepEqual([await page.evaluate(() => window.app.sponsors.length), asked.filter((url) => !url.startsWith(`${site.base}/`))], [8, []]);
+    log(`${files.length} files are enough, and all of them are found below ${new URL(site.base).pathname}/`);
+
+    const office = (field) => page.evaluate((f) => window.app.checkScreen[f], field);
+    const until = (what, timeout) => page.waitForFunction(new Function(`const c = window.app.checkScreen; return ${what};`), null, { timeout });
+    const before = await page.evaluate(() => JSON.stringify(localStorage));
+    await shot(page, '90_boot_office');
+    await tapCanvas(page, 270, 185);
+    await inState(page, 'CHECK');
+    await sleep(700);
+    await assertPictureFree(page, 'in the testing office');
+    await shot(page, '90a_form');
+    await tapCanvas(page, 160, 189);
+    await until("c.step === 'thumbs' && c.time > 0.5");
+    await page.evaluate(async () => {
+        const { view } = await import(new URL('js/render/view.js', document.baseURI).href);
+        const canvas = document.getElementById('atari-canvas');
+        const box = canvas.getBoundingClientRect();
+        window.thumb = (which, type, id) => canvas.dispatchEvent(new PointerEvent(type, {
+            bubbles: true, pointerId: id, pointerType: 'touch', clientX: box.x + ((view.buttons[which] - view.left) / view.width) * box.width, clientY: box.y + 0.66 * box.height
+        }));
+        window.thumb('a', 'pointerdown', 51);
+        window.thumb('b', 'pointerdown', 52);
+    });
+    await until("c.thumbs === 'both'");
+    await shot(page, '90b_two_thumbs');
+    await page.evaluate(() => { window.thumb('a', 'pointerup', 51); window.thumb('b', 'pointerup', 52); });
+    await until("c.step === 'ear' && c.time > 1.2");
+    await shot(page, '90c_one_ear');
+    await page.evaluate(() => { window.thumb('b', 'pointerdown', 53); window.thumb('b', 'pointerup', 53); });
+    for (const scene of ['tent', 'title', 'table', 'run', 'podium']) {
+        await until(`c.step === 'scene' && c.scene.id === '${scene}' && c.time > 1.5`, 30000);
+        await shot(page, `90d_${scene}`);
+        await tapCanvas(page, 160, 100); // hands off, he has said
+        await sleep(100);
+        assert.deepEqual([await office('step'), await state(page)], ['scene', 'CHECK'], `a tap while he looks at ${scene}`);
+    }
+    await until("c.step === 'form' && c.time > c.writtenAt + 0.5", 30000);
+    await shot(page, '90e_stamped');
+    await tapCanvas(page, 160, 189);
+    await page.locator('#report textarea').waitFor();
+    await page.locator('#report button').first().tap();
+    await sleep(200);
+    const text = await page.evaluate(() => navigator.clipboard.readText());
+    assert.match(text, /TESTING OFFICE, FORM 7B[^]*both at once[^]*has heard the bell[^]*THE PRIZE-GIVING/);
+    assert.doesNotMatch(text, /undefined|NaN/);
+    await shot(page, '90f_report');
+    await page.locator('#report button').last().tap();
+    await sleep(200);
+    assert.equal(await page.locator('#report').count(), 0);
+    await tapCanvas(page, 48, 189);
+    await inState(page, 'START_SCREEN');
+    assert.equal(await page.evaluate(() => JSON.stringify(localStorage)), before, 'he leaves nothing behind');
+    assert.equal(await page.evaluate(() => window.app.loop.onFrame), null);
+    log(`the form is filled in:\n${text.replace(/^/gm, '      ')}`);
+
+    await page.goto(`${site.base}/?check`);
+    await page.waitForFunction(() => window.app?.isLoaded, null, { timeout: 15000 });
+    await page.setViewportSize({ width: 390, height: 844 }); // upright, with the buttons below the picture
+    await page.evaluate(() => document.body.classList.add('rotate-dismissed'));
+    await sleep(300);
+    await tapButton(page, 'btn-touch-start');
+    await inState(page, 'CHECK');
+    await sleep(700);
+    await shot(page, '90g_upright');
+    await tapButton(page, 'btn-touch-start');
+    await until("c.step === 'thumbs'");
+    await shot(page, '90h_upright_thumbs');
+    log('?check leads straight to him, upright as well');
+    await context.close();
+    site.close();
+    fs.rmSync(folder, { recursive: true, force: true });
+}
+
 const server = await serve();
 const { base } = server;
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
@@ -1901,6 +1993,7 @@ try {
         await everyScreen(browser, base);
         await fullScreen(browser, base);
         await frontDoor(browser, base);
+        await testingOffice(browser);
     }
     if (wanted('training')) await training(browser, base);
 } catch (error) {

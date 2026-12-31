@@ -21,6 +21,7 @@ import BreakScreen from '../ui/BreakScreen.js';
 import JukeboxScreen from '../ui/JukeboxScreen.js';
 import TitleScreen from '../ui/TitleScreen.js';
 import { drawCompany, drawSquirrel } from '../ui/company.js';
+import CheckScreen from '../ui/CheckScreen.js';
 import ProgrammeScreen from '../ui/ProgrammeScreen.js';
 import TrainingScreen from '../ui/TrainingScreen.js';
 import OverlayMenu from '../ui/OverlayMenu.js';
@@ -37,6 +38,9 @@ import { view } from '../render/view.js';
 import FullScreen from './FullScreen.js';
 import FullScreenButton from '../ui/FullScreenButton.js';
 import { drawFullScreenTip, homeScreenCard } from '../ui/fullScreenHelp.js';
+
+/** On the start screen, at the lower right: the way to the man from the testing office. */
+const OFFICE = { x: 234, y: 178, w: 78, h: 14 };
 
 /** What is to be heard from the little house while the game is paused. */
 const FROM_THE_HOUSE = ['OCCUPIED!', 'NO PAPER!!', 'WHO TOOK THE LIGHT?', 'IS IT MY TURN?', 'THERE IS A GOOSE IN HERE!'];
@@ -82,6 +86,7 @@ class App {
             if (previous === STATES.BREAK) this.musicPlayer.stop();
             if (previous === STATES.TRAINING) this.trainingScreen.leave();
             if (previous === STATES.PROGRAMME) this.programmeScreen.leave();
+            if (previous === STATES.CHECK) this.checkScreen.leave();
             if (previous === STATES.JUDGES_SCORING) this.scoringScreen.leave();
             if (next !== STATES.INTRO) this.transition.start(); // the intro has blinds of its own
             if (RESUMED_AT[next] && !this.training.active) this.savedGame.save(this.tournament, RESUMED_AT[next]);
@@ -132,6 +137,8 @@ class App {
             }
             if (this.stateMachine.currentState === STATES.TRAINING) return this.trainingScreen.handleCanvasTap(vx, vy);
             if (this.stateMachine.currentState === STATES.PROGRAMME) return this.programmeScreen.handleCanvasTap(vx, vy);
+            if (this.stateMachine.currentState === STATES.CHECK) return this.checkScreen.handleCanvasTap(vx, vy);
+            if (this.stateMachine.currentState === STATES.BOOT) return this.callOffice(vx, vy);
             if (this.stateMachine.currentState === STATES.PLAYING && this.runner.practiceCard?.opened && hitPractice(vx, vy) === 'enough') {
                 this.runner.choose('enough');
                 return true;
@@ -153,8 +160,9 @@ class App {
                 } else if (this.isLoaded) { // wait for explicit user input once loading hits 100%
                     this.synth.resume();
                     this.synth.playConfirmSFX();
+                    if (new URLSearchParams(window.location.search).has('check')) this.stateMachine.transitionTo(STATES.CHECK);
                     // nobody who wants to go on with it has to see the show again
-                    this.stateMachine.transitionTo(this.tab?.fresh ? STATES.START_SCREEN : STATES.INTRO);
+                    else this.stateMachine.transitionTo(this.tab?.fresh ? STATES.START_SCREEN : STATES.INTRO);
                 }
             },
             render: () => {
@@ -253,6 +261,7 @@ class App {
                 ctx.fillStyle = '#777777';
                 ctx.font = '7px monospace';
                 drawText(ctx, '(C) 1988', 139, 195);
+                if (this.isLoaded) this.drawOffice(ctx);
                 ctx.restore();
             }
         });
@@ -514,9 +523,41 @@ class App {
             render: () => this.podium.render()
         });
 
+        this.checkScreen = new CheckScreen(this, { storage: browserStorage() });
+        this.stateMachine.registerState(STATES.CHECK, {
+            onEnter: () => this.checkScreen.enter(),
+            update: (dt, input) => {
+                this.checkScreen.update(dt, input);
+                if (this.checkScreen.wantsExit) this.stateMachine.transitionTo(STATES.START_SCREEN);
+            },
+            render: () => this.checkScreen.render()
+        });
+
         // Assets & System Ready! Activate Press Start Prompt on BOOT Screen
         this.tab = this.savedGame.peek();
         this.isLoaded = true;
+        this.loadedAt = performance.now();
+    }
+
+    /** A tap on the small print of the start screen. False for everywhere else: that means START. */
+    callOffice(vx, vy) {
+        const { x, y, w, h } = OFFICE;
+        if (!this.isLoaded || vx < x - 2 || vx > x + w + 6 || vy < y - 3 || vy > y + h + 8) return false;
+        this.synth.resume();
+        this.synth.playConfirmSFX();
+        this.stateMachine.transitionTo(STATES.CHECK);
+        return true;
+    }
+
+    drawOffice(ctx) {
+        const { x, y, w, h } = OFFICE;
+        ctx.strokeStyle = this.renderer.atari9BitToRgb([3, 3, 3]);
+        ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+        ctx.fillStyle = '#AAAAAA';
+        ctx.font = '7px monospace';
+        ctx.textAlign = 'center';
+        drawText(ctx, this.input.isMobileMode() ? 'TEST THE DEVICE' : 'T: TEST DEVICE', x + w / 2, y + 10, w - 4);
+        ctx.textAlign = 'left';
     }
 
     async loadSponsorsData() {
@@ -574,6 +615,10 @@ class App {
     /** The letters on the small signs of the title screen. */
     initTitleShortcuts() {
         window.addEventListener('keydown', (e) => {
+            if (e.code === 'KeyT' && isPlain(e) && this.isLoaded && this.stateMachine.currentState === STATES.BOOT) {
+                this.callOffice(OFFICE.x, OFFICE.y);
+                return;
+            }
             const sign = { KeyI: 'intro', KeyJ: 'jukebox', KeyT: 'training', ...(this.title.tab && { KeyN: 'signup', KeyC: 'carry' }) }[e.code];
             if (!sign || !isPlain(e) || this.menu.isOpen || this.stateMachine.currentState !== STATES.START_SCREEN) return;
             e.preventDefault();
@@ -702,6 +747,7 @@ class App {
             if (this.stateMachine.currentState === STATES.LOBBY) this.lobby.setHidden(document.hidden);
             if (this.stateMachine.currentState === STATES.TRAINING) this.trainingScreen.setHidden(document.hidden);
             if (this.stateMachine.currentState === STATES.PROGRAMME) this.programmeScreen.setHidden(document.hidden);
+            if (this.stateMachine.currentState === STATES.CHECK) this.checkScreen.setHidden(document.hidden);
             if (this.stateMachine.currentState !== STATES.START_SCREEN) return;
             if (document.hidden) this.musicPlayer.stop();
             else this.playTitleMusic();
@@ -1035,6 +1081,9 @@ class App {
             }
         } else if (s === STATES.PROGRAMME) {
             const { mode, labels } = this.programmeScreen.controls();
+            set(mode, labels);
+        } else if (s === STATES.CHECK) {
+            const { mode, labels } = this.checkScreen.controls();
             set(mode, labels);
         } else if (s === STATES.BREAK) {
             set('start', this.breakScreen.controls());

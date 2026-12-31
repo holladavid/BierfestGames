@@ -45,6 +45,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 * **Interactive Bierzelt Opening Ceremony:** a small play in four acts. To *Entry of the Gladiators* the master of ceremonies marches in under a follow spot, lifts his hat to the people (he is bald) and to a lady (she curtsies). The hall claps along, the brass band *Die Blechschädel* plays the notes you hear, a waitress carries full mugs through the aisle. Then the light goes out but for the keg: a drum roll, a mallet that goes back further the better the moment is, and a tent that holds its breath. *O'zapft is*: hats fly, the lamps go on, the Tusch. And then beer or Dirndl? He cannot make up his mind, so she makes it up for him, and empties his Maß in one go. From the tapped keg on everybody links arms and sways to the waltz (Schunkeln), and now and then somebody gets up, raises the Maßkrug, shouts, drinks and has foam on the lip, at the front table and far away in the hall.
   * The regulars: one who sleeps through it all, a grandmother whose scarf gets longer and longer, feet in a tub with a duck, a Gamsbart the size of a broom, a child with a balloon, a dachshund under the *no dogs* sign who howls at the end of every phrase, two sparrows, a cow behind the canvas, a man with a snorkel in the rinsing tub, a cuckoo clock that mocks whoever misses the tap, and on wide screens a Wolpertinger that watches you.
 * **Boot Loader:** centered, TOS-style (`SYSTEM REVISION v0.9.0`), with checks (beer: cold, judges: bribed) and a 20-block bar. The title screen has three small boards to click, **`TRAINING [T]`**, **`MUSIC BOX [J]`** and **`INTRO [I]`**, which taps the first keg once more, and the announcements running past, and the waltz plays on from the intro.
+* **The Man from the Testing Office:** is this device fit for a feast? On the lower right of the boot screen, or with `?check` behind the address. Two thumbs, one ear, then he watches the five scenes with the most to do, for a minute altogether: pictures per second, how busy the device is, gaps in the music. In the end there is a form with a stamp on it and a **report to copy**, for whoever has to find out why the beer does not flow on somebody else's telephone. Nothing is sent anywhere, and nothing is written down: no record, no player, no tab. He does not drink on duty.
 * **8-Player Pass-and-Play Lobby:** the sixteen figures hang on a wall of old photographs, and only the chosen one has colour; 2x4 roster with mini flags; behind the highlighted figure stands the place its story talks about, from the circus to the bus stop, moving with the music; the figure brings its name, and `RENAME` opens a German QWERTZ keyboard if wanted (up to 10 characters, umlauts, `ß` and spaces), direct canvas hitboxes, optional `START!` return menu, `CROSS OUT` with a red pencil, a way back to the title (`< TITLE` or `Esc`), live 9-bit palette swap, big waving sponsor flags, each crest a joke on the name (a grin, cloned sheep, a glued elk, a soft-boiled egg), Chorus-start looping anthem preview, and a real **8-band FFT equalizer**.
 * **A Feast That Fits the Evening:** after the sign-up the innkeeper hangs up his slate. A **short feast** (chosen unless you want something else) is two events and the finale; a fly draws them by sitting down, because she is the only one in the village who has never been bribed. The **whole feast** is everything there is, and **your choice** is whatever beer mats you put down. The slate says how long it will take with so many people. Whoever has played an event before gets a shorter rules card, with their own best to beat.
 * **Your Tab Is Still Open:** the tournament is written down after every turn, in the browser of the device that plays. An empty battery, a phone call or a closed window costs nobody more than the turn that was being played: the title screen has a beer mat with everybody on it, a stroke for every event, and whose turn it is, and `CARRY ON` goes on from there, down to who is behind the tent and which drunks are in the way at the Fair Run. The tab is torn up after the prize-giving, or with `END IT`.
@@ -147,6 +148,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 | Sound on / off | `M` | `SOUND: ON` | `SOUND: ON` | — |
 | Full screen | `F` | Button left of `SOUND` | Button beside or below `SOUND`; on an iPhone it shows the way to the home screen | — |
 | Jukebox SFX Pads | `1`–`6` | Click pad | Tap pad | — |
+| Test the device (Boot Screen, once it has loaded) | `T` | Click `T: TEST DEVICE` | Tap `TEST THE DEVICE`, lower right | — |
 
 See [`doc/bierfest-games-ui-ux-guidelines.md`](./doc/bierfest-games-ui-ux-guidelines.md) for the full control matrix.
 
@@ -168,7 +170,9 @@ npm run dev
 ```
 
 ### Deploying
-There is nothing to build: copy `index.html`, `manifest.webmanifest`, `assets/`, `css/`, `data/` and `js/` to any static web host. Nobody needs the rest to play. It needs to be served over `http(s)://` (opening `index.html` as a file does not work).
+**GitHub Pages** does it by itself: every push to `main` (or `master`) that passes `lint` and `test` is put on the web, exactly as it is committed (`.github/workflows/pages.yml`). Once per repository, choose *GitHub Actions* under **Settings > Pages > Source**; the address is then shown there, and in every run of *The village on the web*. On a free account the repository has to be public. A browser may keep the previous version for up to ten minutes.
+
+**Anywhere else** there is nothing to build, either: `node tools/collect_site.mjs _site` puts all that is needed to play into a folder (`index.html`, `manifest.webmanifest`, `assets/`, `css/`, `data/` and `js/`), and that goes to any static web host, also into a subfolder. It needs to be served over `http(s)://` (opening `index.html` as a file does not work).
 
 ---
 
@@ -184,9 +188,11 @@ npm run test:e2e       # in Chromium: a whole tournament and everything above
 
 The last two need a browser once: `npx playwright install chromium`. The whole tournament has 8 players on a phone in landscape and takes about 50 minutes, because it is played in real time. `PLAYERS=2` shortens it, `node tests/e2e/smoke.mjs --only=evening` leaves out the rest, `SHOTS=<folder>` keeps screenshots.
 
+**On a real phone** the man from the testing office does the measuring (`?check`, see above): his report says how many pictures a second each scene has, how long the game works on one, and whether the music has had gaps.
+
 `node tests/e2e/audio.mjs` renders every track and feedback sound and prints how loud it is. After adding or changing music, run it: if a track is off, it suggests the `"gain"` to set for that track in `tools/generate_music.mjs`.
 
-CI plays `lint`, `test:all` and `test:screens` for every push (`.github/workflows/ci.yml`), and the whole evening for every version tag or on request (`evening.yml`).
+CI plays `lint`, `test:all` and `test:screens` for every push (`.github/workflows/ci.yml`), and the whole evening for every version tag or on request (`evening.yml`). What is on `main` goes to the web (`pages.yml`).
 
 ---
 
@@ -236,15 +242,15 @@ bierfest-games/
 │       └── anthems/                  # 8 sponsor anthems, verse and chorus
 ├── assets/                           # The one painting that is an image file, and the icons
 ├── aseprite/                         # ...and what it was made from
-├── tools/                            # Zero-dependency Node generators: music, icons
+├── tools/                            # Zero-dependency Node tools: music, icons, and what goes to the web (collect_site.mjs)
 ├── js/
 │   ├── audio/                        # Ym2149, YmReplayer + instruments (music), MusicPlayer, ChiptuneSynth (effects)
-│   ├── core/                         # App, Tournament, SavedGame, Programme, Training, Records, StateMachine, GameLoop, AssetLoader, fetchJson, FullScreen, ErrorBanner
+│   ├── core/                         # App, Tournament, SavedGame, Programme, Training, Records, StateMachine, GameLoop, Meter (what a device can do), AssetLoader, fetchJson, FullScreen, ErrorBanner
 │   ├── disciplines/                  # registry, DisciplineRunner, DisciplineRun, one folder per event
 │   ├── input/                        # UnifiedInput.js
 │   ├── render/                       # AtariRenderer, view (wide screens), PixelFont + glyphs, Picture + painted, Transition, palette, light (the same things by night), raster (shadows and glow made of dots)
 │   ├── shared/                       # what every event draws and plays: athletes, judges, the tent (guests, band, voices, the morning before), training, HUD, cards, flags, particles
-│   └── ui/                           # Intro, TitleScreen, Lobby, ProgrammeScreen, TrainingScreen, Jukebox, Scoring, Standings, VictoryPodium, menus & buttons
+│   └── ui/                           # Intro, TitleScreen, Lobby, ProgrammeScreen, TrainingScreen, Jukebox, Scoring, Standings, VictoryPodium, CheckScreen + check/ (the testing office), menus & buttons
 ├── tests/                            # node --test unit tests (slow.mjs marks the long ones), e2e/ browser run
 └── doc/
     ├── bierfest-games-*.md           # Specs incl. judges & UI/UX guidelines
@@ -272,7 +278,7 @@ bierfest-games/
 ## What's Next (Roadmap)
 
 * Whatever real evenings on real phones turn up, and what [does not quite fit in yet](./doc/bierfest-games-dorfkolorit.md#12-noch-nicht-aus-einem-guss) (the list is empty just now)
-* GitHub Pages, and playable without a network
+* Playable without a network
 * Another discipline, but only after an evening with real people
 
 ---

@@ -1,5 +1,7 @@
 # Bierfest Games - HTML5/JS Bootstrap-Prototyp (Atari ST Style)
 
+> **Historisch.** Das ist der allererste Prototyp, aus einer einzigen Datei. Mit dem heutigen Spiel hat er keinen Code gemeinsam; er bleibt als Andenken im Festbüro hängen.
+
 Dieses Dokument enthält den vollständigen, lauffähigen Quellcode für euren ersten funktionstüchtigen **Retro-Prototyp** der Bierfest Games. Da HTML-Dateien im Notebook-Studio-Panel aus Sicherheitsgründen blockiert werden, haben wir den Code für euch in diesem Markdown-Dokument als kopierbare Schablone abgelegt.
 
 Ihr könnt den untenstehenden Code-Block einfach kopieren, in Visual Studio Code als `index.html` abspeichern und direkt über einen lokalen Webserver (z. B. die VS Code-Erweiterung **Live Server** oder mittels **Vite**) im Browser starten!

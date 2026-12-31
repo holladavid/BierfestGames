@@ -1,34 +1,12 @@
 # Detail-Spezifikation: Die Trink-Disziplinen (Minispiele)
 
-Dieses Dokument definiert die spielmechanischen Details, die Eingabesteuerung und die softwareseitige Implementierung der einzelnen Trink-Disziplinen unseres Retro-Partyhits im Stil von *Summer Games* [36] und *World Games*.
+Dieses Dokument definiert die spielmechanischen Details, die Eingabesteuerung und die softwareseitige Implementierung der einzelnen Trink-Disziplinen unseres Retro-Partyhits im Stil von *Summer Games* und *World Games*.
 
-## 1. Das modulare Disziplinen-Interface (`IDiscipline`)
+## 1. Wie eine Disziplin aufgebaut ist
 
-> **Stand v0.4.0:** Umgesetzt ist die Schnittstelle als `DisciplineRunner` + `DisciplineRun` mit einer Registry in `js/disciplines/`. Verbindlich ist [`ADDING_A_DISCIPLINE.md`](./ADDING_A_DISCIPLINE.md); der folgende Entwurf ist der ursprüngliche Plan.
+Jede Disziplin ist ein Ordner unter `js/disciplines/` und eine Zeile in `registry.js`. Ihre `index.js` beschreibt sie (Name, Regeln, Maß, Promille, Rekord, Trainertipps), ihr `Run` spielt einen Auftritt. Regeltafel, Einzählen, Macke, Ergebnis, Jury und Tabellen übernimmt der `DisciplineRunner` für alle gleich.
 
-Um eine saubere Software-Architektur zu gewährleisten, wird jede Disziplin als eigenständiges Software-Modul implementiert, das eine standardisierte Schnittstelle bedient. Dies entspricht dem **Strategy Pattern** [1565] und erlaubt es dem globalen `TournamentManager`, Minispiele dynamisch zu laden, zu initialisieren und zu steuern.
-
-```typescript
-/**
- * Einheitliches Interface für alle Spieldisziplinen.
- * Ermöglicht die einfache Erweiterung des Turniers um neue Minispiele.
- */
-interface IDiscipline {
-    id: string;                  // Eindeutige Kennung (z.B. "masskrug_stemmen")
-    name: string;                // Anzeigename für Menüs und Schiedsrichter
-    description: string;         // Kurze Anleitung für den Ladebildschirm
-    
-    // Lebenszyklus-Methoden
-    init(players: Player[], currentActivePlayerIndex: number): void;
-    update(deltaTime: number, input: VirtualInputState): void;
-    render(ctx: CanvasRenderingContext2D): void;
-    
-    // Status-Abfragen für den TournamentManager
-    isFinished(): boolean;
-    getScores(): Record<string, number>; // Spieler-ID -> Score (0.0 - 10.0)
-    getDrunkennessDelta(): number;        // Erhöhung des Promillewerts des Spielers
-}
-```
+**Verbindlich ist [`ADDING_A_DISCIPLINE.md`](./ADDING_A_DISCIPLINE.md)**, mit allen Feldern und einem Beispiel zum Abschreiben.
 
 ---
 

@@ -65,6 +65,7 @@ npm run test:e2e   # about 50 minutes; once before: npx playwright install chrom
 Then by hand what a script cannot judge (sound, real phones), via VS Code Live Server (`http://127.0.0.1:5501`) or `npm run dev`:
 
 - [ ] **Boot Screen:** Loads to 100%, shows correct `SYSTEM REVISION vX.Y.Z`, advances cleanly on key/click/tap.
+- [ ] **Testing Office (`?check`), once on every real device at hand:** the stamp says `APPROVED`, no gaps in the music. Keep the reports with the notes of the release.
 - [ ] **Intro:** Audio plays cleanly (no overlap), keg tap works, skipping stops audio immediately.
 - [ ] **Title Screen:** `BIERFEST GAMES` sways to the waltz over the beer, foam and bubbles move, scroller text accurate. `INTRO` plays the opening again, and from a keyboard or a gamepad every sign can be reached.
 - [ ] **Lobby:** *Funiculì, Funiculà* plays and makes way for the sponsors, typing names with `A`/`D`/`B` works, all 8 sponsors cycle with flags & anthems, return opens `NEXT` (`START!` pre-selected), delete removes the chosen player.
@@ -85,6 +86,7 @@ Then by hand what a script cannot judge (sound, real phones), via VS Code Live S
 - [ ] **Mobile Touch (Portrait + Landscape):** Check button labels, nothing important behind thumbs or camera, the rotate notice, full screen, native name keyboard (no iOS auto-zoom), and WebAudio unlock on first tap.
 - [ ] **Silence:** Nothing plays on while the phone is locked or the pause menu is open; the hum of the tent ends with the turn.
 - [ ] **Browser Console:** Zero red errors / missing asset warnings.
+- [ ] **On the Web:** the run *The village on the web* is green, and its address shows the new `SYSTEM REVISION` (a browser may keep the old one for ten minutes).
 
 ---
 

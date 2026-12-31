@@ -27,8 +27,8 @@ The system uses a highly modular **Three-Tier Architecture** implemented entirel
                                     v
        +-------------------------------------------------------+
        |                      DATA LAYER                       |
-       |  - sponsors-parody.json (Trademark-Safe Configurations)|
-       |  - GameState / Leaderboard Store (In-Memory / Local)  |
+       |  - data/sponsors.json, data/music/*.json                |
+       |  - Records, Training, SavedGame, Programme (Browser)   |
        +-------------------------------------------------------+
 ```
 
@@ -50,7 +50,7 @@ To guarantee that the game does **not violate any copyrights or trademarks** of 
 2.  **Logo Redesign:** Any trademarked logo symbols are replaced by legally distinct parodies that play on the name (e.g., a grin with a foam moustache for *Grinness*, two cloned sheep for *Heineklon*).
 3.  **Modified Flags:** Flag color configurations and geometric splits are altered to avoid copying official corporate flags while maintaining the iconic color association.
 
-All brand parameters are decoupled into the external configuration file `sponsors-parody.json` (as described in the Sponsors & Audio Specification).
+All brand parameters are decoupled into the external configuration file `data/sponsors.json` (as described in the Sponsors & Audio Specification).
 
 ---
 

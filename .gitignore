@@ -13,3 +13,4 @@ Thumbs.db
 
 # Build output
 dist/
+_site/

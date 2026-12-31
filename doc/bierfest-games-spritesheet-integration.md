@@ -3,7 +3,7 @@
 
 Dieses Dokument beschreibt die technische Integration, das Post-Processing in externen Werkzeugen (wie Affinity) und die programmtechnische Steuerung des bayerischen Athleten-Spritesheets (`bavarian_athlete_spritesheet_v2`) für ein flüssiges Retro-Spielerlebnis.
 
-> **Stand v0.4.0:** Die Spielerfiguren werden im Code gezeichnet (`js/shared/athlete/`), ein Athleten-Spritesheet gibt es nicht mehr. Dieses Dokument bleibt als Anleitung für künftige Sprites.
+> **Historisch.** Seit v0.4.0 werden alle Figuren im Code gezeichnet (`js/shared/athlete/`), ein Athleten-Spritesheet und `athlete-animator.js` gibt es nicht. Wie heute gezeichnet und animiert wird, steht in der [Pixel-Art-Spezifikation](./bierfest-games-pixel-art-specifications.md). Dieses Dokument hilft nur noch, falls einmal ein gemaltes Sheet dazukommt.
 
 ---
 

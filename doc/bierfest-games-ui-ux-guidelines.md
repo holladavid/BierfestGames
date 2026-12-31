@@ -105,7 +105,8 @@ All physical input devices map onto four virtual actions with edge detection (`i
 | State / Sub-State | `canvasMode` | Button `A` | Button `START` | Button `B` | Direct Canvas Click / Tap |
 | :--- | :---: | :---: | :---: | :---: | :--- |
 | **`BOOT` (loading)** | `'start'` | `...` *(dim)* | `LOADING` *(dim)* | `...` *(dim)* | None |
-| **`BOOT` (ready)** | `'start'` | *(hidden)* | **`START`** | *(hidden)* | Anywhere advances to Intro |
+| **`BOOT` (ready)** | `'start'` | *(hidden)* | **`START`** | *(hidden)* | Anywhere advances to Intro; the small print at the lower right leads to the testing office |
+| **`CHECK` (testing office)** | `'start'`; `'two'` for the thumbs, `'split'` for the ear | `NOT NOW` / `TITLE`; `A`; `NOTHING` | `GO AHEAD` / `REPORT` | *(hidden)* / `AGAIN`; `B`; `HEARD IT` | Only its signs; while he looks at a scene only `STOP` |
 | **`INTRO` (entrance)** | `'split'` | `SKIP` | **`TAP KEG`** | `SKIP` | Anywhere jumps to keg tap |
 | **`INTRO` (`TAP_CHALLENGE`)** | `'split'` | **`SWING`** | **`HIT!`** | **`SWING`** | Anywhere swings mallet |
 | **`INTRO` (`FOUNTAIN`/`FINALE`)** | `'start'` | *(hidden)* | **`ENTER`** | *(hidden)* | Anywhere enters Start Screen |

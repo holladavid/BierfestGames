@@ -382,6 +382,50 @@ body.mobile-active.name-entry-active #mobile-controls {
     }
 }
 
+/* The report of the testing office (js/ui/check/reportSheet.js): paper, and it can be copied from */
+#report {
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding:
+        max(8px, env(safe-area-inset-top))
+        max(8px, env(safe-area-inset-right))
+        max(8px, env(safe-area-inset-bottom))
+        max(8px, env(safe-area-inset-left));
+    background: var(--wood-dark);
+}
+
+#report textarea {
+    flex: 1;
+    min-height: 0;
+    padding: 12px;
+    resize: none;
+    background: #ffffb6;
+    color: #242449;
+    border: 3px solid #000000;
+    border-radius: 0;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 12px;
+    line-height: 1.4;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+#report div {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+}
+
+#report .touch-btn {
+    flex: 0 1 220px;
+    min-height: 44px;
+}
+
 /* Runtime error notice (see js/core/ErrorBanner.js) */
 #error-banner {
     position: fixed;
