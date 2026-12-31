@@ -14,7 +14,7 @@ import { bubble } from '../../shared/tent/pixelMaps.js';
 import { drawTheHen } from '../../shared/tent/tableLife.js';
 import { drawWaldi } from '../../shared/Waldi.js';
 import { MAST, drawBandstand, drawBoards, drawFairground, drawMast } from '../ceremonyStage.js';
-import { FLAG, drawTheirRope, lowerVillage } from './flagPicture.js';
+import { FLAG, drawLowerVillage, drawTheirRope, lowerVillage } from './flagPicture.js';
 import { SMALL_PRINT, drawSmallPhoto } from './groupPhoto.js';
 import { FLOOR, LOO, MASS, TUBA, broomAt, busAt, coupleAt, homewards, massAt, stillThere } from './lastDance.js';
 import { SMALL, drawSmallPodium } from './smallPodium.js';
@@ -162,10 +162,8 @@ export function drawDancePicture(ctx, { time, looks, sponsor, band, beat, he, sh
     });
     const others = lowerVillage(1, time * 0.4); // still there, and fast asleep
     drawTheirRope(ctx, FLAG.to, others);
-    others.forEach(({ look, feet: [x, y] }, i) => {
-        drawFolk(ctx, look, `hang_${flip(time + i * 0.4, 0.7)}`, x, y, { flip: true });
-        if (i % 2) zzz(ctx, x + 6, y - 40, time, i);
-    });
+    drawLowerVillage(ctx, others, time, { asleep: true });
+    others.forEach(({ hand: [x, y] }, i) => { if (i < 2) zzz(ctx, x + 8, y + 2, time, i); });
     drawSmallPodium(ctx);
     drawHisMass(ctx, time);
     drawTheHen(ctx, SMALL.x + 78, SMALL.y + 14, { kind: 'sits' });
@@ -174,8 +172,8 @@ export function drawDancePicture(ctx, { time, looks, sponsor, band, beat, he, sh
     const broom = broomAt(time);
     drawConfetti(ctx, broom ? broom.reach : time > 25 ? 1 : 0);
     drawEasel(ctx, looks);
-    drawWaldi(ctx, 206, FLOOR + 5, { down: 7 });
-    zzz(ctx, 214, FLOOR - 8, time, 2);
+    drawWaldi(ctx, 62, FLOOR + 5, { down: 7 });
+    zzz(ctx, 70, FLOOR - 8, time, 2);
     for (const { part, since, way } of homewards(time)) {
         const { x } = band.players.find((player) => player.part === part);
         const [wide, high] = CASES[part];

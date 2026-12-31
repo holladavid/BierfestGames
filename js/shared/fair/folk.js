@@ -1,4 +1,4 @@
-import { GRANDPA_LOOK, WAITRESS_LOOK, getLook, man, woman } from '../athlete/looks.js';
+import { FIREMEN, GRANDPA_LOOK, WAITRESS_LOOK, getLook } from '../athlete/looks.js';
 import { CELL } from '../athlete/pixels.js';
 import { athleteSheet } from '../athlete/sheet.js';
 import { arm, describe, drawPose, stein } from '../athlete/sideSheet.js';
@@ -137,26 +137,9 @@ export const drawFolk = (ctx, look, pose, x, y, o) => drawSprite(ctx, look, RUNN
 
 // --- Who has come tonight -------------------------------------------------------------------------------------
 
-export const GUESTS = [
-    man('g_farmer', '', { shirt: 'check', top: 'royalBlue', hair: 'grey', hat: 'alpine', hatColor: [[4, 3, 1], [2, 1, 0]], beard: 'full', build: 'barrel', girth: 1 }),
-    woman('g_scarf', '', { top: 'loden', apron: 'white', hair: 'grey', style: 'tucked', hat: 'scarf', hatColor: [[6, 1, 1], [4, 0, 0]], build: 'barrel' }),
-    man('g_baker', '', { top: 'white', hair: 'blond', beard: 'moustache', legwear: 'tan', build: 'barrel', girth: 1 }),
-    woman('g_blonde', '', { top: 'royalBlue', apron: 'yellow', hair: 'blond', style: 'braids' }),
-    man('g_hiker', '', { shirt: 'check', top: 'red', hair: 'chestnut', hat: 'alpine', hatColor: [[0, 4, 1], [0, 2, 0]], build: 'beanpole' }),
-    woman('g_dark', '', { skin: 'dark', top: 'yellow', apron: 'red', hair: 'black', style: 'bun' }),
-    man('g_uncle', '', { shirt: 'jacket', top: 'loden', hair: 'white', style: 'bald', beard: 'moustache', glasses: 'thick' }),
-    woman('g_aunt', '', { top: 'purple', apron: 'white', hair: 'lilac', style: 'curlers', glasses: 'thick', build: 'halfPint' }),
-    man('g_band', '', { shirt: 'jacket', top: 'royalBlue', hair: 'black', hat: 'alpine', hatColor: [[1, 1, 5], [0, 0, 3]], beard: 'moustache', legwear: 'black' }),
-    man('g_tan', '', { skin: 'tan', shirt: 'check', top: 'green', hair: 'black', style: 'curls', legwear: 'black' }),
-    woman('g_red', '', { top: 'green', apron: 'black', hair: 'ginger', style: 'loose' }),
-    man('g_long', '', { top: 'orange', hair: 'brown', style: 'long', build: 'beanpole', legwear: 'black' }),
-    woman('g_bob', '', { top: 'pink', apron: 'white', hair: 'chestnut', style: 'bob' }),
-    man('g_bald', '', { top: 'skyBlue', hair: 'brown', style: 'bald', beard: 'full', build: 'barrel', girth: 1 })
-];
-export const BAND = GUESTS.find(({ id }) => id === 'g_band');
-export const COOK = man('g_cook', '', { top: 'white', hair: 'brown', style: 'bald', beard: 'moustache', legwear: 'black', build: 'barrel', girth: 1 });
-export const LOWER = ['black', 'black', 'black', 'black'].map((top, i) => man(`g_lower${i}`, '', { top, hair: ['ginger', 'black', 'brown', 'grey'][i], beard: i % 2 ? 'full' : 'moustache', hat: i === 2 ? 'alpine' : null, hatColor: [[5, 0, 0], [3, 0, 0]], legwear: 'black' })); // the Lower Village
-export const BRIGADE = man('g_brigade', '', { top: 'royalBlue', hair: 'ginger', beard: 'moustache', legwear: 'black', build: 'barrel' });
+/** One of the fire brigade: the round one. He sleeps better than the other. */
+export const BRIGADE = FIREMEN[1];
+export { BAND, COOK, GUESTS, LOWER } from './guests.js';
 export { GRANDPA_LOOK, WAITRESS_LOOK };
 
 const step = (time, pace) => Math.floor(time * pace);

@@ -85,17 +85,23 @@ test('the Lower Village comes from outside, holds on, and then it hangs there', 
     try {
         for (const wing of [0, MAX_WING]) {
             view.wing = wing;
-            assert.ok(lowerVillage(0, 1).every(({ feet: [x], up }) => x > view.right && up === 0), 'nobody has seen them yet');
+            assert.ok(lowerVillage(0, 1).every(({ feet: [x], hangs }) => x > view.right && !hangs), 'nobody has seen them yet');
             for (const dragged of seconds(0, 1.0001, 0.01)) {
-                lowerVillage(dragged, dragged * 7).forEach(({ hand, feet, up }, i, all) => {
+                lowerVillage(dragged, dragged * 7).forEach(({ hand, feet, hangs }, i, all) => {
+                    const where = `number ${i + 1} at ${dragged.toFixed(2)}`;
                     assert.ok([...hand, ...feet].every(Number.isInteger));
-                    assert.ok(feet[1] <= 169, `number ${i + 1} is below the ground at ${dragged}`);
-                    if (up > 0) assert.equal(feet[1] - hand[1], 39, 'arms do not get longer');
-                    if (i) assert.ok(hand[0] > all[i - 1].hand[0], 'one after the other');
+                    if (!hangs) return assert.equal(feet[1], 169, `${where}: whoever does not hang stands on the ground`);
+                    assert.ok(feet[1] <= 169, `${where} is below the ground`);
+                    assert.equal(feet[1] - hand[1], 39, 'arms do not get longer');
+                    const holds = i ? all[i - 1].feet : [214, FLAG.from + (FLAG.to - FLAG.from) * dragged + FLAG.high]; // legs, or the corner of the flag
+                    assert.ok(i < 2 && Math.abs(hand[1] - holds[1]) <= (i ? 6 : 62 - dragged * 54) && Math.abs(hand[0] - holds[0]) <= (i ? 6 : 26), `${where}: nobody floats`);
                 });
             }
-            const there = lowerVillage(1, 3);
-            assert.ok(there.every(({ feet: [x, y] }) => y < 166 && x < 320 && x > 220), 'all of them are in the air, and in the picture');
+            for (const time of seconds(0, 5)) {
+                const there = lowerVillage(1, time);
+                assert.deepEqual(there.map(({ hangs }) => hangs), [true, true, false, false], 'two in the air, and two who pull at them');
+                assert.ok(there.every(({ feet: [x] }) => x < 300 && x > 214) && Math.abs(there[2].hand[0] - there[1].feet[0]) < 6);
+            }
         }
     } finally { view.wing = 0; }
     for (let many = 1; many <= 8; many++) {

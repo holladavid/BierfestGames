@@ -11,6 +11,7 @@ import { drawBandstand, drawBoards, drawFairground, drawMast, drawTable } from '
 import { drawWhatComesWith, gaitAt } from './gaits.js';
 import { AT_ONCE, BARROW_FROM, MARKS, allThere, calledAt, leadsAt, walkAt } from './script.js';
 import { drawSmallPodium } from './smallPodium.js';
+import { drawTribune } from './tribune.js';
 
 // The second picture: everybody marches in. script.js says who is where, gaits.js how they walk.
 
@@ -69,6 +70,7 @@ function drawAthlete(ctx, player, way, time, cheers) {
 export function drawParade(ctx, { time, plan, players, band, beer, he, she, beat, village }) {
     const cheers = allThere(time, plan);
     drawFairground(ctx, time);
+    drawTribune(ctx, time);
     drawMast(ctx);
     drawBoards(ctx);
     drawBandstand(ctx, () => band.draw(ctx, { beat, meter: '2/4', swaying: cheers }));

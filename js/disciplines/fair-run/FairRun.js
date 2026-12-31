@@ -338,6 +338,7 @@ export default class FairRun extends DisciplineRun {
         this.particles.confetti(60);
         playOvation(this.synth, 0.9, 0.05);
         sounds.playSplit(this.synth, true);
+        sounds.playRip(this.synth);
         this.musicPlayer?.setPace?.(1);
     }
 

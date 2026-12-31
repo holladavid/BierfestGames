@@ -59,6 +59,26 @@ function rubberBoots(ctx, { legs, knees, feet, act }) {
     });
 }
 
+/** Two of them, a long one and a round one, and one uniform. */
+const fireman = {
+    body(ctx, { ty }) { // two rows of buttons, and a belt that has carried people
+        for (const x of [CX - 5, CX + 4]) for (let y = ty + 2; y < ty + 11; y += 3) rect(ctx, GOLD, x, y, 2, 2);
+        rect(ctx, BLACK, CX - 12, ty + 11, 25, 4);
+        rect(ctx, rgb([6, 1, 0]), CX - 12, ty + 12, 25, 2);
+        rect(ctx, GOLD, CX - 2, ty + 11, 5, 4);
+    },
+    front(ctx, { hx, hy, tilt, lift }) { // the helmet of his grandfather
+        const [x, y] = [hx + tilt, hy + lift];
+        box(ctx, rgb([6, 0, 1]), x + 6, y - 11, 3, 6);
+        box(ctx, GOLD, x + 1, y - 7, 13, 3);
+        box(ctx, GOLD, x - 1, y - 5, 17, 5);
+        rect(ctx, rgb([7, 7, 5]), x + 2, y - 6, 4, 2);
+        rect(ctx, rgb([5, 3, 0]), x + 12, y - 5, 4, 5);
+        box(ctx, rgb([5, 3, 0]), x - 3, y, 21, 1);
+        rect(ctx, rgb([6, 0, 1]), x + 6, y - 4, 4, 3);
+    }
+};
+
 export const QUIRKS = {
     burgl: {
         legs: rubberBoots,
@@ -86,22 +106,26 @@ export const QUIRKS = {
             rect(ctx, rgb([3, 4, 7]), CX + 5, ty + 22, 5, 1);
         }
     },
-    fireman: {
-        body(ctx, { ty }) { // two rows of buttons, and a belt that has carried people
-            for (const x of [CX - 5, CX + 4]) for (let y = ty + 2; y < ty + 11; y += 3) rect(ctx, GOLD, x, y, 2, 2);
-            rect(ctx, BLACK, CX - 12, ty + 11, 25, 4);
-            rect(ctx, rgb([6, 1, 0]), CX - 12, ty + 12, 25, 2);
-            rect(ctx, GOLD, CX - 2, ty + 11, 5, 4);
+    fireman, fireman_round: fireman,
+    clara: {
+        behind(ctx, { hx, hy }) { // the pony tail
+            const [hair, dark] = [rgb([7, 3, 0]), rgb([5, 1, 0])];
+            for (const [dx, dy, w, h] of [[13, -5, 7, 5], [17, -3, 6, 13], [18, 9, 5, 8], [19, 16, 3, 5]]) box(ctx, hair, hx + dx, hy + dy, w, h);
+            rect(ctx, dark, hx + 18, hy, 1, 14);
         },
-        front(ctx, { hx, hy, tilt, lift }) { // the helmet of his grandfather
-            const [x, y] = [hx + tilt, hy + lift];
-            box(ctx, rgb([6, 0, 1]), x + 6, y - 11, 3, 6);
-            box(ctx, GOLD, x + 1, y - 7, 13, 3);
-            box(ctx, GOLD, x - 1, y - 5, 17, 5);
-            rect(ctx, rgb([7, 7, 5]), x + 2, y - 6, 4, 2);
-            rect(ctx, rgb([5, 3, 0]), x + 12, y - 5, 4, 5);
-            box(ctx, rgb([5, 3, 0]), x - 3, y, 21, 1);
-            rect(ctx, rgb([6, 0, 1]), x + 6, y - 4, 4, 3);
+        body(ctx, { ty }) { // the jacket of her club: the zip, two stripes down either side, and a whistle
+            const [green, light] = [rgb([1, 5, 2]), rgb([7, 7, 7])];
+            rect(ctx, green, CX - 8, ty, 17, 12);
+            rect(ctx, light, CX, ty, 1, 12);
+            for (const x of [CX - 7, CX + 7]) rect(ctx, light, x, ty, 1, 12);
+            rect(ctx, RED, CX - 3, ty, 1, 4); rect(ctx, RED, CX + 3, ty, 1, 4);
+            box(ctx, STEEL[0], CX - 2, ty + 4, 4, 2);
+        },
+        front(ctx, { hx, hy }) { // what the sweatband does not hold
+            const hair = rgb([7, 3, 0]);
+            box(ctx, hair, hx + 1, hy - 5, 13, 4);
+            rect(ctx, rgb([4, 6, 7]), hx, hy - 1, 15, 1);
+            for (const dx of [-1, 14]) rect(ctx, hair, hx + dx, hy + 1, 2, 7);
         }
     },
     smith: { // the pride of the Lower Village: a leather apron, and the small hammer

@@ -27,7 +27,7 @@ const MAX_STANDING = 3;
 export const SHOUTS = ['PROST!', 'PROST!', 'PROST!', 'SAUBA!', 'HOCH!', 'SERVUS!', 'OANS GEHT NO!'];
 const PHRASE_BARS = 16; // a few get up together when the tune starts a new phrase
 
-/** Atari ST colours (0-7 per channel) of each outfit. */
+/** Atari ST colours (0-7 per channel) of each outfit. The names are only for us: whoever is on the stage has a face of their own, and is not here. */
 export const LOOKS = {
     sepp: { head: 'hat', body: 'leder', t: [0, 3, 1], T: [5, 0, 1], h: [3, 1, 0], s: [6, 6, 5], v: [2, 1, 0], l: [3, 1, 0] },
     resi: { head: 'braids', body: 'dirndl', h: [7, 5, 1], H: [7, 7, 3], b: [6, 6, 5], v: [5, 0, 1], a: [1, 3, 6] },
@@ -45,6 +45,20 @@ export const LOOKS = {
     kathi: { head: 'braids', body: 'dirndl', h: [2, 1, 0], H: [4, 2, 1], b: [6, 6, 5], v: [3, 1, 5], a: [2, 5, 6] },
     sigi: { head: 'short', body: 'check', h: [5, 4, 2], s: [0, 4, 1], S: [6, 7, 5], v: [2, 1, 0], l: [2, 1, 0] },
     burgl: { head: 'bun', body: 'dirndl', h: [6, 6, 6], H: [7, 7, 7], b: [6, 6, 5], v: [2, 2, 3], a: [7, 3, 1] },
+    marei: { head: 'braids', body: 'dirndl', h: [1, 1, 2], H: [3, 3, 5], b: [7, 7, 6], v: [6, 3, 0], a: [5, 6, 3] },
+    loisl: { head: 'bald', body: 'jacket', h: [3, 2, 1], s: [3, 3, 4], S: [2, 2, 3], w: [7, 7, 6], v: [2, 1, 0], l: [2, 1, 0] },
+    fanny: { head: 'bun', body: 'dirndl', h: [7, 5, 1], H: [7, 7, 3], b: [6, 6, 5], v: [1, 1, 4], a: [7, 6, 5] },
+    barthl: { head: 'short', body: 'leder', h: [6, 3, 0], s: [6, 5, 6], v: [1, 1, 1], l: [2, 2, 2] },
+    cilli: { head: 'braids', body: 'dirndl', h: [5, 1, 0], H: [7, 3, 0], b: [6, 6, 5], v: [1, 4, 4], a: [6, 5, 1] },
+    jakl: { head: 'hat', body: 'leder', t: [1, 1, 4], T: [6, 6, 6], h: [5, 5, 5], s: [3, 5, 4], v: [2, 1, 0], l: [2, 1, 0] },
+    walli: { head: 'bun', body: 'dirndl', h: [4, 1, 0], H: [6, 2, 1], b: [7, 7, 6], v: [4, 4, 1], a: [2, 3, 6] },
+    schorsch: { head: 'bald', body: 'check', h: [1, 1, 1], s: [3, 1, 5], S: [6, 6, 7], v: [2, 1, 0], l: [1, 1, 1] },
+    nandl: { head: 'braids', body: 'dirndl', h: [7, 7, 4], H: [7, 7, 6], b: [6, 6, 5], v: [6, 2, 4], a: [3, 4, 6] },
+    pankraz: { head: 'hat', body: 'check', t: [5, 0, 1], T: [7, 7, 6], h: [3, 1, 0], s: [5, 3, 0], S: [7, 6, 4], v: [2, 1, 0], l: [3, 1, 0] },
+    kuni: { head: 'bun', body: 'dirndl', h: [5, 3, 1], H: [7, 5, 2], b: [7, 7, 6], v: [5, 1, 0], a: [2, 5, 3] },
+    bene: { head: 'short', body: 'jacket', h: [7, 5, 2], s: [4, 1, 1], S: [3, 0, 0], w: [7, 7, 6], v: [2, 1, 0], l: [2, 1, 0] },
+    ferdl: { head: 'hat', body: 'leder', t: [4, 3, 1], T: [1, 4, 1], h: [6, 6, 6], s: [7, 7, 6], v: [0, 2, 1], l: [2, 1, 0] },
+    gerdi: { head: 'braids', body: 'dirndl', h: [6, 6, 6], H: [7, 7, 7], b: [6, 6, 5], v: [0, 2, 4], a: [7, 5, 1] },
     oma: { head: 'bun', body: 'dirndl', h: [5, 5, 6], H: [7, 7, 7], b: [6, 6, 7], v: [3, 1, 4], a: [5, 5, 5] },
     kid: { head: 'braids', body: 'dirndl', h: [6, 3, 0], H: [7, 5, 1], b: [7, 7, 6], v: [1, 4, 2], a: [7, 7, 6] }
 };
@@ -72,10 +86,10 @@ export const GUESTS = row(0, [
 ], ['hansi', 'zenzi', 'franz', 'leni', 'sigi']);
 
 // Beside the stage every bay has the same tables, and other people at them. The last of the painted
-// seats is not taken there: it is behind the post.
+// seats is not taken there: it is behind the post. Nobody is there twice, however wide the screen is.
 const BAYS = [
-    [['rosi', 'hansi', 'burgl', 'gustl', 'kathi', 'sigi'], ['resi', 'gustl', 'vroni', 'xaver']],
-    [['vroni', 'gustl', 'resi', 'franz', 'zenzi', 'leni'], ['sigi', 'burgl', 'alois', 'rosi']]
+    [['rosi', 'loisl', 'marei', 'gustl', 'kathi', 'barthl'], ['resi', 'pankraz', 'fanny', 'schorsch']],
+    [['vroni', 'jakl', 'burgl', 'cilli', 'nandl', 'walli'], ['kuni', 'ferdl', 'gerdi', 'bene']]
 ];
 
 /** Whoever has a whole seat in a wing of that width. */

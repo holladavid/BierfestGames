@@ -1,4 +1,5 @@
 import { fillRect, line, px } from './pixels.js';
+import { VILLAGE_SIDES } from './villageSides.js';
 
 // The trademarks of quirks.js once more for the side view, where a head is 7 px wide.
 //
@@ -12,6 +13,7 @@ const RED = [6, 0, 1];
 const STEEL = [6, 6, 7];
 
 export const SIDE_QUIRKS = {
+    ...VILLAGE_SIDES,
     sepp: { // the chair goes wherever he goes, even at a run
         colours: [RED, STEEL, [6, 4, 2]],
         behind(b, S, { cx, ty }) {
@@ -151,6 +153,32 @@ export const SIDE_QUIRKS = {
         },
         over(b, S, { hx, hy }) {
             fillRect(b, hx + 1, hy - 8, 2, 4, S.WHITE); // the lucky ticket
+        }
+    },
+    hias: {
+        colours: [[7, 6, 3]],
+        over(b, S, { hx, hy, sway }) { // a straw, and one of his flies: the other one is behind him
+            line(b, hx + 3, hy + 3, hx + 8, hy + 1, 1, S.X1);
+            px(b, hx + 7 + sway, hy - 7, S.OUTLINE);
+        }
+    },
+    alois: {
+        colours: [RED],
+        over(b, S, { hx, hy, sway }) { // sixty years of beard, tied up so that nobody treads on it
+            fillRect(b, hx, hy + 6, 5, 3, S.HAIR);
+            fillRect(b, hx + 1, hy + 9, 4, 3, S.HAIR);
+            fillRect(b, hx + 1 + (sway > 0 ? 1 : 0), hy + 12, 3, 3, S.HAIR);
+            [[2, 6], [3, 9], [2, 11]].forEach(([dx, dy]) => px(b, hx + dx, hy + dy, S.HAIR_SHADE));
+            fillRect(b, hx + 1 + (sway > 0 ? 1 : 0), hy + 14, 3, 1, S.X1);
+        }
+    },
+    traudl: {
+        colours: [[4, 2, 0]],
+        over(b, S, { cx, ty }) { // the heart drops
+            fillRect(b, cx + 1, ty + 11, 3, 5, S.X1);
+            px(b, cx + 2, ty + 10, S.WHITE);
+            fillRect(b, cx + 1, ty + 12, 3, 2, S.WHITE);
+            px(b, cx + 2, ty + 13, S.LIPS);
         }
     }
 };

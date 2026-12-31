@@ -161,7 +161,8 @@ Rules for a wish: it says what is in the book, it takes 5 to 6.5 seconds after a
 | `js/shared/athlete/drinks/` | their favourite drinks: `men.js`, `women.js`, `vessels.js` with whatever they drink from, `sounds.js` |
 | `js/ui/prizegiving/wishes/` | what they get if they win: `men.js`, `women.js`, `things.js`, `sounds.js`; `index.js` says how such a scene is written |
 | `js/shared/athlete/closeUp.js` | the hand from close up: how the fingers play, nails, rings, plasters |
-| `js/shared/athlete/sideQuirks.js` | trademarks in the side view (intro) |
+| `js/shared/athlete/sideQuirks.js` | trademarks in the side view (opening, Fair Run, prize-giving) |
+| `js/shared/athlete/villageSides.js` | the same for the people of the village: whoever has a helmet, an apron or a nest on the hat has it from the side as well |
 | `js/shared/athlete/portrait.js` | the 9 x 9 heads in lists and tables |
 | `js/ui/backdrops/` | the places behind the highlighted figure: `men.js`, `women.js`, and `Scene.js` with the tools to draw them |
 

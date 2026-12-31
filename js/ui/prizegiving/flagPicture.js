@@ -10,6 +10,7 @@ import { bubble } from '../../shared/tent/pixelMaps.js';
 import { MAST, drawBandstand, drawBoards, drawFairground, drawMast } from '../ceremonyStage.js';
 import { ALONE, CALLED, ENOUGH } from './Heave.js';
 import { drawSmallPodium } from './smallPodium.js';
+import { drawTribune } from './tribune.js';
 
 // The picture with the flag: whoever has taken part at one end of the rope, the Lower Village at the other. Heave.js says who is winning.
 
@@ -21,8 +22,12 @@ const REACH = 12;            // ...and in front of themselves
 const FIRST = 178;           // x of the winner, who is nearest to the mast
 const APART = 21;
 const BACKWARDS = 18;        // px that they get back until it is up there
-const THEM = { x: 238, apart: 21, hangs: 39 }; // x of the first of the others below the mast; px from the feet to the hands of somebody who hangs there
-const LIFTS = 0.55;          // of their way, from when on there is no ground any more
+const THEM = { x: 236, apart: 19, long: 39 }; // x of the first of the others below the mast; px from the hands to the feet of somebody who hangs there
+const LIFTS = 0.55;          // of their way, from when on there is no ground any more below the first
+const ROPE = 4;              // px of it that are left between the flag and his hands in the end
+const GRASP = 5;             // px above the soles at which the next one has got hold of him
+const MARKS = ['9.0', '10', '4.5']; // Clara has seen it done faster, Dieter likes everything that goes up, and Svetlana did not care for the landing
+const MARKED = 0.3;           // s after which they have made up their minds
 const MEDALS = [[7, 6, 0], [6, 6, 7], [6, 3, 1]];
 
 const flip = (time, pace) => Math.floor(time * pace) % 2;
@@ -38,25 +43,44 @@ function rope(ctx, points) {
     });
 }
 
-/** Where the Lower Village is, once it has been pulled into the picture: hands and feet of each of the four. */
+/**
+ * Where the Lower Village is, once it has been pulled into the picture: hands and feet of each of the four. The first one has the rope and goes up with the
+ * flag, the second one has his legs, and the other two have still got ground below them and pull. `hangs`: whose legs are in the air.
+ */
 export function lowerVillage(dragged, time) {
-    const corner = FLAG.from + (FLAG.to - FLAG.from) * dragged + FLAG.high;
+    const corner = FLAG.from + (FLAG.to - FLAG.from) * dragged + FLAG.high - 4;
     const slides = ease(ramp(dragged, 0, LIFTS));
-    return LOWER.map((look, i) => {
+    const up = ease(ramp(dragged, LIFTS, 0.97));
+    const swings = Math.sin(time * 2.6) * 2.4 * up;
+    const stands = LOWER.map((look, i) => {
         const from = view.right + 14 + i * THEM.apart;
         const x = Math.round(from + (THEM.x + i * THEM.apart - from) * slides);
-        const up = ease(ramp(dragged, LIFTS + i * 0.06, 0.8 + i * 0.06));
-        const flaps = Math.round(Math.sin(time * 5 - i * 0.9) * (1 + i));       // they wave, like everything that hangs from a flag
-        const hand = [MAST.x + 20 + i * 23, Math.round(corner + 6 + i * 8) + flaps];
-        const on = [x - REACH, GROUND - GRIP];
-        if (up <= 0) return { look, up, hand: on, feet: [x, GROUND] };
-        const feet = [Math.round(x + (hand[0] - x) * up), Math.round(GROUND + (hand[1] + THEM.hangs - GROUND) * up)];
-        return { look, up, hand: [feet[0], feet[1] - THEM.hangs], feet };
+        return { look, hangs: false, hand: [x - REACH, GROUND - GRIP], feet: [x, GROUND] };
     });
+    if (up <= 0) return stands;
+    const hanging = (i, x, y) => ({ look: LOWER[i], hangs: true, hand: [Math.round(x), Math.round(y)], feet: [Math.round(x), Math.round(y) + THEM.long] });
+    const top = GROUND - THEM.long + (corner + ROPE - GROUND + THEM.long) * up;
+    const first = hanging(0, THEM.x + (MAST.x + 9 - THEM.x) * up + swings, top);
+    const legs = first.feet[1] - GRASP;
+    const second = legs + THEM.long <= GROUND ? hanging(1, first.feet[0] + swings, legs) : { ...stands[1], hand: [first.feet[0] + 2, Math.min(legs, GROUND - GRIP)], feet: [first.feet[0] + 2 + REACH, GROUND] };
+    const pulls = second.hangs ? second.feet[0] + 2 : second.hand[0] + THEM.apart;
+    return [first, second, ...[0, 1].map((k) => ({ ...stands[2 + k], hand: [pulls + k * THEM.apart, GROUND - GRIP], feet: [pulls + k * THEM.apart + REACH, GROUND] }))];
 }
 
-/** Their end of the rope: it hangs from the lower corner of the flag, and they hang from it. */
-export const drawTheirRope = (ctx, flagY, others) => rope(ctx, [[MAST.x + 4, flagY + FLAG.high - 4], ...others.map(({ hand }) => hand)]);
+/** Their end of the rope, from the lower corner of the flag to whoever has got hold of it. */
+export const drawTheirRope = (ctx, flagY, others) => rope(ctx, [[MAST.x + 4, flagY + FLAG.high - 4], ...(others[0].hangs ? others.slice(0, 1) : others).map(({ hand }) => hand)]);
+
+/** The four of them; `asleep`: it has been a long night, but they have still not let go. */
+export function drawLowerVillage(ctx, others, time, { heaves = false, asleep = false } = {}) {
+    [...others.entries()].reverse().forEach(([i, { look, hangs, feet: [x, y] }]) => { // whoever is held is in front of whoever holds him
+        if (x > view.right + 30) return;
+        castShadow(ctx, x, GROUND, hangs ? 5 : 8);
+        if (hangs) drawFolk(ctx, look, `hang_${flip(time + i * 0.31, asleep ? 0.7 : 5)}`, x, y, { flip: true });
+        else if (asleep) drawFolk(ctx, look, `sleep_${flip(time + i, 0.8)}`, x + 14, GROUND - 2 + i, { flip: true });
+        else drawFolk(ctx, look, `pull_${heaves ? 1 : flip(time + i * 0.2, 3)}`, x, y, { flip: true });
+        if (!hangs && heaves) box(ctx, [6, 5, 4], x + 11, y - 1, 3, 2);
+    });
+}
 
 /** `players`: best first, for the first one is nearest to the mast. */
 export function ropeTeam(players, heave) {
@@ -115,6 +139,7 @@ export function drawFlagPicture(ctx, { heave, players, sponsor, band, beat, vill
     const isUp = heave.up !== null && time >= heave.up;
     const flagY = Math.round(FLAG.from + (FLAG.to - FLAG.from) * height);
     drawFairground(ctx, time);
+    drawTribune(ctx, time, isUp && time - heave.up > MARKED ? { marks: MARKS, since: time - heave.up - MARKED } : {});
     sparks();
     drawMast(ctx);
     if (sponsor) drawWavingFlag(ctx, sponsor, MAST.x + 3, flagY, time, 2);
@@ -131,12 +156,7 @@ export function drawFlagPicture(ctx, { heave, players, sponsor, band, beat, vill
     if (!isUp) rope(ctx, taut ? [pulley, ...hands, [time < ALONE ? 180 : ends.x - 4, GROUND - GRIP + 2], [(time < ALONE ? 180 : ends.x - 4) - 8, GROUND + 1]] : [pulley, [MAST.x - 6, GROUND - 40], [MAST.x - 22, GROUND + 2], [MAST.x - 40, GROUND + 2]]);
     const there = others[0].hand[0] < view.right + 20;
     drawTheirRope(ctx, flagY, there ? others : [{ hand: [view.right + 6, GROUND - GRIP] }]);
-    others.forEach(({ look, up, feet: [x, y] }, i) => {
-        if (x > view.right + 30) return;
-        if (up <= 0) castShadow(ctx, x, y, 8);
-        drawFolk(ctx, look, up > 0 ? `hang_${flip(time + i * 0.21, isUp ? 3 : 7)}` : `pull_${heave.isRuck ? 1 : 0}`, x, y, { flip: true });
-        if (up <= 0 && heave.isRuck) box(ctx, [6, 5, 4], x + 11, y - 1, 3, 2);
-    });
+    if (there) drawLowerVillage(ctx, others, time, { heaves: heave.isRuck });
     drawBrigade(ctx, heave, time);
     drawTeam(ctx, team, { heave, time, isUp });
     village();

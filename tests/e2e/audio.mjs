@@ -293,7 +293,7 @@ async function measure([files, fading]) {
         'cans: burp': (s) => cans.playBurp(s, 0),
         'cans: the silo burps': (s) => cans.playBurp(s, 1),
         // across the fair
-        ...Object.fromEntries(['Start', 'Jump', 'Land', 'Fall', 'Slide', 'Mugs', 'Hug', 'Boing', 'Sticky', 'Honk', 'Stitch', 'Hopp', 'Pant', 'Barrow', 'Cloth'].map((name) => [`run ${name.toLowerCase()}`, (s) => race[`play${name}`](s)])),
+        ...Object.fromEntries(['Start', 'Jump', 'Land', 'Fall', 'Slide', 'Mugs', 'Rip', 'Hug', 'Boing', 'Sticky', 'Honk', 'Stitch', 'Hopp', 'Pant', 'Barrow', 'Cloth'].map((name) => [`run ${name.toLowerCase()}`, (s) => race[`play${name}`](s)])),
         ...Object.fromEntries(Object.entries(jokes).filter(([name]) => name !== 'playSnore').map(([name, play]) => [`trick run ${name.slice(4).toLowerCase()}`, (s) => play(s)])),
         'run: a foot, trotting': (s) => race.playFoot(s, 0, false),
         'run: a foot, running': (s) => race.playFoot(s, 1, true),

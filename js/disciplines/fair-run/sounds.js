@@ -112,6 +112,14 @@ export function playSplit(synth, faster) {
     tones(synth, now, [[0, 1319, 0.3], [0.02, 1976, 0.24], [0.16, faster ? 1760 : 1175, 0.4]], 'vibes', 0.2, { echo: 0.2 });
 }
 
+/** The tape at the line: it has been waiting for this since yesterday. */
+export function playRip(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    for (let i = 0; i < 7; i++) synth.playNoise(now + i * 0.018, 0.03, 0.4 - i * 0.03, null, 1300 + i * 420, 'bandpass', 1.3);
+    synth.playNoise(now + 0.13, 0.05, 0.4, null, 3300, 'bandpass', 0.9);
+}
+
 /** Hop, hop, hop: whoever stands beside the way. */
 export function playHopp(synth, pan = 0) {
     [0, 0.16, 0.32].forEach((after, i) => shout(synth, after, { pitch: 262 + i * 18, length: 0.09, volume: 0.1, vowel: 'o', pan }));

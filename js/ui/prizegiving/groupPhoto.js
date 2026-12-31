@@ -2,7 +2,7 @@ import { drawText, textWidth } from '../../render/PixelFont.js';
 import { rgb } from '../../render/palette.js';
 import { view } from '../../render/view.js';
 import { box } from '../../render/woodwork.js';
-import { DIETER_LOOK, FIREMEN, GRANDPA_LOOK, HOST_LOOK, SVETLANA_LOOK, YOUTH_LOOK, getLook, man } from '../../shared/athlete/looks.js';
+import { CLARA_LOOK, DIETER_LOOK, FIREMEN, GRANDPA_LOOK, SVETLANA_LOOK, YOUTH_LOOK, getLook, man } from '../../shared/athlete/looks.js';
 import { riseOf } from '../../shared/athlete/builds.js';
 import { drawFrontFigure } from '../../shared/athlete/front.js';
 import { drawPortrait } from '../../shared/athlete/portrait.js';
@@ -23,7 +23,7 @@ const BACK = [{ x: 160, y: 116 }, { x: 96, y: 129 }, { x: 224, y: 134 }];
 const FRONT = [160, 98, 222, 36, 284]; // from the middle outwards
 const FEET = 181;
 const PLINTH = 36;                     // px, for a prize that stands in for somebody
-const NEARBY = [FIREMEN[1], GRANDPA_LOOK, HOST_LOOK, SVETLANA_LOOK, DIETER_LOOK];
+const NEARBY = [FIREMEN[1], GRANDPA_LOOK, DIETER_LOOK, SVETLANA_LOOK, CLARA_LOOK]; // the innkeeper is collecting the mugs, and nobody has missed him yet
 const WINGS = [[-26, YOUTH_LOOK], [346, FIREMEN[0]]];
 const GAPS = [67, 253, 191];           // where somebody can look out between two of them
 

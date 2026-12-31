@@ -70,7 +70,7 @@ const MUSICIANS = [
     { part: 'horn', x: 296, y: 115, head: 'hat', h: [5, 2, 0] }
 ];
 
-const GUESTS = [
+export const GUESTS = [
     { row: 'rear', x: 12, seat: 98, look: 'wastl' },
     { row: 'rear', x: 32, seat: 98, look: 'leni', habit: 'tells' },
     { row: 'rear', x: 52, seat: 98, look: 'franz' },
@@ -86,7 +86,7 @@ const IDLE = ['watch', 'breath', 'gasp', 'lean', 'duck', 'jolt'];
 const FAINTS = 6; // whose heart is the weakest
 
 /** The first row, from behind (firstRow.js). */
-const BACKS = [
+export const BACKS = [
     { x: 13, who: 'gust' }, { x: 38, who: 'lena' }, { x: 62, who: 'ignaz' }, { x: 86, who: 'metzger' },
     { x: 235, who: 'blasi' }, { x: 259, who: 'tante' }, { x: 284, who: 'kommandant' }, { x: 308, who: 'goalie' }
 ];
@@ -106,11 +106,10 @@ const SEAT = 19;       // pixels for one guest at a table
 const BODY = 14;       // as wide as they are
 const PLACE = 23;      // for one in the first row
 const POSTS = [-5, 321]; // they carry the roof where the stage ends
-const NEIGHBOURS = {   // from the stage outwards
-    left: { front: ['gustl', 'kathi', 'sigi', 'burgl', 'franz'], rear: ['rosi', 'hansi', 'leni', 'gustl', 'kathi'] },
-    right: { front: ['burgl', 'hansi', 'rosi', 'sigi', 'leni'], rear: ['sigi', 'kathi', 'gustl', 'rosi', 'hansi'] }
+const NEIGHBOURS = {   // from the stage outwards; none of them has a seat in front of it as well
+    left: { front: ['gustl', 'kathi', 'loisl', 'marei', 'barthl'], rear: ['rosi', 'xaver', 'cilli', 'pankraz', 'nandl'], backs: ['erna', 'hochwuerden', 'kare', 'sunny'] },
+    right: { front: ['burgl', 'sigi', 'vroni', 'jakl', 'walli'], rear: ['schorsch', 'fanny', 'ferdl', 'kuni', 'bene'], backs: ['vokuhila', 'hopfen', 'vreni', 'strolch'] }
 };
-const NEIGHBOURS_BACKS = ['erna', 'hochwuerden', 'vokuhila', 'hopfen', 'oma'];
 
 /**
  * Who sits in wings of that width: as many as fit whole, evenly spread. Nobody is cut in two
@@ -132,7 +131,7 @@ export function neighbours(wing) {
     const backs = [];
     for (let n = 0; n < places; n++) {
         const offset = Math.round((n + 0.5) * (wing / places));
-        backs.push({ x: -offset, who: NEIGHBOURS_BACKS[n % 5] }, { x: STAGE.width + offset, who: NEIGHBOURS_BACKS[(n + 2) % 5] });
+        backs.push({ x: -offset, who: NEIGHBOURS.left.backs[n % 4] }, { x: STAGE.width + offset, who: NEIGHBOURS.right.backs[n % 4] });
     }
     return { guests, backs };
 }
