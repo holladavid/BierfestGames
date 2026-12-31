@@ -87,6 +87,8 @@ const FOLK = {
     ...Object.fromEntries(JOG.map((pose, i) => [`walk_${i}`, { ...pose, legs: pose.legs.map((leg) => [...leg.slice(0, 5), Math.min(47, leg[5] + 1)]) }])),
     pull_0: { legs: [[21, 38, 15, 42, 10, 47], [25, 38, 30, 41, 29, 47]], at: [23, 3, -3], sway: 1, under: [arm(22, 27, 28, 30, 34, 31)], over: [arm(26, 27, 31, 31, 37, 31)] },
     pull_1: { legs: [[21, 38, 14, 42, 9, 47], [25, 38, 29, 41, 28, 47]], at: [22, 4, -4], sway: 0, under: [arm(21, 28, 27, 31, 33, 31)], over: [arm(25, 28, 30, 32, 36, 31)] },
+    hang_0: { legs: [[22, 36, 17, 40, 13, 43], [26, 36, 31, 40, 29, 46]], at: [24, 0, 0], sway: 1, under: [arm(22, 24, 23, 16, 24, 8)], over: [arm(26, 24, 27, 16, 25, 9)] }, // on to a rope, and not letting go
+    hang_1: { legs: [[22, 36, 19, 41, 20, 47], [26, 36, 32, 38, 34, 43]], at: [24, 0, 1], sway: -1, under: [arm(22, 24, 22, 16, 24, 8)], over: [arm(26, 24, 28, 16, 25, 9)] },
     sleep_0: { turned: 'up', legs: [[22, 36, 21, 41, 20, 47], [26, 36, 28, 40, 27, 46]], at: [24, 0, 0], sway: 0, under: [], over: [arm(25, 24, 29, 28, 26, 31)] },
     sleep_1: { turned: 'up', legs: [[22, 36, 21, 41, 20, 47], [26, 36, 28, 40, 27, 46]], at: [24, 0, 0], sway: 0, under: [], over: [arm(25, 24, 30, 28, 27, 31)] }
 };
@@ -131,7 +133,7 @@ export const faceOf = (pose) => { if (!RUNNER[pose]) return { x: 1, y: -29 }; co
 /** A contestant, in the poses of a runner or of any guest; (x, y) is the middle of the feet. Whoever has a mallet in their hands comes from the sheet of the opening. */
 export const drawRunner = (ctx, lookId, pose, x, y, o) => drawSprite(ctx, getLook(lookId), RUNNER[pose] ? 'runner' : FOLK[pose] ? 'folk' : 'mallet', pose, x, y, o);
 /** Somebody from the village; `shown`: so many rows from the hat downwards, for whoever stands behind a counter. */
-export const drawFolk = (ctx, look, pose, x, y, o) => drawSprite(ctx, look, 'folk', pose, x, y, o);
+export const drawFolk = (ctx, look, pose, x, y, o) => drawSprite(ctx, look, RUNNER[pose] ? 'runner' : 'folk', pose, x, y, o);
 
 // --- Who has come tonight -------------------------------------------------------------------------------------
 

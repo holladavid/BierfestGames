@@ -32,6 +32,7 @@ import Tournament from './Tournament.js';
 import Programme from './Programme.js';
 import Training from './Training.js';
 import Records from './Records.js';
+import Keepsake from './Keepsake.js';
 import SavedGame from './SavedGame.js';
 import { reportError } from './ErrorBanner.js';
 import { drawText } from '../render/PixelFont.js';
@@ -97,6 +98,7 @@ class App {
         this.records = new Records(browserStorage());
         this.training = new Training(DISCIPLINES, browserStorage());
         this.programme = new Programme(DISCIPLINES, browserStorage());
+        this.keepsake = new Keepsake(browserStorage());
         this.savedGame = new SavedGame({ storage: browserStorage(), disciplines: DISCIPLINES, sponsors: () => this.sponsors });
         this.tab = null;         // what the title screen says of it: SavedGame.peek()
         this.menu = new OverlayMenu(this.renderer, this.synth, this.input);
@@ -304,6 +306,7 @@ class App {
         // Instantiate Components
         this.intro = new IntroAnimation(this.renderer, this.synth, this.musicPlayer, this.assetLoader);
         this.lobby = new LobbyManager(this.renderer, this.synth, this.musicPlayer, this.sponsors, this.input, this.musicAssets.funiculi);
+        this.lobby.lastFeast = () => this.keepsake.looks;
         this.runner = new DisciplineRunner({
             renderer: this.renderer,
             synth: this.synth,
@@ -317,7 +320,8 @@ class App {
         this.breakScreen = new BreakScreen(this.renderer, this.synth, this.musicPlayer);
         this.prizeGiving = new PrizeGiving({
             renderer: this.renderer, synth: this.synth, musicPlayer: this.musicPlayer, input: this.input,
-            tracks: () => this.musicAssets, cut: () => this.transition.start(), table: (time) => this.renderFinalTable(time)
+            tracks: () => this.musicAssets, cut: () => this.transition.start(), table: (time) => this.renderFinalTable(time),
+            keep: (looks) => this.keepsake.keep(looks)
         });
         this.podium = this.prizeGiving.podium;
         this.jukebox = new JukeboxScreen(
@@ -698,7 +702,8 @@ class App {
             wellen_retour: './data/music/wellen_retour.json',
             morgenstimmung: './data/music/morgenstimmung.json',
             radetzky: './data/music/radetzky.json',
-            hoch: './data/music/hoch.json'
+            hoch: './data/music/hoch.json',
+            gute_nacht: './data/music/gute_nacht.json'
         };
 
         await Promise.all(
@@ -1024,7 +1029,7 @@ class App {
     /** What was below the cloth, once everybody has been honoured. */
     renderFinalTable(time) {
         const { tournament: { events, history, players, finishedEvents: played }, renderer } = this;
-        const page = { time, mobile: this.input.isMobileMode(), next: 'PODIUM', news: this.news ?? 0 };
+        const page = { time, mobile: this.input.isMobileMode(), next: 'BACK', news: this.news ?? 0 };
         const only = history.findIndex((results) => results.length > 0); // one event ranks by its own table
         if (played > 1) drawOverallTable(renderer, { ...page, events, rows: this.tournament.standings(), played });
         else drawEventTable(renderer, { ...page, discipline: events[only], results: history[only], players });

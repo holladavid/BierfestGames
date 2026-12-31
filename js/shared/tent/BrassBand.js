@@ -218,13 +218,14 @@ export default class BrassBand {
     /**
      * beat: position in the music or null; meter: its time signature. swaying: the band
      * sways along. ready: the conductor holds everybody's breath (drum roll). backdrop: other light for what
-     * is behind them (render/light.js), so that whoever stands in front of it can be seen.
+     * is behind them (render/light.js), so that whoever stands in front of it can be seen. players: only these, if some have gone home.
      */
-    draw(ctx, { beat = null, meter = '3/4', swaying = false, ready = false, backdrop = null } = {}) {
+    draw(ctx, { beat = null, meter = '3/4', swaying = false, ready = false, backdrop = null, players = this.players } = {}) {
         if (this.onStage && typeof document !== 'undefined') inLight(ctx, backdrop, () => ctx.drawImage(theStage(), LEFT - 2, TOP - 4));
         const perBar = BEATS_PER_BAR[meter] || 4;
 
         this.players.forEach((player, i) => {
+            if (!players.includes(player)) return;
             const lean = swaying && beat !== null ? swayOffset(beat, 1, player.front ? 0 : Math.PI) : 0;
             const active = this.time - this.lastPlayed[i] < PUT_DOWN_AFTER;
             const bellsUp = active && beat !== null && Math.floor(beat / perBar) % 4 === 3;

@@ -97,6 +97,8 @@ const COMPING = {
     // as they do it in Vienna: the second beat cannot wait, the third one can
     lilt3: [[0, 0.85, 'root'], [0.88, 0.6, 'chord'], [2.04, 0.45, 'chord']],
     held3: [[0, 3, 'under']],
+    // a cradle: down, up, and it takes its time in between
+    cradle3: [[0, 1.45, 'root'], [0.5, 0.45, 'chord'], [1.5, 0.45, 'chord'], [2, 0.5, 'fifth'], [2.5, 0.45, 'chord']],
     // pah, pah, oom
     retour3: [[0, 0.5, 'chord'], [1, 0.5, 'chord'], [2, 1, 'root']]
 };
@@ -389,6 +391,16 @@ const LEBE_HOCH = [ // "Er le-be hoch, er le-be hoch, er le-be drei-mal hoch!"
 const HOCH_FLINK = [ // whoever plays the flute has had two already
     ['Bb', 'Bb5:.5 D5:.25 F5 Bb5:.5 F5 D5:.25 Eb5 D5 C5 Bb4:.5 F5'], ['Bb', 'D6:.5 Bb5:.25 F5 D6:.5 Bb5 F5:.25 G5 F5 Eb5 D5:.5 F5'], ['F7 Bb', 'A5:.25 G5 F5 Eb5 D5 C5 A4 C5 Bb4:1 R', 'dreimal']
 ];
+
+// "Guten Abend, gut' Nacht" (Wiegenlied op. 49 no. 4), Johannes Brahms (1833-1897), 1868; here in D. The melody as in Simon Wascher's
+// ABC on folktunefinder.com; chords, voices and the tuba who stays when all the others have gone home are ours.
+const GUT_NACHT = (last = 'D4:2 F#4:.5 F#4') => [ // starts with two F#4 on the last beat of the bar before
+    ['D', 'A4:1.5 F#4:.5 F#4:1'], ['D', 'A4:2 F#4:.5 A4'], ['G', 'D5:1 C#5:1.5 B4:.5'], ['D', 'B4:1 A4 E4:.5 F#4'],
+    ['A7', 'G4:1 E4 E4:.5 F#4'], ['A7', 'G4:2 E4:.5 G4'], ['A7', 'C#5:.5 B4 A4:1 C#5'], ['D', 'D5:2 D4:.5 D4'],
+    ['G', 'D5:2 B4:.5 G4'], ['D', 'A4:2 F#4:.5 D4'], ['A7', 'G4:1 A4 B4'], ['D', 'A4:2 D4:.5 D4'], // "Morgen früh, wenn Gott will"
+    ['G', 'D5:2 B4:.5 G4'], ['D', 'A4:2 F#4:.5 D4'], ['A7', 'G4:1 F#4 E4'], ['D', last]
+];
+const GUT_NACHT_AUFTAKT = [['D', 'R:2 F#4:.5 F#4']];
 
 // "Radetzky-Marsch" op. 228, Johann Strauss the Elder (1804-1849), 1848. Melody, chords and the call of the trumpets as in a MIDI
 // file supplied with the project; two notes there are one beat here. Drums, voices and who has which line are ours.
@@ -931,6 +943,20 @@ const SONGS = [
             { section: 'VERSE', lead: 'horn', answer: 'trumpet', drums: 'march', harmony: true, bars: LEBE_HOCH },
             { section: 'VERSE', lead: 'flute', drums: 'march', bars: HOCH_FLINK },
             { section: 'CHORUS', lead: 'trumpet', drums: 'stomp', harmony: true, bars: [...HOCH, ...LEBE_HOCH] }
+        ]
+    },
+    {
+        // the last dance: the band goes home one after the other during the first verse, and then there is only the tuba (ui/prizegiving/lastDance.js)
+        file: 'data/music/gute_nacht.json', id: 'gute_nacht', title: 'Guten Abend, gut\' Nacht',
+        meter: '3/4', bpm: 92, gain: 0.9, scale: 'D', chords: 'pluck', harmony: 'accordion',
+        ym: { bass: 'tri', fills: false, hats: false, delay: 1, echo: 0.35 },
+        parts: [
+            { once: true, lead: 'horn', comping: 'cradle3', drums: 'none', bars: GUT_NACHT_AUFTAKT },
+            { once: true, lead: 'horn', comping: 'lilt3', drums: ['sway3', 'sway3b'], harmony: true, bars: GUT_NACHT().slice(0, 8) },
+            { once: true, lead: 'strings', comping: 'lilt3', drums: ['sway3', 'sway3b'], harmony: true, bars: GUT_NACHT('D4:2 F#3:.5 F#3').slice(8) },
+            { section: 'VERSE', lead: 'horn', comping: 'none', drums: 'none', bars: barsUp(GUT_NACHT('D4:2 F#6:.5 F#6'), -12) },
+            { section: 'CHORUS', lead: 'zither', comping: 'cradle3', drums: 'none', bars: barsUp(GUT_NACHT('D4:2 F#3:.5 F#3'), 12) },
+            { section: 'CHORUS', lead: 'strings', comping: 'cradle3', drums: ['thump', 'none'], harmony: true, bars: GUT_NACHT('D4:2 F#3:.5 F#3') }
         ]
     },
     {

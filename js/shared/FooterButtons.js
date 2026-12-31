@@ -18,6 +18,19 @@ export const PODIUM_BUTTONS = [
     { id: 'slate', x: 228, w: 84, key: 'B: ', label: 'THE SLATE' }
 ];
 
+/** After the last dance there is a photograph as well. */
+export const FAREWELL_BUTTONS = [
+    { id: 'rematch', x: 4, w: 74, key: 'A: ', label: 'REMATCH' },
+    { id: 'lobby', x: 84, w: 96, key: 'SPACE: ', label: 'SIGN-UP', primary: true },
+    { id: 'slate', x: 186, w: 62, key: 'B: ', label: 'SLATE' },
+    { id: 'photo', x: 254, w: 62, key: 'UP: ', label: 'PHOTO' }
+];
+/** In front of the photograph. */
+export const PHOTO_BUTTONS = [
+    { id: 'home', x: 102, w: 116, key: 'SPACE: ', label: 'TAKE IT HOME', primary: true },
+    { id: 'back', x: 228, w: 84, key: 'B: ', label: 'BACK' }
+];
+
 const BAR_TOP = 178;
 
 export function hitFooterButton(buttons, vx, vy) {

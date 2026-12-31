@@ -1,38 +1,21 @@
 import { rgb } from '../../render/palette.js';
-import { painted } from '../../render/painted.js';
 import { drawText, textWidth } from '../../render/PixelFont.js';
 import { castShadow } from '../../render/raster.js';
 import { view } from '../../render/view.js';
-import { box } from '../../render/woodwork.js';
 import { STORIES } from '../../shared/athlete/stories.js';
 import { BRIGADE, drawFolk, drawRunner } from '../../shared/fair/folk.js';
 import { drawBarrow } from '../../shared/fair/tablecloths.js';
 import { board } from '../../shared/Hud.js';
 import { bubble } from '../../shared/tent/pixelMaps.js';
-import { SPOTS, drawBandstand, drawBoards, drawFairground, drawMast, drawTable } from '../ceremonyStage.js';
-import { CLOTHS, check } from './covers.js';
+import { drawBandstand, drawBoards, drawFairground, drawMast, drawTable } from '../ceremonyStage.js';
 import { drawWhatComesWith, gaitAt } from './gaits.js';
 import { AT_ONCE, BARROW_FROM, MARKS, allThere, calledAt, leadsAt, walkAt } from './script.js';
+import { drawSmallPodium } from './smallPodium.js';
 
 // The second picture: everybody marches in. script.js says who is where, gaits.js how they walk.
 
 const flip = (time, pace) => Math.floor(time * pace) % 2;
 const SEAT = 11;           // px above the ground, in the barrow
-
-/** The podium from further away, and below tablecloths: nobody shall see a number. */
-const COVERED = { x: SPOTS[0].x - 46, y: 124, w: 92, h: 32 };
-const covered = painted(COVERED.w, COVERED.h, (ctx) => {
-    const top = (x) => (x < 31 ? 10 : x < 62 ? 1 : 14);
-    for (let x = 0; x < COVERED.w; x++) {
-        const from = top(x) + ((x === 0 || x === COVERED.w - 1) ? 1 : 0);
-        const hem = COVERED.h - 2 - (Math.floor(x / 6) % 2);
-        for (let y = from; y < hem; y++) {
-            const edge = y === from || y === hem - 1 || x === 0 || x === COVERED.w - 1 || top(Math.max(0, x - 1)) > y || top(Math.min(COVERED.w - 1, x + 1)) > y;
-            const fold = x % 13 === 6 && y > from + 6;
-            box(ctx, edge ? '#000000' : check(CLOTHS[x < 31 ? 1 : x < 62 ? 0 : 2], x * 1.5, y * 1.5, fold), x, y, 1, 1);
-        }
-    }
-});
 
 /** Name and trade, on a slate that hangs from the beam. */
 function drawNames(ctx, player, since) {
@@ -89,7 +72,7 @@ export function drawParade(ctx, { time, plan, players, band, beer, he, she, beat
     drawMast(ctx);
     drawBoards(ctx);
     drawBandstand(ctx, () => band.draw(ctx, { beat, meter: '2/4', swaying: cheers }));
-    ctx.drawImage(covered(), COVERED.x, COVERED.y);
+    drawSmallPodium(ctx, { hidden: true });
     beer.drawGlow(ctx, beat === null ? 0 : Math.max(0, 1 - (beat % 1) * 2));
     drawTable(ctx, time);
     beer.draw(ctx, time);

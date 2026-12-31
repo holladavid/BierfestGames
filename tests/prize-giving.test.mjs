@@ -199,10 +199,11 @@ function stage(many, options = {}) {
     const players = LOOKS.slice(0, many).map(({ id, name }, i) => ({ id: `p${i}`, name, look: id, sponsor: { id: `s${i}` }, promille: i * 0.35 }));
     const results = [...players].reverse().map(({ id, name, look, sponsor }, i) => ({ player_id: id, player_name: name, look, sponsor, calculated_score: 9 - i }));
     const cuts = [];
+    const kept = [];
     let taps = { left: 0, right: 0 };
     const input = { isMobileMode: () => true, takeTaps: () => { const now = taps; taps = { left: 0, right: 0 }; return now; } };
     const show = new PrizeGiving({
-        renderer: {}, synth, musicPlayer, input, tracks: () => ({ morgenstimmung: { id: 'morgenstimmung' }, radetzky: { id: 'radetzky' }, hoch: { id: 'hoch' } }), cut: () => cuts.push(show.picture)
+        renderer: {}, synth, musicPlayer, input, tracks: () => ({ morgenstimmung: { id: 'morgenstimmung' }, radetzky: { id: 'radetzky' }, hoch: { id: 'hoch' }, gute_nacht: { id: 'gute_nacht' } }), keep: (looks) => kept.push(looks), cut: () => cuts.push(show.picture)
     });
     show.start(results, players, options);
     let held = {};
@@ -213,22 +214,24 @@ function stage(many, options = {}) {
             show.update(1 / 60, { ...input, isPressed: (key) => Boolean(held[key]), isJustPressed: (key) => Boolean(held[key] && !was[key]) });
         }
     };
-    return { show, step, heard, cuts, players, results, tap: (left, right = 0) => { taps.left += left; taps.right += right; } };
+    return { show, step, heard, cuts, kept, players, results, tap: (left, right = 0) => { taps.left += left; taps.right += right; } };
 }
 
-test('morning, entrance, certificates, podium: from one to eight, each with its music, and nobody has to do anything', () => {
+test('from the meadow to the last dance: from one to eight, each picture with its music, and nobody has to do anything', () => {
     for (let many = 1; many <= 8; many++) {
-        const { show, step, heard, cuts, players, results } = stage(many);
+        const { show, step, heard, cuts, kept, players, results } = stage(many);
         const seen = [];
         let time = 0;
-        for (; !show.isOver && time < 90; time += 0.1) {
+        for (; !show.isOver && time < 120; time += 0.1) {
             if (seen.at(-1) !== show.picture) seen.push(show.picture);
             step(0.1);
         }
-        assert.deepEqual(seen, many > 3 ? ['morning', 'entrance', 'desk', 'podium'] : ['morning', 'entrance', 'podium'], `${many} players`);
+        assert.deepEqual(seen, ['morning', 'entrance', ...(many > 3 ? ['desk'] : []), 'podium', 'flag', 'photo', 'dance'], `${many} players`);
         assert.deepEqual(cuts, seen.slice(0, -1));
-        assert.deepEqual(heard.map(([id]) => id), ['morgenstimmung', 'radetzky', 'hoch', results[0].sponsor.id]);
-        assert.ok(time < (many > 3 ? 80 : 59), `${many} players: ${time} s until somebody can leave`);
+        const songs = heard.map(([id]) => id);
+        assert.deepEqual(songs.filter((id, i) => id !== songs[i - 1]), ['morgenstimmung', 'radetzky', 'hoch', results[0].sponsor.id, 'gute_nacht']);
+        assert.ok(time < (many > 3 ? 102 : 80), `${many} players: ${time} s until somebody can leave`);
+        assert.deepEqual(kept, [results.map(({ look }) => look)], 'all of them are on the photograph, once');
         assert.deepEqual(show.players, players, 'they come in as they have signed up: nobody can guess anything');
         assert.equal(show.podium.standings, results);
         assert.equal(show.exitAction, null);
@@ -245,13 +248,13 @@ test('a tap is a pair of hands, and never the end', () => {
         const { picture } = show;
         tap(1, 1);
         step(0.2);
-        assert.ok(show.picture === picture || !['podium'].includes(picture));
+        assert.ok(show.picture !== picture || !show.isOver || picture === 'dance');
     }
     assert.ok(show.applause.taps > 100 && show.applause.hats > 1, `${show.applause.taps} claps`);
     step(2);
     assert.equal(show.handleCanvasTap(160, 90), true);
     step(0.2);
-    assert.equal(show.exitAction, null, 'clapping on, although there are signs now');
+    assert.ok(show.exitAction === null && show.farewell.hearts.length, 'wishing them well, although there are signs now');
     show.handleCanvasTap(160, 189);
     assert.equal(show.exitAction, 'LOBBY');
 });
@@ -281,6 +284,16 @@ test('SHORTER, PLEASE: to the point of each picture, and then on', () => {
     assert.equal(show.podium.awarded, 3);
     assert.ok(!show.isOver && show.podium.wish.isOn && show.podium.wish.time < 1, 'nor what for');
     press();
+    assert.deepEqual([show.picture, show.farewell.isPulling], ['flag', true]);
+    press();
+    assert.ok(show.picture === 'flag' && !show.farewell.isPulling, 'it is up there, and so are they');
+    press();
+    assert.equal(show.picture, 'photo');
+    press();
+    assert.ok(show.picture === 'photo' && show.farewell.time > 4 && show.farewell.time < 5, 'right before the flash');
+    press();
+    assert.ok(show.picture === 'dance' && !show.isOver);
+    press();
     assert.ok(show.isOver);
     assert.equal(show.exitAction, null);
     step(1.2);
@@ -299,6 +312,7 @@ test('a rematch does not sleep again, and is quickly there', () => {
     for (; !show.isOver && time < 60; time += 0.1) step(0.1);
     assert.ok(time < 39, `${time} s for all of it`);
     assert.ok(show.podium.wish.isOver, 'whoever wins twice gets it twice');
+    assert.deepEqual([show.picture, show.podium.phase], ['podium', 'CELEBRATE'], 'they have been on a photograph already');
 });
 
 test('whoever has not played is not there, and if nobody has a place there is only the podium', () => {
@@ -345,7 +359,7 @@ test('the final result hangs behind a sign of its own, and any tap takes it away
     show.handleCanvasTap(270, 189);
     step(0.1);
     assert.ok(show.slate !== null && show.exitAction === null);
-    assert.equal(show.controls().labels.start, 'PODIUM');
+    assert.equal(show.controls().labels.start, 'BACK');
     step(0.5);
     show.handleCanvasTap(160, 90);
     assert.equal(show.slate, null);

@@ -8,6 +8,7 @@ import { LOOKS } from '../js/shared/athlete/looks.js';
 import { textWidth } from '../js/render/PixelFont.js';
 import { MUGS, SIZE, TABLE, goldAt } from '../js/ui/GoldenBeer.js';
 import VictoryPodium from '../js/ui/VictoryPodium.js';
+import Fireworks from '../js/ui/prizegiving/Fireworks.js';
 import Wish from '../js/ui/prizegiving/Wish.js';
 import { BLOCK_W, MAST, SPOTS } from '../js/ui/ceremonyStage.js';
 import { glintAt } from '../js/ui/medals.js';
@@ -100,7 +101,7 @@ test('nothing stands in the way of anything else', () => {
 });
 
 test('no place stays empty: a full Mass and a pretzel step in, and get their medals', () => {
-    const podium = Object.assign(ceremony([LOOKS[0]]), { awarded: 0, particles: [], band: { tusch() {} } });
+    const podium = Object.assign(ceremony([LOOKS[0]]), { awarded: 0, sparks: new Fireworks(), band: { tusch() {} } });
     assert.deepEqual([0, 1, 2].map((rank) => podium.placeOf(rank).name), ['SEPP', 'FULL MASS', 'A PRETZEL']);
     for (const rank of [1, 2]) {
         const ctx = recorder();
@@ -108,7 +109,7 @@ test('no place stays empty: a full Mass and a pretzel step in, and get their med
         assert.ok(ctx.boxes.length > 20, 'the prize and its medal');
     }
     const rings = [];
-    for (const rank of [2, 1, 0]) { podium.award(rank); rings.push(podium.particles.length, podium.awarded); }
+    for (const rank of [2, 1, 0]) { podium.award(rank); rings.push(podium.sparks.particles.length, podium.awarded); }
     assert.deepEqual(rings, [10, 1, 20, 2, 30, 3]);
     assert.ok([1, 2].every((rank) => podium.factOf(rank).lines.length), 'and there is something to be said about them');
 });

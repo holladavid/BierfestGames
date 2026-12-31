@@ -153,6 +153,12 @@ export const HATS = {
         fillRect(b, hx - 4, top - 2, 8, 2, S.ACCENT);
         px(b, hx - 3, top - 6, S.GREY);
     },
+    fleece(b, hx, top) { // a whole sheep, but for the legs
+        fillRect(b, hx - 5, top - 5, 10, 7, S.WHITE);
+        fillRect(b, hx - 6, top - 3, 12, 4, S.WHITE);
+        [[-4, -4], [-1, -5], [2, -3], [-3, -1], [1, 0], [4, -1], [-5, 1]].forEach(([dx, dy]) => px(b, hx + dx, top + dy, S.GREY));
+        [[-6, 2], [-3, 2], [0, 2], [3, 2], [5, 2]].forEach(([dx, dy]) => px(b, hx + dx, top + dy, S.WHITE));
+    },
     headband(b, hx, top) {
         fillRect(b, hx - 5, top + 2, 9, 1, S.ACCENT);
         fillRect(b, hx - 6, top + 3, 2, 3, S.ACCENT);

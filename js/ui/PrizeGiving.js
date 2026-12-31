@@ -12,6 +12,7 @@ import { playSnore } from '../shared/trickSounds.js';
 import Applause from './prizegiving/Applause.js';
 import { ALL_AT_ONCE, certificatesFor } from './prizegiving/certificates.js';
 import { drawDeskPicture, titleOf } from './prizegiving/desk.js';
+import Farewell from './prizegiving/Farewell.js';
 import FlyingHats from './prizegiving/FlyingHats.js';
 import { PLACES, TURN, deskPlan, stampsOf, turnAt } from './prizegiving/honours.js';
 import { drawMeadow } from './prizegiving/meadow.js';
@@ -21,6 +22,9 @@ import { playBirds, playCloths, playCrow, playHands, playHats, playKeg, playLant
 import { drawVillage } from './prizegiving/villagers.js';
 import VictoryPodium from './VictoryPodium.js';
 
+/** What comes after the podium. */
+const FAREWELL = ['flag', 'photo', 'dance'];
+const NEXT = { morning: 'entrance', podium: 'flag', flag: 'photo', photo: 'dance' };
 const LOCK = 0.8;                // s: the tap that has opened this does not clap yet, and does not shorten anything either
 /** SHORTER, PLEASE: as far to the right as it goes, in front of somebody's back. */
 const sign = () => ({ x: view.right - Math.max(6, view.edge) - 76, y: 185, w: 76, h: 13 });
@@ -32,17 +36,18 @@ const STAMPED = 0.9;             // s that they clap for somebody who has got a 
 
 /**
  * The prize-giving, a play in several pictures (prizegiving/script.js, honours.js): the morning after, everybody marches
- * in, certificates from the last one to the fourth, and then the podium. Whoever sits round the phone claps along: every tap is a pair of hands (prizegiving/Applause.js), and none
- * of them can end anything. SHORTER, PLEASE goes on to the point of a picture, and then to the next one.
+ * in, certificates from the last one to the fourth, the podium, and then the flag, the photograph and the last dance (prizegiving/Farewell.js).
+ * Whoever sits round the phone claps along: every tap is a pair of hands (prizegiving/Applause.js), and none of them can end anything. SHORTER,
+ * PLEASE goes on to the point of a picture, and then to the next one.
  *
- * `short`: a rematch. The morning is over, they march in all at once, and one certificate has to do for all of them.
+ * `short`: a rematch. The morning is over, they march in all at once, one certificate has to do for all of them, and on the podium it ends.
  */
 export default class PrizeGiving {
     /**
-     * `tracks`: () => { morgenstimmung, radetzky, hoch }; `cut`: the blinds between two pictures;
-     * `table(time)`: paints the slate with the final result, and what is on its shelf (summaryButtons)
+     * `tracks`: () => { morgenstimmung, radetzky, hoch, gute_nacht }; `cut`: the blinds between two pictures;
+     * `table(time)`: paints the slate with the final result, and what is on its shelf (summaryButtons); `keep(looks)`: who is on the photograph
      */
-    constructor({ renderer, synth, musicPlayer, input, tracks = () => ({}), cut = () => {}, table = () => {} }) {
+    constructor({ renderer, synth, musicPlayer, input, tracks = () => ({}), cut = () => {}, table = () => {}, keep = () => {} }) {
         Object.assign(this, { renderer, synth, musicPlayer, input, tracks, cut, table });
         this.applause = new Applause();
         this.hats = new FlyingHats();
@@ -52,7 +57,11 @@ export default class PrizeGiving {
         this.he = new Actor(MASTER);
         this.bareHeaded = new Actor(HATLESS);
         this.she = new Actor(MAID);
-        this.picture = 'podium'; // 'morning', 'entrance', 'desk', 'podium'
+        this.signs = this.podium.signs;
+        this.farewell = new Farewell({
+            renderer, synth, musicPlayer, input, song: () => this.tracks().gute_nacht, signs: this.signs, band: this.band, actors: { he: this.he, she: this.she }, keep
+        });
+        this.picture = 'podium'; // 'morning', 'entrance', 'desk', 'podium', and then 'flag', 'photo', 'dance'
         this.slate = null;       // s that the final result has been hanging there, or null
         this.time = 0;
         this.lock = 0;
@@ -68,7 +77,7 @@ export default class PrizeGiving {
         this.applause.reset();
         this.hats.reset();
         this.input?.takeTaps?.();
-        this.podium.exitAction = null;
+        this.signs.reset();
         this.podium.phase = 'HONOURS';
         this.lock = LOCK;
         if (!this.players.length) this.show('podium');
@@ -95,6 +104,8 @@ export default class PrizeGiving {
         } else if (picture === 'desk') {
             this.musicPlayer?.stop();
             this.sitDown(this.short);
+        } else if (picture !== 'podium') {
+            this.farewell.show(picture);
         } else {
             this.podium.start(this.results, this.players, { short: this.short, facts: this.facts });
         }
@@ -120,22 +131,32 @@ export default class PrizeGiving {
 
     next() {
         this.cut();
-        if (this.picture === 'morning') this.show('entrance');
-        else this.show(this.picture === 'entrance' && this.results.length > PLACES ? 'desk' : 'podium');
+        if (this.picture === 'podium') {
+            const { podium } = this;
+            const promille = new Map(this.players.map(({ id, promille: has }) => [id, has]));
+            this.farewell.start({ results: this.results.map((result) => ({ ...result, promille: promille.get(result.player_id) ?? 0 })), label: podium.anthem });
+        }
+        this.show(NEXT[this.picture] ?? (this.picture === 'entrance' && this.results.length > PLACES ? 'desk' : 'podium'));
     }
 
-    get exitAction() { return this.podium.exitAction; }
-    set exitAction(action) { this.podium.exitAction = action; }
+    /** 'REMATCH' or 'LOBBY': what App.js has to do now. */
+    get exitAction() { return this.signs.exit; }
+    set exitAction(action) { this.signs.exit = action; }
+    get isFarewell() { return FAREWELL.includes(this.picture); }
     /** Everybody has seen it. */
-    get isOver() { return this.picture === 'podium' && this.podium.phase === 'CELEBRATE'; }
+    get isOver() { return this.isFarewell ? this.farewell.isOver : this.picture === 'podium' && this.podium.phase === 'CELEBRATE'; }
 
     /** Somebody in a hurry: first to the point of this picture, and from there to the next one. */
     shorten() {
         if (this.lock > 0 || this.isOver) return;
         this.synth?.playSelectSFX?.();
         const point = { morning: BOOM - HASTE, entrance: this.plan?.arrives.at(-1) ?? 0 }[this.picture];
-        if (this.picture === 'podium') this.podium.hurry();
-        else if (this.picture === 'desk' && !this.desk.atOnce) this.sitDown(true);
+        if (this.picture === 'podium') {
+            this.podium.hurry();
+            if (this.podium.isDone) this.next();
+        } else if (this.isFarewell) {
+            if (this.farewell.shorten()) this.next();
+        } else if (this.picture === 'desk' && !this.desk.atOnce) this.sitDown(true);
         else if (this.time < point) this.time = point;
         else this.next();
         this.lock = 0.3;
@@ -145,6 +166,7 @@ export default class PrizeGiving {
     setHidden(hidden) {
         if (hidden) this.musicPlayer?.stop();
         else if (this.picture === 'podium') this.podium.resume();
+        else if (this.isFarewell) this.farewell.resume();
         else this.show(this.picture);
     }
 
@@ -154,6 +176,7 @@ export default class PrizeGiving {
         const many = left + right;
         if (!many || this.lock > 0) return;
         if (this.picture === 'podium' && this.podium.wantsSilence) return this.podium.shush();
+        if (this.isFarewell && this.farewell.pull(many)) return;
         for (let i = 0; i < Math.min(3, many); i++) playHands(this.synth, i < left ? -0.5 : 0.5, i * 0.02);
         if (!this.applause.tap(many)) return;
         this.hats.fly();
@@ -164,7 +187,8 @@ export default class PrizeGiving {
     handleCanvasTap(vx, vy) {
         const { x, y, w } = sign();
         if (this.slate !== null) return this.tapSlate(hitFooterButton(summaryButtons(''), vx, vy));
-        if (this.isOver) return this.podium.handleCanvasTap(vx, vy) || (this.clap(vx < 160 ? 1 : 0, vx < 160 ? 0 : 1), true);
+        if (this.isOver && this.isFarewell) return this.farewell.tap(vx, vy), true;
+        if (this.isOver) return this.signs.tap(vx, vy) || (this.clap(vx < 160 ? 1 : 0, vx < 160 ? 0 : 1), true);
         if (vx < x - 4 || vx > x + w + 8 || vy < y - 5) return false; // counted by UnifiedInput: takeTaps()
         this.shorten();
         return true;
@@ -172,24 +196,27 @@ export default class PrizeGiving {
 
     /** The final result hangs there for as long as somebody wants to look at it; anything but its two signs takes it away again. */
     tapSlate(hit) {
-        if (this.podium.actionLock > 0) return true;
-        this.synth?.playSelectSFX?.();
-        if (hit === 'rematch') this.podium.exitAction = 'REMATCH';
-        else if (hit === 'lobby') this.podium.leave();
-        else this.showSlate(false);
+        if (this.signs.lock > 0) return true;
+        if (hit === 'rematch' || hit === 'lobby') this.signs.choose(hit);
+        else {
+            this.synth?.playSelectSFX?.();
+            this.showSlate(false);
+        }
         return true;
     }
 
     showSlate(shown) {
         this.slate = shown ? 0 : null;
-        this.podium.actionLock = 0.4; // a double tap
+        this.signs.lock = 0.4; // a double tap
         this.cut();
     }
 
     controls() {
-        if (this.slate !== null) return { mode: 'start', labels: { a: 'REMATCH', start: 'PODIUM', b: 'SIGN-UP' } };
+        if (this.slate !== null) return { mode: 'start', labels: { a: 'REMATCH', start: 'BACK', b: 'SIGN-UP' } };
+        if (this.isFarewell && this.farewell.hangs !== null) return { mode: 'start', labels: { a: 'BACK', start: 'TAKE IT', b: 'BACK' } };
         if (this.isOver) return { mode: 'start', labels: { a: 'REMATCH', start: 'SIGN-UP', b: 'SLATE' } };
-        return { mode: 'many', labels: { a: 'CLAP', start: 'SHORTER', b: 'CLAP' } };
+        const hands = this.isFarewell && this.farewell.isPulling ? 'PULL' : 'CLAP';
+        return { mode: 'many', labels: { a: hands, start: 'SHORTER', b: hands } };
     }
 
     // --- What happens ---------------------------------------------------------------------------------
@@ -210,15 +237,7 @@ export default class PrizeGiving {
             const { left, right } = input.takeTaps?.() ?? { left: 0, right: 0 };
             this.clap(left, right);
         }
-        if (this.picture === 'podium') {
-            if (!this.isOver && input.isJustPressed('START')) this.shorten();
-            if (this.slate === null) this.podium.update(dt, input);
-            else this.readSlate(dt, input);
-            if (this.podium.exitAction !== 'SLATE') return;
-            this.podium.exitAction = null;
-            this.showSlate(true);
-            return;
-        }
+        if (this.picture === 'podium' || this.isFarewell) return this.celebrate(dt, input);
         if (input.isJustPressed('START')) this.shorten();
         this.band.update(dt, { notes: this.musicPlayer?.getNotes?.() ?? null, beat: this.beat });
         if (this.picture === 'morning') this.wakeUp(dt, before);
@@ -226,11 +245,35 @@ export default class PrizeGiving {
         else this.certify(before);
     }
 
-    /** Behind the slate the party goes on, only nobody can press anything there. */
+    /** The podium, and what comes after it. Behind the slate and the photograph it goes on, only nobody can press anything there. */
+    celebrate(dt, input) {
+        const { farewell, podium, signs } = this;
+        if (!this.isOver && input.isJustPressed('START')) this.shorten();
+        const reads = this.slate !== null;
+        const looks = this.isFarewell && farewell.hangs !== null;
+        const keys = reads || looks ? { isJustPressed: () => false } : input;
+        const wasOver = this.isOver;
+        if (this.picture === 'podium') {
+            podium.update(dt, keys);
+            if (podium.isDone) return this.next();
+        } else {
+            signs.update(dt);
+            if (farewell.update(dt)) return this.next();
+            if (wasOver) signs.press(keys);
+        }
+        if (reads) this.readSlate(dt, input);
+        else if (looks) farewell.look(dt, input);
+        if (signs.exit === 'SLATE') this.showSlate(true);
+        else if (signs.exit === 'PHOTO') {
+            farewell.hang(true);
+            this.cut();
+        } else return;
+        signs.exit = null;
+    }
+
     readSlate(dt, input) {
         this.slate += dt;
-        this.podium.update(dt, { isJustPressed: () => false });
-        if (this.podium.actionLock > 0) return;
+        if (this.signs.lock > 0) return;
         const hit = [['BUTTON_A', 'rematch'], ['BUTTON_B', 'lobby'], ['START', 'next']].find(([key]) => input.isJustPressed(key));
         if (hit) this.tapSlate(hit[1]);
     }
@@ -295,6 +338,7 @@ export default class PrizeGiving {
         const { time, players, band, beer, beat } = this;
         if (this.slate !== null) return this.table(this.slate);
         if (this.picture === 'podium') this.podium.render();
+        else if (this.isFarewell) this.farewell.render(() => this.drawVillage(ctx, [], this.farewell.heave.isRuck || this.farewell.heave.up !== null ? 0.8 : 0));
         else if (this.picture === 'morning') {
             drawMeadow(ctx, { time, looks: bedsFor(players.map(({ look }) => look)), band, beer, he: masterAt(time).hatless ? this.bareHeaded : this.he, beat });
             this.renderer.renderStatusHeader('THE MORNING AFTER', '8 A.M.');

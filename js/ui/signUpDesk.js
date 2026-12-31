@@ -13,6 +13,7 @@ import { bubble } from '../shared/tent/pixelMaps.js';
 import { drawClerk } from '../shared/inn/clerk.js';
 import { FADED, INK, RED_INK, drawBook, drawMat, drawNote, drawPrint } from '../shared/inn/paper.js';
 import { KEYS, centreOf } from './nameKeyboard.js';
+import { drawPanorama } from './prizegiving/groupPhoto.js';
 
 export const BOOK = { x: 8, y: 28, w: 304, h: 54 };
 export const DESK = { x: 8, y: 88, w: 304, h: 84 };
@@ -124,9 +125,10 @@ function drawDeskThings(ctx, time) {
     drawFly(ctx, time, { x: sx, y: sy - 8, w: 16, h: 4 }, 8);
 }
 
-/** Frau Huber and what she says: `said` is a line, `since` how long ago she began. */
-export function drawOffice(ctx, { time, headline, said, since, stamped, look = 0, cross = false }) {
+/** Frau Huber and what she says: `said` is a line, `since` how long ago she began; `lastFeast`: who is on the photograph on her shelf. */
+export function drawOffice(ctx, { time, headline, said, since, stamped, look = 0, cross = false, lastFeast = [] }) {
     drawHatch(ctx);
+    drawPanorama(ctx, lastFeast, DESK.x + DESK.w - 6, DESK.y + 19);
     ctx.save();
     ctx.beginPath();
     ctx.rect(DESK.x + 3, DESK.y + 3, DESK.w - 6, 32);

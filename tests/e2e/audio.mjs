@@ -41,6 +41,7 @@ const tracks = [
     'data/music/morgenstimmung.json',
     'data/music/radetzky.json',
     'data/music/hoch.json',
+    'data/music/gute_nacht.json',
     ...sponsors.map((sponsor) => sponsor.anthem_file.replace(/^\.\//, ''))
 ];
 
@@ -60,6 +61,7 @@ async function measure([files, fading]) {
     const caps = await import('/js/disciplines/bottle-caps/sounds.js');
     const four = await import('/js/disciplines/table-four/sounds.js');
     const prizes = await import('/js/ui/prizegiving/sounds.js');
+    const ends = await import('/js/ui/prizegiving/farewellSounds.js');
     const helps = await import('/js/disciplines/table-four/trickNoises.js');
     const { GUESTS } = await import('/js/disciplines/table-four/guests.js');
     const favours = await import('/js/disciplines/bottle-caps/trickNoises.js');
@@ -305,6 +307,14 @@ async function measure([files, fading]) {
         'prizes: the first echo': (s) => prizes.playCall(s, 0.75, 0.3),
         'prizes: the second echo': (s) => prizes.playCall(s, 0.5, -0.7),
         'the cat of the house': (s) => inn.playMeow(s),
+        // one rope, one photograph, one dance
+        ...Object.fromEntries(['Stuck', 'Lift', 'Flash', 'Quak'].map((name) => [`farewell ${name.toLowerCase()}`, (s) => ends[`play${name}`](s)])),
+        ...Object.fromEntries([1, 6].map((many) => [`farewell: hands on the rope, ${many}`, (s) => ends.playPull(s, many)])),
+        ...Object.fromEntries([0, 1].flatMap((power) => [[`farewell: hau, ${power}`, (s) => ends.playHau(s, power)], [`farewell: ruck, ${power}`, (s) => ends.playRuck(s, power)]])),
+        'farewell: look at the hen': (s) => ends.playAsks(s),
+        'farewell: say cheese': (s) => ends.playAsks(s, true),
+        ...Object.fromEntries([0, 1, 2].map((i) => [`farewell: yes, says number ${i + 1}`, (s) => ends.playYes(s, i)])),
+        ...Object.fromEntries(ends.FAREWELLS.map((what) => [`farewell: ${what}`, (s) => ends.playNoise(s, what)])),
         'prizes: two or three clap': (s) => prizes.playRow(s, 0.1),
         'prizes: all of them clap': (s) => prizes.playRow(s, 1),
         // before a turn: what each of the sixteen does, and the hand from close up

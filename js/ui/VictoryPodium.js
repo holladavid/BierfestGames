@@ -6,9 +6,8 @@ import { drawWavingFlag } from '../shared/Flags.js';
 import { drawMug } from '../shared/Mug.js';
 import { bubble } from '../shared/tent/pixelMaps.js';
 import BrassBand from '../shared/tent/BrassBand.js';
-import { pretzel } from '../shared/tent/hangings.js';
-import { PODIUM_BUTTONS, drawFooterButtons, hitFooterButton } from '../shared/FooterButtons.js';
 import { playHang } from '../shared/inn/sounds.js';
+import { PODIUM_BUTTONS } from '../shared/FooterButtons.js';
 import GoldenBeer from './GoldenBeer.js';
 import { drawMedal } from './medals.js';
 import {
@@ -16,18 +15,17 @@ import {
 } from './ceremonyStage.js';
 import { drawCall, drawCheer, drawFact } from './prizegiving/call.js';
 import { STAND_INS } from './prizegiving/certificates.js';
+import Fireworks from './prizegiving/Fireworks.js';
+import Signs from './prizegiving/Signs.js';
+import { STANDING, drawPrize } from './prizegiving/standIns.js';
 import Wish from './prizegiving/Wish.js';
 import { CLOTHS, GONE, drawArms, drawCovered, drawFlying, drawHands, drawPole } from './prizegiving/covers.js';
 import { FACT, HANDS, cheerAt, cuesOf, handsAt, honoursOf, medalHeight } from './prizegiving/honours.js';
 import { playCall, playHats, playHoch, playPat, playRoll, playShush, playTusch, playWhip } from './prizegiving/sounds.js';
 import { drawVillage, placeInRow } from './prizegiving/villagers.js';
-import { painted } from '../render/painted.js';
 import { drawText } from '../render/PixelFont.js';
 import { view } from '../render/view.js';
 
-const prize = painted(37, 31, (ctx) => ctx.drawImage(pretzel()(), 0, 0));
-/** Fewer than three players: nobody shall say that a place on this podium was left empty. (x, y) is where it stands. */
-const STANDING = [null, (ctx, x, y) => drawMug(ctx, x - 7, y - 18, false), (ctx, x, y) => ctx.drawImage(prize(), x - 18, y - 29)];
 const HEART = { x: 5, y: 3 }; // the winner's hand during the anthem, from the middle of the shoulders
 const FLAG = { from: 96, to: 31 }; // where it starts behind the band, and where it ends
 const JOY = 0.35;                  // s in the air because of a medal, or because everybody shouts HOCH
@@ -40,9 +38,11 @@ const SILENT = { claps: () => false, together: () => false };
  * The medal ceremony on the fairground, in the spirit of the great winter and summer games: the three best in full size.
  * They are standing there from the beginning, below tablecloths. From bronze to gold a cloth flies off, the loudspeaker
  * calls the name, and the Maid puts the medal round a neck, from behind; before gold everything stops. Then three cheers,
- * the winner gets what it says in the sign-up book (prizegiving/Wish.js), and the flag goes up while the band plays the anthem, the slower and the more slurred the more the winner has
- * had. It is the last picture of the prize-giving (PrizeGiving.js; when what happens is in prizegiving/honours.js), and
- * only when the flag is up can anybody leave.
+ * the winner gets what it says in the sign-up book (prizegiving/Wish.js). When what happens is in prizegiving/honours.js.
+ *
+ * That is where the first prize-giving of an evening goes on somewhere else (PrizeGiving.js: `isDone`). After a rematch this is the last
+ * picture (`short`): the flag goes up right here, while the band plays the anthem, the slower and the more slurred the more the winner has
+ * had, and only when it is up can anybody leave.
  */
 export default class VictoryPodium {
     /** `applause` and `hats`: what the first row makes of it (prizegiving/); `song`: () => the track of the three cheers. */
@@ -65,19 +65,18 @@ export default class VictoryPodium {
 
         this.plan = honoursOf();
         this.wish = new Wish();
-        this.phase = 'HONOURS'; // 'HONOURS' | 'HOIST' | 'CELEBRATE'
+        this.phase = 'HONOURS'; // 'HONOURS' | 'DONE', or in short 'HOIST' | 'CELEBRATE'
+        this.short = true;
         this.timer = 0;
         this.phaseTimer = 0;
         this.hoistProgress = 0; // 0..1
         this.anthemStarted = false;
-        this.exitAction = null; // null | 'LOBBY' | 'REMATCH' | 'SLATE'
-        this.actionLock = 0;
+        this.signs = new Signs({ synth, musicPlayer, input });
 
         this.awarded = 0; // medals handed over so far
         this.facts = new Map();
         this.bodies = []; // where everybody was in the last picture: the medal goes round a neck
-        this.particles = [];
-        this.fireworkTimer = 0;
+        this.sparks = new Fireworks();
         this.flash = null; // camera flash in the crowd
         this.nextFlashIn = 0.5;
     }
@@ -105,6 +104,7 @@ export default class VictoryPodium {
         this.cues = cuesOf(this.plan, this.wish.sounds);
         this.facts = facts;
         this.bodies = [];
+        this.short = short;
         this.phase = 'HONOURS';
         this.timer = 0;
         this.scenery = 0;       // the same, but it stands still when nobody breathes
@@ -113,10 +113,8 @@ export default class VictoryPodium {
         this.hoistProgress = 0;
         this.awarded = 0;
         this.anthemStarted = false;
-        this.exitAction = null;
-        this.actionLock = 0;
-        this.particles = [];
-        this.fireworkTimer = 0;
+        this.signs.reset();
+        this.sparks.reset();
         this.flash = null;
         this.nextFlashIn = 0.5;
         this.band.reset();
@@ -136,7 +134,7 @@ export default class VictoryPodium {
     update(dt, input) {
         this.timer += dt;
         this.phaseTimer += dt;
-        if (this.actionLock > 0) this.actionLock = Math.max(0, this.actionLock - dt);
+        this.signs.update(dt);
 
         this.wish.time = this.timer - this.plan.wish;
         if (!this.hushed) this.scenery += dt * this.wish.rush;
@@ -153,10 +151,7 @@ export default class VictoryPodium {
                 this.celebrate();
             }
         } else if (this.phase === 'CELEBRATE') {
-            this.fireworkTimer += dt;
-            const interval = this.musicPlayer?.isChorus?.() ? 0.65 : 1.15;
-            if (this.fireworkTimer >= interval) {
-                this.fireworkTimer = 0;
+            if (this.sparks.isDue(dt, this.musicPlayer?.isChorus?.() ? 0.65 : 1.15)) {
                 const left = view.left + 36;
                 this.spawnFirework(left + Math.random() * (view.width - 72), 34 + Math.random() * 40);
             }
@@ -164,46 +159,27 @@ export default class VictoryPodium {
 
         if (!this.wantsSilence) this.band.update(dt, { notes: this.musicPlayer?.getNotes?.() ?? null, beat: this.musicPlayer?.isPlaying ? this.pulse() : null });
 
-        this.particles.forEach(p => {
-            p.x += p.vx * dt;
-            p.y += p.vy * dt;
-            p.vy += p.gravity * dt;
-            p.life -= dt;
-        });
-        this.particles = this.particles.filter(p => p.life > 0 && p.y < 180);
-
+        this.sparks.update(dt);
         this.updateCameraFlashes(dt);
 
-        // User controls, once everybody has been honoured
-        if (this.phase === 'CELEBRATE' && this.actionLock <= 0) {
-            if (input.isJustPressed('BUTTON_A')) {
-                this.synth.playSelectSFX();
-                this.exitAction = 'REMATCH'; // App asks first, so the music keeps playing
-            } else if (input.isJustPressed('BUTTON_B')) {
-                this.synth.playSelectSFX();
-                this.exitAction = 'SLATE';
-            } else if (input.isJustPressed('START')) this.leave();
-        }
+        if (this.phase === 'CELEBRATE') this.signs.press(input);
     }
 
-    leave() {
-        this.musicPlayer?.stop();
-        this.synth.playConfirmSFX();
-        this.exitAction = 'LOBBY';
-    }
+    /** Everybody has been honoured, and whatever comes now is in another picture. */
+    get isDone() { return this.phase === 'DONE'; }
 
     /** The flag is up. From now on there are signs, but whoever is still clapping shall not press one by accident. */
     celebrate() {
         this.phase = 'CELEBRATE';
         this.phaseTimer = 0;
-        this.actionLock = 1;
+        this.signs.put(PODIUM_BUTTONS);
         this.spawnFirework(80, 56);
         this.spawnFirework(196, 48);
     }
 
-    /** SHORTER, PLEASE: first to gold, then to the wish, and from there to the flag. Whatever is left out has happened all the same. */
+    /** SHORTER, PLEASE: first to gold, then to the wish, and from there on. Whatever is left out has happened all the same. */
     hurry() {
-        if (this.phase === 'CELEBRATE') return;
+        if (this.phase === 'CELEBRATE' || this.isDone) return;
         const { calls, wish, hoist } = this.plan;
         const gold = calls[0] - HASTE;
         const to = [gold, wish, hoist].find((point) => this.timer < point) ?? hoist;
@@ -212,6 +188,10 @@ export default class VictoryPodium {
         this.awarded = to === gold ? 2 : 3;
         this.musicPlayer?.stop();
         if (to < hoist) return;
+        if (!this.short) {
+            this.phase = 'DONE';
+            return;
+        }
         this.hoistProgress = 1;
         this.startAnthem();
         this.celebrate();
@@ -259,9 +239,9 @@ export default class VictoryPodium {
             this.hats?.fly();
             playHats(synth);
         } else if (what === 'hoist') {
-            this.phase = 'HOIST';
+            this.phase = this.short ? 'HOIST' : 'DONE';
             this.phaseTimer = 0;
-            this.startAnthem();
+            if (this.short) this.startAnthem();
         }
     }
 
@@ -276,20 +256,6 @@ export default class VictoryPodium {
         this.playExtendedAnthem(this.winner.sponsor, this.winnerBac);
     }
 
-    /** One of the two signs, and nothing else. */
-    handleCanvasTap(vx, vy) {
-        if (this.actionLock > 0) return true;
-        const hit = hitFooterButton(PODIUM_BUTTONS, vx, vy);
-        if (hit === 'rematch') {
-            this.synth.playSelectSFX();
-            this.exitAction = 'REMATCH';
-        } else if (hit === 'slate') {
-            this.synth.playSelectSFX();
-            this.exitAction = 'SLATE';
-        } else if (hit === 'lobby') this.leave();
-        return hit !== null;
-    }
-
     /** The medal is where it belongs: a bell, a hop of joy, a Tusch, and for the winner a cheer. */
     award(rank) {
         this.awarded = 3 - rank;
@@ -298,13 +264,7 @@ export default class VictoryPodium {
         playPat(this.synth);
         const spot = SPOTS[rank];
         const colours = [['#FFDB00', '#FFFFFF'], ['#FFFFFF', '#B6DBFF'], ['#FF9224', '#FFDB6D']][rank];
-        for (let i = 0; i < 10; i++) {
-            const angle = (i / 10) * Math.PI * 2;
-            this.particles.push({
-                x: spot.x, y: spot.y - 37, vx: Math.cos(angle) * 34, vy: Math.sin(angle) * 34 - 8,
-                gravity: 40, size: 2, life: 0.5, css: colours[i % 2]
-            });
-        }
+        this.sparks.ring(spot.x, spot.y - 37, colours);
         if (!this.synth?.ctx) return;
         const now = this.synth.ctx.currentTime;
         const bells = [[1046.5, 1318.5, 1568], [880, 1108.7], [698.5, 880]][rank];
@@ -349,36 +309,23 @@ export default class VictoryPodium {
         this.synth?.playCameraFlashSFX?.(); // one click per flash
     }
 
-    spawnFirework(cx, cy) {
-        const accent = this.winner?.sponsor?.ui_accent || '#FFDB00';
-        const palette = [accent, '#FFFFFF', '#FFDB00', '#6DB6FF'];
-        const count = 18;
-        for (let i = 0; i < count; i++) {
-            const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.2;
-            const speed = 26 + Math.random() * 28;
-            this.particles.push({
-                x: cx,
-                y: cy,
-                vx: Math.cos(angle) * speed,
-                vy: Math.sin(angle) * speed,
-                gravity: 42,
-                size: i % 3 === 0 ? 2 : 1,
-                life: 0.75 + Math.random() * 0.35,
-                css: palette[i % palette.length]
-            });
-        }
+    spawnFirework(x, y) {
+        this.sparks.rocket(x, y, this.winner?.sponsor?.ui_accent);
         this.synth?.playFireworkSFX?.();
     }
 
     /** What is written on the beam: whose turn it is, and in between what everybody is asking. */
     announcement() {
-        if (this.phase !== 'HONOURS' && this.winner?.sponsor) return `${this.getBacLabel(this.winnerBac)} ${this.winnerBac.toFixed(1)}‰`;
+        if (['HOIST', 'CELEBRATE'].includes(this.phase) && this.winner?.sponsor) return this.anthem;
         if (cheerAt(this.timer, this.plan)) return 'HOCH! HOCH! HOCH!';
         if (this.hushed) return 'NOT A SOUND!';
         if (this.wish.isOn) return `${this.winner.player_name}'S WISH`;
         const rank = [0, 1, 2].find((place) => !this.isCovered(place) && (place === 0 || this.timer < this.plan.rolls[place - 1][0]));
         return rank === undefined ? 'WHO IS IT?' : `${['FIRST', 'SECOND', 'THIRD'][rank]}: ${this.placeOf(rank).name}`;
     }
+
+    /** How it is going to sound. */
+    get anthem() { return `${this.getBacLabel(this.winnerBac)} ${this.winnerBac.toFixed(1)}‰`; }
 
     getBacLabel(bac) {
         if (bac >= 2.0) return 'WASTED ANTHEM!';
@@ -394,10 +341,7 @@ export default class VictoryPodium {
 
         drawFairground(ctx, this.scenery);
         this.wish.drawFar(ctx);
-        this.particles.forEach(p => {
-            ctx.fillStyle = p.css;
-            ctx.fillRect(Math.floor(p.x), Math.floor(p.y), p.size, p.size);
-        });
+        this.sparks.draw(ctx);
 
         drawMast(ctx);
         this.drawFlag(ctx);
@@ -424,7 +368,7 @@ export default class VictoryPodium {
         }
 
         this.renderer.renderStatusHeader('THE PRIZE-GIVING', this.announcement());
-        if (party) this.renderFooter(ctx);
+        if (party) this.signs.draw(ctx, this.timer);
 
         // Opening horizontal scanline wipe
         if (this.timer < 0.65) {
@@ -496,12 +440,12 @@ export default class VictoryPodium {
         const since = this.since(rank);
         if (since < 0) {
             if (!entry && !STANDING[rank]) return;
-            const who = entry ? { look: getLook(entry.look) } : { key: STAND_INS[rank].name, draw: (paint) => STANDING[rank](paint, 0, 0) };
+            const who = entry ? { look: getLook(entry.look) } : { key: STAND_INS[rank].name, draw: (paint) => STANDING[rank].draw(paint, 0, 0) };
             const hic = entry?.promille >= 1 && !this.hushed && (this.timer + rank * 0.7) % 2.1 < 0.12;
             drawCovered(ctx, who, x, y, FOOT - y, CLOTHS[rank], { time: this.scenery, tugged: since > -0.12, hic });
             return;
         }
-        const chest = this.bodies[rank] ?? (entry ? { x, y: y - 36 } : { x, y: y - (rank === 1 ? 7 : 11) });
+        const chest = this.bodies[rank] ?? (entry ? { x, y: y - 36 } : { x, y: y - STANDING[rank].chest });
         const height = medalHeight(since);
         const reach = handsAt(since);
         const hold = entry?.look === 'toni' ? 'pole' : 'hands'; // she does not like it when somebody stands behind her
@@ -513,12 +457,17 @@ export default class VictoryPodium {
     }
 
     drawStandIn(ctx, rank) {
+        if (!STANDING[rank]) return;
         const { x, y } = SPOTS[rank];
-        const hop = this.hop(rank);
-        STANDING[rank]?.(ctx, x, y - hop);
-        this.bodies[rank] = { x, y: y - (rank === 1 ? 7 : 11), mouth: { x, y: y - hop - (rank === 1 ? 6 : 12) } };
-        const height = medalHeight(this.since(rank)); // fair is fair
-        if (height !== null) drawMedal(ctx, x, y - (rank === 1 ? 7 : 11) - hop - height, rank, this.timer);
+        const { draw, chest } = STANDING[rank];
+        const at = y - this.hop(rank);
+        this.bodies[rank] = { x, y: y - chest, mouth: { x, y: at - chest - (rank === 1 ? -1 : 1) } };
+        const height = medalHeight(this.since(rank));
+        if (height === 0) drawPrize(ctx, rank, x, at, this.timer);
+        else {
+            draw(ctx, x, at);
+            if (height !== null) drawMedal(ctx, x, at - chest - height, rank, this.timer);
+        }
     }
 
     /** One of the three in full size, as in the lobby. The medal goes wherever the chest goes. */
@@ -582,12 +531,5 @@ export default class VictoryPodium {
         ctx.font = 'bold 6px monospace';
         ctx.textAlign = 'left';
         drawText(ctx, 'HIC!', x + 4, y + 8);
-    }
-
-    renderFooter(ctx) {
-        drawFooterButtons(ctx, PODIUM_BUTTONS, {
-            mobile: Boolean(this.input?.isMobileMode()),
-            blink: Math.floor(this.timer * 3) % 2 === 0
-        });
     }
 }

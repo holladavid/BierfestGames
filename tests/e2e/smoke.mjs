@@ -1229,7 +1229,16 @@ async function watchPrizeGiving(page, { shots = false, hurry = false, battery = 
         await tapShorter(page);
         await show('c.podium.wish.isOn && c.lock <= 0', 3000);
         await tapShorter(page);
-        await show('c.isOver && c.podium.actionLock <= 0', 3000);
+        if (!await field('short')) { // it has only just begun
+            for (const picture of ['flag', 'photo', 'dance']) {
+                await show(`c.picture === '${picture}'`, 3000);
+                for (let i = 0; i < 2; i++) {
+                    await show(`c.picture !== '${picture}' || c.isOver || c.lock <= 0`);
+                    if (await field('picture') === picture && !await field('isOver')) await tapShorter(page);
+                }
+            }
+        }
+        await show('c.isOver && c.signs.lock <= 0', 3000);
         log('the prize-giving, for people in a hurry');
         return;
     }
@@ -1278,17 +1287,40 @@ async function watchPrizeGiving(page, { shots = false, hurry = false, battery = 
         await look(name);
     }
     assert.ok((await field('podium.announcement()')).endsWith("'S WISH"));
-    await show('c.isOver && c.podium.actionLock <= 0');
+    await show("c.picture === 'flag' && c.farewell.heave.isRuck");
+    await look('13p_flag');
+    for (let i = 0; i < 40 && await field('farewell.isPulling'); i++) await tapCanvas(page, 100 + (i % 2) * 120, 90);
+    assert.ok(await field('farewell.heave.time') < 9, 'thumbs do not help');
+    await show("c.picture === 'flag' && c.farewell.time > c.farewell.heave.up + 1");
+    await look('13q_flag_up');
+    await show("c.picture === 'photo' && c.farewell.time > 3.9");
+    await look('13r_cheese');
+    await show("c.picture === 'photo' && c.farewell.time > 6");
+    await look('13s_photograph');
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('bierfest-games.photograph')).length), PLAYERS, 'somebody is missing in the picture');
+    await show("c.picture === 'dance' && c.farewell.time > 1.5");
+    await look('13t_he_puts_it_down');
+    assert.notEqual(await tabOf(page), 'null', 'the tab is torn up before the last dance');
+    await show('c.isOver && c.signs.lock <= 0');
     await sleep(700);
-    await look('14_podium_party');
+    await look('14_last_dance');
+    assert.equal(await song(page), 'gute_nacht');
     assert.equal(await tabOf(page), 'null');
     assert.equal(await page.evaluate(() => window.app.musicPlayer.isPlaying), true);
-    await tapCanvas(page, 270, 189); // THE SLATE: what was below the cloth
+    await tapCanvas(page, 216, 189); // SLATE: what was below the cloth
     await show('c.slate > 1');
     await look('14a_final_slate');
     await tapCanvas(page, 160, 90);
-    await show('c.slate === null && c.podium.actionLock <= 0');
-    log('the prize-giving: the morning after, everybody marches in, certificates, tablecloths, the podium, a wish, the slate');
+    await show('c.slate === null && c.signs.lock <= 0');
+    await tapCanvas(page, 285, 189); // PHOTO, and TAKE IT HOME
+    await show('c.farewell.hangs > 0.5');
+    await look('14b_photograph');
+    const [home] = await Promise.all([page.waitForEvent('download'), tapCanvas(page, 160, 189)]);
+    assert.equal(home.suggestedFilename(), 'bierfest-games.png');
+    await show("c.farewell.taken === 'saved' && c.signs.lock <= 0");
+    await tapCanvas(page, 270, 189); // BACK
+    await show('c.farewell.hangs === null && c.signs.lock <= 0');
+    log('the prize-giving: the morning after, everybody marches in, certificates, tablecloths, the podium, a wish, the flag, the photograph, the last dance, the slate');
 }
 
 /** In the middle of the tournament the battery is empty: the page is gone. It comes back, and everything is where it was. */

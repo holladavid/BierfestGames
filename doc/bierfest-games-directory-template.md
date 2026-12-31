@@ -100,7 +100,9 @@ bierfest-games/
 │       ├── PrizeGiving.js       # Siegerehrung: ein Bild nach dem anderen, Klatschen, „SHORTER, PLEASE“
 │       ├── prizegiving/         # Drehbuch (script.js), der Morgen (meadow.js), der Einzug (parade.js, gaits.js), Applaus (Applause.js, FlyingHats.js), erste Reihe (villagers.js), Töne;
 │       │                        # Drehbuch der Ehrung (honours.js), Urkunden (certificates.js, desk.js), Tischtücher und die Hände der Maid (covers.js), Ausrufer und Echo (call.js),
-│       │                        # was der Sieger sich gewünscht hat (Wish.js; wishes/ mit men.js, women.js, things.js, sounds.js)
+│       │                        # was der Sieger sich gewünscht hat (Wish.js; wishes/ mit men.js, women.js, things.js, sounds.js),
+│       │                        # und das Ende (Farewell.js): die Fahne am Seil (Heave.js, flagPicture.js), das Gruppenfoto (groupPhoto.js, photoPicture.js, takeHome.js), der letzte Tanz
+│       │                        # (lastDance.js, dancePicture.js); dazu Schilder (Signs.js), Feuerwerk (Fireworks.js), das Podest von weitem (smallPodium.js), Maß und Breze (standIns.js)
 │       ├── coveredSlate.js      # Der Endstand unter dem Tischtuch, und die Katze
 │       ├── lantern.js           # Die rote Laterne, bei der Ehrung und neben der Tafel
 │       ├── ceremonyStage.js     # Schauplatz dazu: Festplatz, Podest, Kapelle, Tisch mit Waldi
@@ -112,7 +114,7 @@ bierfest-games/
 │       ├── inTheBeer.js         # Was im Bier des Titelbilds schwimmt
 │       ├── nameKeyboard.js      # QWERTZ-Bildschirmtastatur: Tasten, Cursor, erlaubte Zeichen
 │       ├── ScoringScreen.js     # Visualisierung der Schiedsrichter-Noten & Animationen
-│       └── VictoryPodium.js     # Das Podest: Enthüllung, Medaillen, drei Hochrufe, der Wunsch, Fahne, lallende Hymne
+│       └── VictoryPodium.js     # Das Podest: Enthüllung, Medaillen, drei Hochrufe, der Wunsch; nach einer Revanche auch Fahne und lallende Hymne
 ├── doc/                         # Spezifikationen; eine Liste mit einem Satz zu jeder steht in der README
 │   └── releases/                # Release Notes, Pull-Request-Texte, HOWTO-release.md
 ├── tests/                       # Unit-Tests für `node --test`; e2e/ spielt im echten Browser

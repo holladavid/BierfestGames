@@ -122,9 +122,12 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
   * **The morning after:** everybody lies in the grass below a tablecloth, a flute is awake (Grieg), the hen is supposed to crow, and the master of ceremonies cannot find his hat. Then he finds the empty keg.
   * **The entrance:** to the *Radetzky March* **all who have taken part** come in, one after the other in the order of the sign-up book, so that nobody can guess anything. Each of the sixteen does it their own way, asleep if need be; from `1.2‰` on not quite straight, and from `2.0‰` on in the barrow of the fire brigade.
   * **Certificates:** from the last place to the fourth, Mrs. Huber stamps `DABEI` below **something that has really happened** this evening (`prizegiving/certificates.js`): who has spilled the most, who has emptied the bottle and who has carried it home again, who has won an event, briefly. Nobody gets the same line as somebody else. Whoever is last also gets the red lantern, and it is lit.
-  * **The podium:** the three best are standing there already, **below tablecloths**. A chair is a chair and a brush is a brush, so everybody round the phone can guess. From bronze to gold a cloth flies off, the loudspeaker calls the name, the echo answers from both ends of the valley (the first time it asks *who?*), and the Maid puts the medal round a neck, from behind. Before gold **nobody breathes**: the Ferris wheel stops, the drip from the table hangs in the air, and whoever claps gets a `PSSST!`. Then three cheers (*Hoch soll er leben*), the winner gets what they have signed up for, puts a hand on the heart, the flag goes up, and a band plays the anthem note for note (`VERSE -> CHORUS`, looping, the more slurred the more promille). Fewer than three players? A full Mass and a pretzel take the empty places, below cloths of their own, with medals.
+  * **The podium:** the three best are standing there already, **below tablecloths**. A chair is a chair and a brush is a brush, so everybody round the phone can guess. From bronze to gold a cloth flies off, the loudspeaker calls the name, the echo answers from both ends of the valley (the first time it asks *who?*), and the Maid puts the medal round a neck, from behind. Before gold **nobody breathes**: the Ferris wheel stops, the drip from the table hangs in the air, and whoever claps gets a `PSSST!`. Then three cheers (*Hoch soll er leben*), the winner gets what they have signed up for. Fewer than three players? A full Mass and a pretzel take the empty places, below cloths of their own, with medals.
   * **A wish comes true (`prizegiving/wishes/`):** the reason why somebody takes part is in the sign-up book, and everybody has read it at the beginning of the evening. Now the slate says it again, and it happens: a cushion for Sepp's chair, one sentence that Resi may finish, new knees for Traudl, and the bus stops for Alois. Sixteen scenes of five to six and a half seconds, twelve drawn phases a second, one star and one punchline in each. Mrs. Huber stamps `GRANTED`, and what can stay, stays until everybody goes home.
-  * **Afterwards** `REMATCH`, `SIGN-UP` and `THE SLATE` appear; the last one is the final result with all events. A rematch asks before it clears the table, and its prize-giving takes a bit more than half a minute, wish included.
+  * **The flag (`prizegiving/Heave.js`):** it gets stuck, for the Lower Village has hold of the other end of the rope. **All thumbs on the phone:** `HAU...`, `RUCK!`, and with every pull it goes up a bit, and so does the anthem, note for note and the more slurred the more promille the winner has. It gets there without any help as well, only not as soon. The Lower Village does not let go, and goes up with it.
+  * **The photograph (`prizegiving/groupPhoto.js`):** everybody who has taken part, from the front, with whoever happened to stand nearby in the gaps. `SAY CHEESE!`, and three people come running who are called that. What comes out is brown, has the names on its edge and somebody's teeth in the front row. `TAKE IT HOME` shares it from a phone and saves it anywhere else; a small one stands on the shelf in the festival office until the next feast.
+  * **The last dance (`prizegiving/lastDance.js`):** Brahms, at nine in the morning. The master of ceremonies puts down his beer for the first time since four o'clock and takes her hand. Behind the two of them everybody goes home, for as long as somebody wants to look at it: a bus, five people after it, the band one by one, and a broom.
+  * **Now somebody can leave:** `REMATCH`, `SIGN-UP`, `SLATE` (the final result with all events) and `PHOTO`. A rematch asks before it clears the table, and its prize-giving takes a bit more than half a minute: with a wish, but the flag goes up right behind the podium, and then it is over.
 
 ---
 
@@ -157,7 +160,9 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 | Jukebox SFX Pads | `1`–`6` | Click pad | Tap pad | — |
 | Clap (Prize-Giving) | Any letter, both hands | Click anywhere | Tap anywhere, all of you | A / B |
 | Get on with it (Prize-Giving) | `Space` | Click `SHORTER` | Tap `SHORTER, PLEASE` | Start |
-| The final result (after the Prize-Giving) | `B` key | Click `THE SLATE` | Tap `THE SLATE` | B |
+| Pull at the rope (Prize-Giving) | Any letter, both hands | Click anywhere | Tap anywhere, all of you | A / B |
+| The final result (after the Prize-Giving) | `B` key | Click `SLATE` | Tap `SLATE` | B |
+| The photograph (after the Prize-Giving) | `Up` | Click `PHOTO`, or the easel | Tap `PHOTO`, or the easel | Up |
 | Test the device (Boot Screen, once it has loaded) | `T` | Click `T: TEST DEVICE` | Tap `TEST THE DEVICE`, lower right | — |
 
 See [`doc/bierfest-games-ui-ux-guidelines.md`](./doc/bierfest-games-ui-ux-guidelines.md) for the full control matrix.
@@ -251,6 +256,7 @@ bierfest-games/
 │       ├── wellen.json, wellen_retour.json # Its chairoplane, forwards and backwards
 │       ├── morgenstimmung.json, radetzky.json # The prize-giving: before and after the keg
 │       ├── hoch.json                 # ...and three cheers
+│       ├── gute_nacht.json           # ...and the last dance
 │       └── anthems/                  # 8 sponsor anthems, verse and chorus
 ├── assets/                           # The one painting that is an image file, and the icons
 ├── aseprite/                         # ...and what it was made from
@@ -262,7 +268,7 @@ bierfest-games/
 │   ├── input/                        # UnifiedInput.js
 │   ├── render/                       # AtariRenderer, view (wide screens), PixelFont + glyphs, Picture + painted, Transition, palette, light (the same things by night), raster (shadows and glow made of dots)
 │   ├── shared/                       # what every event draws and plays: athletes, judges, the tent (guests, band, voices, the morning before), training, HUD, cards, flags, particles
-│   └── ui/                           # Intro, TitleScreen, Lobby, ProgrammeScreen, TrainingScreen, Jukebox, Scoring, Standings, PrizeGiving + prizegiving/ (script, entrance, applause, certificates, tablecloths, wishes) and VictoryPodium, CheckScreen + check/ (the testing office), menus & buttons
+│   └── ui/                           # Intro, TitleScreen, Lobby, ProgrammeScreen, TrainingScreen, Jukebox, Scoring, Standings, PrizeGiving + prizegiving/ (script, entrance, applause, certificates, tablecloths, wishes, flag, photograph, last dance) and VictoryPodium, CheckScreen + check/ (the testing office), menus & buttons
 ├── tests/                            # node --test unit tests (slow.mjs marks the long ones), e2e/ browser run
 └── doc/
     ├── bierfest-games-*.md           # Specs incl. judges & UI/UX guidelines
