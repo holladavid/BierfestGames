@@ -6,12 +6,13 @@ import { drawWavingFlag } from '../shared/Flags.js';
 import { drawMug } from '../shared/Mug.js';
 import BrassBand from '../shared/tent/BrassBand.js';
 import { pretzel } from '../shared/tent/hangings.js';
-import { PODIUM_BUTTONS, drawFooterButtons } from '../shared/FooterButtons.js';
+import { PODIUM_BUTTONS, drawFooterButtons, hitFooterButton } from '../shared/FooterButtons.js';
 import GoldenBeer from './GoldenBeer.js';
 import { AWARD_AT, FALL, drawMedal, medalHeight } from './medals.js';
 import {
-    BAND, MAST, SPOTS, drawBandstand, drawBoards, drawFairground, drawMast, drawOnlookers, drawPodium, drawTable
+    BAND, MAST, SPOTS, drawBandstand, drawBoards, drawFairground, drawMast, drawPodium, drawTable
 } from './ceremonyStage.js';
+import { drawVillage } from './prizegiving/villagers.js';
 import { rgb } from '../render/palette.js';
 import { painted } from '../render/painted.js';
 import { drawText } from '../render/PixelFont.js';
@@ -22,18 +23,24 @@ const STAND_INS = [null, { name: 'FULL MASS' }, { name: 'A PRETZEL' }];
 const prize = painted(37, 31, (ctx) => ctx.drawImage(pretzel()(), 0, 0));
 const HEART = { x: 5, y: 3 }; // the winner's hand during the anthem, from the middle of the shoulders
 const FLAG = { from: 96, to: 31 }; // where it starts behind the band, and where it ends
+const NAMED = 2.4;                 // s that the loudspeaker needs for the winner, before it has something to say about the anthem
+const SILENT = { claps: () => false, together: () => false };
 
 /**
  * The medal ceremony on the fairground, in the spirit of the great winter and summer games: the
  * three best in full size, medals from bronze to gold, the winner's flag going up while the band
- * plays the anthem, the slower and the more slurred the more the winner has had.
+ * plays the anthem, the slower and the more slurred the more the winner has had. It is the last picture of the
+ * prize-giving (PrizeGiving.js), and only when the flag is up can anybody leave.
  */
 export default class VictoryPodium {
-    constructor(renderer, synth, musicPlayer, input = null) {
+    /** `applause` and `hats`: what the first row makes of it (prizegiving/). */
+    constructor(renderer, synth, musicPlayer, input = null, { applause = SILENT, hats = null } = {}) {
         this.renderer = renderer;
         this.synth = synth;
         this.musicPlayer = musicPlayer;
         this.input = input;
+        this.applause = applause;
+        this.hats = hats;
         this.beer = new GoldenBeer();
         this.band = new BrassBand(Math.random, BAND);
 
@@ -82,7 +89,7 @@ export default class VictoryPodium {
         this.awarded = 0;
         this.anthemStarted = false;
         this.exitAction = null;
-        this.actionLock = 1.2; // a double tap on the table must not skip the ceremony
+        this.actionLock = 0;
         this.particles = [];
         this.fireworkTimer = 0;
         this.flash = null;
@@ -125,10 +132,7 @@ export default class VictoryPodium {
         if (this.phase === 'OPENING' && this.phaseTimer >= 1.15) {
             this.phase = 'HOIST';
             this.phaseTimer = 0;
-            if (!this.anthemStarted && this.winner?.sponsor) {
-                this.anthemStarted = true;
-                this.playExtendedAnthem(this.winner.sponsor, this.winnerBac);
-            }
+            this.startAnthem();
         } else if (this.phase === 'HOIST') {
             // Drunken tempo slows hoist down slightly too!
             const drunkFactor = Math.min(this.winnerBac / 3.0, 1.0);
@@ -136,10 +140,7 @@ export default class VictoryPodium {
             this.hoistProgress = Math.min(1, this.phaseTimer / hoistDuration);
 
             if (this.hoistProgress >= 1) {
-                this.phase = 'CELEBRATE';
-                this.phaseTimer = 0;
-                this.spawnFirework(80, 56);
-                this.spawnFirework(196, 48);
+                this.celebrate();
             }
         } else if (this.phase === 'CELEBRATE') {
             this.fireworkTimer += dt;
@@ -163,17 +164,60 @@ export default class VictoryPodium {
 
         this.updateCameraFlashes(dt);
 
-        // User controls
-        if (this.actionLock <= 0) {
+        // User controls, once everybody has been honoured
+        if (this.phase === 'CELEBRATE' && this.actionLock <= 0) {
             if (input.isJustPressed('BUTTON_A')) {
                 this.synth.playSelectSFX();
                 this.exitAction = 'REMATCH'; // App asks first, so the music keeps playing
-            } else if (input.isJustPressed('START')) {
-                this.musicPlayer?.stop();
-                this.synth.playConfirmSFX();
-                this.exitAction = 'LOBBY';
-            }
+            } else if (input.isJustPressed('START')) this.leave();
         }
+    }
+
+    leave() {
+        this.musicPlayer?.stop();
+        this.synth.playConfirmSFX();
+        this.exitAction = 'LOBBY';
+    }
+
+    /** The flag is up. From now on there are signs, but whoever is still clapping shall not press one by accident. */
+    celebrate() {
+        this.phase = 'CELEBRATE';
+        this.phaseTimer = 0;
+        this.actionLock = 1;
+        this.spawnFirework(80, 56);
+        this.spawnFirework(196, 48);
+    }
+
+    /** SHORTER, PLEASE: all medals are where they belong, and the flag as well. */
+    hurry() {
+        if (this.phase === 'CELEBRATE') return;
+        this.timer = Math.max(this.timer, 1.15 + AWARD_AT[0] + FALL + 0.4);
+        this.awarded = 3;
+        this.hoistProgress = 1;
+        this.startAnthem();
+        this.celebrate();
+    }
+
+    /** The phone has been in a pocket: the band begins again. */
+    resume() {
+        if (this.anthemStarted) this.playExtendedAnthem(this.winner?.sponsor, this.winnerBac);
+    }
+
+    startAnthem() {
+        if (this.anthemStarted || !this.winner?.sponsor) return;
+        this.anthemStarted = true;
+        this.playExtendedAnthem(this.winner.sponsor, this.winnerBac);
+    }
+
+    /** One of the two signs, and nothing else. */
+    handleCanvasTap(vx, vy) {
+        if (this.actionLock > 0) return true;
+        const hit = hitFooterButton(PODIUM_BUTTONS, vx, vy);
+        if (hit === 'rematch') {
+            this.synth.playSelectSFX();
+            this.exitAction = 'REMATCH';
+        } else if (hit === 'lobby') this.leave();
+        return hit !== null;
     }
 
     /** Seconds since the anthem began; negative before. */
@@ -263,7 +307,8 @@ export default class VictoryPodium {
     announcement() {
         const rank = AWARD_AT.findIndex((when) => this.sinceAnthem() >= when); // the last one that has been handed over
         const name = rank < 0 ? '' : this.placeOf(rank).name;
-        return name ? `${['FIRST', 'SECOND', 'THIRD'][rank]}: ${name}` : 'GOOD MORNING!';
+        if (rank === 0 && this.winner?.sponsor && this.sinceAnthem() > AWARD_AT[0] + NAMED) return this.getBacLabel(this.winnerBac);
+        return name ? `${['FIRST', 'SECOND', 'THIRD'][rank]}: ${name}` : 'HUSH NOW!';
     }
 
     getBacLabel(bac) {
@@ -297,7 +342,7 @@ export default class VictoryPodium {
         drawPodium(ctx, SPOTS.map((_, rank) => this.placeOf(rank)));
         [2, 1, 0].forEach((rank) => (this.topThree[rank] ? this.drawAthlete(ctx, rank, beat) : this.drawStandIn(ctx, rank)));
 
-        drawOnlookers(ctx, beat, party);
+        this.drawVillage(ctx, beat, party);
         if (this.flash) {
             const { x, y } = this.flash;
             ctx.fillStyle = '#FFFFFF';
@@ -306,7 +351,7 @@ export default class VictoryPodium {
         }
 
         this.renderer.renderStatusHeader('THE PRIZE-GIVING', this.announcement());
-        this.renderFooter(ctx);
+        if (party) this.renderFooter(ctx);
 
         // Opening horizontal scanline wipe
         if (this.phase === 'OPENING' && this.phaseTimer < 0.65) {
@@ -315,6 +360,19 @@ export default class VictoryPodium {
             ctx.fillStyle = '#000000';
             for (let y = 0; y < 200; y += 10) ctx.fillRect(view.left, y, view.width, cover);
         }
+    }
+
+    /** They clap for everybody; once the flag is up they have a mug to raise as well. */
+    drawVillage(ctx, beat, party) {
+        const { applause } = this;
+        const cheers = this.awarded > 0 && this.sinceAnthem() - AWARD_AT[3 - this.awarded] - FALL < 1.1;
+        drawVillage(ctx, {
+            time: this.timer, y: 185 - (party ? Math.min(8, Math.floor(this.phaseTimer * 24)) : 0), // they get up, or the shelf would hide them
+            claps: (n) => applause.claps(n, cheers ? 0.7 : 0), together: applause.together(beat),
+            raises: (n, x) => party && n & 1 && (x < 6 || x > 200), // not in front of a name
+            hops: (n) => (party ? (Math.floor(beat) + n) & 1 : 0)
+        });
+        this.hats?.draw(ctx);
     }
 
     /** Up from behind the band, twice as large as elsewhere; somebody who has had a few pulls in jerks. */
@@ -401,10 +459,11 @@ export default class VictoryPodium {
         ctx.textAlign = 'right';
         ctx.font = '7px monospace';
         ctx.fillStyle = this.winnerBac >= 1.2 ? rgb([7, 4, 0]) : rgb([0, 7, 2]);
-        drawText(ctx, this.getBacLabel(this.winnerBac), 312, 188);
+        const edge = view.right - 8 - view.edge;
+        drawText(ctx, this.getBacLabel(this.winnerBac), edge, 188);
         const section = this.musicPlayer?.getCurrentSection?.();
         ctx.fillStyle = section === 'CHORUS' ? '#FFDB24' : '#AAAAAA';
-        drawText(ctx, `${section ? `${section}  ` : ''}BAC ${this.winnerBac.toFixed(1)}‰`, 312, 196);
+        drawText(ctx, `${section ? `${section}  ` : ''}BAC ${this.winnerBac.toFixed(1)}‰`, edge, 196);
         ctx.restore();
     }
 }

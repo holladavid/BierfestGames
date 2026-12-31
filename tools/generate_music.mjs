@@ -30,6 +30,7 @@ const BAR_BEATS = { '2/4': 2, '4/4': 4, '3/4': 3, '6/8': 3 };
 const CHORDS = {
     Bb: [10, 'maj'], C: [0, 'maj'], C7: [0, '7'], D: [2, 'maj'], D7: [2, '7'], Dm: [2, 'min'],
     E: [4, 'maj'], Em: [4, 'min'], F: [5, 'maj'], G: [7, 'maj'], G7: [7, '7'],
+    A: [9, 'maj'], 'F#7': [6, '7'], Bm: [11, 'min'],
     A7: [9, '7'], Am: [9, 'min'], B7: [11, '7'], Gm: [7, 'min'], E7: [4, '7'], Fm: [5, 'min'], Db: [1, 'maj'],
     Dm9: [2, 'min7', [-9, -2, 2]], Dm7: [2, 'min7', [-9, -5, -2]],
     Gm9: [7, 'min7', [3, 10, 14]], Gm7: [7, 'min7', [3, 7, 10]],
@@ -143,6 +144,10 @@ const DRUMS = {
     chop: [[0, 'kick'], [0.5, 'rim'], [1, 'woodblock'], [1.5, 'woodblock']],
     galop: [[0, 'kick'], [0.5, 'snare'], [1, 'kick'], [1.5, 'snare'], [1.75, 'snare']],
     stinger: [[0, 'kick'], [0.5, 'snare'], [0.75, 'snare'], [1, 'gong']],
+    // the whole village claps along with an old field marshal; the last bar of a line has three of them
+    clapAlong: [[0, 'kick'], [0.5, 'clap'], [1, 'kick'], [1.5, 'clap']],
+    clapThree: [[0, 'clap'], [0.5, 'clap'], [1, 'clap'], [1.5, 'snare'], [1.75, 'snare']],
+    fanfare: [[0, 'snare'], [0.25, 'snare'], [0.5, 'kick'], [1, 'snare'], [1.25, 'snare'], [1.5, 'kick']],
     // 4/4
     march: hits(1, 'kick', 'snare', 'kick', 'snare'),
     marchRoll: [[0, 'kick'], [1, 'snare'], [2, 'kick'], [2.5, 'snare'], [3, 'snare'], [3.5, 'snare']],
@@ -362,6 +367,38 @@ const CANCAN_KIRRT = [ // whoever still has breath screams now
     ['A7', 'E6:1 F#6'], ['Em', 'A5:.5 G5 C#6 B5'], ['A7', 'A5:.5 G5 F#5 E5'], ['D', 'D5:1 D6'],
     ['A7', 'E6:1 F#6'], ['Em', 'A5:.5 G5 C#6 B5'], ['A7', 'A5:.5 G5 F#5 E5'], ['D', 'D5:.5 G#4:.25 A4 B4 A4 G#4 A4'],
     ['A7', 'B4:.25 A4 G#4 A4 B4 A4 G#4 A4'], ['A7', 'B4:.25 A4 G#4 A4 B4 A4 G#4 A4'], ['A7', 'D5:.5 G#5:.25 A5 B5 A5 G#5 A5'], ['A7', 'G#5:.25 A5 B5 A5 G#5 A5 B5 C#6', 'roll2']
+];
+
+// "Morgenstimmung" (Peer Gynt Suite No. 1), Edvard Grieg (1843-1907), 1875, a tone lower. The notes as in a MIDI file supplied with the
+// project. The flute is the only one who is awake; the horn follows her in his sleep. The last note is never played: at 7.5 s
+// somebody hits the big drum (ui/prizegiving/script.js).
+const MORGEN = [
+    ['D', 'A5:.5 F#5 E5 D5 E5 F#5'], ['D', 'A5:.5 F#5 E5 D5 E5:.25 F#5 E5 F#5'], ['D', 'A5:.5 F#5 A5 B5 F#5 B5'], ['D', 'A5:.5 F#5 E5 R:1.5']
+];
+const MORGEN_HORN = ['R:3', 'R:1.5 D4:1.5', 'D4:1.5 G4:1.5', 'F#4:1.5 R:1.5'];
+
+// "Radetzky-Marsch" op. 228, Johann Strauss the Elder (1804-1849), 1848. Melody, chords and the call of the trumpets as in a MIDI
+// file supplied with the project; two notes there are one beat here. Drums, voices and who has which line are ours.
+const RADETZKY_RUF = [ // up, all of you
+    ['D', 'D5:.25 D5 D5:.5 D5:.25 D5 D5:.5'], ['D Bm', 'F#5:.5 E5 D5:.75 C#5:.25'], ['E7', 'B4:.25 Bb4 B4 C#5 D5:.5 E5'], ['A7', 'A4:.5 R:1 F#4:.25 F4', 'roll2']
+];
+const TRAPP = 'F#4:.4375 G4:.0625 F#4:.25 F4 F#4:.4375 G4:.0625 F#4:.25 F4'; // the hoof that never comes down on the beat
+const RADETZKY = (last = 'D4:.5 D4 D4 D5:.25 C#5') => [ // starts with F#4, F4 on the last half beat of the bar before
+    ['D', TRAPP], ['D A7', 'F#4:.5 E4 D4:.4375 G4:.0625 F#4:.25 F4'], ['D', TRAPP], ['D', 'F#4:.5 B4 A4 A4:.25 F#4'],
+    ['A7', 'G4:.5 B4 A4 A4:.25 E4'], ['D', 'F#4:.5 B4 A4 A4:.25 F#4'], ['A E7', 'E4:.5 C#5 D4 B4'], ['A7', 'C#4:.5 A4:.25 G#4 A4 B4 A4 G4'],
+    ['D', TRAPP], ['D A7', 'F#4:.5 E4 D4:.4375 G4:.0625 F#4:.25 F4'], ['D', TRAPP], ['D', 'F#4:.5 B4 A4 A4:.25 F#4'],
+    ['E7 A7', 'G#4:.5 F#5 E5 G4:.25 E4'], ['D', 'F#4:.5 E5 D5:1'], ['G A7', 'C#5:.75 B4:.25 A4 G4 F#4 E4'], ['D', last, 'clapThree']
+];
+const RADETZKY_FLINK = [ // starts with D5, C#5
+    ['G', 'D5:.4375 E5:.0625 D5:.25 C#5 D5:.4375 E5:.0625 D5:.25 C#5'], ['G', 'D5:.5 G5 B4:.4375 E5:.0625 D5:.25 C#5'],
+    ['D', 'D5:.4375 E5:.0625 D5:.25 C#5 D5:.4375 E5:.0625 D5:.25 C#5'], ['D', 'D5:.5 F#5 A4 R:.25 A5']
+];
+const RADETZKY_STOLZ = [ // chin up; starts with an A5
+    ['D', 'A5:1 G5:.5 R:.25 B5'], ['A7', 'B5:1 A5:.5 F#5:.25 D6'], ['A7', 'C#6:.5 C#6:.25 B5 A5:.5 G5'], ['A7', 'B5:.5 B5:.25 A5 G5:.5 F#5:.25 A5'],
+    ['D', 'A5:1 G5:.5 R:.25 B5'], ['A7', 'B5:1 A5:.5 F#5:.25 D6'], ['F#7 Bm', 'C#6:.5 C#6:.25 Bb5 B5:.5 D6'], ['F#7 Bm', 'C#6:.5 C#6:.25 Bb5 B5:.5 D6']
+];
+const RADETZKY_HUFE = [ // and back into step
+    ['F#7 Bm', 'F#5:.5 F#5:.25 F#5 F#5:.5 F#5:.25 F#5'], ['F#7 Bm', 'F#5:.5 F#5:.25 F#5 F#5:.5 F#5:.25 F#5'], ['A7', 'F#5:.5 R:1 F#4:.25 F4', 'roll2']
 ];
 
 // "Über den Wellen" ("Sobre las olas"), waltz by Juventino Rosas (1868-1894), 1888. Melody and chords as in a MIDI file
@@ -847,6 +884,27 @@ const SONGS = [
             { section: 'VERSE', lead: 'accordion', drums: 'oompahClap', harmony: true, bars: CANCAN_STOLZ },
             { section: 'CHORUS', lead: 'horn', answer: 'whistle', drums: 'chop', bars: CANCAN_TIEF },
             { section: 'CHORUS', lead: 'trumpet', drums: 'galop', harmony: true, bars: CANCAN_KIRRT }
+        ]
+    },
+    {
+        // the morning after, in front of the podium: everybody is asleep (ui/prizegiving/)
+        file: 'data/music/morgenstimmung.json', id: 'morgenstimmung', title: 'Morgenstimmung', loop: false,
+        meter: '6/8', bpm: 84, gain: 1, scale: 'D', chords: 'horn', harmony: 'horn',
+        ym: { bass: 'tri', fills: false, hats: false, pad: false, echo: 0.3 },
+        parts: [{ section: 'CHORUS', lead: 'flute', comping: 'none', drums: 'none', second: MORGEN_HORN, secondInst: 'horn', bars: MORGEN }]
+    },
+    {
+        // everybody marches in, and the village claps
+        file: 'data/music/radetzky.json', id: 'radetzky', title: 'Radetzky-Marsch',
+        meter: '2/4', bpm: 104, gain: 0.73, scale: 'D', chords: 'brass', harmony: 'horn',
+        ym: { bass: 'tri' },
+        parts: [
+            { once: true, lead: 'trumpet', comping: 'final', drums: 'fanfare', harmony: true, bars: RADETZKY_RUF },
+            { section: 'CHORUS', lead: 'trumpet', drums: 'clapAlong', harmony: true, bars: RADETZKY() },
+            { section: 'VERSE', lead: 'flute', drums: 'galop', harmony: true, bars: RADETZKY_FLINK },
+            { section: 'VERSE', lead: 'trumpet', drums: 'galop', harmony: true, bars: RADETZKY_STOLZ },
+            { section: 'VERSE', lead: 'trumpet', comping: 'final', drums: 'fanfare', harmony: true, bars: RADETZKY_HUFE },
+            { section: 'CHORUS', lead: 'whistle', drums: 'oompah', second: RADETZKY().map(([, line]) => line), secondInst: 'accordion', bars: barsUp(RADETZKY('D4:.5 D4 D4 F#4:.25 F4'), 12) }
         ]
     },
     {

@@ -1,5 +1,5 @@
 import { box } from '../../../render/woodwork.js';
-import { GUESTS, drawFolk, idlePose } from '../folk.js';
+import { GUESTS, drawFolk, idlePose } from '../../../shared/fair/folk.js';
 import { lettering } from '../stalls.js';
 import { drawHope } from '../hearts.js';
 import { LANE, drawGoose } from '../things.js';

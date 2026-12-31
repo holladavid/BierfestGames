@@ -6,7 +6,7 @@ import { drawFrontFigure } from '../../../shared/athlete/front.js';
 import { getLook } from '../../../shared/athlete/looks.js';
 import { bubble } from '../../../shared/trickArt.js';
 import { dithered } from '../../../shared/fair/backdrop.js';
-import { drawRunner } from '../folk.js';
+import { drawRunner } from '../../../shared/fair/folk.js';
 import { GROUND, disc, drawBirch, drawPost, lettering } from '../stalls.js';
 import { drawAngelComes, drawThrone } from './heavenView.js';
 import { PANEL, drawPanel } from './panel.js';

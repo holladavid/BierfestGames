@@ -24,6 +24,9 @@ const HEN = {
     ],
     flutters: [
         '...k.....rr..', '..kwk...krrk.', '..kwwk.kwwwk.', 'k.kwwwkwwkwyy', 'wkkwWwkwwwrk.', 'wwkwWWwwwwk..', 'kwwwWWwwwk...', '.kwwwwwwwk...', '..kkwwwkk....', '....kkk......'
+    ],
+    sits: [ // it has been a long night for her as well
+        '.............', '.............', '.............', '.........rr..', 'k.......krrk.', 'wk.....kwwwk.', 'wwkkkkkwkkwyy', 'kwwwWWwwwwrk.', '.kwwWWWwwwk..', '..kkkkkkkk...'
     ]
 };
 const LYING = [...HEN.stands].reverse();

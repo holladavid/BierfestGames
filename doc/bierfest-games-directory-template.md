@@ -55,7 +55,7 @@ bierfest-games/
 │   │   ├── table-four/          # Disziplin: Zuprosten, bis zu vier an einem Tisch mit fünf Gästen (Toast.js = Regeln eines Trinkspruchs, customs.js = was zu jedem der fünf dazugehört, evening.js = wer wen wann ruft, guests.js = die fünf, company.js = was sie miteinander treiben, gossip.js = was sie dazu sagen, fly.js = die Fliege, tricks.js/trickPoses.js/trickViews.js/trickNoises.js = die acht Tricks, table.js/bigVessels.js/scene.js/hud.js = was man sieht)
 │   │   ├── bottle-caps/         # Disziplin: Kronkorkenschnippen, bis zu vier an einem Tisch (Table.js = Physik und Punkte, Finger.js = die Hand, perspective.js/board.js/things.js/cast.js/hand.js = was man sieht, tricks.js/moments.js/acts.js/trickPoses.js/trickViews.js/trickNoises.js = die acht Tricks: Zahlen, Zeitpunkt, Ablauf, Posen, Bilder, Geräusche)
 │   │   ├── can-stab/            # Disziplin: Dosenstechen, Duell hinter dem Zelt (Drinker.js/Patrol.js/Round.js = Regeln, burgl.js = die Gegnerin, yard.js/visitors.js/youth.js/drinkers.js/can.js/hud.js = was man sieht, tricks.js/trickPoses.js/trickViews.js/trickNoises.js = die acht Tricks: Zahlen und Texte, Posen, Bilder, Geräusche)
-│   │   ├── fair-run/            # Das Finale: Volksfestlauf (course.js/Runner.js = Regeln, FairRun.js = Ablauf, scene.js = das ganze Bild aus shared/fair/backdrop.js, rides.js/stalls.js/sights.js/ground.js/things.js/folk.js, hud.js, sounds.js, finish.js = hinter der Ziellinie, tricks.js/trickViews.js/trickNoises.js = die acht Tricks: Zahlen und Texte, Bilder, Geräusche; stations/ = Weizenstand, Dosenwerfen, Würstchen, Lukas, Kettenkarussell und das Klo: Regeln in Wheat/Alley/Grill/Striker/Ride/Loo.js, wo man sich versteckt in spots.js, Nahaufnahmen in *View.js (heavenView.js = das Häusl vom Engel), was draußen zu sehen ist in outside.js)
+│   │   ├── fair-run/            # Das Finale: Volksfestlauf (course.js/Runner.js = Regeln, FairRun.js = Ablauf, scene.js = das ganze Bild aus shared/fair/backdrop.js, rides.js/stalls.js/sights.js/ground.js/things.js, hud.js, sounds.js, finish.js = hinter der Ziellinie, tricks.js/trickViews.js/trickNoises.js = die acht Tricks: Zahlen und Texte, Bilder, Geräusche; stations/ = Weizenstand, Dosenwerfen, Würstchen, Lukas, Kettenkarussell und das Klo: Regeln in Wheat/Alley/Grill/Striker/Ride/Loo.js, wo man sich versteckt in spots.js, Nahaufnahmen in *View.js (heavenView.js = das Häusl vom Engel), was draußen zu sehen ist in outside.js)
 │   │   └── finger-pull/         # Disziplin: Fingerhakeln, das erste Duell (Bout.js = Regeln einer Runde, smith.js = der Schmied, stage.js/pullers.js/crew.js/finale.js = was man sieht, tricks.js/trickPoses.js/effects.js = die acht Tricks)
 │   ├── input/
 │   │   └── UnifiedInput.js      # Tastatur-, Touchscreen-Zweizonen- & HTML5-Gamepad-Mapper
@@ -80,6 +80,7 @@ bierfest-games/
 │   │   ├── promille.js          # Was Alkohol mit Kraft, Ausdauer, Balance und Technik macht
 │   │   ├── inn/                 # Das Wirtshaus: Papier & Bierdeckel, Frau Huber, Wirt & Häusl, Durchsagen, Töne
 │   │   ├── tent/                # Das Festzelt (outside.js = Plane, Himmel und Wiese von draußen): Tisch (frontTable.js), Gäste, Stammgäste (regulars.js), Leben an den Tischen (tableLife.js), erste Reihe von hinten (firstRow.js), das Volk hinten im Dunkeln (farCrowd.js), Zwischenrufe, Bedienung, Blaskapelle, Stimmen (Festzelt.js = Bühne der Disziplinen, morning.js = dasselbe am Vormittag, grandpa.js, cow.js)
+│   │   ├── fair/                # Das Volksfest draußen: Himmel und Berge (backdrop.js), alle von der Seite (folk.js), Tischdecken und Schubkarre (tablecloths.js)
 │   │   ├── judges/              # Die drei Schiedsrichter: im Code gezeichnet, Regie, Sprüche, Töne, ihr Stand im Zelt
 │   │   ├── training/            # Das Training: Karte nach jedem Versuch, Bierdeckel-Bilder, Töne
 │   │   └── tug/                 # Das Tauziehen vor der Jury: Regeln, die beiden Mannschaften, Szene, Töne
@@ -96,7 +97,9 @@ bierfest-games/
 │       ├── behindTheTent.js     # Der Ort dazu: Zeltplane von hinten, Schatten, Kuh, Kiste
 │       ├── wings.js             # Neben der Bühne: das Team, Lautsprecher, der Beste und die Rote Laterne
 │       ├── fairground.js        # Rummel der Siegerehrung: Riesenrad, Kettenkarussell, Bierzelt
-│       ├── ceremonyStage.js     # Schauplatz der Siegerehrung am Morgen danach: Podest, Kapelle, Zuschauer, Waldi
+│       ├── PrizeGiving.js       # Siegerehrung: ein Bild nach dem anderen, Klatschen, „SHORTER, PLEASE“
+│       ├── prizegiving/         # Drehbuch (script.js), der Morgen (meadow.js), der Einzug (parade.js, gaits.js), Applaus (Applause.js, FlyingHats.js), erste Reihe (villagers.js), Töne
+│       ├── ceremonyStage.js     # Schauplatz dazu: Festplatz, Podest, Kapelle, Tisch mit Waldi
 │       ├── GoldenBeer.js        # Die Krüge mit dem flüssigen Gold
 │       ├── fullScreenHelp.js    # Hinweis beim Start & iPhone-Karte „Zum Home-Bildschirm“
 │       ├── LobbyManager.js      # Anmeldung: Figur, Sponsor, Name
@@ -105,7 +108,7 @@ bierfest-games/
 │       ├── inTheBeer.js         # Was im Bier des Titelbilds schwimmt
 │       ├── nameKeyboard.js      # QWERTZ-Bildschirmtastatur: Tasten, Cursor, erlaubte Zeichen
 │       ├── ScoringScreen.js     # Visualisierung der Schiedsrichter-Noten & Animationen
-│       └── VictoryPodium.js     # Siegerehrungs-Ablauf, Flaggen-Hissen & verlangsamtes Audio
+│       └── VictoryPodium.js     # Das Podest: Medaillen, Fahne, lallende Hymne
 ├── doc/                         # Spezifikationen; eine Liste mit einem Satz zu jeder steht in der README
 │   └── releases/                # Release Notes, Pull-Request-Texte, HOWTO-release.md
 ├── tests/                       # Unit-Tests für `node --test`; e2e/ spielt im echten Browser

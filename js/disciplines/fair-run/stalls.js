@@ -4,7 +4,7 @@ import { rgb } from '../../render/palette.js';
 import { plate } from '../../render/plate.js';
 import { box, grain, grainAt } from '../../render/woodwork.js';
 import { dithered } from '../../shared/fair/backdrop.js';
-import { COOK, GUESTS, drawFolk, idlePose } from './folk.js';
+import { COOK, GUESTS, drawFolk, idlePose } from '../../shared/fair/folk.js';
 import { bulb } from './rides.js';
 
 // The stalls along the way. Each is a hut with a lamp in it, somebody who sells something, and on the roof what it

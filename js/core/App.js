@@ -16,7 +16,7 @@ import { drawEventTable, drawOverallTable, writingTime } from '../ui/Standings.j
 import { ANNOUNCEMENTS, playAnnouncement } from '../shared/inn/announcements.js';
 import { playChalk, playDeal } from '../shared/inn/sounds.js';
 import ScoringScreen from '../ui/ScoringScreen.js';
-import VictoryPodium from '../ui/VictoryPodium.js';
+import PrizeGiving from '../ui/PrizeGiving.js';
 import BreakScreen from '../ui/BreakScreen.js';
 import JukeboxScreen from '../ui/JukeboxScreen.js';
 import TitleScreen from '../ui/TitleScreen.js';
@@ -25,7 +25,7 @@ import CheckScreen from '../ui/CheckScreen.js';
 import ProgrammeScreen from '../ui/ProgrammeScreen.js';
 import TrainingScreen from '../ui/TrainingScreen.js';
 import OverlayMenu from '../ui/OverlayMenu.js';
-import { summaryButtons, PODIUM_BUTTONS, hitFooterButton } from '../shared/FooterButtons.js';
+import { summaryButtons, hitFooterButton } from '../shared/FooterButtons.js';
 import Tournament from './Tournament.js';
 import Programme from './Programme.js';
 import Training from './Training.js';
@@ -127,7 +127,7 @@ class App {
         this.input.onCanvasTap = (vx, vy) => {
             if (this.menu.isOpen) return this.menu.handleCanvasTap(vx, vy);
             if (this.stateMachine.currentState === STATES.SUMMARY) return this.handleSummaryTap(vx, vy);
-            if (this.stateMachine.currentState === STATES.PODIUM) return this.handlePodiumTap(vx, vy);
+            if (this.stateMachine.currentState === STATES.PODIUM) return this.prizeGiving.handleCanvasTap(vx, vy);
             if (this.stateMachine.currentState === STATES.BREAK) return this.resumeTimer > 0 || this.breakScreen.handleCanvasTap(vx, vy);
             if (this.stateMachine.currentState === STATES.LOBBY && this.lobby) {
                 return this.lobby.handleCanvasTap(vx, vy);
@@ -313,7 +313,11 @@ class App {
         });
         this.scoringScreen = new ScoringScreen(this.renderer, this.synth, this.input);
         this.breakScreen = new BreakScreen(this.renderer, this.synth, this.musicPlayer);
-        this.podium = new VictoryPodium(this.renderer, this.synth, this.musicPlayer, this.input);
+        this.prizeGiving = new PrizeGiving({
+            renderer: this.renderer, synth: this.synth, musicPlayer: this.musicPlayer, input: this.input,
+            tracks: () => this.musicAssets, cut: () => this.transition.start()
+        });
+        this.podium = this.prizeGiving.podium;
         this.jukebox = new JukeboxScreen(
             this.renderer,
             this.synth,
@@ -509,18 +513,19 @@ class App {
         });
 
         this.stateMachine.registerState(STATES.PODIUM, {
-            onEnter: () => this.podium.start(this.ceremonyResults(), this.tournament.players),
+            onEnter: () => this.prizeGiving.start(this.ceremonyResults(), this.tournament.players, { short: this.tournament.encore }),
             update: (dt, input) => {
-                this.podium.update(dt, input);
-                if (this.podium.exitAction === 'REMATCH') {
-                    this.podium.exitAction = null;
+                const { prizeGiving } = this;
+                prizeGiving.update(dt, input);
+                if (prizeGiving.exitAction === 'REMATCH') {
+                    prizeGiving.exitAction = null;
                     this.confirmRematch();
-                } else if (this.podium.exitAction === 'LOBBY') {
+                } else if (prizeGiving.exitAction === 'LOBBY') {
                     this.endTournament();
                 }
-                if (this.podium.phase === 'CELEBRATE' && this.savedGame.isOpen) this.savedGame.clear(); // everybody has seen it
+                if (prizeGiving.isOver && this.savedGame.isOpen) this.savedGame.clear(); // everybody has seen it
             },
-            render: () => this.podium.render()
+            render: () => this.prizeGiving.render()
         });
 
         this.checkScreen = new CheckScreen(this, { storage: browserStorage() });
@@ -688,7 +693,9 @@ class App {
             landmann: './data/music/landmann.json',
             cancan: './data/music/cancan.json',
             wellen: './data/music/wellen.json',
-            wellen_retour: './data/music/wellen_retour.json'
+            wellen_retour: './data/music/wellen_retour.json',
+            morgenstimmung: './data/music/morgenstimmung.json',
+            radetzky: './data/music/radetzky.json'
         };
 
         await Promise.all(
@@ -748,6 +755,7 @@ class App {
             if (this.stateMachine.currentState === STATES.TRAINING) this.trainingScreen.setHidden(document.hidden);
             if (this.stateMachine.currentState === STATES.PROGRAMME) this.programmeScreen.setHidden(document.hidden);
             if (this.stateMachine.currentState === STATES.CHECK) this.checkScreen.setHidden(document.hidden);
+            if (this.stateMachine.currentState === STATES.PODIUM) this.prizeGiving.setHidden(document.hidden);
             if (this.stateMachine.currentState !== STATES.START_SCREEN) return;
             if (document.hidden) this.musicPlayer.stop();
             else this.playTitleMusic();
@@ -972,14 +980,6 @@ class App {
         return hit === 'rematch' || hit === 'lobby';
     }
 
-    handlePodiumTap(vx, vy) {
-        if (this.podium.actionLock > 0) return true;
-        if (hitFooterButton(PODIUM_BUTTONS, vx, vy) !== 'rematch') return false;
-        this.synth.playSelectSFX();
-        this.confirmRematch();
-        return true;
-    }
-
     renderResumeCountdown() {
         drawGetReady(this.renderer.ctx, Math.ceil(this.resumeTimer / 0.5));
     }
@@ -1022,6 +1022,7 @@ class App {
 
     /** Another go for the same players, promille and all. */
     rematch(whole = false) {
+        if (this.stateMachine.currentState === STATES.PODIUM) this.tournament.encore = true; // the next prize-giving is a short one
         if (whole) this.tournament.restart();
         else this.tournament.startEvent();
         this.startTurn();
@@ -1096,7 +1097,8 @@ class App {
             const next = this.afterStandings === 'NEXT EVENT' ? 'NEXT' : this.afterStandings;
             set('start', { a: 'REMATCH', start: next, b: 'SIGN-UP' }); // canvas tap = continue
         } else if (s === STATES.PODIUM) {
-            set('start', { a: 'REMATCH', start: 'SIGN-UP', b: '—', bDim: true });
+            const { mode, labels } = this.prizeGiving.controls();
+            set(mode, labels);
         } else if (s === STATES.JUKEBOX) {
             set('split', { a: 'PREV', start: '+0.8 BAC', b: 'NEXT' }); 
         }   

@@ -7,7 +7,7 @@ import { DISCIPLINES } from '../../disciplines/registry.js';
  */
 const IDLE = { isPressed: () => false, isJustPressed: () => false, takeTaps: () => ({ left: 0, right: 0 }) };
 const event = (id) => DISCIPLINES.find((discipline) => discipline.id === id);
-const LOOKS = ['resi', 'korbi', 'mitzi', 'girgl'];
+const LOOKS = ['resi', 'korbi', 'mitzi', 'girgl', 'sepp', 'vroni', 'hias', 'traudl'];
 
 function guests(app, many) {
     return LOOKS.slice(0, many).map((look, i) => ({
@@ -66,9 +66,9 @@ export const SCENES = [
     {
         id: 'podium', name: 'THE PRIZE-GIVING', seconds: 8, says: 'AND WHO PAYS FOR THE FIREWORKS?',
         open(app) {
-            const players = guests(app, 3);
-            app.podium.start(players.map(({ id, name, sponsor, look }, i) => ({ player_id: id, player_name: name, sponsor, look, calculated_score: 9 - i })), players);
-            return { update: (dt) => app.podium.update(dt, IDLE), render: () => app.podium.render(), close() {} };
+            const players = guests(app, 8);
+            app.prizeGiving.start(players.map(({ id, name, sponsor, look }, i) => ({ player_id: id, player_name: name, sponsor, look, calculated_score: 9 - i })), players, { short: true });
+            return { update: (dt) => app.prizeGiving.update(dt, IDLE), render: () => app.prizeGiving.render(), close() {} };
         }
     }
 ];

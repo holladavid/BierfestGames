@@ -43,6 +43,7 @@ export default class Tournament {
         this.waiting = [];   // who of this turn has not been behind the tent yet
         this.ropeExplained = false;
         this.juries = 0;     // how often the three have been seen this evening
+        this.encore = false; // a rematch: the same people once more, and they know how it goes
     }
 
     /** Where they have left off: `state` is what SavedGame.js has read. */
@@ -58,6 +59,7 @@ export default class Tournament {
         this.events = [...events];
         this.ropeExplained = false;
         this.juries = 0;
+        this.encore = false;
         this.restart();
     }
 

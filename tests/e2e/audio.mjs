@@ -38,6 +38,8 @@ const tracks = [
     'data/music/cancan.json',
     'data/music/wellen.json',
     'data/music/wellen_retour.json',
+    'data/music/morgenstimmung.json',
+    'data/music/radetzky.json',
     ...sponsors.map((sponsor) => sponsor.anthem_file.replace(/^\.\//, ''))
 ];
 
@@ -56,6 +58,7 @@ async function measure([files, fading]) {
     const pull = await import('/js/disciplines/finger-pull/sounds.js');
     const caps = await import('/js/disciplines/bottle-caps/sounds.js');
     const four = await import('/js/disciplines/table-four/sounds.js');
+    const prizes = await import('/js/ui/prizegiving/sounds.js');
     const helps = await import('/js/disciplines/table-four/trickNoises.js');
     const { GUESTS } = await import('/js/disciplines/table-four/guests.js');
     const favours = await import('/js/disciplines/bottle-caps/trickNoises.js');
@@ -294,6 +297,10 @@ async function measure([files, fading]) {
         'run: a station, slower': (s) => race.playSplit(s, false),
         ...Object.fromEntries(Object.entries(stops).filter(([name]) => !['playTrickle', 'playComes', 'playScold', 'playRelief'].includes(name)).map(([name, play]) => [`stop ${name.slice(4).toLowerCase()}`, (s) => play(s)])),
         ...Object.fromEntries(['geraniums', 'tuba', 'bulldog', 'drum'].flatMap((place) => [['Trickle', 3], ['Comes'], ['Scold'], ['Relief']].map(([name, n]) => [`${place} ${name.toLowerCase()}`, (s) => stops[`play${name}`](s, place, n)]))),
+        // the prize-giving
+        ...Object.fromEntries(['Birds', 'Crow', 'Keg', 'Cloths', 'Hands', 'Hats', 'Name'].map((name) => [`prizes ${name.toLowerCase()}`, (s) => prizes[`play${name}`](s)])),
+        'prizes: two or three clap': (s) => prizes.playRow(s, 0.1),
+        'prizes: all of them clap': (s) => prizes.playRow(s, 1),
         // before a turn: what each of the sixteen does, and the hand from close up
         ...Object.fromEntries(Object.entries({ ...RITUALS, smith: ritualOf({ id: 'smith' }), burgl: ritualOf({ id: 'burgl' }) }).flatMap(([id, { cues }]) => cues.map(([at, play]) => [`${id} at ${at.toFixed(2)}`, play]))),
         // behind the tent: what each of them drinks

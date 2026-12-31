@@ -178,7 +178,7 @@ test('whatever is no tab is none, and nobody gets to see an error', () => {
     const broken = ['', '{', 'null', '7', '"x"', '[]', '{}', good.slice(0, -20)];
     const spoil = (change) => { const note = JSON.parse(good); change(note); broken.push(JSON.stringify(note)); };
     for (const key of Object.keys(JSON.parse(good))) {
-        if (['juries', 'ropeExplained', 'memory'].includes(key)) continue; // it goes without
+        if (['juries', 'ropeExplained', 'encore', 'memory'].includes(key)) continue; // it goes without
         spoil((note) => { delete note[key]; });
         spoil((note) => { note[key] = 'x'; });
         if (key !== 'at') spoil((note) => { note[key] = -1; });

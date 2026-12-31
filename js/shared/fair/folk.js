@@ -1,7 +1,7 @@
-import { GRANDPA_LOOK, WAITRESS_LOOK, getLook, man, woman } from '../../shared/athlete/looks.js';
-import { CELL } from '../../shared/athlete/pixels.js';
-import { athleteSheet } from '../../shared/athlete/sheet.js';
-import { arm, describe, drawPose, stein } from '../../shared/athlete/sideSheet.js';
+import { GRANDPA_LOOK, WAITRESS_LOOK, getLook, man, woman } from '../athlete/looks.js';
+import { CELL } from '../athlete/pixels.js';
+import { athleteSheet } from '../athlete/sheet.js';
+import { arm, describe, drawPose, stein } from '../athlete/sideSheet.js';
 
 // Everybody at the fair from the side: whoever runs, and whoever stands in the way or beside it. The same bodies
 // as in the opening, with poses for an evening like this. Feet at the bottom of the cell, all look to the right.
@@ -122,11 +122,14 @@ function drawSprite(ctx, look, kind, pose, x, y, { flip = false, shown = CELL } 
     ctx.restore();
 }
 
+/** px that somebody lies higher than others: he lies on his chair. */
+export const LIES_HIGHER = { sepp: 10 };
+
 /** Where the middle of the face is in a pose of the runner, from the middle of the feet. */
 export const faceOf = (pose) => { if (!RUNNER[pose]) return { x: 1, y: -29 }; const [cx, oy, lean = 0] = RUNNER[pose].at; return RUNNER[pose].turned ? { x: 47 - 18 - FOOT.x, y: -8 } : { x: cx + lean - FOOT.x, y: 18 + oy - FOOT.y }; };
 
-/** A contestant; (x, y) is the middle of the feet. Whoever has a mallet in their hands comes from the sheet of the opening. */
-export const drawRunner = (ctx, lookId, pose, x, y, o) => drawSprite(ctx, getLook(lookId), RUNNER[pose] ? 'runner' : 'mallet', pose, x, y, o);
+/** A contestant, in the poses of a runner or of any guest; (x, y) is the middle of the feet. Whoever has a mallet in their hands comes from the sheet of the opening. */
+export const drawRunner = (ctx, lookId, pose, x, y, o) => drawSprite(ctx, getLook(lookId), RUNNER[pose] ? 'runner' : FOLK[pose] ? 'folk' : 'mallet', pose, x, y, o);
 /** Somebody from the village; `shown`: so many rows from the hat downwards, for whoever stands behind a counter. */
 export const drawFolk = (ctx, look, pose, x, y, o) => drawSprite(ctx, look, 'folk', pose, x, y, o);
 

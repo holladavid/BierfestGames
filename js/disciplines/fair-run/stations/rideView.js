@@ -7,7 +7,7 @@ import { drawFrontFigure } from '../../../shared/athlete/front.js';
 import { getLook } from '../../../shared/athlete/looks.js';
 import { bubble, nightcap, note, snoreBubble } from '../../../shared/trickArt.js';
 import { dithered } from '../../../shared/fair/backdrop.js';
-import { GUESTS } from '../folk.js';
+import { GUESTS } from '../../../shared/fair/folk.js';
 import { disc, lettering, line } from '../stalls.js';
 import { BACK, BAR, GULP, LOOK, SHOWN, STOPS, TOWERS, SURGES } from './Ride.js';
 import { PANEL, ball, drawPanel } from './panel.js';

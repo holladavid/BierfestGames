@@ -8,7 +8,7 @@ import { scoreOf } from '../js/disciplines/fair-run/FairRun.js';
 import Runner, { CROSSED, DOES, MISHAPS, PRESSES, WORTH } from '../js/disciplines/fair-run/Runner.js';
 import { KINDS, LONG, RUNS, SHORT, TROTS, blocks, dice, roundOf, waitFor } from '../js/disciplines/fair-run/course.js';
 import { drawFar, drawSky } from '../js/shared/fair/backdrop.js';
-import { GUESTS, POSES, drawFolk, drawRunner, faceOf } from '../js/disciplines/fair-run/folk.js';
+import { GUESTS, POSES, drawFolk, drawRunner, faceOf } from '../js/shared/fair/folk.js';
 import { wordsFor } from '../js/disciplines/fair-run/hud.js';
 import fairRun from '../js/disciplines/fair-run/index.js';
 import { drawRides } from '../js/disciplines/fair-run/rides.js';

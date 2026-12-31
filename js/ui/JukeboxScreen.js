@@ -30,7 +30,9 @@ const BONUS_TRACKS = [
     ['landmann', 'FRÖHLICHER LANDMANN', 'CAN STAB'],
     ['cancan', 'CAN-CAN', 'THE FAIR RUN'],
     ['wellen', 'ÜBER DEN WELLEN', 'THE CHAIROPLANE'],
-    ['wellen_retour', 'NELLEW NED REBÜ', 'REVERSE GEAR']
+    ['wellen_retour', 'NELLEW NED REBÜ', 'REVERSE GEAR'],
+    ['morgenstimmung', 'MORGENSTIMMUNG', 'THE MORNING AFTER'],
+    ['radetzky', 'RADETZKYMARSCH', 'THE PRIZE-GIVING']
 ];
 
 const SFX_PADS = [

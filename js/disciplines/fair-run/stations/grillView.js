@@ -1,7 +1,7 @@
 import { box } from '../../../render/woodwork.js';
 import { drawFrontFigure } from '../../../shared/athlete/front.js';
 import { getLook } from '../../../shared/athlete/looks.js';
-import { COOK } from '../folk.js';
+import { COOK } from '../../../shared/fair/folk.js';
 import { lettering } from '../stalls.js';
 import { TRICKS } from '../tricks.js';
 import { HOT } from './Grill.js';

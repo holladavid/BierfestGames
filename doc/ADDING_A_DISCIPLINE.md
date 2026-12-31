@@ -11,7 +11,7 @@ only has to implement the game itself. Everything around it already exists:
 | Pause menu, skip and abort, "get ready" after a pause | `App` |
 | The player's chosen figure: on the rules card, in the tables, above the judges, on the podium | `shared/athlete/` |
 | Promille bookkeeping, turn order, ranking | `Tournament` |
-| Judges panel, event table, overall table, podium | `ScoringScreen`, `Standings`, `VictoryPodium` |
+| Judges panel, event table, overall table, podium | `ScoringScreen`, `Standings`, `PrizeGiving`, `VictoryPodium` |
 
 The smallest complete example is `tests/fixtures/tap-sprint.js`. The full ones are
 `js/disciplines/chug-siphon/` (rhythm, one button after the other) and

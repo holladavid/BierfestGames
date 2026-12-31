@@ -1,6 +1,7 @@
 /**
  * The place of the medal ceremony: the fairground on the morning after, the podium, the bandstand with the
- * table of golden beer, and the people in front. VictoryPodium.js decides what happens there.
+ * table of golden beer. The people in front are in prizegiving/villagers.js; PrizeGiving.js and VictoryPodium.js decide what
+ * happens there.
  */
 import { rgb } from '../render/palette.js';
 import { painted, paintedWide } from '../render/painted.js';
@@ -9,9 +10,7 @@ import { STAGE, view } from '../render/view.js';
 import { drawText } from '../render/PixelFont.js';
 import { drawFar, drawSky } from '../shared/fair/backdrop.js';
 import { drawWaldi } from '../shared/Waldi.js';
-import { drawTheHen } from '../shared/tent/tableLife.js';
 import { boxOn, stageFloor, tableCloth } from '../shared/tent/scenery.js';
-import { stamp } from '../shared/tent/pixelMaps.js';
 import { drawBeerTent, drawFerrisWheel, drawSwings } from './fairground.js';
 import { TABLE } from './GoldenBeer.js';
 import { placesFor } from './wings.js';
@@ -67,10 +66,12 @@ function drawLights(ctx, time) {
     }
 }
 
-export function drawFairground(ctx, time) {
+/** `lawn`: what grows on the meadow, painted before anything stands on it. */
+export function drawFairground(ctx, time, lawn = null) {
     drawSky(ctx, { ...MORNING, time });
     drawFar(ctx, { ...MORNING, time });
     meadow(ctx, HORIZON);
+    lawn?.();
     ctx.fillStyle = rgb([2, 1, 3]); // the string of lights
     for (let x = view.left; x < MAST.x; x++) ctx.fillRect(x, sag(x), 1, 1);
     drawFerrisWheel(ctx, SPOTS[0].x, HORIZON + 8, time);
@@ -193,35 +194,4 @@ export function drawMast(ctx) {
     box('#000000', -3, top - 1, 8, 7);
     box(rgb([7, 6, 1]), -2, top, 6, 5);
     box('#FFFFFF', -1, top + 1, 2, 2);
-}
-
-// --- In front ------------------------------------------------------------------------
-
-const HEADS = [ // from behind: with a hat, with a bun, with short hair, with braids
-    ['....tt....', '...tttt...', '..TTTTTT..', '.tttttttt.', '..hhhhhh..', '..hhhhhh..', '...ffff...', '.ssssssss.', 'ssssssssss', 'ssssssssss', 'ssssssssss'],
-    ['....hh....', '...hhhh...', '...hhhh...', '..hhhhhh..', '..hhhhhh..', '..hhhhhh..', '...ffff...', '.wwwwwwww.', 'wwssssssww', 'wwssssssww', 'wwssssssww'],
-    ['..........', '...hhhh...', '..hhhhhh..', '..hhhhhh..', '..hhhhhh..', '..fhhhhf..', '...ffff...', '.ssssssss.', 'ssssssssss', 'ssssssssss', 'ssssssssss'],
-    ['..........', '...hhhh...', '..hhhhhh..', '..hhhhhh..', '..hhhhhh..', '.hhhhhhhh.', '.h.ffff.h.', '.hwwwwwwh.', 'whssssssh.', 'wwssssssww', 'wwssssssww']
-];
-const RAISED = ['www..', 'yyyww', 'yyy.w', 'yyyww', '.ff..', '.ss..', '.ss..', 'sss..', 'ss...'];
-const PEOPLE = [ // hair, shirt, hat and its ribbon
-    [[2, 1, 0], [1, 1, 3], [0, 2, 1], [4, 0, 1]], [[4, 3, 0], [3, 0, 1]], [[1, 0, 0], [0, 2, 1]], [[6, 4, 0], [2, 1, 3]], [[3, 3, 3], [2, 1, 0], [1, 1, 2], [4, 3, 0]],
-    [[1, 1, 1], [0, 2, 3]], [[3, 2, 1], [3, 2, 1]], [[4, 2, 0], [1, 2, 1]], [[2, 1, 0], [3, 1, 1], [2, 1, 0], [1, 3, 1]]
-].map(([h, s, t = [1, 1, 1], T = [2, 2, 2]]) => Object.fromEntries(Object.entries({ h, s, t, T, f: [5, 3, 2], w: [5, 5, 6], y: [7, 5, 0] }).map(([key, colour]) => [key, rgb(colour.map((c) => ('hstT'.includes(key) && c ? Math.min(7, c + 1) : c)))])));
-
-const HEN_ON = 15;              // whose head: between the podium and the beer
-
-/** The first row. `party`: they hop on the beat, and some have a mug to raise. */
-export function drawOnlookers(ctx, beat, party) {
-    const step = 13;
-    for (let n = Math.ceil((view.left - 2) / step); n * step + 12 <= view.right + 2; n++) {
-        const who = ((n * 5) % 36 + 36) % 36;
-        const up = party ? (Math.floor(beat) + n) % 2 : 0;
-        const x = n * step + (n === HEN_ON ? 4 : 1);
-        const y = 168 + (who % 3) - up;
-        const colours = PEOPLE[who % PEOPLE.length];
-        if (party && who % 4 === 1 && (x < 6 || x > 200)) stamp(ctx, RAISED, x + 9, y - 2 - up, colours);
-        stamp(ctx, HEADS[who % 4], x, y, colours);
-        if (n === HEN_ON) drawTheHen(ctx, x + 5, y + 1, { kind: party && up ? 'flutters' : 'stands', left: true }); // the best seat there is
-    }
 }

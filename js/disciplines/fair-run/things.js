@@ -11,7 +11,7 @@ import { drawTheHen } from '../../shared/tent/tableLife.js';
 import { drawWaldi } from '../../shared/Waldi.js';
 import { drawTractor } from '../can-stab/yard.js';
 import { KINDS } from './course.js';
-import { BAND, GRANDPA_LOOK, GUESTS, LOWER, WAITRESS_LOOK, drawFolk } from './folk.js';
+import { BAND, GRANDPA_LOOK, GUESTS, LOWER, WAITRESS_LOOK, drawFolk } from '../../shared/fair/folk.js';
 import { disc, lettering, line } from './stalls.js';
 
 // What is in the way, seen from the side. LANE is where one runs; what moves comes from the stalls (BACK) and goes

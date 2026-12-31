@@ -1123,11 +1123,8 @@ async function landscapeTournament(browser, base) {
     await tapCanvas(page, 40, 100);
     await inState(page, 'PODIUM');
     assert.equal(await page.evaluate(() => window.app.tournament.finishedEvents), 7);
-    log('seven events, the overall table and the ceremony');
-    await sleep(1500);
-    await shot(page, '13_podium_hoist');
-    await sleep(4500);
-    await shot(page, '14_podium_party');
+    log('seven events and the overall table');
+    await watchPrizeGiving(page, { shots: true, battery: true });
 
     // Rematch only through its button, and only after a yes
     await tapCanvas(page, 50, 189);
@@ -1136,9 +1133,11 @@ async function landscapeTournament(browser, base) {
     await shot(page, '15_rematch_question');
     await tapStart(page); // CANCEL is preselected
     assert.equal(await state(page), 'PODIUM');
-    await tapCanvas(page, 40, 100);
+    await tapCanvas(page, 40, 100); // somebody is still clapping
+    assert.equal(await state(page), 'PODIUM');
+    await tapCanvas(page, 160, 189);
     await inState(page, 'LOBBY');
-    log('rematch asks first; a tap leaves the ceremony for the lobby');
+    log('rematch asks first; only SIGN-UP leaves the ceremony for the lobby');
 
     // New tournament: a short feast this time, sober again, and nobody has to read everything; skip one player, then abort
     await sleep(500);
@@ -1194,6 +1193,68 @@ const tabOf = (page) => page.evaluate(() => {
     if (note) delete note.at;
     return JSON.stringify(note);
 });
+
+/** SHORTER, PLEASE: with the thumb, wherever the sign is on this screen. */
+async function tapShorter(page) {
+    const { left, width, wing } = await pictureOf(page);
+    const edge = await page.evaluate(async () => (await import(new URL('js/render/view.js', document.baseURI).href)).view.edge);
+    assert.equal(left + width, 320 + wing);
+    await tapCanvas(page, 320 + wing - Math.max(6, edge) - 38, 191);
+}
+
+/**
+ * The whole prize-giving, until there are signs to leave it: the morning, the entrance, the podium. Taps in the picture are
+ * applause. `hurry`: from point to point; `battery`: in the middle of it the phone goes off.
+ */
+async function watchPrizeGiving(page, { shots = false, hurry = false, battery = false } = {}) {
+    const look = async (name) => { if (shots) await shot(page, name); };
+    const show = (what, timeout = 30000) => page.waitForFunction(new Function(`const c = window.app.prizeGiving; return ${what};`), null, { timeout });
+    const field = (name) => page.evaluate((f) => new Function('c', `return c.${f};`)(window.app.prizeGiving), name);
+    await show("c.picture === 'morning' && c.time > 1");
+    for (let i = 0; i < 3; i++) await tapCanvas(page, 60 + i * 90, 100);
+    assert.deepEqual([await field('applause.taps'), await field('picture'), await state(page)], [3, 'morning', 'PODIUM'], 'a tap is applause');
+    if (hurry) {
+        for (const picture of ['morning', 'entrance']) {
+            for (let i = 0; i < 2; i++) {
+                await show(`c.picture !== '${picture}' || c.lock <= 0`);
+                if (await field('picture') === picture) await tapShorter(page);
+            }
+        }
+        await show("c.picture === 'podium' && c.lock <= 0");
+        await tapShorter(page);
+        await show('c.isOver && c.podium.actionLock <= 0', 3000);
+        log('the prize-giving, for people in a hurry');
+        return;
+    }
+    await show('c.time > 3.3');
+    await look('13_morning_hen');
+    await show('c.time > 5.5');
+    await look('13a_morning_hat');
+    await show("c.time > 7.8 || c.picture !== 'morning'");
+    await look('13b_morning_keg');
+    await show("c.picture === 'entrance' && c.time > 5");
+    await look('13c_entrance');
+    if (battery) {
+        await emptyBattery(page, '13d');
+        await show("c.picture === 'morning' && c.lock <= 0"); // from the beginning: nobody shall miss it
+        await tapShorter(page);
+        await show("c.picture === 'entrance' && c.time > 5");
+    }
+    for (let i = 0; i < 30 && !await field('applause.hats'); i++) await tapCanvas(page, 100 + (i % 2) * 120, 90);
+    assert.ok(await field('applause.hats') > 0, 'the hats have not flown');
+    await look('13e_hats');
+    await show("c.picture === 'entrance' && c.time > c.plan.arrives.at(-1) + 1");
+    await look('13f_all_there');
+    await show("c.picture === 'podium' && c.time > 2.6");
+    await look('13g_podium_hoist');
+    assert.notEqual(await tabOf(page), 'null', 'the tab is torn up before everybody has seen it');
+    await show('c.isOver && c.podium.actionLock <= 0');
+    await sleep(700);
+    await look('14_podium_party');
+    assert.equal(await tabOf(page), 'null');
+    assert.equal(await page.evaluate(() => window.app.musicPlayer.isPlaying), true);
+    log('the prize-giving: the morning after, everybody marches in, the podium');
+}
 
 /** In the middle of the tournament the battery is empty: the page is gone. It comes back, and everything is where it was. */
 async function emptyBattery(page, name) {
@@ -1466,7 +1527,7 @@ async function twoEvents(browser, base) {
     await inState(page, 'PODIUM');
     // the figures chosen in the lobby reach the ceremony of the overall ranking
     assert.deepEqual(await page.evaluate(() => window.app.ceremonyResults().map((r) => r.look)), ['xaver', 'vroni']);
-    await sleep(6000);
+    await watchPrizeGiving(page, { hurry: true });
     await shot(page, '45_overall_ceremony');
     await tapCanvas(page, 50, 189); // rematch
     await page.waitForFunction(() => window.app.menu.isOpen);

@@ -77,7 +77,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
   | Jukebox | Loudspeakers that move with treble, middle and bass | `ui/wings.js` |
   | Events, judging | Tables, guests, more of the first row, hearts and pretzels | `shared/tent/Festzelt.js`, `firstRow.js`, `hangings.js` |
   | Tables | The best on a beer crate, the last with the red lantern | `ui/wings.js` |
-  | Ceremony | The fairground in the morning: swing carousel, a beer tent, more lights and onlookers | `ui/fairground.js`, `ui/ceremonyStage.js` |
+  | Prize-giving | The fairground in the morning: swing carousel, a beer tent, more lights, one of the fire brigade beside his barrow, and the country youth at both ends of the first row | `ui/fairground.js`, `ui/ceremonyStage.js`, `ui/prizegiving/` |
 * Turning the phone or resizing the window takes effect at once.
 * Nobody and nothing in the wings may be cut in two by the edge: `neighbours()` in `Festzelt.js` seats only as many guests as fit whole, and `placesFor(width)` in `ui/wings.js` gives a place only to what fits.
 * On a monitor the barrels stay near the stage, because there they are signals and not buttons.
@@ -135,7 +135,8 @@ All physical input devices map onto four virtual actions with edge detection (`i
 | **`JUDGES_SCORING` (two or more players, cards going up)** | `'many'` | **`CHEER`** | *(hidden)* | **`BOO`** | Left half = pull for the contestant, right half = against; after a duel each half is for one of the two and carries the name. Every finger counts. `Space` shows all scores at once |
 | **`JUDGES_SCORING` (alone, or the total is up)** | `'start'` | *(hidden)* | **`REVEAL` / `NEXT`** | *(hidden)* | Fast-forwards reveal / continues |
 | **`SUMMARY`** | `'start'` | **`REMATCH`** | **`PODIUM`** (with several events also `TOTALS` / `NEXT`) | **`SIGN-UP`** | `REMATCH` / `SIGN-UP` buttons in the picture; anywhere else continues |
-| **`PODIUM`** | `'start'` | **`REMATCH`** | **`SIGN-UP`** | *(hidden)* | `REMATCH` button in the picture; anywhere else returns to the sign-up desk |
+| **`PODIUM`** (until the flag is up) | `'many'` | **`CLAP`** | **`SHORTER`** | **`CLAP`** | Every tap is applause; only `SHORTER, PLEASE` goes on, first to the point of the picture, then to the next one |
+| **`PODIUM`** (flag up) | `'start'` | **`REMATCH`** | **`SIGN-UP`** | *(hidden)* | The two signs, for a second after they have appeared not even those; anywhere else is still applause |
 | **Menu / Question open** | `'start'` | **`<`** | **`OK`** | **`>`** | Tap a choice; taps elsewhere are ignored |
 
 ### Pause, Skip, Abort, Rematch

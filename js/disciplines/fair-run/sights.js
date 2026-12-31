@@ -7,7 +7,7 @@ import { SMITH_LOOK } from '../../shared/athlete/looks.js';
 import { FRONT, drawCowFront } from '../../shared/tent/cow.js';
 import { drawTractor } from '../can-stab/yard.js';
 import { dithered } from '../../shared/fair/backdrop.js';
-import { BRIGADE, GUESTS, drawFolk, idlePose } from './folk.js';
+import { BRIGADE, GUESTS, drawFolk, idlePose } from '../../shared/fair/folk.js';
 import { bulb } from './rides.js';
 import { GROUND, disc, drawFence, drawSmoke, lettering, line } from './stalls.js';
 

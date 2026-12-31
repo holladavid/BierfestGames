@@ -81,6 +81,7 @@ Then by hand what a script cannot judge (sound, real phones), via VS Code Live S
 - [ ] **Jury:** The rope moves for several fingers at once, and nobody skips the total by hammering.
 - [ ] **Behind the Tent:** The drink fits the figure, the slate tells the truth about the next event, one tap leads on.
 - [ ] **Standings & Podium:** Columns aligned, `B` returns to Lobby from Standings, `REMATCH` asks first, a tap elsewhere continues.
+- [ ] **Prize-Giving:** Everybody who has played marches in, tapping claps (several fingers at once), nothing ends by tapping, `SHORTER, PLEASE` does; the keg rings when the flute stops. After a rematch the short version.
 - [ ] **Pause:** `Esc` / `P` / `PAUSE` stops the clock; resume counts in; skip and abort ask first.
 - [ ] **Desktop Mouse:** Left-clicks work on menus, lobby & gameplay **without** showing `#mobile-controls`.
 - [ ] **Mobile Touch (Portrait + Landscape):** Check button labels, nothing important behind thumbs or camera, the rotate notice, full screen, native name keyboard (no iOS auto-zoom), and WebAudio unlock on first tap.
