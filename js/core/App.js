@@ -34,17 +34,21 @@ import Programme from './Programme.js';
 import Training from './Training.js';
 import Records from './Records.js';
 import Keepsake from './Keepsake.js';
+import Cellar from './Cellar.js';
 import SavedGame from './SavedGame.js';
 import { reportError } from './ErrorBanner.js';
 import { drawText } from '../render/PixelFont.js';
 import Transition from '../render/Transition.js';
 import { view } from '../render/view.js';
-import FullScreen from './FullScreen.js';
+import FullScreen, { isInstalled } from './FullScreen.js';
 import FullScreenButton from '../ui/FullScreenButton.js';
 import { drawFullScreenTip, homeScreenCard } from '../ui/fullScreenHelp.js';
 
 /** On the start screen, at the lower right: the way to the man from the testing office. */
 const OFFICE = { x: 234, y: 178, w: 78, h: 14 };
+
+/** In sessionStorage: this window has been opened again for a new edition. */
+const TAPPED = 'bierfest-games.tapped';
 
 /** What is to be heard from the little house while the game is paused. */
 const FROM_THE_HOUSE = ['OCCUPIED!', 'NO PAPER!!', 'WHO TOOK THE LIGHT?', 'IS IT MY TURN?', 'THERE IS A GOOSE IN HERE!'];
@@ -102,6 +106,7 @@ class App {
         this.keepsake = new Keepsake(browserStorage());
         this.savedGame = new SavedGame({ storage: browserStorage(), disciplines: DISCIPLINES, sponsors: () => this.sponsors });
         this.tab = null;         // what the title screen says of it: SavedGame.peek()
+        this.cellar = new Cellar({ onFresh: () => this.tapFresh() }); // so that nobody needs a network
         this.menu = new OverlayMenu(this.renderer, this.synth, this.input);
         this.resumeTimer = 0; // short "get ready" after closing the pause menu
 
@@ -207,16 +212,17 @@ class App {
                     { label: 'BEER', state: 'COLD', done: progress >= 0.5 && !this.sendAgain, not: 'STILL IN TOWN' },
                     { label: 'BRASS BAND', state: 'NEARLY IN TUNE', done: progress >= 1 },
                     { label: '3 JUDGES', state: 'BRIBED', done: this.sponsors.length > 0, not: 'NOBODY PAYS THEM' },
-                    ...(this.tab ? [{ label: 'YOUR TAB', state: 'STILL OPEN', done: true }] : [])
+                    ...(this.tab ? [{ label: 'YOUR TAB', state: 'STILL OPEN', done: true }] : []),
+                    ...(this.cellar.says ? [{ label: 'THE CELLAR', state: this.cellar.says, done: this.cellar.state === 'full', so: this.cellar.says }] : [])
                 ];
                 checks.forEach((chk, i) => {
-                    const y = 70 + i * 9;
+                    const y = 66 + i * 8;
                     ctx.fillStyle = '#AAAAAA';
                     drawText(ctx, chk.label, 52, y);
                     const missing = !chk.done && this.sendAgain;
-                    ctx.fillStyle = chk.done ? green : missing ? red : amber;
+                    ctx.fillStyle = chk.done ? green : missing && chk.not ? red : amber;
                     ctx.textAlign = 'right';
-                    drawText(ctx, chk.done ? chk.state : missing ? chk.not : '...', 268, y);
+                    drawText(ctx, chk.done ? chk.state : missing && chk.not ? chk.not : chk.so ?? '...', 268, y);
                     ctx.textAlign = 'left';
                 });
 
@@ -551,6 +557,21 @@ class App {
         this.tab = this.savedGame.peek();
         this.isLoaded = true;
         this.loadedAt = performance.now();
+        this.cellar.open();
+        if (isInstalled(window)) navigator.storage?.persist?.().catch(() => {}); // on the home screen: please do not tidy up
+    }
+
+    /** A new edition is in the cellar. Whoever has not begun yet gets it at once, everybody else at the next start. */
+    tapFresh() {
+        this.title.announce('A FRESH BARREL HAS COME IN. IT WILL BE TAPPED THE NEXT TIME THE GAME STARTS.');
+        if (this.stateMachine.currentState !== STATES.BOOT) return;
+        try {
+            if (window.sessionStorage.getItem(TAPPED)) return; // once is enough, even if the server cannot make up its mind
+            window.sessionStorage.setItem(TAPPED, '1');
+        } catch (_) {
+            return;
+        }
+        window.location.reload();
     }
 
     /** A tap on the small print of the start screen. False for everywhere else: that means START. */

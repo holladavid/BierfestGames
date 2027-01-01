@@ -29,8 +29,18 @@ The system uses a highly modular **Three-Tier Architecture** implemented entirel
        |                      DATA LAYER                       |
        |  - data/sponsors.json, data/music/*.json                |
        |  - Records, Training, SavedGame, Programme (Browser)   |
+       |  - The cellar: sw.js, every file for a night offline  |
        +-------------------------------------------------------+
 ```
+
+### Ohne Netz: der Keller (`sw.js`, `js/core/Cellar.js`)
+
+Ein Service Worker hält alle Dateien bereit. Vier Entscheidungen, die man dem Code nicht ansieht:
+
+1.  **Nur veröffentlicht, nie beim Arbeiten.** Die Liste der Dateien schreibt erst `tools/collect_site.mjs` in die Datei. Ohne Liste löst sich der Keller auf, auch ein alter an derselben Adresse. Darum zeigt ein Neuladen beim Entwickeln immer den letzten Stand.
+2.  **Eine Seite, eine Ausgabe.** Alles kommt aus dem Keller, sobald er voll ist, und zwar aus derselben Ausgabe. Eine neue übernimmt erst, wenn sie vollständig ist und das Spiel fertig geladen hat; dann gilt sie ab dem nächsten Start. Wer noch auf dem Startbildschirm steht, bekommt sie sofort, höchstens einmal je Fenster.
+3.  **Jede Datei wird gewogen.** Der Browser vergleicht die Prüfsumme (`integrity`). Die Anmeldeseite eines Hotels oder ein halb erneuerter Server kommt nicht hinunter.
+4.  **Die Prüfsumme steht auf dem Etikett.** Eine neue Ausgabe holt nur, was sich geändert hat, und eine abgebrochene Leitung macht dort weiter, wo sie war.
 
 ### Querverweise auf Detail-Spezifikationen
 *   **Marken & Sound:** Siehe [bierfest-games-sponsors-audio.md](bierfest-games-sponsors-audio.md) für Detailangaben zu Sponsorendaten und der Audio-Engine.

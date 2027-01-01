@@ -15,6 +15,7 @@ bierfest-games/
 │   └── workflows/
 │       ├── ci.yml               # Bei jedem Push: Lint, alle Unit-Tests, Bildschirme und Lautstärke (wenige Minuten)
 │       ├── evening.yml          # Vor einem Release oder auf Wunsch: der ganze Abend mit acht Spielern (50 Minuten)
+│       ├── browsers.yml         # Vor einem Release oder auf Wunsch: ein Rundgang in Firefox und WebKit (Safari)
 │       └── pages.yml            # Bei jedem Push auf main: das Spiel auf GitHub Pages
 ├── .husky/                      # Git-Hooks (z.B. pre-commit zur Prüfung von Commit-Messages)
 │   ├── _/
@@ -44,6 +45,7 @@ bierfest-games/
 │   │   ├── AssetLoader.js       # Lädt die Bilder
 │   │   ├── GameLoop.js          # Ein Schritt und ein Bild je Bild des Bildschirms
 │   │   ├── Meter.js             # Wie gut ein Gerät mitkommt: Bilder je Sekunde, Arbeit je Bild, Note
+│   │   ├── Cellar.js            # Fragt nach dem Keller (sw.js): Ist alles da, gibt es eine neue Fassung?
 │   │   ├── FullScreen.js        # Vollbild: was der Browser kann, hinein, hinaus, Querformat
 │   │   ├── Programme.js         # Was gespielt wird: Kurzes Fest, Ganzes Fest, eigene Auswahl (ohne Bild und Ton)
 │   │   ├── SavedGame.js         # Der Deckel: das Turnier nach jedem Zug im Browser gesichert, und wieder gelesen
@@ -127,6 +129,7 @@ bierfest-games/
 │   └── print_guide.mjs          # Das Festheft als PDF
 ├── .gitignore                   # Git-Ausschlussregeln
 ├── index.html                   # HTML-Grundgerüst mit `<canvas>`
+├── sw.js                        # Der Keller (Service Worker): alles für einen Abend ohne Netz. Die Liste dazu schreibt collect_site.mjs
 ├── package.json                 # Node-Konfiguration (ausschließlich für lokale Dev-Server & Linter)
 └── README.md                    # Projekt-Dokumentation für GitHub
 ```

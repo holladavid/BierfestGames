@@ -6,7 +6,7 @@ Der Weg vom Laden bis zum ersten Zug: was man sieht, in welcher Reihenfolge, und
 
 ## 1. Laden und Titelbild
 
-**Laden (`STATES.BOOT`, `js/core/App.js`):** eine Systemprüfung, wie sie jeder Rechner von 1988 gemacht hat, nur prüft diese hier ein Dorffest (`BEER: COLD`, `3 JUDGES: BRIBED`). Der Balken ist ein Krug, der voll wird. Ist kein Netz da, sagt sie es und bestellt auf Druck neu. Danach wartet sie auf einen Tipper, denn erst der schaltet im Browser den Ton frei. Rechts unten geht es zum **Prüfamt** (`js/ui/CheckScreen.js`, auch mit `?check` hinter der Adresse): Es misst, ob das Gerät das Fest aushält, und schreibt einen Bericht zum Kopieren.
+**Laden (`STATES.BOOT`, `js/core/App.js`):** eine Systemprüfung, wie sie jeder Rechner von 1988 gemacht hat, nur prüft diese hier ein Dorffest (`BEER: COLD`, `3 JUDGES: BRIBED`). Der Balken ist ein Krug, der voll wird. Ist kein Netz da, sagt sie es und bestellt auf Druck neu. Die letzte Zeile ist **der Keller** (`js/core/Cellar.js`, `sw.js`): Er füllt sich im Hintergrund, und steht dort `FULL`, braucht niemand mehr ein Netz. Danach wartet sie auf einen Tipper, denn erst der schaltet im Browser den Ton frei. Rechts unten geht es zum **Prüfamt** (`js/ui/CheckScreen.js`, auch mit `?check` hinter der Adresse): Es misst, ob das Gerät das Fest aushält, und schreibt einen Bericht zum Kopieren.
 
 **Titelbild (`STATES.START_SCREEN`, `js/ui/TitleScreen.js`):**
 

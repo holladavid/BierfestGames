@@ -100,7 +100,9 @@ Then by hand what a script cannot judge (sound, real phones), via VS Code Live S
 - [ ] **Mobile Touch (Portrait + Landscape):** Check button labels, nothing important behind thumbs or camera, the rotate notice, full screen, native name keyboard (no iOS auto-zoom), and WebAudio unlock on first tap.
 - [ ] **Silence:** Nothing plays on while the phone is locked or the pause menu is open; the hum of the tent ends with the turn.
 - [ ] **Browser Console:** Zero red errors / missing asset warnings.
-- [ ] **On the Web:** the run *The village on the web* is green, and its address shows the new `SYSTEM REVISION` (a browser may keep the old one for ten minutes).
+- [ ] **On the Web:** the run *The village on the web* is green, and its address shows the new `SYSTEM REVISION` (it may take ten minutes and a second start; whoever has played before first gets the old one from the cellar).
+- [ ] **No Network:** Open it on a phone until the boot screen says `THE CELLAR: FULL`, switch to flight mode, close it, open it again: it starts, and `GUIDE` has all its pictures. On an iPhone also from the icon on the home screen.
+- [ ] **Other Browsers:** *Actions > Other browsers > Run workflow* on GitHub is green (Firefox, and WebKit on a Mac); look at the pictures it has taken.
 
 ---
 
@@ -152,3 +154,5 @@ git push --tags
   ```
   Then re-tag on the right commit and `git push --tags`.
 * **Browser still shows old sprites/JS:** Hard-reload (`Ctrl+F5` / `Cmd+Shift+R`) or disable cache in DevTools.
+* **The published game stays old:** the first start after a release still comes from the cellar (`sw.js`), the next one is new. If it is not, look at `sw.js` at the published address: its first lines name the edition.
+* **The cellar itself is broken:** publish `sw.js` as it lies in the repository, with `const STOCK = null;`. It clears itself on every device at the next start.

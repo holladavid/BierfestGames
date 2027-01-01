@@ -1,0 +1,42 @@
+name: Other browsers
+
+# Every screen and a few seconds of every event in Firefox and in WebKit, which is what Safari is made of; on a Mac, because
+# there it is closest to an iPhone. Before a release, and whenever somebody asks for it
+# (Actions > Other browsers > Run workflow). The result stands below the run, the pictures can be downloaded there.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  look:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: firefox
+            os: ubuntu-latest
+          - browser: webkit
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node tests/e2e/browsers.mjs ${{ matrix.browser }}
+        env:
+          SHOTS: shots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.browser }}
+          path: shots
+          if-no-files-found: ignore

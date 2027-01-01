@@ -1,6 +1,7 @@
 name: The village on the web
 
-# Puts what is needed to play on GitHub Pages, exactly as it is committed: there is no build step.
+# Puts what is needed to play on GitHub Pages, as it is committed: there is no build step.
+# Only sw.js gets a list of all files, so that the game can be played without a network.
 # Once per repository: Settings > Pages > Source: GitHub Actions.
 on:
   push:

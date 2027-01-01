@@ -16,8 +16,10 @@
  * 9. The site as GitHub Pages serves it, one folder below the root, and in it the whole form of the testing office.
  *
  * 10. The festival booklet: opened and put away on the title screen, readable at every width, and it fits its 24 pages of paper.
+ * 11. Without a network: the cellar is filled, the server goes home, everything still works; and then new editions arrive.
  *
- * --only=screens for parts 5, 6 and 8 to 10 alone, --only=training for part 7, --only=evening for the rest; more than one with commas.
+ * --only=screens for parts 5, 6 and 8 to 11 alone, --only=training for part 7, --only=evening for the rest; more than one with commas.
+ * --offline: every page is opened once from the site as it is published, and then plays without a network: an evening in flight mode.
  * Env: PLAYERS=2 for a shorter evening, ONLY=... the same as --only, SHOTS=<dir> to keep screenshots,
  *      ALLOW_MISSING_IMAGES=1 if the binary art is not checked out.
  */
@@ -26,13 +28,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { collect } from '../../tools/collect_site.mjs';
+import { ROOT, collect } from '../../tools/collect_site.mjs';
 import { typeset } from '../../tools/print_guide.mjs';
 import { serve } from './serve.mjs';
 
 const PLAYERS = Number(process.env.PLAYERS || 8);
 const SHOTS = process.env.SHOTS;
 const ONLY = (process.argv.find((arg) => arg.startsWith('--only='))?.slice(7) ?? process.env.ONLY ?? '').split(',').filter(Boolean);
+const OFFLINE = process.argv.includes('--offline');
 const wanted = (part) => !ONLY.length || ONLY.includes(part);
 // Art with a drawn fallback in the code: nice to have, not needed to play
 const OPTIONAL_ART = [
@@ -61,6 +64,14 @@ async function openPage(browser, base, options) {
         else problems.push(`HTTP ${r.status()} ${name}`);
     });
     await page.goto(`${base}/index.html`);
+    await page.waitForFunction(() => window.app?.isLoaded, null, { timeout: 15000 });
+    if (!OFFLINE) return page;
+    await page.waitForFunction(() => window.app.cellar.state === 'full', null, { timeout: 60000 });
+    await context.setOffline(true);
+    await context.route('**/tests/**', (route) => { // the one who plays for us is not published, and neither is the event that only exists here
+        route.fulfill({ contentType: 'text/javascript', path: path.join(ROOT, new URL(route.request().url()).pathname) });
+    });
+    await page.reload();
     await page.waitForFunction(() => window.app?.isLoaded, null, { timeout: 15000 });
     return page;
 }
@@ -2116,7 +2127,7 @@ async function festivalBooklet(browser) {
     collect(folder);
     const site = await serve({ root: folder, prefix: '/bierfest-games' });
     const begin = async (options) => {
-        const context = await browser.newContext(options);
+        const context = await browser.newContext({ ...options, serviceWorkers: 'block' }); // a browser that knows no cellar
         const page = await context.newPage();
         page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
         await page.goto(`${site.base}/`);
@@ -2204,7 +2215,138 @@ async function festivalBooklet(browser) {
     fs.rmSync(folder, { recursive: true, force: true });
 }
 
-const server = await serve();
+// --- 11. without a network --------------------------------------------------------------
+/** The cellar (sw.js): filled once, then the server goes home. Later new editions come, one of them on a bad line. */
+async function withoutNetwork(browser) {
+    console.log('Without a network');
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'bierfest-cellar-'));
+    const published = collect(folder).length - 1; // the worker itself stays upstairs
+    const prefix = '/bierfest-games';
+    let site = await serve({ root: folder, prefix });
+    const again = async (how = {}) => { // the server is back, at the same address
+        site.close();
+        site = await serve({ root: folder, prefix, port: site.port, ...how });
+    };
+    const change = (file, edit) => fs.writeFileSync(path.join(folder, file), edit(fs.readFileSync(path.join(folder, file), 'utf8')));
+    const relist = () => { // the same folder, listed anew, as if somebody had published it
+        const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'bierfest-list-'));
+        fs.copyFileSync(path.join(ROOT, 'sw.js'), path.join(folder, 'sw.js'));
+        collect(temp, folder);
+        fs.copyFileSync(path.join(temp, 'sw.js'), path.join(folder, 'sw.js'));
+        fs.rmSync(temp, { recursive: true, force: true });
+    };
+    const context = await browser.newContext({ viewport: { width: 852, height: 393 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+    const page = await context.newPage();
+    page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
+    const cellar = (field) => page.evaluate((f) => window.app.cellar[f], field);
+    const revision = () => page.evaluate(() => window.app.version);
+    const loaded = () => page.waitForFunction(() => window.app?.isLoaded, null, { timeout: 15000 });
+    const full = () => page.waitForFunction(() => window.app?.cellar?.state === 'full', null, { timeout: 60000 });
+    const start = async () => { await page.goto(`${site.base}/`); await loaded(); };
+
+    // the first visit, on a line that breaks off, and with a neighbour at the same address
+    const BAD = /^(guide|data)\//;
+    await again({ instead: (file) => (BAD.test(file) && !/sponsors|music\/[a-z_]+\.json/.test(file) ? '<h1>Welcome to the Hotel Post. Please log in.</h1>' : null) });
+    await page.goto(`${site.base}/index.html`);
+    await loaded();
+    await page.evaluate(async () => { const other = await caches.open('another game'); await other.put('/theirs', new Response('beer')); });
+    await page.waitForFunction(() => window.app.cellar.state === 'open', null, { timeout: 60000 });
+    await sleep(200);
+    await shot(page, '96_not_full');
+    assert.equal(await page.evaluate(async () => { // not one login page has gone down
+        const name = (await caches.keys()).find((one) => one.startsWith('bierfest-games'));
+        const all = await (await caches.open(name)).matchAll();
+        return (await Promise.all(all.filter((one) => /html/.test(one.headers.get('Content-Type'))).map((one) => one.text()))).filter((text) => text.includes('Hotel')).length;
+    }), 0);
+    await again();
+    await start();
+    await full();
+    const resumed = new Set(site.asked.filter((file) => /^(guide|data)\//.test(file)));
+    const once = site.asked.filter((file) => file === 'assets/icons/icon-512.png').length;
+    assert.ok(resumed.size > 60 && once === 0, 'it goes on where it has stopped');
+    assert.deepEqual([await cellar('files')], [published]);
+    await shot(page, '96a_full');
+    log(`${published} files in the cellar, after a login page of some hotel was sent back`);
+
+    // the server goes home
+    site.close();
+    await context.setOffline(true);
+    for (const address of ['/', '/index.html?event=3', '/']) {
+        await page.goto(`${site.base}${address}`);
+        await loaded();
+        assert.equal(await page.evaluate(() => window.app.sponsors.length), 8);
+    }
+    await full();
+    await tapStart(page);
+    await inState(page, 'INTRO');
+    await page.evaluate(() => window.app.stateMachine.transitionTo('START_SCREEN'));
+    await sleep(300);
+    assert.equal(await song(page), 'title_waltz');
+    await tapCanvas(page, 77, 171);
+    await page.waitForFunction(() => document.getElementById('booklet')?.className === 'is-here', null, { timeout: 10000 });
+    assert.deepEqual(await page.evaluate(async () => {
+        const { contentDocument: book } = document.querySelector('#booklet iframe');
+        await book.fonts.ready;
+        return [[...book.images].filter((image) => !image.naturalWidth).length, [...book.fonts].filter(({ status }) => status === 'error').length];
+    }), [0, 0], 'the booklet has all its pictures and letters');
+    await shot(page, '96b_booklet_offline');
+    const alone = await context.newPage();
+    await alone.goto(`${site.base}/guide/`);
+    assert.match(await alone.title(), /Booklet/);
+    await alone.close();
+    log('no server, no network: boot, song, booklet, and every address');
+
+    // a new edition, while nobody has begun yet
+    change('js/core/App.js', (text) => text.replace(/this\.version = "[^"]+"/, 'this.version = "v9.9.8"'));
+    relist();
+    await context.setOffline(false);
+    await again();
+    await page.goto(`${site.base}/`);
+    await page.waitForFunction(() => window.app?.version === 'v9.9.8' && window.app.isLoaded, null, { timeout: 30000 });
+    const fetched = [...new Set(site.asked)].sort();
+    assert.deepEqual(fetched, ['js/core/App.js', 'sw.js'], 'only what has changed is carried down');
+    await full();
+    assert.equal(await state(page), 'BOOT');
+    log('a new edition: only the one changed file, and it is on the table before anybody has begun');
+
+    // and another one, in the middle of the evening
+    change('js/core/App.js', (text) => text.replace('v9.9.8', 'v9.9.9'));
+    relist();
+    await page.goto(`${site.base}/`);
+    await loaded();
+    await page.evaluate(() => window.app.stateMachine.transitionTo('START_SCREEN'));
+    await page.waitForFunction(() => window.app.cellar.fresh, null, { timeout: 30000 });
+    await sleep(500);
+    assert.deepEqual([await revision(), await state(page)], ['v9.9.8', 'START_SCREEN'], 'nobody is thrown out');
+    assert.match(await page.evaluate(() => window.app.title.news.words.map(({ word }) => word).join(' ')), /FRESH BARREL/);
+    await sleep(2500);
+    await shot(page, '96c_fresh_barrel');
+    await start();
+    assert.equal(await revision(), 'v9.9.9', 'the next start is the new one');
+    const shelves = () => page.evaluate(async () => {
+        const names = (await caches.keys()).sort();
+        return [names.length, await Promise.all(names.map(async (name) => (await (await caches.open(name)).keys()).length))];
+    });
+    await sleep(500);
+    assert.deepEqual(await shelves(), [2, [1, published]], 'the old barrels are gone, and what belongs to somebody else is still there');
+    log('another one in the middle of the evening: announced, and there at the next start');
+
+    // the repository itself at this address: no list, no cellar
+    fs.copyFileSync(path.join(ROOT, 'sw.js'), path.join(folder, 'sw.js'));
+    await start();
+    await page.waitForFunction(() => window.app?.cellar?.state === 'none', null, { timeout: 15000 });
+    await sleep(300);
+    assert.deepEqual([await shelves(), await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)], [[1, [1]], 0]);
+    await shot(page, '96d_no_cellar');
+    log('without a list the cellar is cleared: whoever works on the game sees what they have written');
+    await context.close();
+    site.close();
+    fs.rmSync(folder, { recursive: true, force: true });
+}
+
+const published = OFFLINE ? fs.mkdtempSync(path.join(os.tmpdir(), 'bierfest-offline-')) : null;
+if (published) collect(published);
+const server = await serve(published ? { root: published } : {});
 const { base } = server;
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
@@ -2222,6 +2364,7 @@ try {
         await frontDoor(browser, base);
         await testingOffice(browser);
         await festivalBooklet(browser);
+        await withoutNetwork(browser);
     }
     if (wanted('training')) await training(browser, base);
 } catch (error) {
@@ -2229,6 +2372,7 @@ try {
 } finally {
     await browser.close();
     server.close();
+    if (published) fs.rmSync(published, { recursive: true, force: true });
 }
 
 warnings.forEach((w) => console.log(`warning: ${w}`));

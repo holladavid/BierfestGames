@@ -96,6 +96,11 @@ All physical input devices map onto four virtual actions with edge detection (`i
 * One line on the boot screen points to the button. It never opens anything by itself.
 * Installed (`manifest.webmanifest`) the game starts in the full screen and in landscape on Android. iPhones ignore both and open it without browser bars.
 
+### F. Without a Network (`js/core/Cellar.js`)
+
+* The boot screen has one line for it: `THE CELLAR`, then `...`, `FILLING 42%`, `FULL. NO NETWORK NEEDED` or `NOT FULL YET`. It is information, not a question: nobody has to wait for it. Where a browser has no service workers there is no line.
+* A new version never interrupts anybody. On the boot screen the page opens again by itself, before the first tap; later the loudspeaker on the title screen says that it will be there at the next start.
+
 ---
 
 ## 4. Screen-by-Screen Control & Label Matrix
@@ -124,7 +129,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 | **`PLAYING` (`COUNTDOWN`, count-in after pause)** | `'split'` | `WAIT` *(dim)* | *(hidden)* | `WAIT` *(dim)* | Ignored |
 | **`PLAYING` (active *Chug Siphon*)** | `'split'` | **`A`** | *(hidden)* | **`B`** | Left half = `A`, right half = `B` |
 | **`PLAYING` (active *Mass Lift*)** | `'split'` | **`LIFT`** (hold) | *(hidden)* | **`BREATHE`** / `WAIT` *(dim)* | Left half held = lift, right half = breathe |
-| **`PLAYING` (rules card of a duel)** | `'two'` | **`READY?`** | *(hidden)* | **`READY?`** | Each player taps their half; it starts when both have |
+| **`PLAYING` (rules card of a duel)** | `'two'` | **`READY?`** | *(hidden)* | **`READY?`** | Each player taps their half; it starts when both have. Against the house there is one player, `'start'`, and any tap will do |
 | **`PLAYING` (`WARMUP` of a duel, both rituals at once)** | `'start'` | *(hidden)* | **`SKIP`** | *(hidden)* | Anywhere goes on to the table |
 | **`PLAYING` (active *Finger Pull*)** | `'two'` | **`PULL`** (hold) / `WAIT` *(dim)* | *(hidden)* | **`PULL`** (hold) / `WAIT` *(dim)* | Each player holds down their half; both at once are not `START`. The barrel turns gold while a jerk is possible (`JERK!`, or `AGAIN!` if the button has to come up first); the accordion below it is the breath. On a computer each has a half of the keyboard |
 | **`PLAYING` (active *Table Four*)** | `'split'` | `WAIT` *(dim)*, **`LEFT`**, **`DRINK`** (hold) | *(hidden)*, **`SKIP`** during a ritual | `WAIT` *(dim)*, **`RIGHT`** | Left half = the left mat, right half = the right one, then the left half held = drink, both halves at once with Mr Tanaka. A golden bubble is the signal, a white one never is. Afterwards a golden barrel means that thumb, and says what it should do; `STOP!` wants it off (**`LET GO`**). The barrels hang lower than elsewhere, or they would hide the first and the last guest |

@@ -48,7 +48,10 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 * **The Official Festival Booklet (`G` key or `GUIDE` on the title screen):** [24 pages](./guide/index.html), approved by Mrs. Huber and read by nobody. Two pages for every event, a story from the village on the left and how to play it on the right, with the golden moment, what the jury makes of it and a tip from grandpa; the sixteen regulars and what they came for; the fair with all its stops; everything on one page, to be cut out. The mayor sends his regards. Somebody without teeth has been writing in it with a pencil.
   * It lies on top of the title screen and the band plays on, or it is read [without the game](./guide/index.html), on a phone, as an open booklet on a big screen, or on paper (A5, from the browser's print menu or with `tools/print_guide.mjs`).
   * **It does not lie:** every number, name and wish in it is compared with the game by `tests/guide.test.mjs`, and every picture is taken in the running game.
-* **The Man from the Testing Office:** is this device fit for a feast? On the lower right of the boot screen, or with `?check` behind the address. Two thumbs, one ear, then he watches the five scenes with the most to do, for a minute altogether: pictures per second, how busy the device is, gaps in the music. In the end there is a form with a stamp on it and a **report to copy**, for whoever has to find out why the beer does not flow on somebody else's telephone. Nothing is sent anywhere, and nothing is written down: no record, no player, no tab. He does not drink on duty.
+* **No Network Needed:** open it once with a network, and as soon as the boot screen says `THE CELLAR: FULL`, everything is on the device, all seven events, every song and the booklet (4.8 MB). From then on it starts in flight mode, in the middle of a meadow, or in a tent with two hundred telephones in it.
+  * A new version is carried down while you play the old one, only the files that have changed, and is tapped at the next start; whoever has not begun yet gets it at once. A line that breaks off goes on where it stopped, and the login page of a hotel is sent back.
+  * On an iPhone, open it once from the new icon on the home screen as well: it may have a cellar of its own.
+* **The Man from the Testing Office:** is this device fit for a feast? On the lower right of the boot screen, or with `?check` behind the address. Two thumbs, one ear, then he watches the five scenes with the most to do, for a minute altogether: pictures per second, how busy the device is, gaps in the music, and whether the cellar is full. In the end there is a form with a stamp on it and a **report to copy**, for whoever has to find out why the beer does not flow on somebody else's telephone. Nothing is sent anywhere, and nothing is written down: no record, no player, no tab. He does not drink on duty.
 * **8-Player Pass-and-Play Lobby:** the sixteen figures hang on a wall of old photographs, and only the chosen one has colour; 2x4 roster with mini flags; behind the highlighted figure stands the place its story talks about, from the circus to the bus stop, moving with the music; the figure brings its name, and `RENAME` opens a German QWERTZ keyboard if wanted (up to 10 characters, umlauts, `ß` and spaces), direct canvas hitboxes, optional `START!` return menu, `CROSS OUT` with a red pencil, a way back to the title (`< TITLE` or `Esc`), live 9-bit palette swap, big waving sponsor flags, each crest a joke on the name (a grin, cloned sheep, a glued elk, a soft-boiled egg), Chorus-start looping anthem preview, and a real **8-band FFT equalizer**.
 * **A Feast That Fits the Evening:** after the sign-up the innkeeper hangs up his slate. A **short feast** (chosen unless you want something else) is two events and the finale; a fly draws them by sitting down, because she is the only one in the village who has never been bribed. The **whole feast** is everything there is, and **your choice** is whatever beer mats you put down. The slate says how long it will take with so many people. Whoever has played an event before gets a shorter rules card, with their own best to beat.
 * **Your Tab Is Still Open:** the tournament is written down after every turn, in the browser of the device that plays. An empty battery, a phone call or a closed window costs nobody more than the turn that was being played: the title screen has a beer mat with everybody on it, a stroke for every event, and whose turn it is, and `CARRY ON` goes on from there, down to who is behind the tent and which drunks are in the way at the Fair Run. The tab is torn up after the prize-giving, or with `END IT`.
@@ -190,9 +193,11 @@ npm run dev
 ```
 
 ### Deploying
-**GitHub Pages** does it by itself: every push to `main` (or `master`) that passes `lint` and `test` is put on the web, exactly as it is committed (`.github/workflows/pages.yml`). Once per repository, choose *GitHub Actions* under **Settings > Pages > Source**; the address is then shown there, and in every run of *The village on the web*. On a free account the repository has to be public. A browser may keep the previous version for up to ten minutes.
+**GitHub Pages** does it by itself: every push to `main` (or `master`) that passes `lint` and `test` is put on the web, as it is committed (`.github/workflows/pages.yml`). Once per repository, choose *GitHub Actions* under **Settings > Pages > Source**; the address is then shown there, and in every run of *The village on the web*. On a free account the repository has to be public. It may take ten minutes until a browser hears of a new version, and one more start until it is played (see below).
 
-**Anywhere else** there is nothing to build, either: `node tools/collect_site.mjs _site` puts all that is needed to play and to read into a folder (`index.html`, `manifest.webmanifest`, `assets/`, `css/`, `data/`, `guide/` and `js/`), and that goes to any static web host, also into a subfolder. It needs to be served over `http(s)://` (opening `index.html` as a file does not work).
+**Anywhere else** there is nothing to build, either: `node tools/collect_site.mjs _site` puts all that is needed to play and to read into a folder (`index.html`, `manifest.webmanifest`, `sw.js`, `assets/`, `css/`, `data/`, `guide/` and `js/`), and that goes to any static web host, also into a subfolder. It needs to be served over `http(s)://` (opening `index.html` as a file does not work).
+
+**The cellar** (`sw.js`, a service worker) keeps the game for an evening without a network. The one thing that `collect_site.mjs` changes is a line in there: it gets a list of all files with their checksums. In the repository there is no such list, so nothing is kept while you work on the game: a reload always shows what you have just written, and if a cellar is left over at that address it is cleared. It needs `https://` (or `localhost`). Should a published cellar ever have to go, publish `sw.js` as it lies in the repository.
 
 ---
 
@@ -202,17 +207,19 @@ npm run dev
 npm run lint           # ESLint
 npm test               # all rules, screens and figures without what takes long: less than half a minute
 npm run test:all       # the same with hundreds of simulated evenings (trick balance) and every picture painted: a few minutes
-npm run test:screens   # in Chromium: every shape of screen, full screen, training, the title screen, the booklet, and how loud everything is
+npm run test:screens   # in Chromium: every shape of screen, full screen, training, the title screen, the booklet, a start without a network, and how loud everything is
 npm run test:e2e       # in Chromium: a whole tournament and everything above
 ```
 
-The last two need a browser once: `npx playwright install chromium`. The whole tournament has 8 players on a phone in landscape and takes about 50 minutes, because it is played in real time. `PLAYERS=2` shortens it, `node tests/e2e/smoke.mjs --only=evening` leaves out the rest, `SHOTS=<folder>` keeps screenshots.
+The last two need a browser once: `npx playwright install chromium`. The whole tournament has 8 players on a phone in landscape and takes about 50 minutes, because it is played in real time. `PLAYERS=2` shortens it, `node tests/e2e/smoke.mjs --only=evening` leaves out the rest, `SHOTS=<folder>` keeps screenshots. With `--offline` every page is loaded once from the site as it is published, and then the network is switched off: a whole evening in flight mode.
+
+**Firefox and Safari:** `npx playwright install firefox webkit`, then `node tests/e2e/browsers.mjs firefox webkit`: every screen, a few seconds of every event, the booklet, the measuring by the testing office, and a start without a network. On GitHub: *Actions > Other browsers > Run workflow*; it also runs for every version tag.
 
 **On a real phone** the man from the testing office does the measuring (`?check`, see above): his report says how many pictures a second each scene has, how long the game works on one, and whether the music has had gaps.
 
 `node tests/e2e/audio.mjs` renders every track and feedback sound and prints how loud it is. After adding or changing music, run it: if a track is off, it suggests the `"gain"` to set for that track in `tools/generate_music.mjs`.
 
-CI plays `lint`, `test:all` and `test:screens` for every push (`.github/workflows/ci.yml`), and the whole evening for every version tag or on request (`evening.yml`). What is on `main` goes to the web (`pages.yml`).
+CI plays `lint`, `test:all` and `test:screens` for every push (`.github/workflows/ci.yml`), and the whole evening and the other browsers for every version tag or on request (`evening.yml`, `browsers.yml`). What is on `main` goes to the web (`pages.yml`).
 
 ---
 
@@ -255,6 +262,7 @@ Both need the browser of the tests (`npx playwright install chromium`). The game
 ```text
 bierfest-games/
 ├── index.html                        # 320x200 canvas, mute button, mobile touch & name bars
+├── sw.js                             # The cellar: keeps everything for an evening without a network
 ├── css/retro.css                     # pixel-crisp scaling & responsive layouts
 ├── data/
 │   ├── sponsors.json                 # 8 parody sponsors, palettes & anthem_file links
@@ -281,7 +289,7 @@ bierfest-games/
 ├── tools/                            # Node tools: music, icons, what goes to the web (collect_site.mjs), and the booklet (capture_guide, print_guide)
 ├── js/
 │   ├── audio/                        # Ym2149, YmReplayer + instruments (music), MusicPlayer, ChiptuneSynth (effects)
-│   ├── core/                         # App, Tournament, SavedGame, Programme, Training, Records, StateMachine, GameLoop, Meter (what a device can do), AssetLoader, fetchJson, FullScreen, ErrorBanner
+│   ├── core/                         # App, Tournament, SavedGame, Programme, Training, Records, Cellar (is everything there without a network?), StateMachine, GameLoop, Meter (what a device can do), AssetLoader, fetchJson, FullScreen, ErrorBanner
 │   ├── disciplines/                  # registry, DisciplineRunner, DisciplineRun, one folder per event
 │   ├── input/                        # UnifiedInput.js
 │   ├── render/                       # AtariRenderer, view (wide screens), PixelFont + glyphs, Picture + painted, Transition, palette, light (the same things by night), raster (shadows and glow made of dots)
@@ -314,7 +322,6 @@ bierfest-games/
 ## What's Next (Roadmap)
 
 * Whatever real evenings on real phones turn up, and what [does not quite fit in yet](./doc/bierfest-games-dorfkolorit.md#12-noch-nicht-aus-einem-guss) (the list is empty just now)
-* Playable without a network
 * Another discipline, but only after an evening with real people
 
 ---

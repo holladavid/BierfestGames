@@ -221,11 +221,15 @@ export default class DisciplineRunner {
         }
     }
 
-    /** Each of the two says so with their own button; START speaks for both. */
+    /** Against the house: there is only one of them at the phone. */
+    get againstHouse() { return this.players.some(({ house }) => house); }
+
+    /** Each of the two says so with their own button; START speaks for both, and whoever is alone may press anything. */
     waitForBoth(input) {
         if (this.actionLock > 0) return;
         ['BUTTON_A', 'BUTTON_B'].forEach((button, side) => {
-            if (this.ready[side] || !(input.isJustPressed(button) || input.isJustPressed('START'))) return;
+            const mine = this.againstHouse ? ['BUTTON_A', 'BUTTON_B', 'START'] : [button, 'START'];
+            if (this.ready[side] || !mine.some((one) => input.isJustPressed(one))) return;
             this.ready[side] = true;
             this.synth.playSelectSFX();
         });
@@ -453,7 +457,7 @@ export default class DisciplineRunner {
 
     /** What the touch buttons should offer. */
     controls() {
-        if (this.phase === PHASE.INTRO && this.duel) {
+        if (this.phase === PHASE.INTRO && this.duel && !this.againstHouse) {
             const [a, b] = this.ready.map((ready) => (ready ? 'READY!' : 'READY?'));
             return { mode: 'two', labels: { a, start: '—', b, aDim: this.ready[0], bDim: this.ready[1] } };
         }

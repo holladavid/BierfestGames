@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "lint": "eslint --ext .js,.mjs --max-warnings 0 js tools tests",
+    "lint": "eslint --ext .js,.mjs --max-warnings 0 js tools tests sw.js",
     "test": "node --import ./tests/quick.mjs --test",
     "test:all": "node --test",
     "test:e2e": "node tests/e2e/smoke.mjs && node tests/e2e/audio.mjs",

@@ -183,7 +183,7 @@ export default class CheckScreen {
         const { app, thumbs, ear, scenes, away } = this;
         return reportOf({
             version: app.version, now: new Date(), thumbs, ear, scenes, away,
-            device: deviceOf(window, { renderer: app.renderer, synth: app.synth, loadedAt: app.loadedAt, storage: canWrite(this.storage) })
+            device: deviceOf(window, { renderer: app.renderer, synth: app.synth, loadedAt: app.loadedAt, storage: canWrite(this.storage), cellar: app.cellar })
         });
     }
 

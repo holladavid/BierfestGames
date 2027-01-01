@@ -10,6 +10,12 @@
  */
 const ask = (element) => element.requestFullscreen ?? element.webkitRequestFullscreen;
 
+/** Opened from the home screen, as if it were an app. */
+export function isInstalled(win) {
+    const matches = (query) => win.matchMedia?.(query).matches ?? false;
+    return win.navigator.standalone === true || matches('(display-mode: standalone)') || matches('(display-mode: fullscreen)');
+}
+
 export function wayToFullScreen(win) {
     const { document: doc, navigator: nav } = win;
     const matches = (query) => win.matchMedia?.(query).matches ?? false;
@@ -19,8 +25,7 @@ export function wayToFullScreen(win) {
         const app = matches('(display-mode: fullscreen)') && matches('(pointer: coarse)') && !isFull;
         return app ? 'none' : 'button';
     }
-    const installed = nav.standalone === true || matches('(display-mode: standalone)');
-    return /iPhone|iPod/.test(nav.userAgent) && !installed ? 'home' : 'none';
+    return /iPhone|iPod/.test(nav.userAgent) && !isInstalled(win) ? 'home' : 'none';
 }
 
 export default class FullScreen {

@@ -9,6 +9,7 @@ module.exports = {
         'no-console': ['error', { allow: ['warn', 'error'] }] // the players' browsers do not need a diary
     },
     overrides: [
+        { files: ['sw.js'], env: { browser: false, serviceworker: true }, parserOptions: { sourceType: 'script' } },
         {
             files: ['tools/**/*.mjs', 'tests/**/*.mjs', '.eslintrc.cjs'],
             env: { node: true },

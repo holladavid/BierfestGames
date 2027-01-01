@@ -162,10 +162,13 @@ test('it starts when both have said so', () => {
     step(0.1, ['BUTTON_B']);
     assert.equal(runner.phase, 'WARMUP');
 
-    const alone = table(['sepp', 'smith']);
-    alone.step(0.6);
-    alone.step(0.1, ['BUTTON_A']);
-    assert.equal(alone.runner.phase, 'WARMUP', 'the Smith has been ready for years');
+    for (const button of ['BUTTON_A', 'BUTTON_B', 'START']) {
+        const alone = table(['sepp', 'smith']);
+        alone.step(0.6);
+        assert.equal(alone.runner.controls().mode, 'start', 'the whole picture is one button');
+        alone.step(0.1, [button]);
+        assert.equal(alone.runner.phase, 'WARMUP', `the Smith has been ready for years, and whoever is alone may press ${button}`);
+    }
 });
 
 test('both do what they always do, at the same time; then they sit down, and only then can a finger hook in', () => {

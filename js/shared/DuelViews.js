@@ -80,7 +80,9 @@ export function drawDuelCard(ctx, { players, ready, heading, title, rules, bests
     ctx.textAlign = 'center';
     ctx.font = '7px monospace';
     ctx.fillStyle = '#AAAAAA';
-    drawText(ctx, mobile ? 'PHONE BETWEEN YOU, THEN TAP!' : 'ANY KEY ON YOUR HALF!', MIDDLE, 168, 122);
+    const alone = players.some(({ house }) => house);
+    const call = alone ? `${mobile ? 'TAP' : 'ANY KEY'} WHEN YOU ARE READY!` : mobile ? 'PHONE BETWEEN YOU, THEN TAP!' : 'ANY KEY ON YOUR HALF!';
+    drawText(ctx, call, MIDDLE, 168, 122);
     ctx.textAlign = 'left';
 }
 

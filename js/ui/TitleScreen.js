@@ -119,6 +119,9 @@ export default class TitleScreen {
         this.tab = null;        // what is still open, if anything
     }
 
+    /** Something new for the loudspeaker, before everything else. */
+    announce(text) { this.news = layOut(`ATTENTION, PLEASE: ${text}   ***   ${IMPRINT}${ticker(0)}`, 'bold 8px monospace'); }
+
     /** Somebody is back, or here for the first time: the big board first. `tab`: what they have not finished. */
     enter(tab = null) {
         this.chosen = 0;

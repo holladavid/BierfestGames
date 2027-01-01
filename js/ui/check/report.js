@@ -1,3 +1,4 @@
+import { isInstalled } from '../../core/FullScreen.js';
 import { gradeOf, lateShare, rateOf, savesBattery } from '../../core/Meter.js';
 
 /**
@@ -11,9 +12,8 @@ const lpad = (text, width) => String(text).padStart(width);
 const some = (many, what) => (many ? `${many} ${what}${many === 1 ? '' : 's'}` : `no ${what}s`);
 
 /** What there is to know without asking anybody. */
-export function deviceOf(win, { renderer, synth, loadedAt, storage }) {
+export function deviceOf(win, { renderer, synth, loadedAt, storage, cellar }) {
     const { navigator: nav, screen, performance: clock } = win;
-    const matches = (query) => win.matchMedia?.(query).matches ?? false;
     const files = clock.getEntriesByType?.('resource') ?? [];
     const { ctx } = synth;
     return {
@@ -22,13 +22,14 @@ export function deviceOf(win, { renderer, synth, loadedAt, storage }) {
         screen: [screen?.width, screen?.height],
         pixels: win.devicePixelRatio || 1,
         picture: [renderer.targetCanvas.width, renderer.targetCanvas.height],
-        shown: nav.standalone === true || matches('(display-mode: standalone)') || matches('(display-mode: fullscreen)') ? 'without the browser' : 'in the browser',
+        shown: isInstalled(win) ? 'without the browser' : 'in the browser',
         cores: nav.hardwareConcurrency,
         memory: nav.deviceMemory,
         fingers: nav.maxTouchPoints ?? 0,
         pads: [...(nav.getGamepads?.() ?? [])].filter(Boolean).length,
         loaded: loadedAt,
         files: files.length,
+        cellar: cellar && { state: cellar.state, share: cellar.share, edition: cellar.edition, files: cellar.files },
         bytes: files.reduce((sum, { transferSize = 0 }) => sum + transferSize, 0),
         storage,
         sound: ctx ? { state: ctx.state, rate: ctx.sampleRate, latency: ((ctx.baseLatency || 0) + (ctx.outputLatency || 0)) * 1000, muted: synth.getMuted() } : null
@@ -44,6 +45,13 @@ export function canWrite(storage) {
     } catch (_) {
         return false;
     }
+}
+
+/** Can they go on playing in flight mode? */
+function cellarLine({ state, share = 0, edition, files } = { state: 'none' }) {
+    if (state === 'full') return `full, needs no network: ${files} files, edition ${edition}`;
+    if (state === 'filling') return `being filled, ${n(share * 100)}% are down there`;
+    return state === 'open' ? 'COULD NOT BE FILLED' : 'none, this address needs a network';
 }
 
 /**
@@ -62,6 +70,7 @@ export function reportOf({ version, now, device, thumbs, ear, scenes, away = 0 }
         `Picture   ${device.picture.join('x')} pixels`,
         `Device    ${device.cores ?? '?'} cores, ${device.memory ? `${device.memory} GB or more, ` : ''}${some(device.fingers, 'finger')} at once, ${some(device.pads, 'gamepad')}`,
         `Loaded    ${n(device.loaded / 1000, 1)} s, ${device.files} files, ${n(device.bytes / 1e6, 1)} MB over the network`,
+        `Cellar    ${cellarLine(device.cellar)}`,
         `Memory    ${device.storage ? 'the tab can stay open' : 'NOTHING CAN BE KEPT HERE'}`,
         `Sound     ${sound ? `${sound.state}, ${sound.rate} Hz, ${n(sound.latency)} ms on its way${sound.muted ? ', SWITCHED OFF' : ''}` : 'NONE'}`,
         `Thumbs    ${{ both: 'both at once', one: 'ONLY ONE AT A TIME', none: 'nobody has pressed' }[thumbs] ?? 'not asked'}`,
