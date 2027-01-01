@@ -78,7 +78,7 @@ function browserStorage() {
  */
 class App {
     constructor() {
-        this.version = "v0.9.0";
+        this.version = "v1.0.0";
         this.renderer = new AtariRenderer('atari-canvas');
         this.input = new UnifiedInput();
         this.synth = new ChiptuneSynth();

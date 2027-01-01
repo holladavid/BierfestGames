@@ -5,6 +5,8 @@
 //   draw    what is drawn instead of the whole screen; for a flip book draw(ctx, i)
 //   frames  how many pictures it has, ms: how long each of them stays
 //   empty   what nobody has drawn on stays see-through
+//
+// What begins with readme- is not for the booklet, but for the front page of the repository.
 
 import { DISCIPLINES } from '../../js/disciplines/registry.js';
 import { drawScene as drawFair } from '../../js/disciplines/fair-run/scene.js';
@@ -55,7 +57,22 @@ function fair(room, look = 'girgl') {
     return { run, place, stand: (x, time = 20) => { run.runner.x = x; run.time = time; } };
 }
 
+const SMALL = [200, 112];
+
 export const MOTIFS = {
+    // --- the front page of the repository ----------------------------------------------------------------------
+    'readme-title': { wide: PHONE, shoot: (room) => { room.enter('START_SCREEN'); room.wait(14.2); return { crop: [-44, 0, 408, 200] }; } },
+    'readme-chug': { wide: STAGE, shoot: (room) => { const run = room.play(CHUG, ['zenzi']); room.wait(3.1, drinks(run)); return { crop: [60, 40, ...SMALL] }; } },
+    'readme-table': { wide: STAGE, shoot: (room) => { room.play(TOAST, ['mitzi', 'sepp']); room.wait(8); return { crop: [100, 32, ...SMALL] }; } },
+    'readme-fair': { wide: PHONE, shoot: (room) => {
+        const { run, stand, place } = fair(room, 'hias'); run.early = true; stand(place('show') + 60);
+        return { crop: [20, 46, ...SMALL], draw: (ctx) => drawFair(ctx, run) };
+    } },
+    'readme-meadow': { wide: PHONE, shoot: (room) => {
+        room.table(['girgl', 'vroni', 'korbi'], [CHUG], { results: true }); room.enter('PODIUM'); room.wait(1.2);
+        return { crop: [28, 70, ...SMALL] };
+    } },
+
     // --- the cover ---------------------------------------------------------------------------------------------
     cover: { wide: CINEMA, shoot: () => ({
         crop: [-104, 24, 224, 170], frames: 24, ms: TWELFTH, draw: (ctx, i) => drawBehindTheTent(ctx, { time: 40 + i / 12, beat: 72 + i / 4 })

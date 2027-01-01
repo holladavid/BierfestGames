@@ -1,14 +1,26 @@
-# Bierfest Games (`v0.9.0`)
+# Bierfest Games (`v1.0.0`)
+
+<p align="center"><img src="./doc/pictures/readme-title.png" width="816" alt="The title screen: BIERFEST GAMES in Bavarian lozenges over golden beer, the master of ceremonies on the left, the Maid with a heart above her head on the right"></p>
+<table align="center">
+  <tr>
+    <td><img src="./doc/pictures/readme-chug.png" width="400" alt="Chug Siphon: Zenzi below a funnel, in which a goldfish swims"></td>
+    <td><img src="./doc/pictures/readme-table.png" width="400" alt="Table Four: a lady with plaits has got up and calls Skål"></td>
+  </tr>
+  <tr>
+    <td><img src="./doc/pictures/readme-fair.png" width="400" alt="The Fair Run: Hias with his cabbage runs past the final of Miss Milk, three cows on a podium"></td>
+    <td><img src="./doc/pictures/readme-meadow.png" width="400" alt="The morning after: three contestants asleep in the grass, a cow with somebody's hat, a Ferris wheel"></td>
+  </tr>
+</table>
 
 A turn-based beer tent party game inspired by the golden era of Epyx classics like *Summer Games*, *Winter Games*, and *World Games*, right in your browser. Its technical yardstick is the **Atari ST**: 320x200 pixels, 9-bit colours and a three-voice YM2149. No build step, zero external audio files, playable on **desktop (keyboard, mouse, gamepad)** and **phones/tablets (touch)**, with up to **8 players** on one screen!
 
-> **Heads-up:** `v0.9.0` is **an evening that fits**. Five passengers of the 1962 bus sit at [Table Four](#whats-working-right-now-v090) and want to be toasted, the innkeeper asks whether you stay for a quarter of an hour or for all seven events, and an empty battery no longer ends the feast: your tab is still open. All notes: [`doc/releases/v0.9.0-release-notes.md`](./doc/releases/v0.9.0-release-notes.md).
+> **The first full release.** Seven events, a prize-giving that is a play of its own, a festival booklet with everything one has to know (`G` on the title screen, `guide/` behind the address of the game, or as a PDF with the release), and no network needed once it has been opened. What is new: [`doc/releases/v1.0.0-release-notes.md`](./doc/releases/v1.0.0-release-notes.md).
 
 > **New name:** up to `v0.4.0` the game was called *Drinking Games*. The older release notes keep that name.
 
 ---
 
-## What's Working Right Now (`v0.9.0`)
+## What's Working Right Now (`v1.0.0`)
 
 * **A Title Screen Inside a Masskrug:** liquid gold from edge to edge with foam and bubbles, the logo in Bavarian lozenges, and guests who sway to the waltz together with it.
 * **Atari ST Style Engine (`320x200`):** Double-buffered HTML5 Canvas, 9-bit RGB palette helpers, light as a change of palette, checkerboard dither, own `3x5` and `5x7` bitmap fonts, CRT scanlines drawn after upscaling at the screen's own resolution, and venetian-blind transitions between screens.
@@ -44,7 +56,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 * **Mobile-First Touch & Desktop Mouse Support:** Dedicated retro `A / START / B` buttons on touch devices (dynamic labels incl. `WAIT` during Chug Siphon swallowing, `LIFT` and `BREATHE` at Mass Lift), landscape layout without any buttons beside the picture: everything is tapped in it, and in the events the two barrels are out at the edges under your thumbs, a "turn your phone" notice in portrait, native mobile keyboard bar (`font-size: 16px`, no iOS zoom), multi-touch 1-frame tap latch, direct WebAudio unlock, and full desktop left-click mouse support.
 * **Interactive Bierzelt Opening Ceremony:** a small play in four acts. To *Entry of the Gladiators* the master of ceremonies marches in under a follow spot, lifts his hat to the people (he is bald) and to a lady (she curtsies). The hall claps along, the brass band *Die Blechschädel* plays the notes you hear, a waitress carries full mugs through the aisle. Then the light goes out but for the keg: a drum roll, a mallet that goes back further the better the moment is, and a tent that holds its breath. *O'zapft is*: hats fly, the lamps go on, the Tusch. And then beer or Dirndl? He cannot make up his mind, so she makes it up for him, and empties his Maß in one go. From the tapped keg on everybody links arms and sways to the waltz (Schunkeln), and now and then somebody gets up, raises the Maßkrug, shouts, drinks and has foam on the lip, at the front table and far away in the hall.
   * The regulars: one who sleeps through it all, a grandmother whose scarf gets longer and longer, feet in a tub with a duck, a Gamsbart the size of a broom, a child with a balloon, a dachshund under the *no dogs* sign who howls at the end of every phrase, two sparrows, a cow behind the canvas, a man with a snorkel in the rinsing tub, a cuckoo clock that mocks whoever misses the tap, and on wide screens a Wolpertinger that watches you.
-* **Boot Loader:** centered, TOS-style (`SYSTEM REVISION v0.9.0`), with checks (beer: cold, judges: bribed) and a 20-block bar. The title screen has four small boards to click, **`GUIDE [G]`**, **`TRAINING [T]`**, **`MUSIC BOX [J]`** and **`INTRO [I]`**, which taps the first keg once more, and the announcements running past, and the waltz plays on from the intro.
+* **Boot Loader:** centered, TOS-style (`SYSTEM REVISION v1.0.0`), with checks (beer: cold, judges: bribed) and a 20-block bar. The title screen has four small boards to click, **`GUIDE [G]`**, **`TRAINING [T]`**, **`MUSIC BOX [J]`** and **`INTRO [I]`**, which taps the first keg once more, and the announcements running past, and the waltz plays on from the intro.
 * **The Official Festival Booklet (`G` key or `GUIDE` on the title screen):** [24 pages](./guide/index.html), approved by Mrs. Huber and read by nobody. Two pages for every event, a story from the village on the left and how to play it on the right, with the golden moment, what the jury makes of it and a tip from grandpa; the sixteen regulars and what they came for; the fair with all its stops; everything on one page, to be cut out. The mayor sends his regards. Somebody without teeth has been writing in it with a pencil.
   * It lies on top of the title screen and the band plays on, or it is read [without the game](./guide/index.html), on a phone, as an open booklet on a big screen, or on paper (A5, from the browser's print menu or with `tools/print_guide.mjs`).
   * **It does not lie:** every number, name and wish in it is compared with the game by `tests/guide.test.mjs`, and every picture is taken in the running game.
@@ -70,7 +82,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
   * **The tent gets quieter:** it starts with *Bier her!* and goes on in the minor, on tiptoe, until everybody holds their breath and counts the seconds. The heart beats faster the less strength is left. In the end the mug breaks, the tent sings the last line, and on *um!* whoever has not done well falls over.
   * The eight tricks work here too, each with pictures and sounds of its own: a neck long enough for a secret sip, lift-off by Rocket Fart, a nightcap and a padlock for the Sleep Drinker, an avalanche, an angel on the rim.
   * **Score:** `4.0` for 10 seconds, then `0.2` more per second, `10.0` from 40 s on. World record to beat: `32.0 s`.
-* **Event 3 — Table Four (*Zuprosten*), the new one:** five passengers of the 1962 bus have got off after all and sit at table four: **Hinnerk** from Hannover, **Lan**, who has a beer stall herself, **Giorgi**, who holds a horn and a speech, **Astrid**, who sings, and **Mr Tanaka**, a carpenter. Up to **four players** sit down between them in turn, five toasts each, and everybody gets every guest once.
+* **Event 3 — Table Four (*Zuprosten*):** five passengers of the 1962 bus have got off after all and sit at table four: **Hinnerk** from Hannover, **Lan**, who has a beer stall herself, **Giorgi**, who holds a horn and a speech, **Astrid**, who sings, and **Mr Tanaka**, a carpenter. Up to **four players** sit down between them in turn, five toasts each, and everybody gets every guest once.
   * **The band plays, and everybody is arm in arm**, grandpa too, asleep. Then it stops in the middle of the song, nobody moves, and somebody lifts a hat, counts the guests or hums: **white is talk, hands off** (`+1.2 s`).
   * **Gold is a toast.** Somebody gets up and calls *Prost!*, *Skål!*, *Kanpai!*, *Gaumarjos!* or *Một, hai, ba, dô!* Two beer mats, two words, one of them is right. The wrong one was Dutch, and the neighbour has to help.
   * **Then hold `A` and drink** what comes over the table, and mind what belongs to it: **a golden barrel means that thumb, now.** Pour the Korn into the beer (both glasses are in one hand), clink lower than Lan on the fourth beat and let go before the ice meets the nose, let the air out of the horn three times, look Astrid in the eyes before the glass is back on the table, hold Mr Tanaka's box with both hands. The clock runs from the call to the empty glass, and what goes wrong stays on the shirt.
@@ -298,6 +310,7 @@ bierfest-games/
 ├── tests/                            # node --test unit tests (slow.mjs marks the long ones), e2e/ browser run
 └── doc/
     ├── bierfest-games-*.md           # Specs incl. judges & UI/UX guidelines
+    ├── pictures/                     # Those at the top of this page (tools/capture_guide.mjs readme-)
     └── releases/                     # Release notes, PR docs & HOWTO-release.md
 ```
 
@@ -321,11 +334,7 @@ bierfest-games/
 
 ## What's Next (Roadmap)
 
-* Whatever real evenings on real phones turn up, and what [does not quite fit in yet](./doc/bierfest-games-dorfkolorit.md#12-noch-nicht-aus-einem-guss) (the list is empty just now)
-* Another discipline, but only after an evening with real people
-
----
-
-## License & Parody Note
-
-All sponsor names, logos, and flags are tongue-in-cheek parodies, and all melodies are in the public domain or our own (see the rights table in the audio spec). Licensed under the [MIT License](./LICENSE).
+* **An evening with real people on real phones.** What it turns up comes first, as `v1.0.1`
+* Whatever [does not quite fit into the village yet](./doc/bierfest-games-dorfkolorit.md#12-noch-nicht-aus-einem-guss) (the list is empty just now)
+* An eighth event, but only after that evening
+* The booklet in German: its texts and pictures are kept apart already

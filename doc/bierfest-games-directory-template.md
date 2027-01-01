@@ -122,6 +122,7 @@ bierfest-games/
 │       ├── ScoringScreen.js     # Visualisierung der Schiedsrichter-Noten & Animationen
 │       └── VictoryPodium.js     # Das Podest: Enthüllung, Medaillen, drei Hochrufe, der Wunsch; nach einer Revanche auch Fahne und lallende Hymne
 ├── doc/                         # Spezifikationen; eine Liste mit einem Satz zu jeder steht in der README
+│   ├── pictures/                # Die Bilder der README (tools/capture_guide.mjs readme-)
 │   └── releases/                # Release Notes, Pull-Request-Texte, HOWTO-release.md
 ├── tests/                       # Unit-Tests für `node --test`; e2e/ spielt im echten Browser
 ├── tools/                       # Musik, Symbole, und was ins Netz geht (collect_site.mjs)

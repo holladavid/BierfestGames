@@ -1,4 +1,4 @@
-# Bierfest Games — UI/UX & Multi-Device Control Guidelines (`v0.9.0`)
+# Bierfest Games — UI/UX & Multi-Device Control Guidelines (`v1.0.0`)
 
 This document defines the binding UI/UX and input design standards for *Bierfest Games* across **Desktop (Keyboard + Mouse)**, **Mobile (Portrait & Landscape Touch)**, and **Gamepad**. Every existing screen and every future discipline must follow these rules so the game stays effortless to pick up — true to the *Epyx Summer Games* spirit of **"Easy to Learn, Hard to Master"**.
 

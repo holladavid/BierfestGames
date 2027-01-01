@@ -30,6 +30,12 @@ node tools/capture_guide.mjs
 node tools/print_guide.mjs bierfest-games-booklet.pdf   # goes with the release as a file, not into the repo
 ```
 
+The pictures on the front page of the repository (`doc/pictures/`) are taken by the same tool:
+
+```bash
+node tools/capture_guide.mjs readme-
+```
+
 Open the updated PNGs briefly in Aseprite or the browser (`Ctrl+F5` / `Cmd+Shift+R`) to confirm nothing clipped.
 
 ---
@@ -139,7 +145,7 @@ git push --tags
 2. Choose tag **`vX.Y.Z`**.
 3. Set the title (e.g., `v0.2.0 — Mobile & UX Update`).
 4. Paste the contents of `doc/releases/vX.Y.Z-release-notes.md`.
-5. *(Optional)* Attach screenshots or a short GIF of the new feature.
+5. Attach the booklet as a PDF (`node tools/print_guide.mjs bierfest-games-booklet.pdf`), and screenshots or a short film if there is something new to be seen.
 6. Click **Publish release**!
 
 ---

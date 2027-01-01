@@ -1,5 +1,5 @@
 /**
- * Takes the pictures of the festival booklet out of the running game:
+ * Takes the pictures of the festival booklet, and those of the README, out of the running game:
  *
  *   node tools/capture_guide.mjs             all of them
  *   node tools/capture_guide.mjs cover run-  only those whose names begin like that
@@ -16,6 +16,8 @@ import { ROOT } from './collect_site.mjs';
 import { encode } from './guide/png.mjs';
 
 const TARGET = path.join(ROOT, 'guide', 'pictures');
+const FRONT_PAGE = path.join(ROOT, 'doc', 'pictures'); // for the README, twice as large
+const FRONT = 2;
 const HIGH = 400;                  // CSS pixels: the game is 200 high
 const NOON = '2026-09-19T12:00:00'; // the first Saturday of the big one; so that no calendar turns up on a picture
 
@@ -25,6 +27,15 @@ const wanted = (name) => !only.length || only.some((start) => name.startsWith(st
 const { base, close } = await serve();
 const browser = await chromium.launch();
 const problems = [];
+
+/** Every pixel `times` as wide and as high: GitHub would blur it. */
+function bigger(pixels, w, times) {
+    const from = new Uint32Array(pixels.buffer, pixels.byteOffset, pixels.byteLength / 4);
+    const wide = w * times;
+    const to = new Uint32Array(from.length * times * times);
+    for (let i = 0; i < to.length; i++) to[i] = from[Math.floor(Math.floor(i / wide) / times) * w + Math.floor((i % wide) / times)];
+    return new Uint8Array(to.buffer);
+}
 
 /** Before anybody in the game has got hold of Math.random: dice that always fall the same way, from the beginning again after `sameAgain()`. */
 function loadDice() {
@@ -52,7 +63,7 @@ const list = await probe.page.evaluate(async () => {
 });
 await probe.close();
 
-fs.mkdirSync(TARGET, { recursive: true });
+for (const folder of [TARGET, FRONT_PAGE]) fs.mkdirSync(folder, { recursive: true });
 let total = 0;
 for (const { name, wide } of list.filter((one) => wanted(one.name))) {
     const { page, close: leave } = await open(wide); // everybody gets a clean tent
@@ -64,8 +75,10 @@ for (const { name, wide } of list.filter((one) => wanted(one.name))) {
             const text = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode(...bytes.subarray(i, i + 32768)); return btoa(s); };
             return { w: crop[2], h: crop[3], ms: Math.round(stays), frames: Array.from({ length: many }, (_, i) => text(room.take(crop, draw && ((ctx) => draw(ctx, i)), { empty }))) };
         }, name);
-        const file = encode({ w, h, ms, frames: frames.map((one) => new Uint8Array(Buffer.from(one, 'base64'))) });
-        fs.writeFileSync(path.join(TARGET, `${name}.png`), file);
+        const front = name.startsWith('readme-');
+        const pictures = frames.map((one) => new Uint8Array(Buffer.from(one, 'base64')));
+        const file = front ? encode({ w: w * FRONT, h: h * FRONT, frames: pictures.map((one) => bigger(one, w, FRONT)) }) : encode({ w, h, ms, frames: pictures });
+        fs.writeFileSync(path.join(front ? FRONT_PAGE : TARGET, `${name}.png`), file);
         if (frames.length > 1) fs.writeFileSync(path.join(TARGET, `${name}-still.png`), encode({ w, h, frames: [new Uint8Array(Buffer.from(frames[0], 'base64'))] })); // for paper, and for whoever wants it quiet
         total += file.length;
         console.log(`${name.padEnd(20)} ${w} x ${h}${frames.length > 1 ? `, ${frames.length} pictures` : ''}, ${(file.length / 1024).toFixed(1)} kB`);

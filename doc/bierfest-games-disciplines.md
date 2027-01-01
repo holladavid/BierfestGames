@@ -12,7 +12,7 @@ Jede Disziplin ist ein Ordner unter `js/disciplines/` und eine Zeile in `registr
 
 ## 2. Spezifikation der Disziplinen
 
-> **Fahrplan:** Alle sieben Disziplinen sind spielbar: Trichter-Exen, Masskrug-Stemmen und Fingerhakeln seit `v0.6.0`, dazu mit `v0.7.0` das Kronkorkenschnippen, das Dosenstechen und das Finale, der Volksfestlauf. `v0.8.0` war der Feinschliff: goldene Momente, Lebkuchenherzen, Kreidestriche. Mit `v0.9.0` kam das Zuprosten dazu, an dritter Stelle, mit fünf Bräuchen und den acht Tricks. Was davon an einem Abend gespielt wird, steht auf der [Tafel des Wirts](./bierfest-games-ui-lobby.md).
+> **Fahrplan:** Alle sieben Disziplinen sind spielbar: Trichter-Exen, Masskrug-Stemmen und Fingerhakeln seit `v0.6.0`, dazu mit `v0.7.0` das Kronkorkenschnippen, das Dosenstechen und das Finale, der Volksfestlauf. `v0.8.0` war der Feinschliff: goldene Momente, Lebkuchenherzen, Kreidestriche. Mit `v0.9.0` kam das Zuprosten dazu, an dritter Stelle, mit fünf Bräuchen und den acht Tricks. `v1.0.0` ändert an den Regeln nichts: Neu sind die Siegerehrung danach und das [Festheft](../guide/index.html), das alles erklärt. Was davon an einem Abend gespielt wird, steht auf der [Tafel des Wirts](./bierfest-games-ui-lobby.md).
 >
 > **Training:** Jede Disziplin lässt sich einzeln üben (Titelbild, `TRAINING` oder Taste `T`): Figur, Pegel (nüchtern, 0,8 ‰, 1,6 ‰) und bei Zuprosten, Fingerhakeln, Kronkorken und Dosenstechen ein Freund sind frei wählbar. Gewertet wird mit denselben Punkten wie am Abend, aber ohne Jury. Weltrekorde zählen nicht, der eigene Bestwert schon. Logik in `js/core/Training.js`, geprüft in `tests/training.test.mjs`.
 >
