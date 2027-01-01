@@ -44,7 +44,10 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 * **Mobile-First Touch & Desktop Mouse Support:** Dedicated retro `A / START / B` buttons on touch devices (dynamic labels incl. `WAIT` during Chug Siphon swallowing, `LIFT` and `BREATHE` at Mass Lift), landscape layout without any buttons beside the picture: everything is tapped in it, and in the events the two barrels are out at the edges under your thumbs, a "turn your phone" notice in portrait, native mobile keyboard bar (`font-size: 16px`, no iOS zoom), multi-touch 1-frame tap latch, direct WebAudio unlock, and full desktop left-click mouse support.
 * **Interactive Bierzelt Opening Ceremony:** a small play in four acts. To *Entry of the Gladiators* the master of ceremonies marches in under a follow spot, lifts his hat to the people (he is bald) and to a lady (she curtsies). The hall claps along, the brass band *Die Blechschädel* plays the notes you hear, a waitress carries full mugs through the aisle. Then the light goes out but for the keg: a drum roll, a mallet that goes back further the better the moment is, and a tent that holds its breath. *O'zapft is*: hats fly, the lamps go on, the Tusch. And then beer or Dirndl? He cannot make up his mind, so she makes it up for him, and empties his Maß in one go. From the tapped keg on everybody links arms and sways to the waltz (Schunkeln), and now and then somebody gets up, raises the Maßkrug, shouts, drinks and has foam on the lip, at the front table and far away in the hall.
   * The regulars: one who sleeps through it all, a grandmother whose scarf gets longer and longer, feet in a tub with a duck, a Gamsbart the size of a broom, a child with a balloon, a dachshund under the *no dogs* sign who howls at the end of every phrase, two sparrows, a cow behind the canvas, a man with a snorkel in the rinsing tub, a cuckoo clock that mocks whoever misses the tap, and on wide screens a Wolpertinger that watches you.
-* **Boot Loader:** centered, TOS-style (`SYSTEM REVISION v0.9.0`), with checks (beer: cold, judges: bribed) and a 20-block bar. The title screen has three small boards to click, **`TRAINING [T]`**, **`MUSIC BOX [J]`** and **`INTRO [I]`**, which taps the first keg once more, and the announcements running past, and the waltz plays on from the intro.
+* **Boot Loader:** centered, TOS-style (`SYSTEM REVISION v0.9.0`), with checks (beer: cold, judges: bribed) and a 20-block bar. The title screen has four small boards to click, **`GUIDE [G]`**, **`TRAINING [T]`**, **`MUSIC BOX [J]`** and **`INTRO [I]`**, which taps the first keg once more, and the announcements running past, and the waltz plays on from the intro.
+* **The Official Festival Booklet (`G` key or `GUIDE` on the title screen):** [24 pages](./guide/index.html), approved by Mrs. Huber and read by nobody. Two pages for every event, a story from the village on the left and how to play it on the right, with the golden moment, what the jury makes of it and a tip from grandpa; the sixteen regulars and what they came for; the fair with all its stops; everything on one page, to be cut out. The mayor sends his regards. Somebody without teeth has been writing in it with a pencil.
+  * It lies on top of the title screen and the band plays on, or it is read [without the game](./guide/index.html), on a phone, as an open booklet on a big screen, or on paper (A5, from the browser's print menu or with `tools/print_guide.mjs`).
+  * **It does not lie:** every number, name and wish in it is compared with the game by `tests/guide.test.mjs`, and every picture is taken in the running game.
 * **The Man from the Testing Office:** is this device fit for a feast? On the lower right of the boot screen, or with `?check` behind the address. Two thumbs, one ear, then he watches the five scenes with the most to do, for a minute altogether: pictures per second, how busy the device is, gaps in the music. In the end there is a form with a stamp on it and a **report to copy**, for whoever has to find out why the beer does not flow on somebody else's telephone. Nothing is sent anywhere, and nothing is written down: no record, no player, no tab. He does not drink on duty.
 * **8-Player Pass-and-Play Lobby:** the sixteen figures hang on a wall of old photographs, and only the chosen one has colour; 2x4 roster with mini flags; behind the highlighted figure stands the place its story talks about, from the circus to the bus stop, moving with the music; the figure brings its name, and `RENAME` opens a German QWERTZ keyboard if wanted (up to 10 characters, umlauts, `ß` and spaces), direct canvas hitboxes, optional `START!` return menu, `CROSS OUT` with a red pencil, a way back to the title (`< TITLE` or `Esc`), live 9-bit palette swap, big waving sponsor flags, each crest a joke on the name (a grin, cloned sheep, a glued elk, a soft-boiled egg), Chorus-start looping anthem preview, and a real **8-band FFT equalizer**.
 * **A Feast That Fits the Evening:** after the sign-up the innkeeper hangs up his slate. A **short feast** (chosen unless you want something else) is two events and the finale; a fly draws them by sitting down, because she is the only one in the village who has never been bribed. The **whole feast** is everything there is, and **your choice** is whatever beer mats you put down. The slate says how long it will take with so many people. Whoever has played an event before gets a shorter rules card, with their own best to beat.
@@ -107,7 +110,7 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 * **The Same Tent Everywhere:** in all events inside a hen walks up and down the table (and falls over when Hias does his trick), one guest sleeps nearest to the stage, a grandmother knits, the waitress squeezes through the aisle, Waldi looks out from under the cloth, shoes tap below it, and there are notes pinned to it (*Lost: teeth, still chewing*). While nothing happens on the stage somebody calls out what he thinks of it. How much there is room for depends on the screen.
 * **World Records:** every discipline has one; Chug Siphon's starts at `9.00 s`. A run that beats it is saved at once with name, figure, result, date and time, and gets a certificate with a border of hops, which Frau Huber stamps while *Ein Prosit* plays. The record to beat is on the rules card and in a corner during play. Records are kept in the browser of the device (`localStorage`, key `bierfest-games.records`); clearing the site's data resets them.
 * **Pause, Skip, Abort:** `Esc` / `P` / the `PAUSE` button (or switching away from the game) stops the clock. From there: resume (with a short count-in), skip the player (or the duel), or abort the event. Skip, abort and rematch ask first.
-* **Tournament & Promille:** everyone starts a tournament at `0.0‰` and plays what is on the innkeeper's slate, one event after the other. Promille only go up where somebody drinks (Chug Siphon and Can Stab: `+0.4‰`, the wheat beer of the Fair Run: `+0.5‰`, half of it with an iron liver); holding a Mass or pulling fingers sweats out `0.1‰`, and flicking caps changes nothing. A rematch carries it on, and going back to the lobby ends the tournament.
+* **Tournament & Promille:** everyone starts a tournament at `0.0‰` and plays what is on the innkeeper's slate, one event after the other. Promille only go up where somebody drinks (Chug Siphon and Can Stab: `+0.4‰`, five small ones at Table Four: `+0.3‰`, the wheat beer of the Fair Run: `+0.5‰`, half of it with an iron liver); holding a Mass or pulling fingers sweats out `0.1‰`, and flicking caps changes nothing. A rematch carries it on, and going back to the lobby ends the tournament.
 * **Behind the Tent:** between two events everybody can have some of what they have brought along: sixteen favourite drinks, each with a scene of its own (Sepp keeps his in a chair leg, Gretl drinks standing on her head, Gertrud goes first), enough for three times a tournament. Promille make you stronger and tougher, and worse at balance and technique; the slate shows what the next one would change for the next event. Nobody has to: one tap leads straight on.
 * **Overall Table:** with two or more disciplines, each event's table is followed by the standings (judges' scores added up, the finale twice; a tie goes to whoever won more events), and the podium honours the overall ranking.
 * **16 Figures to Choose From:** 8 Bavarians in Lederhosen and 8 in Dirndl, each an oddball with a build, a clothing colour, a face and a trademark of its own. There are barrels, beanpoles, wardrobes and half pints (who get a crate of beer to stand on when the hose hangs too high): Sepp carries his chair on his back, Hias wears a cabbage, Toni sleeps behind her shades, a goat looks over Liesl's shoulder. The whole cast: [`doc/bierfest-games-characters.md`](./doc/bierfest-games-characters.md). Picked first in the lobby, never twice; the player takes over the figure's name. Seen again at the Stammtisch, in the tables, above the judges and on the podium.
@@ -149,6 +152,8 @@ A turn-based beer tent party game inspired by the golden era of Epyx classics li
 | What is played (the innkeeper's slate) | `Left` / `Right` for the three signs, `Down` for the beer mats, `Space` | Click a sign or a beer mat | Tap a sign or a beer mat | D-Pad / Start |
 | Carry on (Title Screen, while a tab is open) | `Space` or `C` | Click `CARRY ON` | Tap the picture | Start |
 | Sign up instead (the same) | `N` | Click `NEW SIGN-UP [N]` | Tap `NEW SIGN-UP` | D-Pad Right, Start |
+| Read the festival booklet (Title Screen) | `G` | Click `GUIDE [G]` | Tap `GUIDE` | — |
+| In the booklet: turn the page / put it away | `Left`, `Right` / `Esc` | Scroll / `To the tent` | Swipe / `To the tent` | D-Pad Left, Right / Start |
 | Open training (Title Screen) | `T` | Click `TRAINING [T]` | Tap `TRAINING` | — |
 | Training: another line / change it / go | `Up`, `Down` / `Left`, `Right` / `Space` | Click a beer mat, an arrow, `TRAIN!` | Tap them | D-Pad / Start |
 | Training, after a go: again / enough | `Space` or `A` / `B` | `AGAIN!` / `ENOUGH` | Anywhere / `ENOUGH` | A / B |
@@ -187,7 +192,7 @@ npm run dev
 ### Deploying
 **GitHub Pages** does it by itself: every push to `main` (or `master`) that passes `lint` and `test` is put on the web, exactly as it is committed (`.github/workflows/pages.yml`). Once per repository, choose *GitHub Actions* under **Settings > Pages > Source**; the address is then shown there, and in every run of *The village on the web*. On a free account the repository has to be public. A browser may keep the previous version for up to ten minutes.
 
-**Anywhere else** there is nothing to build, either: `node tools/collect_site.mjs _site` puts all that is needed to play into a folder (`index.html`, `manifest.webmanifest`, `assets/`, `css/`, `data/` and `js/`), and that goes to any static web host, also into a subfolder. It needs to be served over `http(s)://` (opening `index.html` as a file does not work).
+**Anywhere else** there is nothing to build, either: `node tools/collect_site.mjs _site` puts all that is needed to play and to read into a folder (`index.html`, `manifest.webmanifest`, `assets/`, `css/`, `data/`, `guide/` and `js/`), and that goes to any static web host, also into a subfolder. It needs to be served over `http(s)://` (opening `index.html` as a file does not work).
 
 ---
 
@@ -197,7 +202,7 @@ npm run dev
 npm run lint           # ESLint
 npm test               # all rules, screens and figures without what takes long: less than half a minute
 npm run test:all       # the same with hundreds of simulated evenings (trick balance) and every picture painted: a few minutes
-npm run test:screens   # in Chromium: every shape of screen, full screen, training, the title screen, and how loud everything is
+npm run test:screens   # in Chromium: every shape of screen, full screen, training, the title screen, the booklet, and how loud everything is
 npm run test:e2e       # in Chromium: a whole tournament and everything above
 ```
 
@@ -233,6 +238,18 @@ The players' figures and the three judges have no image file: they are drawn in 
 
 ---
 
+## The Pictures and the Paper of the Festival Booklet
+
+```bash
+node tools/capture_guide.mjs            # takes every picture in guide/pictures/ again, in the running game
+node tools/capture_guide.mjs run- cover # only those whose name begins like this
+node tools/print_guide.mjs booklet.pdf  # 24 pages of A5; says so if something does not fit on its page
+```
+
+Both need the browser of the tests (`npx playwright install chromium`). The game stands still for its picture: the same clock, the same dice, so that a picture only changes if the game has. What is on it says `tools/guide/motifs.js`; the booklet itself is one page of HTML without a build step (`guide/index.html`, `booklet.css`). A number the game knows as well stands in an element with `data-fact`, and the test tells you which page to change. The typefaces (Grenze, Grenze Gotisch, Silkscreen, Reenie Beanie) come under the [SIL Open Font License](./guide/fonts/OFL.txt).
+
+---
+
 ## Project Layout
 
 ```text
@@ -260,7 +277,8 @@ bierfest-games/
 │       └── anthems/                  # 8 sponsor anthems, verse and chorus
 ├── assets/                           # The one painting that is an image file, and the icons
 ├── aseprite/                         # ...and what it was made from
-├── tools/                            # Zero-dependency Node tools: music, icons, and what goes to the web (collect_site.mjs)
+├── guide/                            # The festival booklet: a web page of its own, its pictures and its typefaces
+├── tools/                            # Node tools: music, icons, what goes to the web (collect_site.mjs), and the booklet (capture_guide, print_guide)
 ├── js/
 │   ├── audio/                        # Ym2149, YmReplayer + instruments (music), MusicPlayer, ChiptuneSynth (effects)
 │   ├── core/                         # App, Tournament, SavedGame, Programme, Training, Records, StateMachine, GameLoop, Meter (what a device can do), AssetLoader, fetchJson, FullScreen, ErrorBanner
@@ -268,7 +286,7 @@ bierfest-games/
 │   ├── input/                        # UnifiedInput.js
 │   ├── render/                       # AtariRenderer, view (wide screens), PixelFont + glyphs, Picture + painted, Transition, palette, light (the same things by night), raster (shadows and glow made of dots)
 │   ├── shared/                       # what every event draws and plays: athletes, judges, the tent (guests, band, voices, the morning before), training, HUD, cards, flags, particles
-│   └── ui/                           # Intro, TitleScreen, Lobby, ProgrammeScreen, TrainingScreen, Jukebox, Scoring, Standings, PrizeGiving + prizegiving/ (script, entrance, applause, certificates, tablecloths, wishes, flag, photograph, last dance) and VictoryPodium, CheckScreen + check/ (the testing office), menus & buttons
+│   └── ui/                           # Intro, TitleScreen, BookletReader, Lobby, ProgrammeScreen, TrainingScreen, Jukebox, Scoring, Standings, PrizeGiving + prizegiving/ (script, entrance, applause, certificates, tablecloths, wishes, flag, photograph, last dance) and VictoryPodium, CheckScreen + check/ (the testing office), menus & buttons
 ├── tests/                            # node --test unit tests (slow.mjs marks the long ones), e2e/ browser run
 └── doc/
     ├── bierfest-games-*.md           # Specs incl. judges & UI/UX guidelines

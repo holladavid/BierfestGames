@@ -17,7 +17,7 @@ import { drawDog, drawNeighbour, drawReferee, drawWaitress, drawWasp } from './v
 import { drawSausage, drawTelemetry } from './hud.js';
 import * as sounds from './sounds.js';
 
-const BREATH = { every: 6, first: 2, relief: 0.10, hasty: 0.35, seconds: 1.0 };
+export const BREATH = { every: 6, first: 2, relief: 0.10, hasty: 0.35, seconds: 1.0 };
 const BEATS = 2;            // of the song in a second, so that the tent can count along
 const SWAY_FOR = 8;         // seconds of high spirits
 const HUSH_FROM = 21;       // then the tent holds its breath...

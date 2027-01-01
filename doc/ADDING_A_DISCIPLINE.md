@@ -356,6 +356,10 @@ sounds to the list in `tests/e2e/audio.mjs`, which measures how loud they are.
 *   `tests/runner.test.mjs` checks every registered description for completeness.
 *   `npm test` should be over in less than half a minute. A test that plays hundreds of evenings or paints every
     picture gets `SLOW` from `tests/slow.mjs` as its second argument; then only `npm run test:all` and CI run it.
+*   The [festival booklet](../guide/index.html) needs a double page for it, a story on the left and the rules on the right:
+    pictures in `tools/guide/motifs.js`, taken with `node tools/capture_guide.mjs <name>`; every number in an element with
+    `data-fact`, and what the game says about it in `FACTS` or `POINTS` of `tests/guide.test.mjs`. A booklet has a multiple of
+    four pages, so something else has to make room, or two pages more need two pages more.
 *   Last of all comes the round of the [Scout Rule](./bierfest-games-programming-conventions.md#1-the-scout-rule-pfadfinder-regel): look about where you have been working, and leave one thing prettier than it was.
 *   `npm run test:e2e` clicks through the whole game in a browser. It plays each turn with
     the steps written for Chug Siphon, so a new event needs its own steps in

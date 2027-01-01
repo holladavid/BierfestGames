@@ -26,13 +26,13 @@ test('the two of them only do what they can, on the beat, and then again', () =>
     assert.deepEqual(twosomeAt(50), twosomeAt(2));
 });
 
-test('three small signs below the big one: a finger finds them, and so does somebody without a finger', () => {
+test('four small signs below the big one: a finger finds them, and so does somebody without a finger', () => {
     const title = new TitleScreen({ isMobile: () => false });
-    assert.deepEqual([96, 160, 224].map((x) => title.signAt(x, 171)), ['training', 'jukebox', 'intro']);
-    assert.deepEqual([title.signAt(160, 152), title.signAt(128, 171), title.signAt(30, 171)], [null, null, null], 'neither beside nor between them');
+    assert.deepEqual([77, 128, 188, 241].map((x) => title.signAt(x, 171)), ['guide', 'training', 'jukebox', 'intro']);
+    assert.deepEqual([160, 99, 158, 219, 30].map((x, i) => title.signAt(x, i ? 171 : 152)), [null, null, null, null, null], 'neither beside nor between them');
     const round = [];
-    for (let i = 0; i < 4; i++) { round.push(title.choice); title.choose(1); }
-    assert.deepEqual([...round, title.choice], ['signup', 'training', 'jukebox', 'intro', 'signup']);
+    for (let i = 0; i < 5; i++) { round.push(title.choice); title.choose(1); }
+    assert.deepEqual([...round, title.choice], ['signup', 'guide', 'training', 'jukebox', 'intro', 'signup']);
     title.choose(-1);
     assert.equal(title.choice, 'intro', 'the show again: one step to the left');
     title.enter();
@@ -44,7 +44,7 @@ test('while a tab is open the big sign goes on with it, and a smaller one begins
     const tab = { stage: 'turn', number: 3, events: 7, event: 'TABLE FOUR', next: ['ANNA'], over: 2, players: [], fresh: true };
     title.enter(tab);
     assert.deepEqual([title.choice, title.main], ['carry', 'carry']);
-    assert.deepEqual([[100, 152], [216, 152], [216, 90], [96, 171]].map(([x, y]) => title.signAt(x, y)), [null, 'signup', null, 'training']);
+    assert.deepEqual([[100, 152], [216, 152], [216, 90], [128, 171]].map(([x, y]) => title.signAt(x, y)), [null, 'signup', null, 'training']);
     title.choose(1);
     assert.equal(title.choice, 'signup');
     title.choose(-2);
@@ -54,7 +54,7 @@ test('while a tab is open the big sign goes on with it, and a smaller one begins
     assert.deepEqual([title.choice, title.signAt(100, 152), title.signAt(216, 152)], ['signup', null, 'carry']);
 
     title.enter(null);
-    assert.deepEqual([title.row, title.signAt(216, 152)], [['signup', 'training', 'jukebox', 'intro'], null]);
+    assert.deepEqual([title.row, title.signAt(216, 152)], [['signup', 'guide', 'training', 'jukebox', 'intro'], null]);
 });
 
 test('the tab says what comes next, and whose turn it is', () => {

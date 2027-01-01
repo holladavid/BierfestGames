@@ -92,7 +92,7 @@ function drawConfetti(ctx, reach) {
 }
 
 /** Nobody has ever seen more of him than this. */
-function drawBroom(ctx, { push, reach, leaves }) {
+export function drawBroom(ctx, { push, reach, leaves }) {
     const x = Math.round(view.left - 24 + reach * (view.width + 10) - (1 - push) * 12 - leaves * (view.width + 40));
     const long = x - 12 - view.left; // as long as it has to be
     for (let i = 0; i < long; i++) { const y = 170 - Math.round((i / long) * 34); box(ctx, '#000000', x - 12 - i, y, 1, 4); box(ctx, [6, 4, 1], x - 12 - i, y + 1, 1, 2); }

@@ -25,8 +25,11 @@ import { MAID, MASTER } from './opening/leads.js';
 const TOP = 24;      // below the header
 const BOTTOM = 179;  // above the scroller
 const BEER = [[7, 7, 2], [7, 6, 1], [7, 6, 0], [7, 5, 0], [7, 4, 0], [6, 3, 0]]; // bright at the top
-const SIGNS = { training: { x: 66, y: 165, w: 60, h: 12 }, jukebox: { x: 130, y: 165, w: 60, h: 12 }, intro: { x: 194, y: 165, w: 60, h: 12 } };
-const LABELS = { training: ['TRAINING', 'T'], jukebox: ['MUSIC BOX', 'J'], intro: ['INTRO', 'I'] };
+const LABELS = { guide: ['GUIDE', 'G'], training: ['TRAINING', 'T'], jukebox: ['MUSIC BOX', 'J'], intro: ['INTRO', 'I'] };
+const SIGNS = { // read about it, try it, hear it, see it again
+    guide: { x: 58, y: 165, w: 39, h: 12 }, training: { x: 101, y: 165, w: 55, h: 12 },
+    jukebox: { x: 160, y: 165, w: 57, h: 12 }, intro: { x: 221, y: 165, w: 41, h: 12 }
+};
 const BIG = { x: 62, y: 143, w: 196, h: 18 };
 const HALVES = [{ x: 62, y: 143, w: 109, h: 18 }, { x: 175, y: 143, w: 83, h: 18 }]; // while a tab is open
 const BIG_LABELS = { signup: ['TAP TO SIGN UP', 'SPACE: SIGN UP'], carry: ['TAP TO CARRY ON', 'SPACE: CARRY ON'] };
@@ -134,7 +137,7 @@ export default class TitleScreen {
     /** The next one, or the one before. */
     choose(step) { this.chosen = (this.chosen + step + this.row.length) % this.row.length; }
 
-    /** Where START leads: 'signup', 'carry', 'training', 'jukebox' or 'intro'. */
+    /** Where START leads: 'signup', 'carry', 'guide', 'training', 'jukebox' or 'intro'. */
     get choice() { return this.row[this.chosen]; }
 
     update(dt) {
@@ -146,7 +149,7 @@ export default class TitleScreen {
         this.maid.update(dt);
     }
 
-    /** Which of the signs besides the big one is at (x, y): 'training', 'jukebox', 'intro', the other half of the big one, or null. */
+    /** Which of the signs besides the big one is at (x, y): one of SIGNS, the other half of the big one, or null. */
     signAt(vx, vy) {
         const signs = { ...SIGNS, ...(this.tab && { [this.row[1]]: HALVES[1] }) };
         const hit = Object.entries(signs).find(([, { x, y, w, h }]) => vx >= x - 1 && vx <= x + w + 1 && vy >= y - 2 && vy <= y + h + 3);

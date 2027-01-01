@@ -1,5 +1,5 @@
 /**
- * What GitHub Pages gets (tools/collect_site.mjs): everything that is needed to play, nothing else, and no address that
+ * What GitHub Pages gets (tools/collect_site.mjs): everything that is needed to play and the festival booklet (its own test is guide.test.mjs), nothing else, and no address that
  * only works at the root of a server, because there the game lives one folder further down.
  */
 import test from 'node:test';
@@ -16,7 +16,7 @@ const from = (file, target) => path.posix.normalize(path.posix.join(path.posix.d
 test('nothing travels along that nobody needs to play', () => {
     assert.ok(files.length > 300);
     assert.deepEqual(files.filter((file) => !SITE.some((part) => file === part || file.startsWith(`${part}/`))), []);
-    assert.deepEqual(files.filter((file) => !/\.(html|js|css|json|png|webmanifest)$/.test(file)), []);
+    assert.deepEqual(files.filter((file) => !/\.(html|js|css|json|png|webmanifest|woff2)$/.test(file)), ['guide/fonts/OFL.txt']);
 });
 
 test('every module that is imported is there, spelled the way it is spelled', () => {

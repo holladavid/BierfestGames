@@ -15,7 +15,9 @@
  * 8. The front door: no network when the beer is ordered, and every way to open a sign of the title screen.
  * 9. The site as GitHub Pages serves it, one folder below the root, and in it the whole form of the testing office.
  *
- * --only=screens for parts 5, 6, 8 and 9 alone, --only=training for part 7, --only=evening for the rest; more than one with commas.
+ * 10. The festival booklet: opened and put away on the title screen, readable at every width, and it fits its 24 pages of paper.
+ *
+ * --only=screens for parts 5, 6 and 8 to 10 alone, --only=training for part 7, --only=evening for the rest; more than one with commas.
  * Env: PLAYERS=2 for a shorter evening, ONLY=... the same as --only, SHOTS=<dir> to keep screenshots,
  *      ALLOW_MISSING_IMAGES=1 if the binary art is not checked out.
  */
@@ -25,6 +27,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { collect } from '../../tools/collect_site.mjs';
+import { typeset } from '../../tools/print_guide.mjs';
 import { serve } from './serve.mjs';
 
 const PLAYERS = Number(process.env.PLAYERS || 8);
@@ -1724,7 +1727,7 @@ async function training(browser, base) {
     await page.evaluate(() => window.app.stateMachine.transitionTo('START_SCREEN'));
     await page.waitForFunction(() => !window.app.transition.isRunning);
     await shot(page, '80_title_signs');
-    await tapCanvas(page, 112, 171);
+    await tapCanvas(page, 128, 171);
     await inState(page, 'TRAINING');
     await sleep(700);
     await assertPictureFree(page, 'on the training screen');
@@ -1939,9 +1942,9 @@ async function frontDoor(browser, base) {
         await page.mouse.click(box.x + ((vx - left) / width) * box.width, box.y + (vy / 200) * box.height);
         await sleep(200);
     };
-    for (const [vx, vy, goal] of [[160, 152, 'LOBBY'], [160, 90, 'LOBBY'], [96, 171, 'TRAINING'], [224, 171, 'INTRO']]) {
+    for (const [vx, vy, goal] of [[160, 152, 'LOBBY'], [160, 90, 'LOBBY'], [128, 171, 'TRAINING'], [241, 171, 'INTRO']]) {
         await title();
-        for (let i = 0; i < 2; i++) {
+        for (let i = 0; i < 3; i++) {
             await page.keyboard.press('ArrowRight', { delay: 50 });
             await sleep(100);
         }
@@ -2105,6 +2108,102 @@ async function testingOffice(browser) {
     fs.rmSync(folder, { recursive: true, force: true });
 }
 
+// --- 10. the booklet ------------------------------------------------------------------
+/** Read on top of the title screen, where the band plays on; and as a page of its own, in the site as it is published. */
+async function festivalBooklet(browser) {
+    console.log('The festival booklet');
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'bierfest-booklet-'));
+    collect(folder);
+    const site = await serve({ root: folder, prefix: '/bierfest-games' });
+    const begin = async (options) => {
+        const context = await browser.newContext(options);
+        const page = await context.newPage();
+        page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
+        await page.goto(`${site.base}/`);
+        await page.waitForFunction(() => window.app?.isLoaded, null, { timeout: 15000 });
+        await page.evaluate(() => window.app.stateMachine.transitionTo('START_SCREEN'));
+        await sleep(300);
+        return page;
+    };
+    const lies = (page) => page.waitForFunction(() => document.getElementById('booklet')?.className === 'is-here', null, { timeout: 10000 });
+    const put = async (page) => assert.deepEqual([await page.locator('#booklet').count(), await state(page), await song(page)], [0, 'START_SCREEN', 'title_waltz'], 'back at the same table');
+    const readAt = (page) => page.evaluate(() => { const { contentDocument: book } = document.querySelector('#booklet iframe'); return book.scrollingElement.scrollTop; });
+
+    const phone = await begin({ viewport: { width: 852, height: 393 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+    await shot(phone, '95_title_guide');
+    await tapCanvas(phone, 77, 171);
+    await lies(phone);
+    await sleep(700);
+    await shot(phone, '95a_booklet_phone');
+    const book = phone.frameLocator('#booklet iframe');
+    await book.locator('.bar summary').tap();
+    await book.locator('.bar li a', { hasText: 'Table Four' }).tap();
+    await sleep(300);
+    assert.ok(await readAt(phone) > 3000, 'the list of what is where leads there');
+    await book.locator('.bar > a').tap();
+    await put(phone);
+    await phone.route('**/guide/index.html', (route) => route.abort()); // and now without a network
+    await tapCanvas(phone, 77, 171);
+    await phone.waitForFunction(() => /PRINTER/.test(document.querySelector('#booklet p')?.textContent), null, { timeout: 10000 });
+    await sleep(600);
+    await shot(phone, '95b_no_booklet');
+    await phone.locator('#booklet button').tap();
+    await put(phone);
+    await phone.context().close();
+
+    const desk = await begin({ viewport: { width: 1440, height: 900 } });
+    await desk.keyboard.press('KeyG');
+    await lies(desk);
+    const turned = [await readAt(desk)];
+    for (let i = 0; i < 3; i++) {
+        await desk.keyboard.press('ArrowRight');
+        await sleep(100);
+        turned.push(await readAt(desk));
+    }
+    assert.ok(turned.every((at, i) => !i || at > turned[i - 1] + 100), `the arrows turn the pages: ${turned}`);
+    await shot(desk, '95c_booklet_open');
+    for (const muted of [true, false]) {
+        await desk.keyboard.press('KeyM');
+        assert.equal(await desk.evaluate(() => window.app.synth.getMuted()), muted, 'whoever wants to read in peace');
+    }
+    await desk.keyboard.press('Escape');
+    await put(desk);
+    await desk.keyboard.press('ArrowRight', { delay: 50 });
+    await sleep(150);
+    assert.equal(await desk.evaluate(() => window.app.title.choice), 'guide', 'the first sign after SIGN UP');
+    await desk.keyboard.press('Space', { delay: 50 });
+    await lies(desk);
+    await desk.evaluate(() => { // a gamepad: its arrow, and START
+        const pad = { connected: true, axes: [0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false })) };
+        navigator.getGamepads = () => [pad];
+        window.pad = pad;
+    });
+    const press = async (button) => {
+        for (const pressed of [true, false]) { await desk.evaluate(([n, on]) => { window.pad.buttons[n].pressed = on; }, [button, pressed]); await sleep(120); }
+    };
+    await press(15);
+    assert.ok(await readAt(desk) > 300, 'a gamepad turns the pages as well');
+    await press(9);
+    await put(desk);
+    await desk.context().close();
+
+    for (const [width, height] of [[393, 852], [320, 568], [852, 393], [1024, 768], [1440, 900]]) { // a page of its own
+        const page = await browser.newPage({ viewport: { width, height } });
+        const missing = [];
+        page.on('response', (r) => { if (r.status() >= 400) missing.push(r.url()); });
+        await page.goto(`${site.base}/guide/index.html`, { waitUntil: 'networkidle' });
+        const [wide, broken] = await page.evaluate(() => [document.documentElement.scrollWidth, [...document.images].filter((image) => !image.naturalWidth).map((image) => image.src)]);
+        assert.deepEqual([wide, missing, broken], [width, [], []], `at ${width} x ${height} nothing hangs over the edge`);
+        await page.close();
+    }
+    const { page, sheets, tight } = await typeset(browser, site.base);
+    assert.deepEqual([sheets, tight], [24, []], 'every page fits on its sheet of A5');
+    await page.close();
+    log('opened by thumb, key and gamepad, put away again; nothing hangs over an edge, on a phone, a desk and on paper');
+    site.close();
+    fs.rmSync(folder, { recursive: true, force: true });
+}
+
 const server = await serve();
 const { base } = server;
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
@@ -2122,6 +2221,7 @@ try {
         await fullScreen(browser, base);
         await frontDoor(browser, base);
         await testingOffice(browser);
+        await festivalBooklet(browser);
     }
     if (wanted('training')) await training(browser, base);
 } catch (error) {

@@ -23,6 +23,13 @@ node tools/generate_music.mjs
 node tools/generate_app_icons.mjs
 ```
 
+If anything in the game **looks** different from before, have the pictures of the festival booklet taken again, look at them, and print it:
+
+```bash
+node tools/capture_guide.mjs
+node tools/print_guide.mjs bierfest-games-booklet.pdf   # goes with the release as a file, not into the repo
+```
+
 Open the updated PNGs briefly in Aseprite or the browser (`Ctrl+F5` / `Cmd+Shift+R`) to confirm nothing clipped.
 
 ---
@@ -68,6 +75,7 @@ Then by hand what a script cannot judge (sound, real phones), via VS Code Live S
 - [ ] **Testing Office (`?check`), once on every real device at hand:** the stamp says `APPROVED`, no gaps in the music. Keep the reports with the notes of the release.
 - [ ] **Intro:** Audio plays cleanly (no overlap), keg tap works, skipping stops audio immediately.
 - [ ] **Title Screen:** `BIERFEST GAMES` sways to the waltz over the beer, foam and bubbles move, scroller text accurate. `INTRO` plays the opening again, and from a keyboard or a gamepad every sign can be reached.
+- [ ] **The Booklet:** `GUIDE` opens it, the band plays on, `To the tent` leads back to the same title screen. On a real phone: it scrolls with a thumb, sideways and upright, and nothing is below the camera.
 - [ ] **Lobby:** *Funiculì, Funiculà* plays and makes way for the sponsors, typing names with `A`/`D`/`B` works, all 8 sponsors cycle with flags & anthems, return opens `NEXT` (`START!` pre-selected), delete removes the chosen player.
 - [ ] **The Slate:** The fly sits down twice, `ASK HER AGAIN` draws others, a mat can be put down and taken away with a thumb, and the minutes are about right.
 - [ ] **The Tab:** Close the game in the middle of a tournament and open it again: the beer mat says where you are, and `CARRY ON` goes on from there. After the prize-giving it is gone.

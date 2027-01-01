@@ -22,6 +22,7 @@ import PrizeGiving from '../ui/PrizeGiving.js';
 import BreakScreen from '../ui/BreakScreen.js';
 import JukeboxScreen from '../ui/JukeboxScreen.js';
 import TitleScreen from '../ui/TitleScreen.js';
+import BookletReader from '../ui/BookletReader.js';
 import { drawCompany, drawSquirrel } from '../ui/company.js';
 import CheckScreen from '../ui/CheckScreen.js';
 import ProgrammeScreen from '../ui/ProgrammeScreen.js';
@@ -112,6 +113,8 @@ class App {
         this.title = new TitleScreen({
             renderer: this.renderer, musicPlayer: this.musicPlayer, isMobile: () => this.input.isMobileMode()
         });
+
+        this.booklet = new BookletReader(this.synth); // lies on top of the title screen, and what is below waits
 
         // Direct WebAudio unlock inside real touch/pointer/key gesture (iOS Safari / Android Chrome!)
         this.input.onUserGesture = () => this.synth.resume();
@@ -630,8 +633,8 @@ class App {
                 this.callOffice(OFFICE.x, OFFICE.y);
                 return;
             }
-            const sign = { KeyI: 'intro', KeyJ: 'jukebox', KeyT: 'training', ...(this.title.tab && { KeyN: 'signup', KeyC: 'carry' }) }[e.code];
-            if (!sign || !isPlain(e) || this.menu.isOpen || this.stateMachine.currentState !== STATES.START_SCREEN) return;
+            const sign = { KeyG: 'guide', KeyI: 'intro', KeyJ: 'jukebox', KeyT: 'training', ...(this.title.tab && { KeyN: 'signup', KeyC: 'carry' }) }[e.code];
+            if (!sign || !isPlain(e) || this.menu.isOpen || this.booklet.isOpen || this.stateMachine.currentState !== STATES.START_SCREEN) return;
             e.preventDefault();
             this.synth.resume();
             this.openFromTitle(sign);
@@ -640,6 +643,7 @@ class App {
 
     /** SIGN UP, or one of the small signs below it. */
     openFromTitle(sign) {
+        if (sign === 'guide') return this.booklet.open();
         this.synth.playConfirmSFX();
         if (sign === 'carry' && this.carryOn()) return;
         this.stateMachine.transitionTo({ signup: STATES.LOBBY, training: STATES.TRAINING, jukebox: STATES.JUKEBOX, intro: STATES.INTRO }[sign] ?? STATES.LOBBY);
@@ -721,6 +725,7 @@ class App {
     update(dt) {
         this.input.update();
         this.transition.update(dt);
+        if (this.booklet.isOpen) return this.booklet.update(this.input);
         if (this.menu.isOpen) {
             this.menu.update(dt, this.input);
         } else if (this.input.isJustPressed('PAUSE') && this.canPause()) {
@@ -737,6 +742,7 @@ class App {
     }
 
     render() {
+        if (this.booklet.isOpen) return; // nobody sees it, and the battery is glad
         this.stateMachine.render();
         this.transition.render();
         if (this.resumeTimer > 0) this.renderResumeCountdown();

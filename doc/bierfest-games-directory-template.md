@@ -29,6 +29,9 @@ bierfest-games/
 ├── data/                        # JSON-Dateien (Datenschicht)
 │   ├── sponsors.json            # Marken-Parodien: Farben, Flagge, Hymne
 │   └── music/                   # Die Lieder (tools/generate_music.mjs), Hymnen in anthems/
+├── guide/                       # Das Festheft: eine eigene Webseite (index.html, booklet.css), auch auf A5 zu drucken
+│   ├── fonts/                   # Vier freie Schriften mit ihrer Lizenz (OFL.txt)
+│   └── pictures/                # Bilder aus dem laufenden Spiel (tools/capture_guide.mjs)
 ├── js/                          # JavaScript-Quellcode (ES6 Module)
 │   ├── audio/
 │   │   ├── Ym2149.js            # Yamaha-YM2149-Emulator (ohne Web Audio)
@@ -88,6 +91,7 @@ bierfest-games/
 │       ├── FullScreenButton.js  # Knopf neben SOUND, Taste F, „TURN IT FOR ME“
 │       ├── opening/             # Eröffnung: Drehbuch (script.js), die zwei Hauptrollen (leads.js, Actor.js), Bühnenlicht (painting.js), Saal (hall.js), Herzen (feelings.js), Kauziges (oddities.js), Tierstimmen
 │       ├── backdrops/           # Woher die Figuren kommen: die Kulissen in der Auswahl
+│       ├── BookletReader.js     # Das Festheft vor dem Titelbild: aufschlagen, blättern, weglegen
 │       ├── CheckScreen.js       # Das Prüfamt: Hält das Gerät ein Fest aus? (`?check`)
 │       ├── check/               # Der Prüfer (inspector.js), was er sich anschaut (scenes.js), sein Bericht (report.js, reportSheet.js)
 │       ├── ProgrammeScreen.js   # Die Tafel des Wirts dazu, mit der Fliege als Losfee
@@ -119,6 +123,8 @@ bierfest-games/
 │   └── releases/                # Release Notes, Pull-Request-Texte, HOWTO-release.md
 ├── tests/                       # Unit-Tests für `node --test`; e2e/ spielt im echten Browser
 ├── tools/                       # Musik, Symbole, und was ins Netz geht (collect_site.mjs)
+│   ├── capture_guide.mjs        # Fotografiert das Spiel für das Festheft (guide/: Motive, Dunkelkammer, PNG)
+│   └── print_guide.mjs          # Das Festheft als PDF
 ├── .gitignore                   # Git-Ausschlussregeln
 ├── index.html                   # HTML-Grundgerüst mit `<canvas>`
 ├── package.json                 # Node-Konfiguration (ausschließlich für lokale Dev-Server & Linter)

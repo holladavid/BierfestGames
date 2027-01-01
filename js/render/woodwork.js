@@ -5,7 +5,7 @@
  */
 import { litPainted } from './light.js';
 import { rgb } from './palette.js';
-import { drawText } from './PixelFont.js';
+import { drawText, textWidth } from './PixelFont.js';
 import { paintedWide } from './painted.js';
 import { view } from './view.js';
 
@@ -124,7 +124,8 @@ const PAINT = {
  */
 export function drawSign(ctx, { x, y, w, h }, label, { kind = 'plain', hot = false, font = 'bold 7px monospace', base = null } = {}) {
     const [face, light, dark, ink] = PAINT[kind][hot ? 'hot' : 'idle'];
-    piece(ctx, `sign ${kind} ${hot} ${w} ${h}`, x - 1, y - 1, w + 2, h + 2, (sheet) => {
+    const nailed = w > 38 && textWidth(label, font) <= w - 14; // not through the letters
+    piece(ctx, `sign ${kind} ${hot} ${nailed} ${w} ${h}`, x - 1, y - 1, w + 2, h + 2, (sheet) => {
         const edge = hot && kind !== 'off' ? '#FFFFFF' : '#000000';
         box(sheet, edge, 1, 0, w, h + 2);
         box(sheet, edge, 0, 1, w + 2, h);
@@ -134,7 +135,7 @@ export function drawSign(ctx, { x, y, w, h }, label, { kind = 'plain', hot = fal
         box(sheet, light, 1, 1, 1, h);
         box(sheet, dark, 1, h, w, 1);
         box(sheet, dark, w, 1, 1, h);
-        if (w < 40) return;
+        if (!nailed) return;
         for (const at of [4, w - 4]) { // held by two nails
             box(sheet, '#000000', at, (h >> 1) + 1, 2, 2);
             box(sheet, [6, 6, 6], at, (h >> 1) + 1, 1, 1);

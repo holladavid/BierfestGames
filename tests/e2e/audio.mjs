@@ -258,6 +258,7 @@ async function measure([files, fading]) {
         'toast: six people sing': (s) => four.playSing(s, 67, 'i'),
         'inn: the slate comes down': (s) => inn.playHang(s),
         'inn: mats are dealt': (s) => inn.playDeal(s, 5),
+        'inn: somebody leafs through the booklet': (s) => inn.playLeaves(s),
         'inn: the fly takes off': (s) => inn.playBuzz(s, 0.2, 0.6),
         'toast: from behind the bench': (s) => four.playShout(s, 'RIGHT!'),
         'toast: the neighbour whispers': (s) => four.playCall(s, GUESTS[2], { soft: true }),

@@ -18,12 +18,12 @@ Der Weg vom Laden bis zum ersten Zug: was man sieht, in welcher Reihenfolge, und
 |     .     [Maß]   G A M E S   [Maß]            o          |
 |              THE BEER TENT TOURNAMENT                     |
 | Gäste ER [ PRESS SPACE / START TO SIGN UP ]  SIE Gäste    |
-|       [TRAINING [T]] [MUSIC BOX [J]] [INTRO [I]]          |
+|  [GUIDE [G]] [TRAINING [T]] [MUSIC BOX [J]] [INTRO [I]]   |
 |  (C) 1988 ALBHÖRNCHEN  ***  Laufschrift  ***  PROST!      |
 +-----------------------------------------------------------+
 ```
 
-> Man blickt in einen Maßkrug: Bier von Rand zu Rand, Schaum oben, aufsteigende Bläschen. Das Logo schunkelt im Takt des Titelwalzers, die Gäste links und rechts mit. Neben den Schildern stehen der Zeremonienmeister und die Maid aus der Eröffnung und prosten, zwinkern und trinken sich über die ganze Breite zu (`twosomeAt()`). Der Farbverlauf besteht aus sechs gerasterten 9-Bit-Farbbändern, bleibt also auf dem Niveau des Atari ST. Unter dem großen Schild hängen drei kleine: Training, Musikbox und `INTRO`, das den Anstich noch einmal von vorne spielt. Mit Pfeiltasten oder Steuerkreuz wandert man von Schild zu Schild (`ROW` in `TitleScreen.js`). Im Bier schwimmen eine Fliege mit Schwimmreifen, eine Breze und fremde dritte Zähne, unten laufen die Durchsagen des Festplatzes. Rechts im Balken sitzt die Firma: **Albhörnchen**, ein rotes Eichhörnchen von der Schwäbischen Alb, das ab und zu an seiner Eichel knabbert. Größer sitzt es auf dem Startbild unter der Selbstprüfung. Zeichnung und Schriftzug: `js/ui/company.js`.
+> Man blickt in einen Maßkrug: Bier von Rand zu Rand, Schaum oben, aufsteigende Bläschen. Das Logo schunkelt im Takt des Titelwalzers, die Gäste links und rechts mit. Neben den Schildern stehen der Zeremonienmeister und die Maid aus der Eröffnung und prosten, zwinkern und trinken sich über die ganze Breite zu (`twosomeAt()`). Der Farbverlauf besteht aus sechs gerasterten 9-Bit-Farbbändern, bleibt also auf dem Niveau des Atari ST. Unter dem großen Schild hängen vier kleine: `GUIDE` schlägt das Festheft auf (`BookletReader.js`, die Kapelle spielt derweil weiter), dann Training, Musikbox und `INTRO`, das den Anstich noch einmal von vorne spielt. Mit Pfeiltasten oder Steuerkreuz wandert man von Schild zu Schild (`row` in `TitleScreen.js`). Im Bier schwimmen eine Fliege mit Schwimmreifen, eine Breze und fremde dritte Zähne, unten laufen die Durchsagen des Festplatzes. Rechts im Balken sitzt die Firma: **Albhörnchen**, ein rotes Eichhörnchen von der Schwäbischen Alb, das ab und zu an seiner Eichel knabbert. Größer sitzt es auf dem Startbild unter der Selbstprüfung. Zeichnung und Schriftzug: `js/ui/company.js`.
 >
 > **Zur Anmeldung** steht man im Festbüro: oben das Gästebuch, dahinter Frau Huber mit Stempel und einem Spruch zu jeder Figur (`js/ui/signUpDesk.js`, `js/shared/inn/clerk.js`), Namen schreibt man mit Bierdeckeln.
 

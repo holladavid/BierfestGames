@@ -161,7 +161,7 @@ Ein laufender Witz wird **weitergedreht, nicht wiederholt**: Jede neue Stelle er
 
 | Thema | Bisher | Regel |
 | :--- | :--- | :--- |
-| **Das Gebiss** | Schwimmt im Titelbier, wird per Durchsage und Aushang gesucht, soll am Festbüro abgegeben werden, hat laut Hausregel ein eigenes Glas. Beim Kronkorkenschnippen steht es auf dem Stammtisch und beißt zu, an Tisch vier schwimmt es in seinem eigenen Glas. Auf dem Gruppenfoto lächelt es aus einer Maß in der ersten Reihe | Der Besitzer wird nie gezeigt. |
+| **Das Gebiss** | Schwimmt im Titelbier, wird per Durchsage und Aushang gesucht, soll am Festbüro abgegeben werden, hat laut Hausregel ein eigenes Glas. Beim Kronkorkenschnippen steht es auf dem Stammtisch und beißt zu, an Tisch vier schwimmt es in seinem eigenen Glas. Auf dem Gruppenfoto lächelt es aus einer Maß in der ersten Reihe. Durch das Festheft zieht sich eine Bleistiftschrift ohne S: *haf anybody feen them?* Auf der letzten Seite kann sie wieder schreiben | Der Besitzer wird nie gezeigt. |
 | **Seine Maß** | In der Eröffnung trinkt sie ihm leer, auf dem Titelbild hat sie eine eigene, und den Schaum noch auf der Lippe | Er bekommt immer eine neue. Er lernt nichts daraus. |
 | **Das Klo** | Schild „WC 2 KM“, besetztes Häusl, gesuchter Schlüssel. Beim Volksfestlauf steht das Schild viermal am Weg und auf der Wiese alle paar Meter wieder, und es sind immer 2 KM. Über dem Weg hängen Zettel, die trösten sollen: *Halfway*, *Not yet* und kurz vor dem Ziel *Still 2 km*. Wer hinrennt, sieht zwei Augen im Herzen der Tür: *Occupied!*, und zwar seit vier Uhr. Beim letzten Tanz steht es neben dem Riesenrad, und die Tür geht zum ersten Mal von innen auf: *Over? Already?* | Es ist immer weit weg oder besetzt. |
 | **Die Kuh** | Schaut ins Zelt, darf 60 Liter, verkauft wird eine mit wenig Milch, nimmt Beschwerden entgegen. Am Morgen danach trägt sie den Hut des Zeremonienmeisters und sagt nichts dazu | Sie wird behandelt wie jeder andere Gast. |
@@ -339,6 +339,7 @@ Viel ist nur dort gut, wo man Zeit zum Schauen hat.
 - [ ] Einmal ohne Ton und einmal ohne Lesen gespielt.
 - [ ] Neue Texte in `tests/inn.test.mjs`, neue Geräusche in `tests/e2e/audio.mjs`.
 - [ ] Neue Bewohner, Orte und laufende Witze hier eingetragen.
+- [ ] Eine Doppelseite im Festheft: links eine Geschichte, rechts wie es geht ([Abschnitt 14](#14-das-festheft)).
 - [ ] Pfadfinder-Runde gemacht: Etwas, das nicht zur Disziplin gehört, ist jetzt schöner als vorher.
 
 ---
@@ -394,3 +395,29 @@ Angelegt am 31.12.2026, einmal durch das ganze Spiel, vom Einlass bis zum letzte
 | Promille auf dem Podest | Stand bei x = 312 fest | Seit dem Umbau der Siegerehrung nicht mehr nötig: Man sieht es am Gang |
 
 Was davon ein Rechner merken kann, merkt `tests/village.test.mjs`: Niemand hat zwei Plätze, niemand ist zweimal im Bild, und wer von vorn ein Markenzeichen hat, hat auch von der Seite eines.
+
+---
+
+## 14. Das Festheft
+
+*The Official Festival Booklet. Approved by Mrs. Huber. Read by nobody.* (`guide/`) Es erklärt das Spiel und ist zugleich die einzige Stelle, an der jemand aus dem Dorf in ganzen Absätzen erzählt. Was darin steht, gilt im ganzen Spiel:
+
+| Seite | Was man seither weiß |
+| :--- | :--- |
+| Trichter-Exen | Den Trichter gibt es seit einem heißen Tag, an dem jemandem der Schlauch der Feuerwehr einfiel. Nur für fünf Minuten. Seither darf es nicht mehr brennen. Karl kam mit dem Trichter, und alle heißen Karl. Im Winter wohnt er im Feuerwehrhaus, dritter Eimer von links |
+| Maßkrugstemmen | Die Schnecke ist beim letzten Fest losgelaufen. Das Dorf hat auf sie gewettet, und auf dich auch. Das Geld ist das von Dieter |
+| Tisch vier | In den Koffern unter der Bank sind Geschenke: ein zweiter Zylinder, Hering, eine Rede, ein Hobel. In Lans ist eine Beschwerde, elf Seiten, über den Bus |
+| Fingerhakeln | Der Schmied nimmt nur den kleinen Finger, aus Vorsicht. Seit er einmal die ganze Hand genommen hat, steht die Kirche etwas weiter links |
+| Kronkorkenschnippen | Opas Arm gehört zur Landschaft. Einmal im Jahr kommt das Vermessungsamt |
+| Dosenstechen | Die Stiefel im Stroh liegen dort seit Donnerstag. Niemand fragt, seit welchem |
+| Volksfestlauf | Der Schildermaler wurde pro Schild bezahlt, nicht pro Kilometer. Einmal hat er nachgemessen, an einem Sonntag, und da waren es zwei |
+
+**Regeln für jede weitere Seite**
+
+1.  **Links Dorf, rechts Regeln.** Die Geschichte erklärt nichts, und die Regeln erzählen nichts. Wer nur spielen will, liest rechts.
+2.  **Trocken.** Das Heft findet nichts davon lustig. Kein Ausrufezeichen in einer Geschichte.
+3.  **Es verrät nicht alles.** Wem die Zähne gehören, wie der Bürgermeister aussieht und was der Sieger bekommt, steht nicht darin. Die Seite des Bürgermeisters bleibt leer.
+4.  **Wo Platz bleibt, steht eine Anzeige**, wie in jedem Dorfblatt. Es werben die acht Sponsoren, jeder einmal, mit ein bis zwei Sätzen.
+5.  **Zahlen nur mit `data-fact`.** `tests/guide.test.mjs` vergleicht sie mit dem Spiel.
+6.  **Bilder nur aus dem Spiel** (`tools/guide/motifs.js`), in ganzen Pixeln, ohne weiche Kanten.
+7.  **Was nicht auf die Seite passt, wird gekürzt**, nicht kleiner gedruckt.

@@ -1,5 +1,5 @@
 /**
- * What a visitor needs to play, and nothing else:
+ * What a visitor needs to play and to read, and nothing else:
  *
  *   node tools/collect_site.mjs _site
  *
@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const SITE = ['index.html', 'manifest.webmanifest', 'assets', 'css', 'data', 'js'];
+export const SITE = ['index.html', 'manifest.webmanifest', 'assets', 'css', 'data', 'guide', 'js'];
 const HIDDEN = /^\./; // .DS_Store and its friends stay at home
 
 /** Every file of the site, as a path from its root with forward slashes. */

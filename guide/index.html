@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Bierfest Games: The Official Festival Booklet</title>
+    <meta name="description" content="Seven events, sixteen regulars and one goldfish: how to play Bierfest Games, approved by Mrs. Huber and read by nobody.">
+    <meta name="theme-color" content="#0049b6">
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
+    <link rel="stylesheet" href="booklet.css">
+</head>
+<body>
+<!--
+    The festival booklet: one page of a village paper after the other, on a screen as on A5 (tools/print_guide.mjs).
+    Every number in it that the game knows as well stands in an element with data-fact, and tests/guide.test.mjs compares
+    the two. The pictures come out of the running game (tools/capture_guide.mjs).
+-->
+<header class="bar">
+    <a href="../index.html">&lsaquo; To the tent</a>
+    <details>
+        <summary>What is where</summary>
+        <ol>
+            <li><a href="#evening">An evening in six pictures</a></li>
+            <li><a href="#thumbs">Two thumbs, and gold</a></li>
+            <li><a href="#regulars">Sixteen regulars, eight tricks</a></li>
+            <li><a href="#chug">Chug Siphon</a></li>
+            <li><a href="#lift">Mass Lift</a></li>
+            <li><a href="#toast">Table Four</a></li>
+            <li><a href="#pull">Finger Pull</a></li>
+            <li><a href="#caps">Bottle Caps</a></li>
+            <li><a href="#cans">Can Stab</a></li>
+            <li><a href="#run">The Fair Run</a></li>
+            <li><a href="#practice">Practice, judges and a rope</a></li>
+            <li><a href="#prizes">The prize-giving</a></li>
+            <li><a href="#short">Everything on one page</a></li>
+        </ol>
+    </details>
+</header>
+
+<main class="booklet">
+
+<section class="page cover">
+    <p class="house">Bierfest Games</p>
+    <h1>The Official Festival Booklet</h1>
+    <p class="under">Approved by Mrs. Huber. Read by nobody.</p>
+    <p class="stamp" aria-hidden="true">Approved</p>
+    <picture><source media="print, (prefers-reduced-motion: reduce)" srcset="pictures/cover-still.png"><img src="pictures/cover.png" width="224" height="170" alt="The beer tent at night, seen from outside. It glows, the shadows of the guests sway arm in arm, and a cow has put her head through the canvas. We see the rest of her."></picture>
+    <p class="free">Free of charge. Please put it back.</p>
+</section>
+
+<div class="spread">
+<section class="page mayor">
+    <h2>A word from the mayor</h2>
+    <p class="excuse">He sends his regards. He is sweeping.</p>
+    <img class="broom" src="pictures/broom.png" width="150" height="52" alt="A very long broom reaches into the page. Nobody can be seen at the other end.">
+</section>
+
+<section class="page" id="evening">
+    <h2>An evening in six pictures</h2>
+    <ol class="strip">
+        <li><img src="pictures/evening-1-office.png" width="320" height="154" alt="The festival office: Sepp with a chair on his back, and beside him the photographs of all sixteen figures."><p><b>Sign up.</b> Up to <span data-fact="players">8</span> of you, one phone. Pick a figure, and the name comes with it.</p></li>
+        <li><img src="pictures/evening-2-slate.png" width="320" height="154" alt="The innkeeper's slate with seven beer mats, three of them chosen. The innkeeper says: The fly decides. She is honest."><p><b>Order.</b> A short feast is two events and the finale. A fly draws them. She has never been bribed.</p></li>
+        <li><img src="pictures/evening-3-event.png" width="320" height="154" alt="Vroni on the stage of the tent holds a full Mass at arm's length."><p><b>Play.</b> One after the other, or two at a time. The beam says who is next. Hand the phone on.</p></li>
+        <li><img src="pictures/evening-4-thirst.png" width="320" height="154" alt="Behind the tent, below a sign that says own drinks forbidden, Gretl drinks from a bottle, standing on her head."><p><b>Step outside.</b> Between two events you may have some of your own bottle. You do not have to.</p></li>
+        <li><img src="pictures/evening-5-jury.png" width="320" height="154" alt="Clara, Dieter and Svetlana cheer over their score cards."><p><b>Face the jury.</b> Three judges, three cards. Everybody else pulls the rope.</p></li>
+        <li><img src="pictures/evening-6-morning.png" width="320" height="154" alt="The fairground on the morning after. The contestants march in past a jury with a ham each."><p><b>Stay until morning.</b> There are prizes, and a flag that gets stuck. The best of you gets what they came for.</p></li>
+    </ol>
+</section>
+</div>
+
+<div class="spread">
+<section class="page" id="thumbs">
+    <h2>Two thumbs are enough</h2>
+    <figure class="phone">
+        <img src="pictures/phone.png" width="432" height="200" alt="A phone held sideways. Resi runs past the stalls of the fair. On the left edge is a barrel with an A on it, on the right edge one with a B.">
+        <figcaption><span>Left half: <b class="a">A</b></span><span>Right half: <b class="b">B</b></span></figcaption>
+    </figure>
+    <p>There are two buttons in this game. The whole left half of the picture is <span class="nb"><b class="a">A</b>,</span> the whole right half is <span class="nb"><b class="b">B</b>.</span> Everything else is timing.</p>
+    <table class="keys">
+        <thead><tr><th scope="col"></th><th scope="col">Phone</th><th scope="col">Keyboard</th><th scope="col">Gamepad</th></tr></thead>
+        <tbody>
+            <tr><th scope="row"><b class="a">A</b></th><td>left half</td><td>A or &larr;</td><td>left, or A</td></tr>
+            <tr><th scope="row"><b class="b">B</b></th><td>right half</td><td>D, B or &rarr;</td><td>right, or B</td></tr>
+            <tr><th scope="row">Go on</th><td>tap</td><td>Space or Enter</td><td>Start</td></tr>
+            <tr><th scope="row">Pause</th><td>PAUSE</td><td>Esc or P</td><td>Select</td></tr>
+            <tr><th scope="row">Sound</th><td>SOUND</td><td>M</td><td></td></tr>
+            <tr><th scope="row">Full screen</th><td>beside SOUND</td><td>F</td><td></td></tr>
+        </tbody>
+    </table>
+    <p><b>Two at once.</b> In Finger Pull and Can Stab each of you has half of the phone, half of the keyboard, or a gamepad of your own.</p>
+    <p class="small">Hold the phone sideways: upright, the tent does not fit through the door. On an iPhone, put the game on the home screen, and the bars of the browser are gone.</p>
+</section>
+
+<section class="page gold">
+    <h2>Gold means now</h2>
+    <p class="lead">There is one rule for all seven events, and the rest you can find out by coughing. Whatever turns gold wants its thumb, and it wants it at once.</p>
+    <div class="pair">
+        <img src="pictures/gold-word.png" width="144" height="80" alt="A golden sign above the table: Sk&aring;l!">
+        <img src="pictures/gold-barrel.png" width="144" height="80" alt="A barrel has turned gold. On it stands: Now!">
+    </div>
+    <p>A golden word wants an answer. A golden barrel says what it wants, and it means that side. Green: you may. Red: your mouth is full. White is only talk.</p>
+    <h3>What drink does</h3>
+    <p>It makes you stronger and tougher. It makes you worse at keeping your balance and at anything that needs fingers. So there is a level that is just right for lifting things, and one more is never the right idea.</p>
+    <table class="blood">
+        <tbody>
+            <tr><th scope="row">The Fair Run</th><td data-fact="run.promille">+0.5 ‰</td><th>Mass Lift</th><td data-fact="lift.promille">&minus;0.1 ‰</td></tr>
+            <tr><th scope="row">Chug Siphon</th><td data-fact="chug.promille">+0.4 ‰</td><th>Finger Pull</th><td data-fact="pull.promille">&minus;0.1 ‰</td></tr>
+            <tr><th scope="row">Can Stab</th><td data-fact="cans.promille">+0.4 ‰</td><th>Bottle Caps</th><td data-fact="caps.promille">0 ‰</td></tr>
+            <tr><th scope="row">Table Four</th><td data-fact="toast.promille">+0.3 ‰</td><td colspan="2" class="aside">Work sweats some of it out.</td></tr>
+        </tbody>
+    </table>
+    <p>Everybody has brought a bottle of their own. It lasts for <span data-fact="portions">3</span> times, and the slate behind the tent shows what the next one would do.</p>
+    <p class="pencil">haf anybody feen them?</p>
+</section>
+</div>
+
+<div class="spread">
+<section class="page" id="regulars">
+    <h2>Sixteen regulars</h2>
+    <p class="lead">Each of them has a job, a reason and a trick. A trick comes by itself, it is a different one in every event, and two people share it.</p>
+    <article class="trick" data-trick="regular"><h3>The Regular</h3><p>Dieter gives you more points. He knows you from below the table.</p>
+        <div><img src="pictures/who-sepp.png" width="72" height="62" alt="Sepp"><p><b>Sepp</b> <i data-fact="sepp.job">Chair owner</i> <q data-fact="sepp.goal">A cushion. For the chair.</q></p></div>
+        <div><img src="pictures/who-vroni.png" width="72" height="62" alt="Vroni"><p><b>Vroni</b> <i data-fact="vroni.job">Waitress, ten mugs</i> <q data-fact="vroni.goal">To be served. Just once.</q></p></div></article>
+    <article class="trick" data-trick="turbo"><h3>Turbo Gullet</h3><p>Swallows like a drain, and pays for it with coughs and hiccups.</p>
+        <div><img src="pictures/who-xaver.png" width="72" height="62" alt="Xaver"><p><b>Xaver</b> <i data-fact="xaver.job">Sword swallower</i> <q data-fact="xaver.goal">Something that goes down smoother.</q></p></div>
+        <div><img src="pictures/who-resi.png" width="72" height="62" alt="Resi"><p><b>Resi</b> <i data-fact="resi.job">Auctioneer</i> <q data-fact="resi.goal">To finish a sentence. Any sentence.</q></p></div></article>
+    <article class="trick" data-trick="charmer"><h3>Charmer</h3><p>Even Svetlana melts. So do the hen and the cow.</p>
+        <div><img src="pictures/who-flori.png" width="72" height="62" alt="Flori"><p><b>Flori</b> <i data-fact="flori.job">Heartbreaker</i> <q data-fact="flori.goal">Officially, the beer. Also, Svetlana.</q></p></div>
+        <div><img src="pictures/who-zenzi.png" width="72" height="62" alt="Zenzi"><p><b>Zenzi</b> <i data-fact="zenzi.job">Flower whisperer</i> <q data-fact="zenzi.goal">Gertrud made her do it.</q></p></div></article>
+    <article class="trick" data-trick="fart"><h3>Rocket Fart</h3><p>Moves whatever has to be moved. Clara holds her nose.</p>
+        <div><img src="pictures/who-hias.png" width="72" height="62" alt="Hias"><p><b>Hias</b> <i data-fact="hias.job">Cabbage farmer</i> <q data-fact="hias.goal">Fresh air. Everybody else wants it too.</q></p></div>
+        <div><img src="pictures/who-gretl.png" width="72" height="62" alt="Gretl"><p><b>Gretl</b> <i data-fact="gretl.job">Yoga teacher</i> <q data-fact="gretl.goal">Inner peace. It has to get out.</q></p></div></article>
+</section>
+
+<section class="page">
+    <h2>and what they came for</h2>
+    <p class="lead">It is in the sign-up book, and everybody has read it. Remember it for the end of the evening.</p>
+    <article class="trick" data-trick="sleeper"><h3>Sleep Drinker</h3><p>Nods off and carries on. Do not wake them.</p>
+        <div><img src="pictures/who-wastl.png" width="72" height="62" alt="Wastl"><p><b>Wastl</b> <i data-fact="wastl.job">Guru, self-made</i> <q data-fact="wastl.goal">Nobody has told him he entered.</q></p></div>
+        <div><img src="pictures/who-toni.png" width="72" height="62" alt="Toni"><p><b>Toni</b> <i data-fact="toni.job">Bouncer, night shift</i> <q data-fact="toni.goal">She is on duty. This is her break.</q></p></div></article>
+    <article class="trick" data-trick="yodel"><h3>Yodeller</h3><p>Everything shakes, except the yodeller. Svetlana hates it.</p>
+        <div><img src="pictures/who-korbi.png" width="72" height="62" alt="Korbi"><p><b>Korbi</b> <i data-fact="korbi.job">Yodel punk</i> <q data-fact="korbi.goal">Anarchy. And a small pretzel, please.</q></p></div>
+        <div><img src="pictures/who-mitzi.png" width="72" height="62" alt="Mitzi"><p><b>Mitzi</b> <i data-fact="mitzi.job">Avalanche expert</i> <q data-fact="mitzi.goal">To thaw. From the inside.</q></p></div></article>
+    <article class="trick" data-trick="lucky"><h3>Lucky Devil</h3><p>An angel puts one thing right. It is paid in beer, and it helps itself.</p>
+        <div><img src="pictures/who-girgl.png" width="72" height="62" alt="Girgl"><p><b>Girgl</b> <i data-fact="girgl.job">Chimney sweep</i> <q data-fact="girgl.goal">The angel has not been paid since May.</q></p></div>
+        <div><img src="pictures/who-liesl.png" width="72" height="62" alt="Liesl"><p><b>Liesl</b> <i data-fact="liesl.job">Raffle queen</i> <q data-fact="liesl.goal">Toaster number 15. Gustl wants the hops.</q></p></div></article>
+    <article class="trick" data-trick="liver"><h3>Iron Liver</h3><p>Only half of it goes to the blood, and nothing much hurts.</p>
+        <div><img src="pictures/who-alois.png" width="72" height="62" alt="Alois"><p><b>Alois</b> <i data-fact="alois.job">Retired since 1962</i> <q data-fact="alois.goal">He thought this was the bus stop.</q></p></div>
+        <div><img src="pictures/who-traudl.png" width="72" height="62" alt="Traudl"><p><b>Traudl</b> <i data-fact="traudl.job">Grandmother of nine</i> <q data-fact="traudl.goal">New knees. First prize will do.</q></p></div></article>
+</section>
+</div>
+
+<div class="spread" id="chug">
+<section class="page story">
+    <img class="tall" src="pictures/chug-karl.png" width="136" height="160" alt="Alois at the funnel. The beer is almost gone, and Karl the goldfish leaps out of it towards his bowl.">
+    <h2>Chug Siphon</h2>
+    <p class="tongue" lang="de">Trichter-Exen</p>
+    <p class="first">It was a hot day. The beer was up there, and the mouths were down here. Then somebody remembered that the fire brigade has a hose. <i>Only for five minutes</i>, said the village.</p>
+    <p>That was some time ago. Since then nothing in the village has been allowed to burn, and everybody has kept to it.</p>
+    <p>The goldfish came with the funnel. His name is Karl. They are all called Karl. When it gets tight in there he packs his things and jumps, and whoever still has beer above them knows that it is time to hurry. No Karl has ever been swallowed. He would like to have that in writing.</p>
+    <p>In winter he lives at the fire station, in the third bucket from the left. He is the only one there who is always on duty.</p>
+    <aside class="ad"><img src="pictures/ad-heineklon.png" width="52" height="30" alt=""><p><b>Heineklon</b> Every glass is like the one before it. We have checked: it is the one before it.</p></aside>
+</section>
+<section class="page rules">
+    <h3>How it goes</h3>
+    <ol>
+        <li>The tent counts in. Then <b class="a">A</b> and <b class="b">B</b> in turn, never the same one twice.</li>
+        <li><b>Red:</b> your throat is full. Wait.</li>
+        <li><b>Green:</b> tap. Every gulp plays the next note of the song, and a long note is a big gulp.</li>
+        <li>When Karl jumps, <span data-fact="chug.karl">15 %</span> is left. Now tap as fast as you can.</li>
+    </ol>
+    <img src="pictures/chug-lane.png" width="320" height="178" alt="Zenzi at the funnel. Below her a lane with a red part that says wait and a green part that says A.">
+    <p><b>What goes wrong:</b> a tap in the red, or the same thumb twice. Then you cough, and that costs more than any wait.</p>
+    <div class="tally">
+    <table class="points"><caption>What the jury makes of it</caption><tbody>
+        <tr><th scope="row">Seconds</th><td>8</td><td>9</td><td>12</td><td>20</td></tr>
+        <tr><th scope="row">Points</th><td data-fact="chug.at.8">10.0</td><td data-fact="chug.at.9">9.4</td><td data-fact="chug.at.12">7.6</td><td data-fact="chug.at.20">4.8</td></tr>
+    </tbody></table>
+    <p class="record">World record <b data-fact="chug.record">9.00 s</b></p>
+    </div>
+    <aside class="tip"><h4>Grandpa&rsquo;s tip</h4><p>Do not watch the beer. Listen. It is <i lang="de">Trink, trink, Brüderlein trink</i>, and you have known for years how long the notes are.</p></aside>
+</section>
+</div>
+
+<div class="spread" id="lift">
+<section class="page story">
+    <h2>Mass Lift</h2>
+    <p class="tongue" lang="de">Maßkrugstemmen</p>
+    <p class="first">She set out at the last feast, and nobody has told her that it was over. There is a small flag on the board below the stage, and the snail gets there on the very second of the world record. She does it every time, whatever is being held up above her, and by whom.</p>
+    <picture><source media="print, (prefers-reduced-motion: reduce)" srcset="pictures/lift-snail-still.png"><img class="wide" src="pictures/lift-snail.png" width="98" height="32" alt="A snail on the edge of the stage, a few steps from a small chequered flag. Of the contestant one only sees the shoes."></picture>
+    <p>The village has put money on her. It has put money on you as well. It has bet on both, for that is the only way to be certain, and the money is Dieter&rsquo;s.</p>
+    <p>If you still hold the mug when she touches her flag, you have beaten a snail. In this village that has got people on the front page.</p>
+    <p>She does not know about any of this. She looks at the flag for a while, and then she turns round, because she has left something at the other end.</p>
+    <aside class="ad"><img src="pictures/ad-mack-damions-no8.png" width="52" height="30" alt=""><p><b>Mack Damion&rsquo;s No.8</b> About numbers one to seven we do not talk.</p></aside>
+</section>
+<section class="page rules">
+    <h3>How it goes</h3>
+    <img src="pictures/lift-cord.png" width="150" height="134" alt="Toni holds a full Mass exactly at the height of a white and blue cord. A wasp sits on the mug, and the sausage below shows how much strength is left." class="half">
+    <ul>
+        <li>Hold <span class="nb"><b class="a">A</b>,</span> and the arm goes up. Let go, and it sinks. Short presses.</li>
+        <li>Stay at the white and blue cord. That is where a Mass weighs least.</li>
+        <li>The Weisswurst below is your strength. It gets shorter.</li>
+        <li><b class="b">B</b> is a deep breath, once every <span data-fact="lift.breath">6</span> seconds. It gives you strength back, and it blows away the wasp and the dog.</li>
+    </ul>
+    <p><b>What goes wrong:</b> up into the red the beer spills. And everybody gets visitors, at the same second, and all of them mean well.</p>
+    <table class="customs">
+        <tbody>
+            <tr><th scope="row">The neighbour</th><td>clinks, too hard</td><td>Hold against it.</td></tr>
+            <tr><th scope="row">The wasp</th><td>is thirsty</td><td>Blow.</td></tr>
+            <tr><th scope="row">The waitress</th><td>tops it up</td><td>Say thank you. It is heavier now.</td></tr>
+            <tr><th scope="row">Waldi</th><td>wants the sausage</td><td>Blow. He is a dachshund, not a wall.</td></tr>
+        </tbody>
+    </table>
+    <div class="tally">
+    <table class="points"><caption>What the jury makes of it</caption><tbody>
+        <tr><th scope="row">Seconds</th><td>10</td><td>20</td><td>30</td><td>40</td></tr>
+        <tr><th scope="row">Points</th><td data-fact="lift.at.10">4.0</td><td data-fact="lift.at.20">6.0</td><td data-fact="lift.at.30">8.0</td><td data-fact="lift.at.40">10.0</td></tr>
+    </tbody></table>
+    <p class="record">World record <b data-fact="lift.record">32.0 s</b></p>
+    </div>
+    <aside class="tip"><h4>Grandpa&rsquo;s tip</h4><p>Keep a breath for the wasp. And when the neighbour clinks, he clinks hard: hold against it before he does.</p></aside>
+</section>
+</div>
+
+<div class="spread" id="toast">
+<section class="page story">
+    <img class="wide top" src="pictures/toast-company.png" width="320" height="96" alt="Table Four: Hinnerk with a top hat, Lan in an apron, Giorgi in a woollen hat, Astrid with plaits, Mr Tanaka with thick glasses, and grandpa asleep at the end. Korbi has sat down between them.">
+    <h2>Table Four</h2>
+    <p class="tongue" lang="de">Zuprosten</p>
+    <p class="first">In 1962 a bus was on its way to the big shooting fair in Hannover. It did not stop here. Five passengers got off anyway, and they have been sitting at table four ever since, with their suitcases below the bench.</p>
+    <p>There is a second top hat in Hinnerk&rsquo;s. Astrid has herring in hers, Giorgi a speech, and Mr Tanaka a plane: the edge of the table has been very smooth since. Those are presents.</p>
+    <p>Lan has a complaint in hers. It has eleven pages, and it is about the bus.</p>
+    <p>At the end of the bench sits grandpa with a phrase book from 1954. He reads aloud from it in his sleep. It has never been of any help, but it is very polite.</p>
+    <p class="pencil">vat iv my glaff on fe left.</p>
+    <aside class="ad"><img src="pictures/ad-tyger-brew.png" width="52" height="30" alt=""><p><b>Tyger Brew</b> Wild, dangerous, and asleep on the radiator since noon.</p></aside>
+</section>
+<section class="page rules">
+    <h3>How it goes</h3>
+    <ol>
+        <li>While the band plays: hands off. When it stops, somebody talks. White words are talk. Whoever answers them pays <span data-fact="toast.early">1.2 s</span>.</li>
+        <li><b>A golden word is a toast.</b> Two beer mats, one of them is right: <b class="a">A</b> or <span class="nb"><b class="b">B</b>.</span></li>
+        <li>Then hold <b class="a">A</b> and drink.</li>
+        <li>Mind the custom. A golden barrel means that thumb.</li>
+    </ol>
+    <table class="customs">
+        <tbody>
+            <tr><th scope="row">Hinnerk</th><td data-fact="hinnerk.word">Prost!</td><td>Pour the Korn into the beer.</td></tr>
+            <tr><th scope="row">Lan</th><td data-fact="lan.word">Một, hai, ba, dô!</td><td>Clink on the fourth beat. Stop before the ice.</td></tr>
+            <tr><th scope="row">Giorgi</th><td data-fact="giorgi.word">Gaumarjos!</td><td>Let air into the horn, three times.</td></tr>
+            <tr><th scope="row">Astrid</th><td data-fact="astrid.word">Skål!</td><td>Look her in the eyes before you put it down.</td></tr>
+            <tr><th scope="row">Mr Tanaka</th><td data-fact="tanaka.word">Kanpai!</td><td>Both hands. Leave him the last drop.</td></tr>
+        </tbody>
+    </table>
+    <img src="pictures/toast-gold.png" width="280" height="166" alt="Astrid calls Sk&aring;l in golden letters. Two beer mats lie on the table: Sk&aring;l and Gaumarjos." class="half">
+    <p>Up to <span data-fact="toast.table">4</span> of you sit down together, <span data-fact="toast.rounds">5</span> toasts each.</p>
+    <div class="tally">
+    <table class="points"><caption>What the jury makes of it</caption><tbody>
+        <tr><th scope="row">Seconds</th><td>12.2</td><td>15</td><td>20</td></tr>
+        <tr><th scope="row">Points</th><td data-fact="toast.at.12.2">9.4</td><td data-fact="toast.at.15">7.0</td><td data-fact="toast.at.20">4.4</td></tr>
+    </tbody></table>
+    <p class="record">World record <b data-fact="toast.record">12.2 s</b></p>
+    </div>
+    <aside class="tip"><h4>Grandpa&rsquo;s tip</h4><p>Read both mats while it is quiet. If the right one is on the left, answer with <b class="a">A</b> and leave your thumb there. It is drinking already.</p></aside>
+</section>
+</div>
+
+<div class="spread" id="pull">
+<section class="page story">
+    <h2>Finger Pull</h2>
+    <p class="tongue" lang="de">Fingerhakeln</p>
+    <img class="wide" src="pictures/pull-fists.png" width="204" height="124" alt="Two hands in one leather strap, from close up. Below them the innkeeper as a referee, and behind the stools two men of the fire brigade.">
+    <p class="first">The Smith of the Lower Village only takes his little finger. People think he is showing off. He is being careful. The last time he took the whole hand, and since then the church has stood a bit further to the left.</p>
+    <p>The priest says it always did. The pews say something else.</p>
+    <p>Behind each stool there is a man of the fire brigade, to catch whoever comes flying. One of the two is asleep. It is always the same one, and he denies it.</p>
+    <aside class="ad"><img src="pictures/ad-jaegerkleister.png" width="52" height="30" alt=""><p><b>Jagerkleister</b> For the stomach, for the soul, and for the leg of the table.</p></aside>
+</section>
+<section class="page rules">
+    <h3>How it goes</h3>
+    <ul>
+        <li>Two of you, one button each, best of three.</li>
+        <li><b>Hold</b> to pull. That costs breath. <b>Let go</b> to breathe. The accordions are your lungs.</li>
+        <li>When the other one breathes, your barrel turns <b>gold</b>. Press afresh: that is a jerk. If you are pulling already, let go for a blink.</li>
+        <li>Wait for the innkeeper to call. Too soon is a warning, and the second time it costs the round.</li>
+        <li>His Mass is the clock. When it is empty he has seen enough.</li>
+    </ul>
+    <img src="pictures/pull-gold.png" width="320" height="178" alt="Toni pulls against Hias. His barrel has turned gold and says: Again!">
+    <p>Nobody left to pull with? The Smith has time.</p>
+    <div class="tally">
+    <table class="points"><caption>What the jury makes of it</caption><tbody>
+        <tr><th scope="row">Two rounds to</th><td>none</td><td>one</td></tr>
+        <tr><th scope="row">With a jerk of <span data-fact="pull.record">110.0 kg</span></th><td data-fact="pull.clean">9.8</td><td data-fact="pull.close">8.9</td></tr>
+    </tbody></table>
+    <p class="record">World record <b data-fact="pull.record">110.0 kg</b></p>
+    </div>
+    <aside class="tip"><h4>Grandpa&rsquo;s tip</h4><p>Watch the other one, not your own hand. Breathe while he pulls, and wait for his puff. The sooner the jerk, the more it hurts.</p></aside>
+</section>
+</div>
+
+<div class="spread" id="caps">
+<section class="page story">
+    <h2>Bottle Caps</h2>
+    <p class="tongue" lang="de">Kronkorkenschnippen</p>
+    <p class="first">House rule <span data-fact="grandpa.rule">40</span> says: <i>Let grandpa sleep.</i> New guests ask what house rule 39 was. House rule 39 was from the time when he was awake.</p>
+    <img class="wide" src="pictures/caps-arm.png" width="116" height="74" alt="Grandpa lies with his head on the long table. His arm reaches far onto it like a range of hills, and a bottle cap has come to rest below it.">
+    <p>He sits down with the regulars at six and puts his head on the table at half past. After that his arm is part of the landscape. Caps have been known to roll up to it and stay the night.</p>
+    <p>The hen walks round it, and so does the beer. Once a year somebody comes from the land survey office and writes down how high it is.</p>
+    <aside class="ad"><img src="pictures/ad-budweicher.png" width="52" height="30" alt=""><p><b>Budweicher</b> The soft one. Ready in four and a half minutes.</p></aside>
+</section>
+<section class="page rules">
+    <h3>How it goes</h3>
+    <ul>
+        <li>Hold <span class="nb"><b class="a">A</b>,</span> and the direction stays. The longer you hold it, the farther the cap will go. Let go.</li>
+        <li><b class="b">B</b> blows, while the cap slides and as long as you have breath.</li>
+        <li>The mats are worth <span data-fact="caps.mats">3, 5 and 8</span>, the Mass below the edge <span data-fact="caps.mug">10</span>. Too fast, and it flies over the Mass and hits somebody.</li>
+        <li>Every cap stays where it is. What has been chalked up stays chalked up.</li>
+        <li>Before every round something new is on the table. One of the things snaps.</li>
+    </ul>
+    <img src="pictures/caps-table.png" width="320" height="178" alt="The long table, seen from its end, with six numbered beer mats and a full Mass below the edge.">
+    <p>Up to <span data-fact="caps.table">4</span> of you at one table, <span data-fact="caps.rounds">5</span> caps each.</p>
+    <div class="tally">
+    <table class="points"><caption>What the jury makes of it</caption><tbody>
+        <tr><th scope="row">On the slate</th><td>10</td><td>18</td><td>29</td><td>40</td></tr>
+        <tr><th scope="row">Points</th><td data-fact="caps.at.10">5.0</td><td data-fact="caps.at.18">7.0</td><td data-fact="caps.at.29">8.8</td><td data-fact="caps.at.40">10.0</td></tr>
+    </tbody></table>
+    <p class="record">World record <b data-fact="caps.record">37</b></p>
+    </div>
+    <aside class="tip"><h4>Grandpa&rsquo;s tip</h4><p>Push an old cap of yours onto a better mat. It counts for more, and the new one is on the table as well.</p></aside>
+    <p class="pencil">fey bit fomebody. good.</p>
+</section>
+</div>
+
+<div class="spread" id="cans">
+<section class="page story night">
+    <picture><source media="print, (prefers-reduced-motion: reduce)" srcset="pictures/cans-night-still.png"><img class="wide top" src="pictures/cans-night.png" width="188" height="172" alt="Behind the tent at night: a fire in a barrel, a dachshund, fireflies in the meadow, a silo, the moon, and Burgl on her green tractor with one light on."></picture>
+    <h2>Can Stab</h2>
+    <p class="tongue" lang="de">Dosenstechen</p>
+    <p class="first">There is somebody in the straw on the trailer. One only sees the boots. He has been there since Thursday, and nobody asks since which one.</p>
+    <p>Cans are forbidden in the tent, so this is where they are. The innkeeper knows it. He comes round with his bunch of keys and shades his eyes, and there is nothing to be seen but a table with flowers. Then he goes in, and the boots are back as well.</p>
+</section>
+<section class="page rules">
+    <h3>How it goes</h3>
+    <ol>
+        <li>Two of you, one button each, <span data-fact="cans.cans">3</span> cans each. Tap to stab when the bubble is below the key.</li>
+        <li>Wait for the horn of the tractor. The cow is not the horn.</li>
+        <li>Hold to drink. When your barrel turns <b>gold</b> the cheeks are full: let go, and it goes down in one.</li>
+        <li>When the canvas opens and he looks: hands off. As long as he tells the other one off, you can drink.</li>
+    </ol>
+    <img src="pictures/cans-duel.png" width="320" height="178" alt="Resi and Girgl on the trailer. Below them two cans, sawn open, with a wasp swimming in each.">
+    <p><b>What goes wrong:</b> a hole at the edge only drips, and whoever holds on for too long coughs. Nobody left? Burgl drinks with you. The tractor is hers.</p>
+    <div class="tally">
+    <table class="points"><caption>What the jury makes of it</caption><tbody>
+        <tr><th scope="row">All three cans, in seconds</th><td>25</td><td>30</td><td>40</td></tr>
+        <tr><th scope="row">Points for whoever was faster</th><td data-fact="cans.at.25">9.1</td><td data-fact="cans.at.30">7.3</td><td data-fact="cans.at.40">5.1</td></tr>
+    </tbody></table>
+    <p class="record">World record for one can <b data-fact="cans.record">7.00 s</b></p>
+    </div>
+    <aside class="tip"><h4>Grandpa&rsquo;s tip</h4><p>Not everybody who comes is the innkeeper. A hare with antlers drinks himself. But if the canvas stays open, somebody is still standing there.</p></aside>
+</section>
+</div>
+
+<div class="spread" id="run">
+<section class="page story">
+    <img class="wide top" src="pictures/run-dawn.png" width="432" height="160" alt="The fair at sunrise. Three cows stand on a podium below a sign that says Miss Milk: The Final. Behind them the Alps begin to glow.">
+    <h2>The Fair Run</h2>
+    <p class="tongue"><span lang="de">Volksfestlauf</span>, the finale</p>
+    <p class="first">The man who painted the signs was paid by the sign, not by the kilometre. He was a man of principle, though. He had measured it once, on a Sunday, and it was two. So it is <i>WC&nbsp;2&nbsp;km</i> at the start, <i>WC&nbsp;2&nbsp;km</i> at the ghost train, and <i>WC&nbsp;2&nbsp;km</i> on the door itself.</p>
+    <p>The door is occupied, and has been since four. There are two eyes in the heart. They have seen who ran there and who ran back, and what became of the innkeeper&rsquo;s geraniums.</p>
+    <h3>How it goes</h3>
+    <img class="half" src="pictures/run-finish.png" width="224" height="160" alt="The arch at the finish says: At last. An old man runs through the tape, the stop watch nods, and people behind the barrier lift their mugs.">
+    <ul>
+        <li>Hold <b class="a">A</b> to run, let go to trot. With your heart in the red you get a stitch, and that takes longer than any rest.</li>
+        <li><b class="b">B</b> jumps over whatever lies there. For whatever walks, wait.</li>
+        <li>It counts <span data-fact="run.counts">double</span>. Whoever is last starts first, and with <span data-fact="run.many">5</span> of you or more the way is shorter.</li>
+    </ul>
+    <aside class="ad"><img src="pictures/ad-caronas-extra.png" width="52" height="30" alt=""><p><b>Caronas Extra</b> Our lime is on holiday. Please drink without it.</p></aside>
+</section>
+<section class="page map">
+    <h3>The way</h3>
+    <ol class="way">
+        <li class="hour">Midnight</li>
+        <li><img src="pictures/stop-wheat.png" width="188" height="158" alt="The wheat beer stand"><p><b>Wheat beer.</b> <b class="a">A</b> squeezes past while nobody looks. Then hold it to tip the glass, and stop when it foams.</p></li>
+        <li><img src="pictures/stop-cans.png" width="188" height="158" alt="Tin Can Alley"><p><b>Six cans, <span data-fact="run.balls">3</span> balls.</b> <b class="a">A</b> throws. A lap round the dung heap for every can that is left. The goose runs with you.</p></li>
+        <li><img src="pictures/stop-sausages.png" width="188" height="158" alt="The sausage stand"><p><b>Lunch.</b> <b class="a">A</b> a Wiener, <b class="b">B</b> half a metre. It comes straight from the fire: <b class="b">B</b> blows, <b class="a">A</b> bites. <span class="pencil">i can only lick it.</span></p></li>
+        <li><img src="pictures/stop-lukas.png" width="188" height="158" alt="The high striker, and the Smith beside it"><p><b>The bell.</b> Hold <b class="a">A</b> to raise the mallet, and let go in the gold. A racing heart helps.</p></li>
+        <li><img src="pictures/stop-carousel.png" width="188" height="158" alt="The chairoplane"><p><b>Keep it down.</b> <b class="a">A</b> when the two rings meet, <b class="b">B</b> at GULP! If it comes back, that is a point less.</p></li>
+        <li class="hour">Sunrise</li>
+    </ol>
+    <p><b>And the wheat beer wants out again.</b> Press <b class="b">B</b> at one of the signs and hammer <span class="nb"><b class="a">A</b>.</span> It is occupied. Hide behind something as high as a hat, and hold <b class="a">A</b> while nobody looks.</p>
+    <div class="tally">
+    <table class="points"><caption>On the long way</caption><tbody>
+        <tr><th scope="row">Seconds</th><td>84</td><td>95</td><td>110</td></tr>
+        <tr><th scope="row">Points</th><td data-fact="run.at.84">10.0</td><td data-fact="run.at.95">7.3</td><td data-fact="run.at.110">4.1</td></tr>
+    </tbody></table>
+    <p class="record">World record <b data-fact="run.record">84.0 s</b></p>
+    </div>
+    <aside class="tip"><h4>Grandpa&rsquo;s tip</h4><p>Trot to the cans: a calm hand hits. Run to the bell: a racing heart rings it. And whoever does it in one wins a gingerbread heart.</p></aside>
+</section>
+</div>
+
+<div class="spread">
+<section class="page" id="practice">
+    <img class="wide top" src="pictures/training-tent.png" width="432" height="152" alt="The tent in the morning, with daylight coming through the canvas and the benches on the tables. Grandpa sleeps over a stop watch and dreams of 1958.">
+    <h2>Before it opens</h2>
+    <p>In the morning you can practise: one event, one figure, as often as you like. The coach is grandpa, champion of 1958. He is asleep, but what he mumbles is true. The jury is the cow. If she turns round, that is her opinion.</p>
+    <p>World records do not count in the morning. Nobody has seen them.</p>
+    <h3>The jury and the rope</h3>
+    <img src="pictures/tug.png" width="320" height="176" alt="The three judges think it over. In front of them two teams pull a rope: cheer on the left, boo on the right." class="half">
+    <p><b>Clara</b> (<span data-fact="clara.weight">35 %</span>) has a stop watch. <b>Dieter</b> (<span data-fact="dieter.weight">35 %</span>) has a beer. <b>Svetlana</b> (<span data-fact="svetlana.weight">30 %</span>) has a fan and an opinion.</p>
+    <p>While they think, put the phone on the table. Everybody taps: left to cheer, right to boo with the Lower Village. The rope is worth up to <span data-fact="tug.most">0.3</span> points either way, and the last second decides.</p>
+    <aside class="ad"><img src="pictures/ad-schmirnoffski.png" width="52" height="30" alt=""><p><b>Schmirnoffski</b> There is always a smaller one inside. Stop when you cannot see it any more.</p></aside>
+</section>
+
+<section class="page" id="prizes">
+    <h2>Win and see</h2>
+    <p>Whoever wins gets what is written behind their name in the sign-up book. There are sixteen names in it. We have been asked not to say any more, and Mrs. Huber was holding the stamp while she asked.</p>
+    <figure class="taped"><img src="pictures/prize-photo.png" width="312" height="152" alt="A brown photograph of everybody who has taken part. Somebody's teeth smile out of a Mass in the front row."></figure>
+    <p class="pencil here"><svg width="40" height="34" viewBox="0 0 40 34" aria-hidden="true"><path d="M33 31C22 30 14 21 12 4M12 3 5 12M12 3l8 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>fere vey are!!</p>
+    <ul>
+        <li><b>Clap.</b> Every tap is a pair of hands, and the village claps along.</li>
+        <li><b>Pull.</b> The flag will get stuck. All thumbs on the phone.</li>
+        <li><b>Take the photograph home.</b> It is yours.</li>
+        <li><b>In a hurry?</b> There is a sign for that. It says SHORTER, PLEASE.</li>
+    </ul>
+    <picture><source media="print, (prefers-reduced-motion: reduce)" srcset="pictures/last-dance-still.png"><img class="wide" src="pictures/last-dance.png" width="330" height="164" alt="Nine in the morning. The master of ceremonies and the Maid dance on the empty boards. The cow drinks his beer."></picture>
+</section>
+</div>
+
+<section class="page back" id="short">
+    <h2>Everything on one page</h2>
+    <p class="cut">Cut out here</p>
+    <table class="short">
+        <thead><tr><th scope="col">Event</th><th scope="col">What to do</th><th scope="col">The moment</th><th scope="col">Beat this</th></tr></thead>
+        <tbody>
+            <tr><th scope="row">Chug Siphon</th><td><b class="a">A</b> <b class="b">B</b> in turn, only in the green</td><td>Karl jumps</td><td data-fact="chug.record">9.00 s</td></tr>
+            <tr><th scope="row">Mass Lift</th><td><b class="a">A</b> up, <b class="b">B</b> breathe</td><td>at the cord</td><td data-fact="lift.record">32.0 s</td></tr>
+            <tr><th scope="row">Table Four</th><td><b class="a">A</b> or <span class="nb"><b class="b">B</b>,</span> then hold <b class="a">A</b></td><td>a golden word</td><td data-fact="toast.record">12.2 s</td></tr>
+            <tr><th scope="row">Finger Pull</th><td>hold and let go</td><td>gold: press afresh</td><td data-fact="pull.record">110.0 kg</td></tr>
+            <tr><th scope="row">Bottle Caps</th><td>hold <span class="nb"><b class="a">A</b>,</span> then blow <b class="b">B</b></td><td>the Mass below</td><td data-fact="caps.record">37</td></tr>
+            <tr><th scope="row">Can Stab</th><td>tap, wait, hold</td><td>gold: let go</td><td data-fact="cans.record">7.00 s</td></tr>
+            <tr><th scope="row">The Fair Run</th><td><b class="a">A</b> run, <b class="b">B</b> jump</td><td>gold, at every stall</td><td data-fact="run.record">84.0 s</td></tr>
+        </tbody>
+    </table>
+    <div class="notices">
+        <figure class="bus"><img src="pictures/bus-stop.png" width="200" height="140" alt="Alois at the bus stop. The sign says: next bus 1962. A yellow bus drives past."><figcaption><b>Bus timetable</b> Monday to Sunday: 1962.</figcaption></figure>
+        <div>
+            <h3>Small ads</h3>
+            <p><b>To swap:</b> fourteen toasters for one slice of bread. Ask for Liesl.</p>
+            <p><b>Tuba</b> seeks player. Somebody lives in me. No smokers.</p>
+            <p><b>The fire brigade</b> buys hoses. Today, if possible.</p>
+            <p><b>Lower Village:</b> you may let go now.</p>
+            <h3>Lost and found</h3>
+            <p><b>Lost:</b> one set of teeth. Last seen in a pretzel.</p>
+            <p class="pencil clean">Found them. Thank you.</p>
+        </div>
+    </div>
+    <aside class="ad"><img src="pictures/ad-grinness.png" width="52" height="30" alt=""><p><b>Grinness</b> Pour slowly. It is looking at you.</p></aside>
+    <p class="imprint">Bierfest Games, by Albhörnchen. All sponsors are made up. The beer in it cannot be drunk, and you do not need any to play. Whoever really drinks takes the bus home, and starts waiting early.</p>
+</section>
+
+</main>
+</body>
+</html>
