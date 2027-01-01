@@ -1,12 +1,14 @@
-# Detail-Spezifikation: Start-Bildschirm & Lobby-Registrierung
+# Detail-Spezifikation: Start, Titelbild, Anmeldung und Tafel des Wirts
 
-Dieses Dokument definiert das Benutzeroberflächen-Konzept (UI), den Ladebildschirm, den Start-Bildschirm und das Registrierungssystem (Lobby) für bis zu 8 Spieler unter Einhaltung des klassischen Atari ST 16-Farben-Videomodus [1534].
+Der Weg vom Laden bis zum ersten Zug: was man sieht, in welcher Reihenfolge, und wo es im Code steht. Die Steuerung aller Bildschirme steht in den [UI/UX-Richtlinien](./bierfest-games-ui-ux-guidelines.md), das Material der Menüs im [Dorfkolorit](./bierfest-games-dorfkolorit.md#4-material-woraus-dialoge-sind).
 
 ---
 
-## 1. Der Start-Bildschirm (Start Screen)
+## 1. Laden und Titelbild
 
-Der Start-Bildschirm zieht den Spieler direkt in eine authentische Retro-Atmosphäre der späten 1980er Jahre.
+**Laden (`STATES.BOOT`, `js/core/App.js`):** eine Systemprüfung, wie sie jeder Rechner von 1988 gemacht hat, nur prüft diese hier ein Dorffest (`BEER: COLD`, `3 JUDGES: BRIBED`). Der Balken ist ein Krug, der voll wird. Ist kein Netz da, sagt sie es und bestellt auf Druck neu. Die letzte Zeile ist **der Keller** (`js/core/Cellar.js`, `sw.js`): Er füllt sich im Hintergrund, und steht dort `FULL`, braucht niemand mehr ein Netz. Danach wartet sie auf einen Tipper, denn erst der schaltet im Browser den Ton frei. Rechts unten geht es zum **Prüfamt** (`js/ui/CheckScreen.js`, auch mit `?check` hinter der Adresse): Es misst, ob das Gerät das Fest aushält, und schreibt einen Bericht zum Kopieren.
+
+**Titelbild (`STATES.START_SCREEN`, `js/ui/TitleScreen.js`):**
 
 ```
 +-----------------------------------------------------------+
@@ -16,48 +18,42 @@ Der Start-Bildschirm zieht den Spieler direkt in eine authentische Retro-Atmosph
 |     .     [Maß]   G A M E S   [Maß]            o          |
 |              THE BEER TENT TOURNAMENT                     |
 | Gäste ER [ PRESS SPACE / START TO SIGN UP ]  SIE Gäste    |
-|       [TRAINING [T]] [MUSIC BOX [J]] [INTRO [I]]          |
+|  [GUIDE [G]] [TRAINING [T]] [MUSIC BOX [J]] [INTRO [I]]   |
 |  (C) 1988 ALBHÖRNCHEN  ***  Laufschrift  ***  PROST!      |
 +-----------------------------------------------------------+
 ```
 
-> **Stand Bierfest Games:** Umgesetzt in `js/ui/TitleScreen.js`. Man blickt in einen Maßkrug: Bier von Rand zu Rand, Schaum oben, aufsteigende Bläschen. Das Logo schunkelt im Takt des Titelwalzers, die Gäste links und rechts mit. Neben den Schildern stehen der Zeremonienmeister und die Maid aus der Eröffnung und prosten, zwinkern und trinken sich über die ganze Breite zu (`twosomeAt()`). Der Farbverlauf besteht aus sechs gerasterten 9-Bit-Farbbändern, bleibt also auf dem Niveau des Atari ST. Unter dem großen Schild hängen drei kleine: Training, Musikbox und `INTRO`, das den Anstich noch einmal von vorne spielt. Mit Pfeiltasten oder Steuerkreuz wandert man von Schild zu Schild (`ROW` in `TitleScreen.js`). Im Bier schwimmen eine Fliege mit Schwimmreifen, eine Breze und fremde dritte Zähne, unten laufen die Durchsagen des Festplatzes. Rechts im Balken sitzt die Firma: **Albhörnchen**, ein rotes Eichhörnchen von der Schwäbischen Alb, das ab und zu an seiner Eichel knabbert. Größer sitzt es auf dem Startbild unter der Selbstprüfung. Zeichnung und Schriftzug: `js/ui/company.js`.
+> Man blickt in einen Maßkrug: Bier von Rand zu Rand, Schaum oben, aufsteigende Bläschen. Das Logo schunkelt im Takt des Titelwalzers, die Gäste links und rechts mit. Neben den Schildern stehen der Zeremonienmeister und die Maid aus der Eröffnung und prosten, zwinkern und trinken sich über die ganze Breite zu (`twosomeAt()`). Der Farbverlauf besteht aus sechs gerasterten 9-Bit-Farbbändern, bleibt also auf dem Niveau des Atari ST. Unter dem großen Schild hängen vier kleine: `GUIDE` schlägt das Festheft auf (`BookletReader.js`, die Kapelle spielt derweil weiter), dann Training, Musikbox und `INTRO`, das den Anstich noch einmal von vorne spielt. Mit Pfeiltasten oder Steuerkreuz wandert man von Schild zu Schild (`row` in `TitleScreen.js`). Im Bier schwimmen eine Fliege mit Schwimmreifen, eine Breze und fremde dritte Zähne, unten laufen die Durchsagen des Festplatzes. Rechts im Balken sitzt die Firma: **Albhörnchen**, ein rotes Eichhörnchen von der Schwäbischen Alb, das ab und zu an seiner Eichel knabbert. Größer sitzt es auf dem Startbild unter der Selbstprüfung. Zeichnung und Schriftzug: `js/ui/company.js`.
 >
-> **Lobby:** Copperbars und schwarze Kästen gibt es nicht mehr. Man steht im Festbüro: oben das Gästebuch, dahinter Frau Huber mit Stempel und einem Spruch zu jeder Figur (`js/ui/signUpDesk.js`, `js/shared/inn/clerk.js`), Namen schreibt man mit Bierdeckeln.
+> **Zur Anmeldung** steht man im Festbüro: oben das Gästebuch, dahinter Frau Huber mit Stempel und einem Spruch zu jeder Figur (`js/ui/signUpDesk.js`, `js/shared/inn/clerk.js`), Namen schreibt man mit Bierdeckeln.
 
-### Technische & Visuelle Highlights (Atari ST Style)
-
-*   **Copperbars (Raster-Verläufe):**
-    Im Hintergrund des Bildschirms bewegen sich dicke, weich verlaufende horizontale Farbbalken (Copperbars) von oben nach unten. Da der Atari ST standardmäßig nur 16 Farben gleichzeitig darstellen kann, manipulieren wir die Farbpalette direkt pro horizontaler Bildschirmzeile (Scanline) im Frame-Buffer über einen virtuellen **Raster-Interrupt**-Timer [1534].
-*   **Chiptune-Intro-Theme:**
-    Beim Laden des Start-Bildschirms wird eine eingängige 4-Spur-Intro-Melodie im `.mod`-Format abgespielt, die über die `ChiptuneAudioEngine` (mittels WebAudio API) synthetisiert wird [26, 1486].
-*   **Start-Auslöser (Universal Input Trigger):**
-    Der Bildschirm wartet auf eine beliebige Eingabe:
-    *   **Tastatur:** Drücken der `Leertaste` oder `Enter`
-    *   **Touch:** Tippen auf eine beliebige Stelle des Bildschirms (Viewport)
-    *   **Gamepad:** Drücken eines beliebigen Action-Buttons (z.B. Button 0)
+*   **Farbverlauf:** Das Bier wird von oben nach unten dunkler, in gerasterten Stufen aus der 9-Bit-Palette. Nichts ist durchsichtig.
+*   **Musik:** der Titelwalzer (`data/music/title_waltz.json`), vom YM2149-Nachbau live gespielt. Er läuft von der Eröffnung herüber und beginnt neu, wenn man aus einem Menü zurückkommt.
+*   **Weiter geht es** mit `Leertaste`, `Enter`, `START` am Gamepad oder einem Tipp irgendwo aufs Bild. Die kleinen Schilder haben eigene Tasten, und mit den Pfeiltasten kommt man von einem zum nächsten.
+*   **Ist noch ein Deckel offen**, liegt er unter dem Logo, und das große Schild heißt `CARRY ON` (`js/core/SavedGame.js`).
 
 ---
 
 ## 2. Spieler-Registrierung & Lobby (Lobby Screen)
 
-Nach dem Start gelangt die Party-Gruppe in die Lobby. Das Spiel ist als **sequentielles Party-Spiel (Pass-and-Play)** für **1 bis maximal 8 Spieler** konzipiert [36, 1522].
+Gespielt wird reihum an einem Gerät, mit **1 bis 8 Spielern**. Jeder sucht sich erst eine Figur aus, dann den Sponsor.
 
 ```
 +-----------------------------------------------------------+
-|                    SPIELER-REGISTRIERUNG                  |
-+-----------------------------------------------------------+
-|                                                           |
-|  Spieler 1: [ MAX ]           Sponsor: [ Stout Brewery ]  |
-|  Spieler 2: [ ANNA ]          Sponsor: [ Green Garden  ]  |
-|  Spieler 3: [ ---- ]          Sponsor: [ ------------- ]  |
-|                                                           |
-|  -> NAME EINGEBEN: _                                      |
-|  -> SPONSOR WÄHLEN (Links/Rechts)                         |
-|                                                           |
-|  [START]  Um das Turnier mit 2 Spielern zu starten!        |
+|  WHO ARE YOU?                    PLAYER 3                 |
+|  +--------------+  +----------------------------------+   |
+|  | Die Figur in |  | Fotowand: 2 x 8 braune Fotos,    |   |
+|  | groß, vor    |  | das gewählte in Farbe            |   |
+|  | dem Ort, von |  |----------------------------------|   |
+|  | dem ihre     |  | Geschichte                       |   |
+|  | Geschichte   |  | HERE FOR: warum sie da ist       |   |
+|  | erzählt      |  | Trick, Vorteil, Haken            |   |
+|  +--------------+  +----------------------------------+   |
+|  < TITLE            TAP A FIGURE, THEN PICK               |
 +-----------------------------------------------------------+
 ```
+
+Danach liegt oben das Gästebuch, darunter hängt die Tafel mit dem Sponsor (*Who pays?*). Auf breiten Schirmen stehen links und rechts die acht Plätze der Mannschaft.
 
 > **Aktueller Ablauf:** erst die Figur, dann der Sponsor. 16 Figuren (8 Männer, 8 Frauen), jede nur einmal; daneben hängt in groß ihr Bild, darunter stehen ihre Geschichte und, unter einem Kreidestrich, ihr Trick. Der Spieler übernimmt den Namen der Figur und muss nichts tippen. Umbenannt wird nur bei Bedarf.
 
@@ -68,10 +64,10 @@ Nach dem Start gelangt die Party-Gruppe in die Lobby. Das Spiel ist als **sequen
 1.  **Figurenwahl:**
     *   Die Spieler wählen nacheinander eine freie Figur. Ihr Name ist damit gesetzt.
     *   Optional: `RENAME` auf dem Sponsor-Bildschirm öffnet eine On-Screen-Tastatur im deutschen **QWERTZ**-Layout mit `Ä Ö Ü ß` (für Touch/Gamepad); die physikalische und die Handy-Tastatur funktionieren ebenso (max. 10 Zeichen).
-2.  **Sponsoren-Auswahl & Dynamisches Color-Swapping:**
-    *   Beim Scrollen durch die Sponsoren-Liste wird die Farbpalette der UI in Echtzeit ausgetauscht (*Palette-Swapping*). Wählt Spieler 1 *Green Garden*, leuchtet der Bildschirm augenblicklich in saftigen Grüntönen. Wechselt er zu *Stout Brewery*, färbt sich die Oberfläche in dunklem Holz- und Bernstein-Braun [1534].
-3.  **Hymnen-Anspielung:**
-    *   Sobald ein Spieler auf einem Sponsor verweilt, lädt die Chiptune-Audio-Engine den jeweiligen Song und spielt ein kurzes, prägnantes **5-Sekunden-Intro-Sample** der Nationalhymne des Sponsors ab [26].
+2.  **Sponsor:**
+    *   Acht Parodien (`data/sponsors.json`), jede mit eigener Flagge und eigenen Farben. Rahmen und Schrift nehmen beim Blättern die Farbe des Sponsors an.
+3.  **Hymne:**
+    *   Solange ein Sponsor gewählt ist, läuft sein Lied in Schleife, und zwar ab dem **Refrain**. Danach spielt das Lied der Anmeldung dort weiter, wo es aufgehört hat.
 4.  **Spieler hinzufügen:**
     *   Nach Bestätigung des Sponsors wird der Spieler in die Liste eingetragen, und Spieler 2 ist an der Reihe. Der gesamte Prozess wird wiederholt, bis alle Spieler registriert sind und das Turnier über den Start-Button freigegeben wird.
 5.  **Die Tafel des Wirts (`js/ui/ProgrammeScreen.js`):**
@@ -83,81 +79,15 @@ Nach dem Start gelangt die Party-Gruppe in die Lobby. Das Spiel ist als **sequen
 
 ---
 
-## 3. Die universelle Eingabeschicht (`UnifiedInputController.js`)
+## 3. Die Eingabe (`js/input/UnifiedInput.js`)
 
-Um eine nahtlose Unterstützung aller Endgeräte (Smartphones, Desktop-PCs, Tablets, Konsolen-Browser) zu gewährleisten, mappt der Controller alle physischen Steuerungssignale auf einheitliche virtuelle Signale.
+Tastatur, Maus, Finger und Gamepad kommen auf dieselben vier Knöpfe: `BUTTON_A`, `BUTTON_B`, `START` und `PAUSE`. Ein Bildschirm fragt nur `isPressed()` und `isJustPressed()` und sagt mit `setCanvasMode()`, was ein Tipp aufs Bild bedeutet:
 
-```javascript
-/**
- * UnifiedInputController zur Vereinheitlichung von Touch, Tastatur und Gamepad.
- */
-class UnifiedInputController {
-    constructor() {
-        this.inputState = {
-            BUTTON_A: false, // Virtueller Button Links (Mashing 1 / Balance Links / etc.)
-            BUTTON_B: false, // Virtueller Button Rechts (Mashing 2 / Balance Rechts / etc.)
-            START: false     // Virtueller Start-Button (Lobby / Menü)
-        };
-        this.initListeners();
-    }
+| Modus | Ein Tipp ins Bild | Wofür |
+| :--- | :--- | :--- |
+| `'start'` | ist START | Menüs, Tabellen |
+| `'split'` | links A, rechts B | die meisten Disziplinen |
+| `'two'` | jede Hälfte gehört einem Spieler, Halten zählt | Fingerhakeln, Dosenstechen |
+| `'many'` | jeder Finger zählt einzeln (`takeTaps()`) | Tauziehen vor der Jury |
 
-    initListeners() {
-        // 1. TASTATUR-MAPPING
-        window.addEventListener("keydown", (e) => {
-            if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") this.inputState.BUTTON_A = true;
-            if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") this.inputState.BUTTON_B = true;
-            if (e.key === "Enter" || e.key === " ") this.inputState.START = true;
-        });
-
-        window.addEventListener("keyup", (e) => {
-            if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") this.inputState.BUTTON_A = false;
-            if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") this.inputState.BUTTON_B = false;
-            if (e.key === "Enter" || e.key === " ") this.inputState.START = false;
-        });
-
-        // 2. TOUCH-MAPPING (Zweiteilung des Bildschirms für bequemes Spielen mit Daumen)
-        window.addEventListener("touchstart", (e) => {
-            const touchX = e.touches[0].clientX;
-            const screenWidth = window.innerWidth;
-
-            if (touchX < screenWidth / 2) {
-                this.inputState.BUTTON_A = true;
-            } else {
-                this.inputState.BUTTON_B = true;
-            }
-        });
-
-        window.addEventListener("touchend", () => {
-            // Vereinfachtes Zurücksetzen aller Buttons bei Touch-Ende
-            this.inputState.BUTTON_A = false;
-            this.inputState.BUTTON_B = false;
-        });
-
-        // 3. GAMEPAD-MAPPING (HTML5 Gamepad API Polling)
-        this.startGamepadPolling();
-    }
-
-    startGamepadPolling() {
-        setInterval(() => {
-            const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
-            const gp = gamepads[0]; // Nutze das erste angeschlossene Gamepad
-
-            if (gp) {
-                // Mapping: Steuerkreuz Links oder Button X/A -> BUTTON_A
-                this.inputState.BUTTON_A = gp.buttons[14].pressed || gp.buttons[0].pressed;
-                // Mapping: Steuerkreuz Rechts oder Button Y/B -> BUTTON_B
-                this.inputState.BUTTON_B = gp.buttons[15].pressed || gp.buttons[1].pressed;
-                // Mapping: Options/Start -> START
-                this.inputState.START = gp.buttons[9].pressed;
-            }
-        }, 16); // Polling im Takt von 60 FPS
-    }
-
-    /**
-     * Gibt den aktuellen Eingabezustand zurück
-     */
-    getState() {
-        return { ...this.inputState };
-    }
-}
-```
+Sehr kurze Tipper gehen nicht verloren, auch wenn sie zwischen zwei Bilder fallen. Verliert das Fenster den Fokus, gilt alles als losgelassen. Alle Tasten, Regeln und Ausnahmen: [UI/UX-Richtlinien](./bierfest-games-ui-ux-guidelines.md#2-unified-input-architecture-jsinputunifiedinputjs).

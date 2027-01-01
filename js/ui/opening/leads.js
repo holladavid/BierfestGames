@@ -123,7 +123,7 @@ function drawMaster(look, pose) {
         px(b, hx, hy + 2, S.HAIR);
     }
     const [dx, dy] = pose.hat ?? [0, 0];
-    finestHat(b, hx + dx, hy - 4 + dy);
+    if (!look.hatless) finestHat(b, hx + dx, hy - 4 + dy);
     pose.over.forEach((draw) => draw(b, look, lederhosen));
     return outline(b, S.OUTLINE);
 }
@@ -155,6 +155,16 @@ const STAIRS = [
 /** The mallet over the shoulder, held at the chest. */
 const shouldered = (oy) => ({ behind: [hammer(26, 28 + oy, -2.62, 14)], hand: sleeve(27, 24 + oy, 30, 28 + oy, 27, 28 + oy) });
 
+/** One, two, three, and the same with the other foot; in Bavaria it goes round, but at this time of day it only sways. */
+const WALTZ = [
+    { legs: [[22, 36, 19, 41, 17, 47], [25, 36, 28, 41, 30, 47]], oy: 1 },
+    { legs: [[22, 35, 21, 41, 20, 47], [25, 35, 27, 41, 28, 47]], oy: 0 },
+    { legs: [[23, 35, 22, 41, 22, 47], [25, 35, 26, 41, 26, 47]], oy: -1 },
+    { legs: [[22, 36, 20, 41, 19, 47], [25, 36, 29, 41, 32, 47]], oy: 1 },
+    { legs: [[22, 35, 22, 41, 21, 47], [25, 35, 28, 41, 29, 47]], oy: 0 },
+    { legs: [[23, 35, 23, 41, 23, 47], [25, 35, 26, 41, 27, 47]], oy: -1 }
+];
+
 const MASTER_POSES = [
     ...MARCH.map(({ legs, oy }, i) => ({
         name: `march_${i}`, ms: 180, legs, at: [24, oy, 1], face: { mouth: 'grin' }, behind: shouldered(oy).behind,
@@ -163,6 +173,16 @@ const MASTER_POSES = [
     // the hat goes up to the people, and what is below it is not what it was
     ...MARCH.map(({ legs, oy }, i) => ({
         name: `greet_${i}`, ms: 180, legs, at: [24, oy, 1], face: { eyes: 'shut', mouth: 'grin' }, hat: [6, -2], behind: shouldered(oy).behind,
+        over: [shouldered(oy).hand, sleeve(28, 24 + oy, 36, 22 + oy, 36, 15 + oy)]
+    })),
+    // there was something on this head when he lay down
+    ...[0, 1].map((n, i) => ({
+        name: `misses_${i}`, ms: 190, legs: STANDS, at: [24, 0, 0], face: { eyes: 'up', mouth: 'flat' }, behind: shouldered(0).behind,
+        over: [shouldered(0).hand, sleeve(21, 24, 17, 20, 21 + n * 2, 13)]
+    })),
+    // the same without going anywhere: to the people, and to a cow
+    ...[0, -1].map((oy, i) => ({
+        name: `salute_${i}`, ms: 420, legs: STANDS, at: [24, oy, 1 + i, i], face: { eyes: 'shut', mouth: 'grin' }, hat: [6, -2 - i], behind: shouldered(oy).behind,
         over: [shouldered(oy).hand, sleeve(28, 24 + oy, 36, 22 + oy, 36, 15 + oy)]
     })),
     ...STAIRS.map(({ legs, oy }, i) => ({
@@ -235,6 +255,17 @@ const MASTER_POSES = [
     ...[0, 1].map((n, i) => ({
         name: `empty_${i}`, ms: 420, legs: STANDS, at: [24, 0, 1, 1], face: { eyes: i ? 'wide' : 'down', mouth: 'o' }, hat: [0, -n],
         over: [sleeve(20, 24, 24, 29, 31, 29 - n), sleeve(27, 24, 31, 28, 34, 27 - n)]
+    })),
+    // the last dance (ui/prizegiving/): he lets go of it, for the first time since four o'clock, and does not know what to do with his hands
+    { name: 'puts_0', ms: 450, legs: STANDS, at: [24, 0, 2], face: { eyes: 'open', mouth: 'flat' }, over: [sleeve(20, 24, 26, 25, 34, 19), stein(38, 13, 0), sleeve(27, 24, 32, 24, 36, 18)] },
+    { name: 'puts_1', ms: 600, legs: STANDS, at: [24, 0, 1], face: { eyes: 'wide', mouth: 'o' }, over: [sleeve(20, 24, 26, 26, 33, 22), sleeve(27, 24, 32, 26, 36, 21)] },
+    ...[0, 1].map((n, i) => ({
+        name: `asks_${i}`, ms: 420, legs: STANDS, at: [24, n, 2, n], face: { mouth: 'grin', eyes: 'shut' }, hat: [7, 1 + n * 3],
+        over: [sleeve(20, 24 + n, 18, 29, 21, 33), sleeve(27, 24 + n, 34, 27 + n, 33, 20 + n * 3)]
+    })),
+    ...WALTZ.map(({ legs, oy }, i) => ({
+        name: `dance_${i}`, ms: 217, legs, at: [24, oy, 1], face: { mouth: 'grin', eyes: 'shut' }, behind: [sleeve(22, 24 + oy, 29, 22 + oy, 35, 18 + oy)],
+        over: [sleeve(27, 24 + oy, 33, 29 + oy, 41, 28 + oy)]
     }))
 ];
 
@@ -360,6 +391,19 @@ const kerchief = (x, y, n) => (b) => {
     px(b, x + 2, y - 3, S.X3);
 };
 
+/** Velvet, with a tassel, and on it gold, silver and bronze. (x, y) is its upper left corner. */
+const cushion = (x, y) => (b) => {
+    fillRect(b, x, y, 13, 3, S.TOP);
+    fillRect(b, x + 1, y - 1, 11, 1, S.TOP);
+    fillRect(b, x, y + 3, 13, 1, S.X4);
+    px(b, x - 1, y + 3, S.BEER);
+    px(b, x + 13, y + 3, S.BEER);
+    [[1, S.AMBER], [5, S.BEER], [9, S.WHITE]].forEach(([dx, metal]) => {
+        fillRect(b, x + dx, y - 3, 3, 3, metal);
+        px(b, x + dx + 1, y - 2, metal === S.BEER ? S.WHITE : S.BEER);
+    });
+};
+
 const MAID_POSES = [
     ...[0, 1].map((n, i) => ({
         name: `stand_${i}`, ms: 520, legs: HEELS, at: [24, 0, 0], skirt: { swing: n * 0.5 }, face: {},
@@ -424,6 +468,19 @@ const MAID_POSES = [
         name: `strut_${i}`, ms: 150, legs, at: [24, oy, 0], skirt: { swing: swing * 2, flare: 0.2 }, blows: i % 2 * 0.6, face: { mouth: 'grin', eyes: i % 2 ? 'shut' : 'open' },
         over: [sleeve(21, 24 + oy, 16, 28 + oy, 20, 31 + oy), (b) => emptyMug(b, [35, 34, 33, 34][i], 26 + oy), sleeve(27, 24 + oy, 30, 29 + oy, [33, 32, 31, 32][i], 31 + oy)]
     })),
+    // the prize-giving (ui/prizegiving/): three medals on a velvet cushion, and nobody else may carry them
+    ...WALK.map(({ legs, oy, swing }, i) => ({
+        name: `carry_${i}`, ms: 170, legs, at: [24, oy, 0], skirt: { swing, flare: 0.1 }, face: { mouth: 'grin', eyes: i === 3 ? 'shut' : 'open' },
+        over: [cushion(30, 27 + oy), sleeve(21, 24 + oy, 24, 29 + oy, 31, 31 + oy), sleeve(27, 24 + oy, 29, 29 + oy, 35, 31 + oy)]
+    })),
+    ...[0, 1].map((n, i) => ({
+        name: `present_${i}`, ms: 520, legs: HEELS, at: [24, 0, n], skirt: { swing: n * 0.4 }, face: { mouth: 'grin', eyes: n ? 'down' : 'open' },
+        over: [cushion(30, 26 - n), sleeve(21, 24, 24, 29, 31, 30 - n), sleeve(27, 24, 29, 29, 35, 30 - n)]
+    })),
+    ...WALTZ.map(({ oy }, i) => ({ // an arm on his shoulder, and her head as well
+        name: `dance_${i}`, ms: 217, legs: oy < 0 ? TOES : HEELS, at: [24, oy, 2, 1], skirt: { swing: [-0.8, -0.3, 0.3, 0.8, 0.3, -0.3][i], flare: 0.15 }, face: { eyes: 'shut', blush: 1 },
+        over: [sleeve(21, 24 + oy, 28, 22 + oy, 33, 18 + oy), sleeve(27, 24 + oy, 34, 23 + oy, 40, 23 + oy)]
+    })),
     { name: 'grab_0', ms: 300, legs: WALK[0].legs, at: [24, 0, 2], skirt: { swing: -0.5 }, face: { mouth: 'grin', brow: true },
         over: [sleeve(21, 24, 25, 29, 33, 27), sleeve(27, 24, 32, 29, 38, 24)] },
     // so this is how it is done
@@ -451,4 +508,6 @@ const tagsOf = (poses) => {
 };
 const cast = (look, poses, draw) => ({ look, poses, draw, tags: tagsOf(poses) });
 export const MASTER = cast(MASTER_LOOK, MASTER_POSES, drawMaster);
+/** Somebody has taken his hat while he was asleep. */
+export const HATLESS = cast({ ...MASTER_LOOK, id: 'master-hatless', hatless: true }, MASTER_POSES, drawMaster);
 export const MAID = cast(MAID_LOOK, MAID_POSES, drawMaid);

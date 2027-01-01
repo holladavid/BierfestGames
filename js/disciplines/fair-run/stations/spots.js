@@ -6,7 +6,7 @@ import { drawFrontFigure } from '../../../shared/athlete/front.js';
 import { BURGL_LOOK, FIREMEN, HOST_LOOK } from '../../../shared/athlete/looks.js';
 import { note } from '../../../shared/trickArt.js';
 import { dithered } from '../../../shared/fair/backdrop.js';
-import { BAND } from '../folk.js';
+import { BAND } from '../../../shared/fair/folk.js';
 import { disc, lettering } from '../stalls.js';
 import { PANEL, ball } from './panel.js';
 

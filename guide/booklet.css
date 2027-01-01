@@ -1,0 +1,285 @@
+/*
+ * The festival booklet, as the printer in the next village would have done it: yellow copy paper and blue ink. All colours are
+ * from the palette of the game (nine bits, js/render/palette.js), and so are the pictures: as small as the game draws them,
+ * made bigger here without a single soft edge.
+ *
+ * One source for three readers: a phone (one page below the other), a big screen (an open booklet on a tablecloth) and A5
+ * paper (tools/print_guide.mjs, or the browser's own print menu).
+ */
+@font-face { font-family: "Grenze Gotisch"; font-weight: 700; font-display: swap; src: url("fonts/grenze-gotisch-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Grenze"; font-weight: 400; font-display: swap; src: url("fonts/grenze-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Grenze"; font-weight: 400; font-style: italic; font-display: swap; src: url("fonts/grenze-latin-400-italic.woff2") format("woff2"); }
+@font-face { font-family: "Grenze"; font-weight: 700; font-display: swap; src: url("fonts/grenze-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Grenze"; font-weight: 400; font-display: swap; src: url("fonts/grenze-vietnamese-400-normal.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+@font-face { font-family: "Silkscreen"; font-weight: 400; font-display: swap; src: url("fonts/silkscreen-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Reenie Beanie"; font-weight: 400; font-display: swap; src: url("fonts/reenie-beanie-latin-400-normal.woff2") format("woff2"); }
+
+:root {
+    --paper: #ffffdb;
+    --ink: #002449;
+    --blue: #0049b6;
+    --cloth: #246ddb;
+    --cloth-light: #4992ff;
+    --gold: #ffdb24;
+    --wood: #6d2400;
+    --red: #db0024;
+    --pencil: #6d6d6d;
+    --rule: 2px solid var(--blue);
+
+    --edge: clamp(1.25rem, 5vw, 2.75rem);   /* from the edge of the paper to what is printed on it */
+    --gap: 0.8em;
+    --display: "Grenze Gotisch", "Grenze", Georgia, serif;
+    --text: "Grenze", Georgia, serif;
+    --pixels: "Silkscreen", monospace;
+    color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 4rem; }
+body {
+    margin: 0;
+    background: var(--cloth) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='72' shape-rendering='crispEdges'%3E%3Cpath d='M24 0h6v9h6v9h6v9h6v18h-6v9h-6v9h-6v9h-12v-9h-6v-9H6v-9H0V27h6v-9h6V9h6V0z' fill='%231f61c9'/%3E%3C/svg%3E") 0 0 / 48px 72px;
+    color: var(--ink);
+    font: 400 1.125rem/1.5 var(--text);
+    overflow-wrap: break-word;
+}
+
+/* --- What is not printed --------------------------------------------------------------------------------- */
+
+.bar {
+    position: sticky; top: 0; z-index: 2;
+    display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+    padding: max(0.4rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 0.4rem max(1rem, env(safe-area-inset-left));
+    background: var(--ink); color: var(--paper);
+}
+.bar a, .bar summary { color: inherit; font-weight: 700; text-decoration: none; padding: 0.4rem 0; cursor: pointer; }
+.bar a:hover, .bar summary:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.bar :focus-visible, .booklet :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.bar details { position: relative; }
+.bar ol { position: absolute; right: 0; top: 100%; width: max-content; max-width: calc(100vw - 2rem); max-height: 75vh; overflow: auto; margin: 0.4rem 0 0; padding: 0.75rem 1.25rem; list-style: none; background: var(--ink); border: 2px solid var(--gold); }
+.bar li a { display: block; font-weight: 400; }
+
+/* --- The paper ---------------------------------------------------------------------------------------------- */
+
+.booklet { max-width: 40rem; margin: 0 auto; padding: 1rem 0 4rem; counter-reset: page; }
+.page {
+    position: relative; counter-increment: page;
+    margin: 0 0 1rem; padding: var(--edge) var(--edge) 3.25rem;
+    background: var(--paper);
+}
+.page:not(.cover)::after { content: counter(page); position: absolute; right: var(--edge); bottom: 1rem; font: 700 1.125rem/1 var(--display); color: var(--blue); }
+.page > * + * { margin-top: var(--gap); }
+.spread .page:first-child:not(.cover)::after { right: auto; left: var(--edge); }
+
+h1, h2, h3, h4, p, ul, ol, figure, table { margin: 0; }
+h1, h2, h3, h4 { font-family: var(--display); font-weight: 700; color: var(--blue); text-wrap: balance; }
+h2 { font-size: clamp(2.4rem, 9vw, 3.25rem); line-height: 0.95; }
+h3 { font-size: 1.7rem; line-height: 1; }
+h4 { font-size: 1.35rem; line-height: 1; }
+.page > * + h3 { margin-top: 1.1em; }
+.lead { font-size: 1.2em; line-height: 1.4; }
+.small { font-size: 0.9em; }
+.tongue { margin-top: 0.15em !important; font-size: 1.15em; font-style: italic; }
+
+picture { display: block; }
+img { display: block; max-width: 100%; height: auto; image-rendering: crisp-edges; image-rendering: pixelated; }
+.page > img, .page > picture > img { width: 100%; border: 2px solid #000; }
+.page .top { width: calc(100% + 2 * var(--edge)); max-width: none; margin: calc(-1 * var(--edge)) calc(-1 * var(--edge)) 1.1rem; border-width: 0 0 2px; }
+.page > .half { float: right; width: 46%; margin: 0.3rem 0 0.8rem 1.1rem; }
+.page > .half + * { margin-top: var(--gap); }
+
+/* The two barrels: whoever has seen them in the game knows them again */
+.a, .b {
+    display: inline-block; width: 1.5em; height: 1.5em; margin: -0.25em 0.08em; padding: 0 0 0 0.09em;
+    border: 0.1em solid #000; border-radius: 50%; box-shadow: inset 0 0 0 0.09em #b6b6b6;
+    background: var(--wood); color: #fff;
+    font: 400 0.95em/1.22 var(--pixels); text-align: center; vertical-align: 0;
+}
+
+/* --- The cover --------------------------------------------------------------------------------------------------- */
+
+.cover { padding-bottom: 0; background: var(--blue); color: var(--paper); overflow: hidden; }
+.cover h1 { color: var(--paper); font-size: clamp(3.2rem, 14.5vw, 5.4rem); line-height: 0.86; letter-spacing: -0.01em; }
+.house { font: 400 1rem/1 var(--pixels); color: var(--gold); }
+.under { font-size: 1.25em; font-style: italic; }
+.cover > picture > img { width: calc(100% + 2 * var(--edge)); max-width: none; margin: 1.4rem calc(-1 * var(--edge)) 0; border: 0; border-top: 4px solid var(--gold); }
+.free { position: absolute; left: var(--edge); bottom: 1.1rem; color: var(--paper); font-size: 0.95em; }
+.stamp {
+    position: absolute; right: 7%; top: 53%; z-index: 1; margin: 0 !important; padding: 0.3em 0.5em 0.35em;
+    border: 0.16em solid; border-radius: 0.2em; color: var(--red); background: var(--paper);
+    font: 400 clamp(1.1rem, 5vw, 1.7rem)/1 var(--pixels); text-transform: uppercase; transform: rotate(-9deg);
+}
+
+/* --- The first pages ------------------------------------------------------------------------------------------------ */
+
+.mayor { min-height: 26rem; display: flex; flex-direction: column; overflow: hidden; }
+.mayor .excuse { margin-top: auto; font-size: 1.2em; font-style: italic; }
+.page > .broom { width: 78%; border: 0; margin: 0 0 0.5rem calc(-1 * var(--edge)); }
+
+.strip { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 0.9rem; counter-reset: step; }
+.strip img { width: 100%; border: 2px solid #000; }
+.strip p { margin-top: 0.35em; font-size: 0.95em; line-height: 1.35; }
+
+.phone { padding: 0.55rem 1.5rem; background: #000; border-radius: 1.4rem; color: var(--paper); }
+.phone img { width: 100%; }
+.phone figcaption { display: flex; justify-content: space-between; padding: 0.45rem 0.1rem 0; font-size: 0.95em; line-height: 1.5; }
+
+table { width: 100%; border-collapse: collapse; line-height: 1.3; font-variant-numeric: lining-nums tabular-nums; }
+th { text-align: left; font-weight: 700; }
+th, td { padding: 0.3em 0.6em 0.3em 0; vertical-align: top; }
+.keys thead th { border-bottom: var(--rule); color: var(--blue); }
+.keys tbody tr + tr > *, .customs tr + tr > *, .short tbody tr + tr > * { border-top: 1px solid #b6b692; }
+.blood { font-size: 0.95em; }
+.blood td { white-space: nowrap; }
+.blood .aside { white-space: normal; font-style: italic; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+.pair img { width: 100%; border: 2px solid #000; box-shadow: 0 0 0 4px var(--gold); }
+
+.trick { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem 0.9rem; border-top: var(--rule); padding-top: 0.5rem; }
+.trick h3, .trick > p { grid-column: 1 / -1; }
+.trick h3 { font-size: 1.45rem; }
+.trick > div { display: grid; grid-template-columns: 4.5rem 1fr; gap: 0.6rem; align-items: start; }
+.trick img { width: 4.5rem; background: #92b6db; border: 2px solid #000; }
+.trick div p { font-size: 0.92em; line-height: 1.3; }
+.trick i, .trick q { display: block; }
+q { quotes: none; }
+
+/* --- The events --------------------------------------------------------------------------------------------------------- */
+
+.first::first-letter { float: left; padding: 0.06em 0.08em 0 0; font: 700 3.3em/0.78 var(--display); color: var(--blue); }
+.story { font-size: 1.08em; }
+.tall { float: right; width: 46% !important; margin: 0 0 0.9rem 1.2rem; }
+.tall + h2 { margin-top: 0; }
+.night { background: var(--ink); color: var(--paper); }
+.night h2, .night .first::first-letter { color: var(--gold); }
+.night.page::after { color: var(--gold); }
+
+.rules ol, .rules ul, .story ul, #prizes ul { padding-left: 1.25em; }
+.rules li + li, .story li + li, #prizes li + li { margin-top: 0.3em; }
+.rules ol li::marker { font-family: var(--display); font-weight: 700; color: var(--blue); }
+.rules ul li::marker, .story ul li::marker, #prizes li::marker { color: var(--blue); }
+.tally { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 0.6em 1.5em; }
+.points { width: auto; }
+.points caption { text-align: left; font-style: italic; white-space: nowrap; }
+.points th { font-weight: 400; padding-right: 1.2em; }
+.points td { padding-right: 1.4em; }
+.points tr + tr > * { border-top: var(--rule); font-weight: 700; }
+.record { line-height: 1.2; }
+.record b { display: block; font: 400 1.5em/1.1 var(--pixels); color: var(--red); white-space: nowrap; }
+.customs td:nth-child(2) { white-space: nowrap; font-style: italic; }
+
+/* What grandpa says, he says in his sleep */
+.tip { clear: both; position: relative; margin-left: 1.6rem; padding: 0.8rem 1.1rem 0.9rem; background: #fff; border: 2px solid var(--ink); border-radius: 1.4rem; }
+.page > .tip { margin-top: 1.2rem; }
+.tip::before, .tip::after { content: ""; position: absolute; background: #fff; border: 2px solid var(--ink); border-radius: 50%; }
+.tip::before { width: 0.85rem; height: 0.85rem; left: -1.15rem; bottom: 0.7rem; }
+.tip::after { width: 0.5rem; height: 0.5rem; left: -1.7rem; bottom: 0.05rem; }
+.tip p { margin-top: 0.25em; }
+
+/* Somebody has read it before us, with a pencil */
+.pencil { font: 400 1.75rem/1 "Reenie Beanie", cursive; color: var(--pencil); transform: rotate(-3deg); transform-origin: left; }
+span.pencil { display: inline-block; font-size: 1.45rem; line-height: 0.8; }
+.clean { transform: none; }
+.nb { white-space: nowrap; }
+
+.way { list-style: none; padding: 0 !important; }
+.way li { position: relative; display: grid; grid-template-columns: 40% 1fr; gap: 1rem; align-items: center; margin: 0 !important; padding-bottom: 1.1rem; }
+.way li:not(:last-child)::before { content: ""; position: absolute; left: 20%; top: 0; bottom: 0; border-left: 0.3rem dotted var(--blue); } /* chalk marks from stall to stall */
+.way img { position: relative; width: 100%; aspect-ratio: 188 / 116; object-fit: cover; object-position: 50% 30%; border: 2px solid #000; }
+.way .hour { display: block; width: 40%; padding: 0 0 1.4rem; text-align: center; font: 700 1.7rem/1 var(--display); color: var(--blue); }
+.way .hour:first-child::before { left: 50%; top: 2.2rem; }
+.way .hour:last-child { padding: 0; }
+
+.taped { position: relative; margin: 1.4rem 0.4rem 0.6rem; transform: rotate(-1.4deg); }
+.taped img { width: 100%; box-shadow: 0 0 0 2px #000; }
+.taped::before, .taped::after { content: ""; position: absolute; width: 4.2rem; height: 1.3rem; background: #dbdb92; }
+.taped::before { left: -1.1rem; top: -0.5rem; transform: rotate(-38deg); }
+.taped::after { right: -1.1rem; top: -0.5rem; transform: rotate(38deg); }
+.here { margin: 0 0 0 44%; }
+.here svg { width: 1.3em; height: auto; vertical-align: -0.1em; margin-right: 0.15em; }
+
+.cut { border-top: 2px dashed var(--ink); font-size: 0.85em; font-style: italic; }
+.short { font-size: 0.95em; }
+.short thead th { border-bottom: var(--rule); color: var(--blue); }
+.short td:last-child { white-space: nowrap; font-weight: 700; padding-right: 0; }
+.notices { display: grid; gap: 1.2rem; padding-top: 1rem; border-top: 2px dashed var(--ink); }
+.notices p, .notices h3 + p { margin-top: 0.3em; line-height: 1.35; }
+.notices h3 + * , .notices p + h3 { margin-top: 0.7em; }
+.notices .clean { margin-top: 0.35em; }
+.bus img { width: 100%; border: 2px solid #000; }
+.bus figcaption { margin-top: 0.4em; }
+.imprint { font-size: 0.85em; font-style: italic; line-height: 1.35; }
+
+/* Whoever has paid for the printing. A village paper has no empty corners */
+.ad { clear: both; display: grid; grid-template-columns: 4.6rem 1fr; gap: 1rem; align-items: center; padding: 0.7rem 1rem; border: 2px solid var(--blue); outline: 1px solid var(--blue); outline-offset: 3px; }
+.page > .ad { margin: 1.6rem 4px 4px; }
+.ad img { width: 100%; }
+.ad p { font-size: 0.95em; line-height: 1.3; }
+.ad b { display: block; font: 700 1.5em/1 var(--display); color: var(--blue); }
+
+/* --- An open booklet, where there is room for one --------------------------------------------------------------------------- */
+
+@media (min-width: 70rem) {
+    .booklet { max-width: 76rem; padding: 2rem 1rem 5rem; }
+    .spread { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 2rem; }
+    .spread .page { margin: 0; }
+    .spread .page:first-child { box-shadow: inset -1.6rem 0 1.4rem -1.4rem rgb(0 36 73 / 0.28); }
+    .spread .page:last-child { box-shadow: inset 1.6rem 0 1.4rem -1.4rem rgb(0 36 73 / 0.28); }
+    .spread .story:has(> .ad), #practice { padding-bottom: 12rem; }
+    .spread .page > .ad { position: absolute; left: var(--edge); right: var(--edge); bottom: 3.9rem; }
+    .cover, .back { max-width: 37rem; margin: 0 auto 2rem; }
+    .cover { margin-right: 0; }
+    .back { margin-left: 0; }
+}
+@media (max-width: 34rem) {
+    .strip, .trick { grid-template-columns: 1fr; }
+    .page > .half { float: none; width: 100%; margin: var(--gap) 0 0; }
+    .customs td:nth-child(2) { white-space: normal; }
+}
+
+/* --- On paper: A5, every page exactly one ----------------------------------------------------------------------------------- */
+
+@page { size: 148mm 210mm; margin: 0; }
+@media print {
+    :root { --edge: 11mm; --gap: 2.1mm; }
+    html { font-size: 11pt; }
+    body { background: none; font-size: 11pt; line-height: 1.38; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .bar { display: none; }
+    .booklet { max-width: none; margin: 0; padding: 0; }
+    .page { width: 148mm; height: 210mm; margin: 0; padding: 10mm var(--edge) 12mm; overflow: hidden; break-after: page; break-inside: avoid; }
+    .page.back { break-after: auto; }
+    .page:not(.cover)::after { bottom: 6mm; font-size: 11pt; }
+    h2 { font-size: 27pt; }
+    h3 { font-size: 14.5pt; }
+    h4 { font-size: 12pt; }
+    .page > img, .page > picture > img, .strip img, .way img, .trick img, .pair img, .bus img { border-width: 0.35mm; }
+    .page .top { margin-top: -10mm; }
+    .cover { padding-bottom: 0; }
+    .cover h1 { font-size: 58pt; }
+    .cover > picture > img { position: absolute; left: 0; bottom: 0; width: 148mm; margin: 0; }
+    .stamp { font-size: 16pt; top: 42%; }
+    .free { bottom: 6mm; }
+    .story { font-size: 13pt; line-height: 1.42; }
+    .rules { font-size: 11.2pt; }
+    #prizes, .back { font-size: 10.4pt; }
+    .page > .ad { position: absolute; left: var(--edge); right: var(--edge); bottom: 15mm; margin: 0; }
+    .back > .ad { position: static; margin: 4mm 1mm 1mm; }
+    .ad { grid-template-columns: 17mm 1fr; gap: 4mm; padding: 2mm 4mm; border-width: 0.35mm; }
+    .ad p { font-size: 10.6pt; }
+    .strip, .trick { grid-template-columns: 1fr 1fr; }
+    .page > .half { float: right; width: 46%; margin: 1mm 0 2mm 4mm; }
+    #run .story { font-size: 10.8pt; }
+    .night { font-size: 11.6pt !important; }
+    .taped { margin: 3mm 4mm 2mm; }
+    #prizes > picture { width: 92%; margin-left: 4%; }
+    .way li { grid-template-columns: 25% 1fr; padding-bottom: 1.7mm; }
+    .way li:not(:last-child)::before { left: 13%; }
+    .way .hour { width: 26%; font-size: 14pt; padding-bottom: 3mm; }
+    .way .hour:first-child::before { left: 50%; top: 6mm; }
+    .map { font-size: 9.6pt; line-height: 1.32; }
+    .notices { grid-template-columns: 42% 1fr; gap: 5mm; padding-top: 3mm; }
+    .pencil { font-size: 16pt; }
+    span.pencil { font-size: 14pt; }
+    .tip { padding: 2.2mm 3.5mm 2.6mm; border-radius: 4mm; }
+    .page > .tip { margin-top: 2.6mm; }
+}

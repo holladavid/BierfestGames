@@ -1,5 +1,5 @@
 import { box } from '../../../render/woodwork.js';
-import { GUESTS, drawFolk, idlePose } from '../folk.js';
+import { GUESTS, drawFolk, idlePose } from '../../../shared/fair/folk.js';
 import { lettering } from '../stalls.js';
 import { drawHope } from '../hearts.js';
 import { LANE, drawGoose } from '../things.js';
@@ -50,7 +50,7 @@ export function stationPose({ id, rules }, time) {
 // --- The queue ---------------------------------------------------------------------------------------------------
 
 /** [y of the feet, draw] for everybody in front; `lit(draw)`: in the light of the hour. */
-export function queueParts(ctx, { course, station: { rules } }, cam, time, lit) {
+export function queueParts(ctx, { course, station: { rules } }, cam, time, lit, who = GUESTS) {
     const { at } = course.station('wheat');
     return Array.from({ length: QUEUE }, (_, i) => [LANE - 3, () => {
         const x = at - cam + 24 + i * SLOT;
@@ -59,10 +59,10 @@ export function queueParts(ctx, { course, station: { rules } }, cam, time, lit) 
         const looks = next && does === 'looks';
         if (rules.held) { // one steps aside for a judge, and for his friends
             const past = i < rules.passed || (i === rules.passed && rules.passing > 0);
-            lit(() => drawFolk(ctx, GUESTS[(i * 5 + 1) % GUESTS.length], past ? `clap_${flip(time + i * 0.3, 5)}` : 'stand_0', x, LANE - (past ? 10 : 3), { flip: true }));
+            lit(() => drawFolk(ctx, who[i], past ? `clap_${flip(time + i * 0.3, 5)}` : 'stand_0', x, LANE - (past ? 10 : 3), { flip: true }));
             return;
         }
-        lit(() => drawFolk(ctx, GUESTS[(i * 5 + 1) % GUESTS.length], looks ? (rules.stunned > 0 ? `cheer_${flip(time, 8)}` : 'hold_0') : next && does === 'turns' ? 'stand_1' : idlePose(i * 4, time), x, LANE - 3, { flip: looks || (next && does === 'turns' && flip(time, 9) === 1) }));
+        lit(() => drawFolk(ctx, who[i], looks ? (rules.stunned > 0 ? `cheer_${flip(time, 8)}` : 'hold_0') : next && does === 'turns' ? 'stand_1' : idlePose(i * 4, time), x, LANE - 3, { flip: looks || (next && does === 'turns' && flip(time, 9) === 1) }));
         if (!next || does === 'away') return;
         box(ctx, '#000000', x - 6, LANE - 67, 13, 14);
         box(ctx, looks ? [7, 1, 0] : '#FFFFFF', x - 5, LANE - 66, 11, 12);

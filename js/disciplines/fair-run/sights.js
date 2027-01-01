@@ -3,11 +3,11 @@ import { rgb } from '../../render/palette.js';
 import { drawn } from '../../render/phases.js';
 import { plate } from '../../render/plate.js';
 import { box, grainAt } from '../../render/woodwork.js';
-import { SMITH_LOOK } from '../../shared/athlete/looks.js';
+import { FIREMEN, SMITH_LOOK } from '../../shared/athlete/looks.js';
 import { FRONT, drawCowFront } from '../../shared/tent/cow.js';
 import { drawTractor } from '../can-stab/yard.js';
 import { dithered } from '../../shared/fair/backdrop.js';
-import { BRIGADE, GUESTS, drawFolk, idlePose } from './folk.js';
+import { BRIGADE, GUESTS, drawFolk, idlePose } from '../../shared/fair/folk.js';
 import { bulb } from './rides.js';
 import { GROUND, disc, drawFence, drawSmoke, lettering, line } from './stalls.js';
 
@@ -133,7 +133,7 @@ const engine = plate(132, 70, (ctx) => {
 });
 export function drawEngine(ctx, x, { light, time, folk }) {
     ctx.drawImage(engine(light), x, GROUND - 69);
-    folk(() => { drawFolk(ctx, BRIGADE, `sleep_${flip(time, 1)}`, x + 44, GROUND - 50); drawFolk(ctx, BRIGADE, 'stand_0', x + 140, GROUND + 1, { flip: true }); });
+    folk(() => { drawFolk(ctx, BRIGADE, `sleep_${flip(time, 1)}`, x + 44, GROUND - 50); drawFolk(ctx, FIREMEN[0], 'stand_0', x + 140, GROUND + 1, { flip: true }); });
     const z = mod(time * 0.6, 1);
     lettering(ctx, 'Z', Math.round(x + 74 + z * 9), Math.round(GROUND - 66 - z * 14), z < 0.7 ? '#FFFFFF' : [4, 4, 6]);
 }
@@ -172,7 +172,7 @@ export function drawTractorShow(ctx, x, { light, time, folk }) { // its light ha
     ctx.translate(x + 8, GROUND - 156);
     inLight(ctx, light, () => drawTractor(ctx, { time, lamp: 1 }));
     ctx.restore();
-    folk(() => drawFolk(ctx, GUESTS[0], idlePose(3, time), x + 78, GROUND + 1, { flip: true }));
+    folk(() => drawFolk(ctx, GUESTS[12], idlePose(3, time), x + 78, GROUND + 1, { flip: true }));
 }
 
 /** The combine harvester in the hedge: it has been called out all evening, and the engine is still running. */

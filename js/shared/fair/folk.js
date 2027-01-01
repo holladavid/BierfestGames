@@ -1,7 +1,7 @@
-import { GRANDPA_LOOK, WAITRESS_LOOK, getLook, man, woman } from '../../shared/athlete/looks.js';
-import { CELL } from '../../shared/athlete/pixels.js';
-import { athleteSheet } from '../../shared/athlete/sheet.js';
-import { arm, describe, drawPose, stein } from '../../shared/athlete/sideSheet.js';
+import { FIREMEN, GRANDPA_LOOK, WAITRESS_LOOK, getLook } from '../athlete/looks.js';
+import { CELL } from '../athlete/pixels.js';
+import { athleteSheet } from '../athlete/sheet.js';
+import { arm, describe, drawPose, stein } from '../athlete/sideSheet.js';
 
 // Everybody at the fair from the side: whoever runs, and whoever stands in the way or beside it. The same bodies
 // as in the opening, with poses for an evening like this. Feet at the bottom of the cell, all look to the right.
@@ -87,6 +87,8 @@ const FOLK = {
     ...Object.fromEntries(JOG.map((pose, i) => [`walk_${i}`, { ...pose, legs: pose.legs.map((leg) => [...leg.slice(0, 5), Math.min(47, leg[5] + 1)]) }])),
     pull_0: { legs: [[21, 38, 15, 42, 10, 47], [25, 38, 30, 41, 29, 47]], at: [23, 3, -3], sway: 1, under: [arm(22, 27, 28, 30, 34, 31)], over: [arm(26, 27, 31, 31, 37, 31)] },
     pull_1: { legs: [[21, 38, 14, 42, 9, 47], [25, 38, 29, 41, 28, 47]], at: [22, 4, -4], sway: 0, under: [arm(21, 28, 27, 31, 33, 31)], over: [arm(25, 28, 30, 32, 36, 31)] },
+    hang_0: { legs: [[22, 36, 17, 40, 13, 43], [26, 36, 31, 40, 29, 46]], at: [24, 0, 0], sway: 1, under: [arm(22, 24, 23, 16, 24, 8)], over: [arm(26, 24, 27, 16, 25, 9)] }, // on to a rope, and not letting go
+    hang_1: { legs: [[22, 36, 19, 41, 20, 47], [26, 36, 32, 38, 34, 43]], at: [24, 0, 1], sway: -1, under: [arm(22, 24, 22, 16, 24, 8)], over: [arm(26, 24, 28, 16, 25, 9)] },
     sleep_0: { turned: 'up', legs: [[22, 36, 21, 41, 20, 47], [26, 36, 28, 40, 27, 46]], at: [24, 0, 0], sway: 0, under: [], over: [arm(25, 24, 29, 28, 26, 31)] },
     sleep_1: { turned: 'up', legs: [[22, 36, 21, 41, 20, 47], [26, 36, 28, 40, 27, 46]], at: [24, 0, 0], sway: 0, under: [], over: [arm(25, 24, 30, 28, 27, 31)] }
 };
@@ -122,36 +124,22 @@ function drawSprite(ctx, look, kind, pose, x, y, { flip = false, shown = CELL } 
     ctx.restore();
 }
 
+/** px that somebody lies higher than others: he lies on his chair. */
+export const LIES_HIGHER = { sepp: 10 };
+
 /** Where the middle of the face is in a pose of the runner, from the middle of the feet. */
 export const faceOf = (pose) => { if (!RUNNER[pose]) return { x: 1, y: -29 }; const [cx, oy, lean = 0] = RUNNER[pose].at; return RUNNER[pose].turned ? { x: 47 - 18 - FOOT.x, y: -8 } : { x: cx + lean - FOOT.x, y: 18 + oy - FOOT.y }; };
 
-/** A contestant; (x, y) is the middle of the feet. Whoever has a mallet in their hands comes from the sheet of the opening. */
-export const drawRunner = (ctx, lookId, pose, x, y, o) => drawSprite(ctx, getLook(lookId), RUNNER[pose] ? 'runner' : 'mallet', pose, x, y, o);
+/** A contestant, in the poses of a runner or of any guest; (x, y) is the middle of the feet. Whoever has a mallet in their hands comes from the sheet of the opening. */
+export const drawRunner = (ctx, lookId, pose, x, y, o) => drawSprite(ctx, getLook(lookId), RUNNER[pose] ? 'runner' : FOLK[pose] ? 'folk' : 'mallet', pose, x, y, o);
 /** Somebody from the village; `shown`: so many rows from the hat downwards, for whoever stands behind a counter. */
-export const drawFolk = (ctx, look, pose, x, y, o) => drawSprite(ctx, look, 'folk', pose, x, y, o);
+export const drawFolk = (ctx, look, pose, x, y, o) => drawSprite(ctx, look, RUNNER[pose] ? 'runner' : 'folk', pose, x, y, o);
 
 // --- Who has come tonight -------------------------------------------------------------------------------------
 
-export const GUESTS = [
-    man('g_farmer', '', { shirt: 'check', top: 'royalBlue', hair: 'grey', hat: 'alpine', hatColor: [[4, 3, 1], [2, 1, 0]], beard: 'full', build: 'barrel', girth: 1 }),
-    woman('g_scarf', '', { top: 'loden', apron: 'white', hair: 'grey', style: 'tucked', hat: 'scarf', hatColor: [[6, 1, 1], [4, 0, 0]], build: 'barrel' }),
-    man('g_baker', '', { top: 'white', hair: 'blond', beard: 'moustache', legwear: 'tan', build: 'barrel', girth: 1 }),
-    woman('g_blonde', '', { top: 'royalBlue', apron: 'yellow', hair: 'blond', style: 'braids' }),
-    man('g_hiker', '', { shirt: 'check', top: 'red', hair: 'chestnut', hat: 'alpine', hatColor: [[0, 4, 1], [0, 2, 0]], build: 'beanpole' }),
-    woman('g_dark', '', { skin: 'dark', top: 'yellow', apron: 'red', hair: 'black', style: 'bun' }),
-    man('g_uncle', '', { shirt: 'jacket', top: 'loden', hair: 'white', style: 'bald', beard: 'moustache', glasses: 'thick' }),
-    woman('g_aunt', '', { top: 'purple', apron: 'white', hair: 'lilac', style: 'curlers', glasses: 'thick', build: 'halfPint' }),
-    man('g_band', '', { shirt: 'jacket', top: 'royalBlue', hair: 'black', hat: 'alpine', hatColor: [[1, 1, 5], [0, 0, 3]], beard: 'moustache', legwear: 'black' }),
-    man('g_tan', '', { skin: 'tan', shirt: 'check', top: 'green', hair: 'black', style: 'curls', legwear: 'black' }),
-    woman('g_red', '', { top: 'green', apron: 'black', hair: 'ginger', style: 'loose' }),
-    man('g_long', '', { top: 'orange', hair: 'brown', style: 'long', build: 'beanpole', legwear: 'black' }),
-    woman('g_bob', '', { top: 'pink', apron: 'white', hair: 'chestnut', style: 'bob' }),
-    man('g_bald', '', { top: 'skyBlue', hair: 'brown', style: 'bald', beard: 'full', build: 'barrel', girth: 1 })
-];
-export const BAND = GUESTS.find(({ id }) => id === 'g_band');
-export const COOK = man('g_cook', '', { top: 'white', hair: 'brown', style: 'bald', beard: 'moustache', legwear: 'black', build: 'barrel', girth: 1 });
-export const LOWER = ['black', 'black', 'black', 'black'].map((top, i) => man(`g_lower${i}`, '', { top, hair: ['ginger', 'black', 'brown', 'grey'][i], beard: i % 2 ? 'full' : 'moustache', hat: i === 2 ? 'alpine' : null, hatColor: [[5, 0, 0], [3, 0, 0]], legwear: 'black' })); // the Lower Village
-export const BRIGADE = man('g_brigade', '', { top: 'royalBlue', hair: 'ginger', beard: 'moustache', legwear: 'black', build: 'barrel' });
+/** One of the fire brigade: the round one. He sleeps better than the other. */
+export const BRIGADE = FIREMEN[1];
+export { BAND, COOK, GUESTS, LOWER } from './guests.js';
 export { GRANDPA_LOOK, WAITRESS_LOOK };
 
 const step = (time, pace) => Math.floor(time * pace);

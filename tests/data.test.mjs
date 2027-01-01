@@ -23,6 +23,9 @@ const tracks = [
     'data/music/augustin.json',
     'data/music/landmann.json',
     'data/music/cancan.json',
+    'data/music/radetzky.json',
+    'data/music/hoch.json',
+    'data/music/gute_nacht.json',
     ...sponsors.map((s) => s.anthem_file)
 ];
 

@@ -13,30 +13,42 @@ import { DISCIPLINES, eventsFor } from '../disciplines/registry.js';
 import { drawGetReady } from '../shared/Overlays.js';
 import { hitPractice } from '../shared/training/PracticeCard.js';
 import { drawEventTable, drawOverallTable, writingTime } from '../ui/Standings.js';
+import { CAT, drawCoveredTable } from '../ui/coveredSlate.js';
+import { playCloths } from '../ui/prizegiving/sounds.js';
 import { ANNOUNCEMENTS, playAnnouncement } from '../shared/inn/announcements.js';
-import { playChalk, playDeal } from '../shared/inn/sounds.js';
+import { playChalk, playDeal, playMeow } from '../shared/inn/sounds.js';
 import ScoringScreen from '../ui/ScoringScreen.js';
-import VictoryPodium from '../ui/VictoryPodium.js';
+import PrizeGiving from '../ui/PrizeGiving.js';
 import BreakScreen from '../ui/BreakScreen.js';
 import JukeboxScreen from '../ui/JukeboxScreen.js';
 import TitleScreen from '../ui/TitleScreen.js';
+import BookletReader from '../ui/BookletReader.js';
 import { drawCompany, drawSquirrel } from '../ui/company.js';
+import CheckScreen from '../ui/CheckScreen.js';
 import ProgrammeScreen from '../ui/ProgrammeScreen.js';
 import TrainingScreen from '../ui/TrainingScreen.js';
 import OverlayMenu from '../ui/OverlayMenu.js';
-import { summaryButtons, PODIUM_BUTTONS, hitFooterButton } from '../shared/FooterButtons.js';
+import { summaryButtons, hitFooterButton } from '../shared/FooterButtons.js';
 import Tournament from './Tournament.js';
 import Programme from './Programme.js';
 import Training from './Training.js';
 import Records from './Records.js';
+import Keepsake from './Keepsake.js';
+import Cellar from './Cellar.js';
 import SavedGame from './SavedGame.js';
 import { reportError } from './ErrorBanner.js';
 import { drawText } from '../render/PixelFont.js';
 import Transition from '../render/Transition.js';
 import { view } from '../render/view.js';
-import FullScreen from './FullScreen.js';
+import FullScreen, { isInstalled } from './FullScreen.js';
 import FullScreenButton from '../ui/FullScreenButton.js';
 import { drawFullScreenTip, homeScreenCard } from '../ui/fullScreenHelp.js';
+
+/** On the start screen, at the lower right: the way to the man from the testing office. */
+const OFFICE = { x: 234, y: 178, w: 78, h: 14 };
+
+/** In sessionStorage: this window has been opened again for a new edition. */
+const TAPPED = 'bierfest-games.tapped';
 
 /** What is to be heard from the little house while the game is paused. */
 const FROM_THE_HOUSE = ['OCCUPIED!', 'NO PAPER!!', 'WHO TOOK THE LIGHT?', 'IS IT MY TURN?', 'THERE IS A GOOSE IN HERE!'];
@@ -66,7 +78,7 @@ function browserStorage() {
  */
 class App {
     constructor() {
-        this.version = "v0.9.0";
+        this.version = "v1.0.0";
         this.renderer = new AtariRenderer('atari-canvas');
         this.input = new UnifiedInput();
         this.synth = new ChiptuneSynth();
@@ -82,6 +94,7 @@ class App {
             if (previous === STATES.BREAK) this.musicPlayer.stop();
             if (previous === STATES.TRAINING) this.trainingScreen.leave();
             if (previous === STATES.PROGRAMME) this.programmeScreen.leave();
+            if (previous === STATES.CHECK) this.checkScreen.leave();
             if (previous === STATES.JUDGES_SCORING) this.scoringScreen.leave();
             if (next !== STATES.INTRO) this.transition.start(); // the intro has blinds of its own
             if (RESUMED_AT[next] && !this.training.active) this.savedGame.save(this.tournament, RESUMED_AT[next]);
@@ -90,8 +103,10 @@ class App {
         this.records = new Records(browserStorage());
         this.training = new Training(DISCIPLINES, browserStorage());
         this.programme = new Programme(DISCIPLINES, browserStorage());
+        this.keepsake = new Keepsake(browserStorage());
         this.savedGame = new SavedGame({ storage: browserStorage(), disciplines: DISCIPLINES, sponsors: () => this.sponsors });
         this.tab = null;         // what the title screen says of it: SavedGame.peek()
+        this.cellar = new Cellar({ onFresh: () => this.tapFresh() }); // so that nobody needs a network
         this.menu = new OverlayMenu(this.renderer, this.synth, this.input);
         this.resumeTimer = 0; // short "get ready" after closing the pause menu
 
@@ -103,6 +118,8 @@ class App {
         this.title = new TitleScreen({
             renderer: this.renderer, musicPlayer: this.musicPlayer, isMobile: () => this.input.isMobileMode()
         });
+
+        this.booklet = new BookletReader(this.synth); // lies on top of the title screen, and what is below waits
 
         // Direct WebAudio unlock inside real touch/pointer/key gesture (iOS Safari / Android Chrome!)
         this.input.onUserGesture = () => this.synth.resume();
@@ -122,7 +139,7 @@ class App {
         this.input.onCanvasTap = (vx, vy) => {
             if (this.menu.isOpen) return this.menu.handleCanvasTap(vx, vy);
             if (this.stateMachine.currentState === STATES.SUMMARY) return this.handleSummaryTap(vx, vy);
-            if (this.stateMachine.currentState === STATES.PODIUM) return this.handlePodiumTap(vx, vy);
+            if (this.stateMachine.currentState === STATES.PODIUM) return this.prizeGiving.handleCanvasTap(vx, vy);
             if (this.stateMachine.currentState === STATES.BREAK) return this.resumeTimer > 0 || this.breakScreen.handleCanvasTap(vx, vy);
             if (this.stateMachine.currentState === STATES.LOBBY && this.lobby) {
                 return this.lobby.handleCanvasTap(vx, vy);
@@ -132,6 +149,8 @@ class App {
             }
             if (this.stateMachine.currentState === STATES.TRAINING) return this.trainingScreen.handleCanvasTap(vx, vy);
             if (this.stateMachine.currentState === STATES.PROGRAMME) return this.programmeScreen.handleCanvasTap(vx, vy);
+            if (this.stateMachine.currentState === STATES.CHECK) return this.checkScreen.handleCanvasTap(vx, vy);
+            if (this.stateMachine.currentState === STATES.BOOT) return this.callOffice(vx, vy);
             if (this.stateMachine.currentState === STATES.PLAYING && this.runner.practiceCard?.opened && hitPractice(vx, vy) === 'enough') {
                 this.runner.choose('enough');
                 return true;
@@ -153,8 +172,9 @@ class App {
                 } else if (this.isLoaded) { // wait for explicit user input once loading hits 100%
                     this.synth.resume();
                     this.synth.playConfirmSFX();
+                    if (new URLSearchParams(window.location.search).has('check')) this.stateMachine.transitionTo(STATES.CHECK);
                     // nobody who wants to go on with it has to see the show again
-                    this.stateMachine.transitionTo(this.tab?.fresh ? STATES.START_SCREEN : STATES.INTRO);
+                    else this.stateMachine.transitionTo(this.tab?.fresh ? STATES.START_SCREEN : STATES.INTRO);
                 }
             },
             render: () => {
@@ -192,16 +212,17 @@ class App {
                     { label: 'BEER', state: 'COLD', done: progress >= 0.5 && !this.sendAgain, not: 'STILL IN TOWN' },
                     { label: 'BRASS BAND', state: 'NEARLY IN TUNE', done: progress >= 1 },
                     { label: '3 JUDGES', state: 'BRIBED', done: this.sponsors.length > 0, not: 'NOBODY PAYS THEM' },
-                    ...(this.tab ? [{ label: 'YOUR TAB', state: 'STILL OPEN', done: true }] : [])
+                    ...(this.tab ? [{ label: 'YOUR TAB', state: 'STILL OPEN', done: true }] : []),
+                    ...(this.cellar.says ? [{ label: 'THE CELLAR', state: this.cellar.says, done: this.cellar.state === 'full', so: this.cellar.says }] : [])
                 ];
                 checks.forEach((chk, i) => {
-                    const y = 70 + i * 9;
+                    const y = 66 + i * 8;
                     ctx.fillStyle = '#AAAAAA';
                     drawText(ctx, chk.label, 52, y);
                     const missing = !chk.done && this.sendAgain;
-                    ctx.fillStyle = chk.done ? green : missing ? red : amber;
+                    ctx.fillStyle = chk.done ? green : missing && chk.not ? red : amber;
                     ctx.textAlign = 'right';
-                    drawText(ctx, chk.done ? chk.state : missing ? chk.not : '...', 268, y);
+                    drawText(ctx, chk.done ? chk.state : missing && chk.not ? chk.not : chk.so ?? '...', 268, y);
                     ctx.textAlign = 'left';
                 });
 
@@ -253,6 +274,7 @@ class App {
                 ctx.fillStyle = '#777777';
                 ctx.font = '7px monospace';
                 drawText(ctx, '(C) 1988', 139, 195);
+                if (this.isLoaded) this.drawOffice(ctx);
                 ctx.restore();
             }
         });
@@ -293,6 +315,7 @@ class App {
         // Instantiate Components
         this.intro = new IntroAnimation(this.renderer, this.synth, this.musicPlayer, this.assetLoader);
         this.lobby = new LobbyManager(this.renderer, this.synth, this.musicPlayer, this.sponsors, this.input, this.musicAssets.funiculi);
+        this.lobby.lastFeast = () => this.keepsake.looks;
         this.runner = new DisciplineRunner({
             renderer: this.renderer,
             synth: this.synth,
@@ -304,7 +327,12 @@ class App {
         });
         this.scoringScreen = new ScoringScreen(this.renderer, this.synth, this.input);
         this.breakScreen = new BreakScreen(this.renderer, this.synth, this.musicPlayer);
-        this.podium = new VictoryPodium(this.renderer, this.synth, this.musicPlayer, this.input);
+        this.prizeGiving = new PrizeGiving({
+            renderer: this.renderer, synth: this.synth, musicPlayer: this.musicPlayer, input: this.input,
+            tracks: () => this.musicAssets, cut: () => this.transition.start(), table: (time) => this.renderFinalTable(time),
+            keep: (looks) => this.keepsake.keep(looks)
+        });
+        this.podium = this.prizeGiving.podium;
         this.jukebox = new JukeboxScreen(
             this.renderer,
             this.synth,
@@ -480,7 +508,7 @@ class App {
                 this.summaryTimer += dt;
                 if (this.summaryTimer >= this.newsAt) {
                     this.newsAt = Infinity;
-                    playAnnouncement(this.synth);
+                    (this.isSlateCovered ? playMeow : playAnnouncement)(this.synth);
                 }
                 if (this.summaryLockTimer > 0) this.summaryLockTimer = Math.max(0, this.summaryLockTimer - dt);
                 if (this.summaryLockTimer <= 0) {
@@ -500,23 +528,71 @@ class App {
         });
 
         this.stateMachine.registerState(STATES.PODIUM, {
-            onEnter: () => this.podium.start(this.ceremonyResults(), this.tournament.players),
+            onEnter: () => this.prizeGiving.start(this.ceremonyResults(), this.tournament.players, { short: this.tournament.encore, book: this.tournament }),
             update: (dt, input) => {
-                this.podium.update(dt, input);
-                if (this.podium.exitAction === 'REMATCH') {
-                    this.podium.exitAction = null;
+                const { prizeGiving } = this;
+                prizeGiving.update(dt, input);
+                if (prizeGiving.exitAction === 'REMATCH') {
+                    prizeGiving.exitAction = null;
                     this.confirmRematch();
-                } else if (this.podium.exitAction === 'LOBBY') {
+                } else if (prizeGiving.exitAction === 'LOBBY') {
                     this.endTournament();
                 }
-                if (this.podium.phase === 'CELEBRATE' && this.savedGame.isOpen) this.savedGame.clear(); // everybody has seen it
+                if (prizeGiving.isOver && this.savedGame.isOpen) this.savedGame.clear(); // everybody has seen it
             },
-            render: () => this.podium.render()
+            render: () => this.prizeGiving.render()
+        });
+
+        this.checkScreen = new CheckScreen(this, { storage: browserStorage() });
+        this.stateMachine.registerState(STATES.CHECK, {
+            onEnter: () => this.checkScreen.enter(),
+            update: (dt, input) => {
+                this.checkScreen.update(dt, input);
+                if (this.checkScreen.wantsExit) this.stateMachine.transitionTo(STATES.START_SCREEN);
+            },
+            render: () => this.checkScreen.render()
         });
 
         // Assets & System Ready! Activate Press Start Prompt on BOOT Screen
         this.tab = this.savedGame.peek();
         this.isLoaded = true;
+        this.loadedAt = performance.now();
+        this.cellar.open();
+        if (isInstalled(window)) navigator.storage?.persist?.().catch(() => {}); // on the home screen: please do not tidy up
+    }
+
+    /** A new edition is in the cellar. Whoever has not begun yet gets it at once, everybody else at the next start. */
+    tapFresh() {
+        this.title.announce('A FRESH BARREL HAS COME IN. IT WILL BE TAPPED THE NEXT TIME THE GAME STARTS.');
+        if (this.stateMachine.currentState !== STATES.BOOT) return;
+        try {
+            if (window.sessionStorage.getItem(TAPPED)) return; // once is enough, even if the server cannot make up its mind
+            window.sessionStorage.setItem(TAPPED, '1');
+        } catch (_) {
+            return;
+        }
+        window.location.reload();
+    }
+
+    /** A tap on the small print of the start screen. False for everywhere else: that means START. */
+    callOffice(vx, vy) {
+        const { x, y, w, h } = OFFICE;
+        if (!this.isLoaded || vx < x - 2 || vx > x + w + 6 || vy < y - 3 || vy > y + h + 8) return false;
+        this.synth.resume();
+        this.synth.playConfirmSFX();
+        this.stateMachine.transitionTo(STATES.CHECK);
+        return true;
+    }
+
+    drawOffice(ctx) {
+        const { x, y, w, h } = OFFICE;
+        ctx.strokeStyle = this.renderer.atari9BitToRgb([3, 3, 3]);
+        ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+        ctx.fillStyle = '#AAAAAA';
+        ctx.font = '7px monospace';
+        ctx.textAlign = 'center';
+        drawText(ctx, this.input.isMobileMode() ? 'TEST THE DEVICE' : 'T: TEST DEVICE', x + w / 2, y + 10, w - 4);
+        ctx.textAlign = 'left';
     }
 
     async loadSponsorsData() {
@@ -574,8 +650,12 @@ class App {
     /** The letters on the small signs of the title screen. */
     initTitleShortcuts() {
         window.addEventListener('keydown', (e) => {
-            const sign = { KeyI: 'intro', KeyJ: 'jukebox', KeyT: 'training', ...(this.title.tab && { KeyN: 'signup', KeyC: 'carry' }) }[e.code];
-            if (!sign || !isPlain(e) || this.menu.isOpen || this.stateMachine.currentState !== STATES.START_SCREEN) return;
+            if (e.code === 'KeyT' && isPlain(e) && this.isLoaded && this.stateMachine.currentState === STATES.BOOT) {
+                this.callOffice(OFFICE.x, OFFICE.y);
+                return;
+            }
+            const sign = { KeyG: 'guide', KeyI: 'intro', KeyJ: 'jukebox', KeyT: 'training', ...(this.title.tab && { KeyN: 'signup', KeyC: 'carry' }) }[e.code];
+            if (!sign || !isPlain(e) || this.menu.isOpen || this.booklet.isOpen || this.stateMachine.currentState !== STATES.START_SCREEN) return;
             e.preventDefault();
             this.synth.resume();
             this.openFromTitle(sign);
@@ -584,6 +664,7 @@ class App {
 
     /** SIGN UP, or one of the small signs below it. */
     openFromTitle(sign) {
+        if (sign === 'guide') return this.booklet.open();
         this.synth.playConfirmSFX();
         if (sign === 'carry' && this.carryOn()) return;
         this.stateMachine.transitionTo({ signup: STATES.LOBBY, training: STATES.TRAINING, jukebox: STATES.JUKEBOX, intro: STATES.INTRO }[sign] ?? STATES.LOBBY);
@@ -643,7 +724,11 @@ class App {
             landmann: './data/music/landmann.json',
             cancan: './data/music/cancan.json',
             wellen: './data/music/wellen.json',
-            wellen_retour: './data/music/wellen_retour.json'
+            wellen_retour: './data/music/wellen_retour.json',
+            morgenstimmung: './data/music/morgenstimmung.json',
+            radetzky: './data/music/radetzky.json',
+            hoch: './data/music/hoch.json',
+            gute_nacht: './data/music/gute_nacht.json'
         };
 
         await Promise.all(
@@ -661,6 +746,7 @@ class App {
     update(dt) {
         this.input.update();
         this.transition.update(dt);
+        if (this.booklet.isOpen) return this.booklet.update(this.input);
         if (this.menu.isOpen) {
             this.menu.update(dt, this.input);
         } else if (this.input.isJustPressed('PAUSE') && this.canPause()) {
@@ -677,6 +763,7 @@ class App {
     }
 
     render() {
+        if (this.booklet.isOpen) return; // nobody sees it, and the battery is glad
         this.stateMachine.render();
         this.transition.render();
         if (this.resumeTimer > 0) this.renderResumeCountdown();
@@ -702,6 +789,8 @@ class App {
             if (this.stateMachine.currentState === STATES.LOBBY) this.lobby.setHidden(document.hidden);
             if (this.stateMachine.currentState === STATES.TRAINING) this.trainingScreen.setHidden(document.hidden);
             if (this.stateMachine.currentState === STATES.PROGRAMME) this.programmeScreen.setHidden(document.hidden);
+            if (this.stateMachine.currentState === STATES.CHECK) this.checkScreen.setHidden(document.hidden);
+            if (this.stateMachine.currentState === STATES.PODIUM) this.prizeGiving.setHidden(document.hidden);
             if (this.stateMachine.currentState !== STATES.START_SCREEN) return;
             if (document.hidden) this.musicPlayer.stop();
             else this.playTitleMusic();
@@ -853,14 +942,22 @@ class App {
     /** START on the tables leads to: the overall table, the next event or the ceremony. */
     get afterStandings() {
         if (this.standingsPage === 'event' && this.tournament.finishedEvents > 1) return 'TOTALS';
-        return this.tournament.hasNextEvent ? 'NEXT EVENT' : 'PODIUM';
+        return this.tournament.hasNextEvent ? 'NEXT EVENT' : 'PRIZE-GIVING';
     }
+
+    /** Everything has been played: who has won is said on the podium (ui/coveredSlate.js). */
+    get isSlateCovered() { return this.standingsPage === 'overall' && !this.tournament.hasNextEvent; }
 
     showStandings(page) {
         this.standingsPage = page;
         this.summaryTimer = 0;
         this.summaryLockTimer = 0.8; // a double tap must not skip the table
         this.news = Math.floor(Math.random() * ANNOUNCEMENTS.length);
+        if (this.isSlateCovered) {
+            playCloths(this.synth);
+            this.newsAt = CAT.out;
+            return;
+        }
         const rows = page === 'event' ? this.tournament.results.length : this.tournament.standings().length;
         playChalk(this.synth, 0.25, rows * 0.16);
         this.newsAt = rows < 7 ? writingTime(rows) + 0.4 : Infinity; // with more names there is no room for it
@@ -926,14 +1023,6 @@ class App {
         return hit === 'rematch' || hit === 'lobby';
     }
 
-    handlePodiumTap(vx, vy) {
-        if (this.podium.actionLock > 0) return true;
-        if (hitFooterButton(PODIUM_BUTTONS, vx, vy) !== 'rematch') return false;
-        this.synth.playSelectSFX();
-        this.confirmRematch();
-        return true;
-    }
-
     renderResumeCountdown() {
         drawGetReady(this.renderer.ctx, Math.ceil(this.resumeTimer / 0.5));
     }
@@ -946,7 +1035,8 @@ class App {
             news: this.news
         };
         const { tournament } = this;
-        if (this.standingsPage === 'event') {
+        if (this.isSlateCovered) drawCoveredTable(this.renderer, page);
+        else if (this.standingsPage === 'event') {
             drawEventTable(this.renderer, {
                 ...page,
                 discipline: tournament.event,
@@ -963,6 +1053,15 @@ class App {
         }
     }
 
+    /** What was below the cloth, once everybody has been honoured. */
+    renderFinalTable(time) {
+        const { tournament: { events, history, players, finishedEvents: played }, renderer } = this;
+        const page = { time, mobile: this.input.isMobileMode(), next: 'BACK', news: this.news ?? 0 };
+        const only = history.findIndex((results) => results.length > 0); // one event ranks by its own table
+        if (played > 1) drawOverallTable(renderer, { ...page, events, rows: this.tournament.standings(), played });
+        else drawEventTable(renderer, { ...page, discipline: events[only], results: history[only], players });
+    }
+
     /** What the slate says is what is played: a new tournament, everybody sober again. */
     startTournament(events = DISCIPLINES) {
         this.tournament.begin(this.lobby.players, events);
@@ -976,6 +1075,7 @@ class App {
 
     /** Another go for the same players, promille and all. */
     rematch(whole = false) {
+        if (this.stateMachine.currentState === STATES.PODIUM) this.tournament.encore = true; // the next prize-giving is a short one
         if (whole) this.tournament.restart();
         else this.tournament.startEvent();
         this.startTurn();
@@ -1036,6 +1136,9 @@ class App {
         } else if (s === STATES.PROGRAMME) {
             const { mode, labels } = this.programmeScreen.controls();
             set(mode, labels);
+        } else if (s === STATES.CHECK) {
+            const { mode, labels } = this.checkScreen.controls();
+            set(mode, labels);
         } else if (s === STATES.BREAK) {
             set('start', this.breakScreen.controls());
         } else if (s === STATES.PLAYING) {
@@ -1047,7 +1150,8 @@ class App {
             const next = this.afterStandings === 'NEXT EVENT' ? 'NEXT' : this.afterStandings;
             set('start', { a: 'REMATCH', start: next, b: 'SIGN-UP' }); // canvas tap = continue
         } else if (s === STATES.PODIUM) {
-            set('start', { a: 'REMATCH', start: 'SIGN-UP', b: '—', bDim: true });
+            const { mode, labels } = this.prizeGiving.controls();
+            set(mode, labels);
         } else if (s === STATES.JUKEBOX) {
             set('split', { a: 'PREV', start: '+0.8 BAC', b: 'NEXT' }); 
         }   

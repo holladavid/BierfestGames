@@ -51,6 +51,22 @@ const soundUntil = (synth) => Math.max(...synth.pieces.map((p) => p.at + p.secon
 beforeEach(() => mock.timers.enable({ apis: ['setTimeout'] }));
 afterEach(() => mock.timers.reset());
 
+test('the testing office learns how much sound was made, and when there was none', () => {
+    const synth = fakeSynth();
+    const player = new MusicPlayer(synth);
+    player.playTrack(song(60, { loop: true }));
+    run(synth, 5);
+    assert.ok(Math.abs(player.made.seconds - soundUntil(synth)) < 0.2, `${player.made.seconds} s made`);
+    assert.ok(player.made.ms > 0);
+    assert.deepEqual([player.made.gaps, player.made.missing], [0, 0]);
+    synth.ctx.currentTime += 4; // the browser has been busy with something else
+    mock.timers.tick(100);
+    assert.equal(player.made.gaps, 1);
+    assert.ok(player.made.missing > 1.5 && player.made.missing < 2.5, `${player.made.missing} s of silence`);
+    run(synth, 5);
+    assert.equal(player.made.gaps, 1, 'one, and then it goes on');
+});
+
 test('only a couple of seconds of sound are made ahead of time', () => {
     const synth = fakeSynth();
     const player = new MusicPlayer(synth);

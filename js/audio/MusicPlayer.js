@@ -25,6 +25,10 @@ export default class MusicPlayer {
         this.activeNodes = [];
         this.trackCache = {};
 
+        // for the testing office (core/Meter.js), since the start: ms it took to make so many seconds of sound, and how often
+        // the speakers had already played all of it, and for how long there was nothing then
+        this.made = { ms: 0, seconds: 0, gaps: 0, missing: 0 };
+
         this.replayer = null;
         this.startFrame = 0;   // the context's sample frame at which the song began
         this.sections = [];
@@ -188,6 +192,8 @@ export default class MusicPlayer {
 
             // The timer was held up for longer than the music lasted: carry on from here.
             if (!replayer.done && this.startFrame + frames < now * rate) {
+                this.made.gaps++;
+                this.made.missing += now - (this.startFrame + frames) / rate;
                 this.startFrame = Math.ceil((now + 0.05) * rate) - frames;
             }
 
@@ -199,6 +205,7 @@ export default class MusicPlayer {
                 : this.startFrame + replayer.round.samples + rate;
 
             let done = 0;
+            const began = performance.now();
             while (this.startFrame + frames < horizon && done < budget && !replayer.done) {
                 const buffer = ctx.createBuffer(2, pieceFrames, rate);
                 const got = replayer.render(buffer.getChannelData(0), buffer.getChannelData(1), pieceFrames);
@@ -215,6 +222,8 @@ export default class MusicPlayer {
                 frames += got;
                 done += got;
             }
+            this.made.ms += performance.now() - began;
+            this.made.seconds += done / rate;
 
             if (replayer.done && now * rate >= this.startFrame + frames) {
                 this.isPlaying = false;

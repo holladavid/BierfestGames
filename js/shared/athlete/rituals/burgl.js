@@ -31,7 +31,7 @@ function thing(ctx, kind, x, y) {
     } else box(ctx, rgb([7, 7, 6]), x - 2, y - 2, 4, 5);
 }
 
-function frog(ctx, x, y, jumps) {
+export function frog(ctx, x, y, jumps) {
     box(ctx, FROG, x - 4, y - 6, 9, 5);
     rect(ctx, BELLY, x - 2, y - 3, 5, 2);
     for (const dx of [-4, 2]) { box(ctx, FROG, x + dx, y - 9, 3, 3); rect(ctx, BLACK, x + dx + 1, y - 8, 1, 1); }

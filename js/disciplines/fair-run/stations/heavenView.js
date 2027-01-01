@@ -6,7 +6,7 @@ import { drawFrontFigure } from '../../../shared/athlete/front.js';
 import { getLook } from '../../../shared/athlete/looks.js';
 import { angel, note } from '../../../shared/trickArt.js';
 import { rgb } from '../../../render/palette.js';
-import { drawRunner } from '../folk.js';
+import { drawRunner } from '../../../shared/fair/folk.js';
 import { disc, lettering, line } from '../stalls.js';
 import { TRICKS } from '../tricks.js';
 import { PANEL } from './panel.js';

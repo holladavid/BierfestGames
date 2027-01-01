@@ -1,40 +1,18 @@
 # Detail-Spezifikation: Die Trink-Disziplinen (Minispiele)
 
-Dieses Dokument definiert die spielmechanischen Details, die Eingabesteuerung und die softwareseitige Implementierung der einzelnen Trink-Disziplinen unseres Retro-Partyhits im Stil von *Summer Games* [36] und *World Games*.
+Dieses Dokument definiert die spielmechanischen Details, die Eingabesteuerung und die softwareseitige Implementierung der einzelnen Trink-Disziplinen unseres Retro-Partyhits im Stil von *Summer Games* und *World Games*.
 
-## 1. Das modulare Disziplinen-Interface (`IDiscipline`)
+## 1. Wie eine Disziplin aufgebaut ist
 
-> **Stand v0.4.0:** Umgesetzt ist die Schnittstelle als `DisciplineRunner` + `DisciplineRun` mit einer Registry in `js/disciplines/`. Verbindlich ist [`ADDING_A_DISCIPLINE.md`](./ADDING_A_DISCIPLINE.md); der folgende Entwurf ist der ursprüngliche Plan.
+Jede Disziplin ist ein Ordner unter `js/disciplines/` und eine Zeile in `registry.js`. Ihre `index.js` beschreibt sie (Name, Regeln, Maß, Promille, Rekord, Trainertipps), ihr `Run` spielt einen Auftritt. Regeltafel, Einzählen, Macke, Ergebnis, Jury und Tabellen übernimmt der `DisciplineRunner` für alle gleich.
 
-Um eine saubere Software-Architektur zu gewährleisten, wird jede Disziplin als eigenständiges Software-Modul implementiert, das eine standardisierte Schnittstelle bedient. Dies entspricht dem **Strategy Pattern** [1565] und erlaubt es dem globalen `TournamentManager`, Minispiele dynamisch zu laden, zu initialisieren und zu steuern.
-
-```typescript
-/**
- * Einheitliches Interface für alle Spieldisziplinen.
- * Ermöglicht die einfache Erweiterung des Turniers um neue Minispiele.
- */
-interface IDiscipline {
-    id: string;                  // Eindeutige Kennung (z.B. "masskrug_stemmen")
-    name: string;                // Anzeigename für Menüs und Schiedsrichter
-    description: string;         // Kurze Anleitung für den Ladebildschirm
-    
-    // Lebenszyklus-Methoden
-    init(players: Player[], currentActivePlayerIndex: number): void;
-    update(deltaTime: number, input: VirtualInputState): void;
-    render(ctx: CanvasRenderingContext2D): void;
-    
-    // Status-Abfragen für den TournamentManager
-    isFinished(): boolean;
-    getScores(): Record<string, number>; // Spieler-ID -> Score (0.0 - 10.0)
-    getDrunkennessDelta(): number;        // Erhöhung des Promillewerts des Spielers
-}
-```
+**Verbindlich ist [`ADDING_A_DISCIPLINE.md`](./ADDING_A_DISCIPLINE.md)**, mit allen Feldern und einem Beispiel zum Abschreiben.
 
 ---
 
 ## 2. Spezifikation der Disziplinen
 
-> **Fahrplan:** Alle sieben Disziplinen sind spielbar: Trichter-Exen, Masskrug-Stemmen und Fingerhakeln seit `v0.6.0`, dazu mit `v0.7.0` das Kronkorkenschnippen, das Dosenstechen und das Finale, der Volksfestlauf. `v0.8.0` war der Feinschliff: goldene Momente, Lebkuchenherzen, Kreidestriche. Mit `v0.9.0` kam das Zuprosten dazu, an dritter Stelle, mit fünf Bräuchen und den acht Tricks. Was davon an einem Abend gespielt wird, steht auf der [Tafel des Wirts](./bierfest-games-ui-lobby.md).
+> **Fahrplan:** Alle sieben Disziplinen sind spielbar: Trichter-Exen, Masskrug-Stemmen und Fingerhakeln seit `v0.6.0`, dazu mit `v0.7.0` das Kronkorkenschnippen, das Dosenstechen und das Finale, der Volksfestlauf. `v0.8.0` war der Feinschliff: goldene Momente, Lebkuchenherzen, Kreidestriche. Mit `v0.9.0` kam das Zuprosten dazu, an dritter Stelle, mit fünf Bräuchen und den acht Tricks. `v1.0.0` ändert an den Regeln nichts: Neu sind die Siegerehrung danach und das [Festheft](../guide/index.html), das alles erklärt. Was davon an einem Abend gespielt wird, steht auf der [Tafel des Wirts](./bierfest-games-ui-lobby.md).
 >
 > **Training:** Jede Disziplin lässt sich einzeln üben (Titelbild, `TRAINING` oder Taste `T`): Figur, Pegel (nüchtern, 0,8 ‰, 1,6 ‰) und bei Zuprosten, Fingerhakeln, Kronkorken und Dosenstechen ein Freund sind frei wählbar. Gewertet wird mit denselben Punkten wie am Abend, aber ohne Jury. Weltrekorde zählen nicht, der eigene Bestwert schon. Logik in `js/core/Training.js`, geprüft in `tests/training.test.mjs`.
 >
@@ -367,6 +345,8 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 *   **Wann lohnt es sich?** Schild 2 ist am schnellsten (und macht die Hand für die Dosen ruhig), Schild 3 kostet 1 bis 2,5 s mehr, gar nicht abbiegen 2 bis 5 s. Schild 1 geht nur, wenn man vorher schon ordentlich getrunken hat.
 *   **Niemand bleibt stecken:** Man läuft auch ohne Hämmern an, und nach 2,4 s ohne Daumen hilft die Natur.
 *   Zu sehen sind immer nur Hut oder Frisur, bei Männern wie bei Frauen. Erst wer erwischt wird oder fertig ist, steht auf.
+
+**Was das Dorf aufgestellt hat** (`village.js`): Nichts davon steht im Weg, und keine Zeit hängt davon ab. Über dem Weg hängen *Halfway* (50 %), *Not yet* (70 %) und *Still 2 km* (88 %). Kurz vor dem Karussell steht die Haltestelle, der Bus überholt und hält nicht. Quer über der Linie ist ein Zielband gespannt: Es reißt genau dann, wenn die Uhr stehen bleibt, flattert dem Läufer eine Sekunde um die Brust und liegt dann im Staub. Daneben steht Clara mit der Stoppuhr, auf dem Bogen sitzt die Henne, und hinter dem Zaun (*Breakfast is beer*) steht, wer aufgestanden ist. Der Opa ist auch aufgestanden, aber nur mit den Füßen. `castOf()` verteilt die erste Reihe für den ganzen Abend auf Fässer, Hindernisse, Schlange und Ziel, so dass niemand zweimal im Bild ist.
 
 **Hinter der Ziellinie** (`finish.js`): noch zwei Schritte mit den Armen oben, dann die Knie, dann das Gras. Dort liegen schon alle, die an dem Abend vorher dran waren (`evening.field`). Dann die **Erste Hilfe** (`FALLS`): Ein Feuerwehrmann mit Armbinde (ein Herz) kommt mit der Schubkarre, kniet sich hin, steckt einen Schlauch an den Trichter und lässt eine ganze Mass hineinlaufen. Man sieht jeden Schluck durch den Schlauch wandern und hört ihn. Nach gut 5 s ist man wieder auf den Beinen, mit der Tischdecke als Umhang und einer Mass in der Hand. Wer vorher dran war, steht noch da und prostet, und jeder Zweite ist unter seiner Tischdecke eingeschlafen.
 

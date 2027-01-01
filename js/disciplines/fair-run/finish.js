@@ -1,8 +1,9 @@
 import { inLight, litStyle } from '../../render/light.js';
 import { rgb } from '../../render/palette.js';
 import { box } from '../../render/woodwork.js';
-import { BRIGADE, drawFolk, drawRunner, faceOf } from './folk.js';
-import { disc, lettering } from './stalls.js';
+import { BRIGADE, LIES_HIGHER, drawFolk, drawRunner, faceOf } from '../../shared/fair/folk.js';
+import { drawBarrow, drawCape, drawCloth } from '../../shared/fair/tablecloths.js';
+import { lettering } from './stalls.js';
 import { LANE } from './things.js';
 
 // Behind the line. Nobody stands for long: a few more steps, then the knees, then the grass. But the fire brigade has done a
@@ -12,7 +13,6 @@ import { LANE } from './things.js';
 const flip = (time, pace) => Math.floor(time * pace) % 2;
 /** s after the line: that is when it happens. */
 export const FALLS = { arms: 0.7, knees: 1.05, flat: 1.4, comes: 1.5, rolls: 2.2, kneels: 2.8, hose: 3, pours: 3.2, wakes: 5, stands: 5.45, all: 7.4 };
-const HIGHER = { sepp: 10 };    // px: he lies on his chair
 const STUMBLES = 24;            // px that the legs go on by themselves
 
 /** What the runner looks like `t` s after the line: { pose, dx, on: 'feet' | 'grass' }. */
@@ -27,26 +27,6 @@ export function finishPose(t, time) {
     return { pose: `strong_${flip(time, 5)}`, dx, up: flip(time, 5) * 2, cape: true };
 }
 
-/** A tablecloth over somebody who lies there: red and white, and there is still a ring on it from a mug. */
-function drawCloth(ctx, x, y, light, { open = 1, colour = [6, 0, 1], breath = 0 } = {}) {
-    const c = (tone) => litStyle(rgb(tone), light);
-    const w = Math.round(20 * open);
-    const [left, top] = [Math.round(x - 20), Math.round(y - 12 - breath)];
-    box(ctx, '#000000', left - 1, top - 1, w + 2, 14 + breath);
-    for (let dy = 0; dy < 12 + breath; dy++) for (let dx = 0; dx < w; dx += 1) box(ctx, c(((dx >> 2) + (dy >> 2)) % 2 ? colour : [7, 7, 7]), left + dx, top + dy, 1, 1);
-    for (let dx = 0; dx < w; dx += 3) box(ctx, c([7, 7, 7]), left + dx, top + 12 + breath, 1, 1); // fringes
-    if (w > 18) for (const [dx, dy, a, b] of [[7, 3, 5, 1], [6, 4, 1, 3], [12, 4, 1, 3], [7, 7, 5, 1]]) box(ctx, c([5, 3, 1]), left + dx, top + dy, a, b);
-}
-
-/** One wheel, and it squeaks; `x` is the middle of it. */
-function drawBarrow(ctx, x, y, light, time, load) {
-    const c = (tone) => litStyle(rgb(tone), light);
-    disc(ctx, '#000000', x - 9, y - 4, 5); disc(ctx, c([4, 4, 4]), x - 9, y - 4, 3); box(ctx, c([7, 7, 7]), x - 9 + (flip(time, 6) ? 1 : -1), y - 5, 1, 2);
-    for (let i = 0; i < 9; i++) { box(ctx, '#000000', x - 13 + (i >> 1), y - 16 + i, 25 - i, 1); if (i) box(ctx, c([6, 0, 1]), x - 12 + (i >> 1), y - 16 + i, 23 - i, 1); }
-    box(ctx, '#000000', x + 8, y - 8, 2, 8); box(ctx, '#000000', x + 9, y - 15, 12, 2);
-    for (let i = 0; i < load; i++) { box(ctx, '#000000', x - 11, y - 19 - i * 4, 20, 4); for (let k = 0; k < 18; k++) box(ctx, c(k % 4 < 2 ? [6, 0, 1] : [7, 7, 7]), x - 10 + k, y - 18 - i * 4, 1, 2); }
-}
-
 /** Those who have been here before, in the order in which they came; each has found a place of their own. */
 export function drawField(ctx, field, line, cam, { time, light }) {
     const rows = field.map((look, i) => ({ look, i })).sort((a, b) => b.i % 2 - a.i % 2); // those behind first
@@ -59,23 +39,10 @@ export function drawField(ctx, field, line, cam, { time, light }) {
         }
         const breath = flip(time * 0.5 + i * 0.37, 1.4);
         inLight(ctx, light, () => drawRunner(ctx, look, `back_${breath}`, x, y));
-        drawCloth(ctx, x, y - 1 - (HIGHER[look] ?? 0), light, { colour: [[6, 0, 1], [1, 3, 6], [1, 4, 1]][i % 3], breath });
+        drawCloth(ctx, x, y - 1 - (LIES_HIGHER[look] ?? 0), light, { colour: [[6, 0, 1], [1, 3, 6], [1, 4, 1]][i % 3], breath });
         if (i % 4 === 1) { const z = (time * 0.4 + i * 0.3) % 1; lettering(ctx, 'Z', Math.round(x + 20 + z * 7), Math.round(y - 14 - z * 14), z < 0.75 ? '#FFFFFF' : [5, 5, 6]); }
         else { box(ctx, '#000000', x + 24, y - 9, 8, 9); box(ctx, [7, 5, 0], x + 25, y - 6, 5, 5); box(ctx, '#FFFFFF', x + 25, y - 8, 5, 2); } // within reach, that is what counts
     });
-}
-
-/** What somebody wears who has been through all this: over the shoulders, like after a marathon, only with rings from mugs on it. */
-export function drawCape(ctx, x, ground, light, time) {
-    const c = (tone) => litStyle(rgb(tone), light);
-    const blows = Math.floor(time * 9) % 4;
-    for (let dy = 0; dy < 24; dy++) {
-        const wide = 9 + (dy >> 1) + Math.round(Math.sin(dy * 0.32 + blows * 1.57) * 2);
-        const left = x + 1 - wide;
-        box(ctx, '#000000', left - 1, ground - 27 + dy, wide + 2, 1);
-        for (let dx = 0; dx < wide; dx++) box(ctx, c(((dx + 40 - wide) >> 2) + (dy >> 2) & 1 ? [6, 0, 1] : [7, 7, 7]), left + dx, ground - 27 + dy, 1, 1);
-    }
-    for (let dx = 0; dx < 20; dx += 3) box(ctx, c([7, 7, 7]), x - 19 + dx, ground - 3, 1, 2);
 }
 
 /** A funnel, half a litre and a yard of hose: that is what the fire brigade calls first aid. (hx, hy) is the hand, (mx, my) the mouth. */
@@ -106,5 +73,5 @@ export function drawBrigade(ctx, t, x, { time, light, right, look }) {
     if (way >= 1) { box(ctx, '#000000', at - 1, y - 24, 6, 6); box(ctx, '#FFFFFF', at, y - 23, 4, 4); box(ctx, [7, 0, 2], at + 1, y - 22, 2, 2); } // he has a band round his arm, so he is allowed to do this
     if (!pours) return;
     const face = faceOf('back_0');
-    drawFirstAid(ctx, [at - 10, y - 42 - flip(time, 3)], [x + face.x + 9, LANE + face.y - 3 - (HIGHER[look] ?? 0)], 1 - Math.max(0, Math.min(1, (t - FALLS.pours) / (FALLS.wakes - FALLS.pours - 0.15))), light, time);
+    drawFirstAid(ctx, [at - 10, y - 42 - flip(time, 3)], [x + face.x + 9, LANE + face.y - 3 - (LIES_HIGHER[look] ?? 0)], 1 - Math.max(0, Math.min(1, (t - FALLS.pours) / (FALLS.wakes - FALLS.pours - 0.15))), light, time);
 }

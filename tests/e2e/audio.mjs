@@ -38,6 +38,10 @@ const tracks = [
     'data/music/cancan.json',
     'data/music/wellen.json',
     'data/music/wellen_retour.json',
+    'data/music/morgenstimmung.json',
+    'data/music/radetzky.json',
+    'data/music/hoch.json',
+    'data/music/gute_nacht.json',
     ...sponsors.map((sponsor) => sponsor.anthem_file.replace(/^\.\//, ''))
 ];
 
@@ -56,6 +60,8 @@ async function measure([files, fading]) {
     const pull = await import('/js/disciplines/finger-pull/sounds.js');
     const caps = await import('/js/disciplines/bottle-caps/sounds.js');
     const four = await import('/js/disciplines/table-four/sounds.js');
+    const prizes = await import('/js/ui/prizegiving/sounds.js');
+    const ends = await import('/js/ui/prizegiving/farewellSounds.js');
     const helps = await import('/js/disciplines/table-four/trickNoises.js');
     const { GUESTS } = await import('/js/disciplines/table-four/guests.js');
     const favours = await import('/js/disciplines/bottle-caps/trickNoises.js');
@@ -67,6 +73,7 @@ async function measure([files, fading]) {
     const training = await import('/js/shared/training/sounds.js');
     const morning = await import('/js/shared/tent/morningSounds.js');
     const { RITUALS, ritualOf } = await import('/js/shared/athlete/rituals/index.js');
+    const { WISHES } = await import('/js/ui/prizegiving/wishes/index.js');
     const { DRINKS } = await import('/js/shared/athlete/drinks/index.js');
     const hand = await import('/js/shared/athlete/rituals/sounds.js');
     const { default: Intro } = await import('/js/ui/IntroAnimation.js');
@@ -251,6 +258,7 @@ async function measure([files, fading]) {
         'toast: six people sing': (s) => four.playSing(s, 67, 'i'),
         'inn: the slate comes down': (s) => inn.playHang(s),
         'inn: mats are dealt': (s) => inn.playDeal(s, 5),
+        'inn: somebody leafs through the booklet': (s) => inn.playLeaves(s),
         'inn: the fly takes off': (s) => inn.playBuzz(s, 0.2, 0.6),
         'toast: from behind the bench': (s) => four.playShout(s, 'RIGHT!'),
         'toast: the neighbour whispers': (s) => four.playCall(s, GUESTS[2], { soft: true }),
@@ -286,7 +294,7 @@ async function measure([files, fading]) {
         'cans: burp': (s) => cans.playBurp(s, 0),
         'cans: the silo burps': (s) => cans.playBurp(s, 1),
         // across the fair
-        ...Object.fromEntries(['Start', 'Jump', 'Land', 'Fall', 'Slide', 'Mugs', 'Hug', 'Boing', 'Sticky', 'Honk', 'Stitch', 'Hopp', 'Pant', 'Barrow', 'Cloth'].map((name) => [`run ${name.toLowerCase()}`, (s) => race[`play${name}`](s)])),
+        ...Object.fromEntries(['Start', 'Jump', 'Land', 'Fall', 'Slide', 'Mugs', 'Rip', 'Hug', 'Boing', 'Sticky', 'Honk', 'Stitch', 'Hopp', 'Pant', 'Barrow', 'Cloth'].map((name) => [`run ${name.toLowerCase()}`, (s) => race[`play${name}`](s)])),
         ...Object.fromEntries(Object.entries(jokes).filter(([name]) => name !== 'playSnore').map(([name, play]) => [`trick run ${name.slice(4).toLowerCase()}`, (s) => play(s)])),
         'run: a foot, trotting': (s) => race.playFoot(s, 0, false),
         'run: a foot, running': (s) => race.playFoot(s, 1, true),
@@ -294,8 +302,26 @@ async function measure([files, fading]) {
         'run: a station, slower': (s) => race.playSplit(s, false),
         ...Object.fromEntries(Object.entries(stops).filter(([name]) => !['playTrickle', 'playComes', 'playScold', 'playRelief'].includes(name)).map(([name, play]) => [`stop ${name.slice(4).toLowerCase()}`, (s) => play(s)])),
         ...Object.fromEntries(['geraniums', 'tuba', 'bulldog', 'drum'].flatMap((place) => [['Trickle', 3], ['Comes'], ['Scold'], ['Relief']].map(([name, n]) => [`${place} ${name.toLowerCase()}`, (s) => stops[`play${name}`](s, place, n)]))),
+        // the prize-giving
+        ...Object.fromEntries(['Birds', 'Crow', 'Keg', 'Cloths', 'Hands', 'Hats', 'Name', 'Tusch', 'Call', 'Whip', 'Pat', 'Shush', 'Lantern', 'Hoch'].map((name) => [`prizes ${name.toLowerCase()}`, (s) => prizes[`play${name}`](s)])),
+        'prizes: a drum roll': (s) => prizes.playRoll(s, 1.4),
+        'prizes: the first echo': (s) => prizes.playCall(s, 0.75, 0.3),
+        'prizes: the second echo': (s) => prizes.playCall(s, 0.5, -0.7),
+        'the cat of the house': (s) => inn.playMeow(s),
+        // one rope, one photograph, one dance
+        ...Object.fromEntries(['Stuck', 'Lift', 'Flash', 'Quak'].map((name) => [`farewell ${name.toLowerCase()}`, (s) => ends[`play${name}`](s)])),
+        ...Object.fromEntries([1, 6].map((many) => [`farewell: hands on the rope, ${many}`, (s) => ends.playPull(s, many)])),
+        ...Object.fromEntries([0, 1].flatMap((power) => [[`farewell: hau, ${power}`, (s) => ends.playHau(s, power)], [`farewell: ruck, ${power}`, (s) => ends.playRuck(s, power)]])),
+        'farewell: look at the hen': (s) => ends.playAsks(s),
+        'farewell: say cheese': (s) => ends.playAsks(s, true),
+        ...Object.fromEntries([0, 1, 2].map((i) => [`farewell: yes, says number ${i + 1}`, (s) => ends.playYes(s, i)])),
+        ...Object.fromEntries(ends.FAREWELLS.map((what) => [`farewell: ${what}`, (s) => ends.playNoise(s, what)])),
+        'prizes: two or three clap': (s) => prizes.playRow(s, 0.1),
+        'prizes: all of them clap': (s) => prizes.playRow(s, 1),
         // before a turn: what each of the sixteen does, and the hand from close up
         ...Object.fromEntries(Object.entries({ ...RITUALS, smith: ritualOf({ id: 'smith' }), burgl: ritualOf({ id: 'burgl' }) }).flatMap(([id, { cues }]) => cues.map(([at, play]) => [`${id} at ${at.toFixed(2)}`, play]))),
+        // on the podium: what each of them has wished for
+        ...Object.fromEntries(Object.entries(WISHES).flatMap(([id, { cues }]) => cues.map(([at, play]) => [`${id}'s wish at ${at.toFixed(2)}`, play]))),
         // behind the tent: what each of them drinks
         ...Object.fromEntries(Object.entries(DRINKS).flatMap(([id, { cues }]) => cues.map(([at, play]) => [`${id} drinks ${at.toFixed(2)}`, play]))),
         ...Object.fromEntries([0, 1, 2, 3].flatMap((i) => [

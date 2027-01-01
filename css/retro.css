@@ -382,6 +382,101 @@ body.mobile-active.name-entry-active #mobile-controls {
     }
 }
 
+/* The report of the testing office (js/ui/check/reportSheet.js): paper, and it can be copied from */
+#report {
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding:
+        max(8px, env(safe-area-inset-top))
+        max(8px, env(safe-area-inset-right))
+        max(8px, env(safe-area-inset-bottom))
+        max(8px, env(safe-area-inset-left));
+    background: var(--wood-dark);
+}
+
+#report textarea {
+    flex: 1;
+    min-height: 0;
+    padding: 12px;
+    resize: none;
+    background: #ffffb6;
+    color: #242449;
+    border: 3px solid #000000;
+    border-radius: 0;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 12px;
+    line-height: 1.4;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+#report div {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+}
+
+#report .touch-btn {
+    flex: 0 1 220px;
+    min-height: 44px;
+}
+
+/* The festival booklet in front of the title screen (js/ui/BookletReader.js) */
+#booklet {
+    position: fixed;
+    inset: 0;
+    z-index: 52;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+    background: #002449;
+    color: #ffffb6;
+    font-weight: bold;
+    text-align: center;
+    animation: booklet-up 0.42s steps(5, end);
+}
+
+#booklet .touch-btn {
+    flex: 0 0 auto;
+    min-height: 52px;
+    padding: 0 20px;
+}
+
+#booklet iframe {
+    position: absolute;
+    visibility: hidden;
+    border: 0;
+}
+
+#booklet.is-here > :not(iframe) {
+    display: none;
+}
+
+#booklet.is-here iframe {
+    position: static;
+    visibility: visible;
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+}
+
+@keyframes booklet-up {
+    from { transform: translateY(100%); }
+    to { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #booklet { animation: none; }
+}
+
 /* Runtime error notice (see js/core/ErrorBanner.js) */
 #error-banner {
     position: fixed;

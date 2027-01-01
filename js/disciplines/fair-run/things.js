@@ -11,7 +11,8 @@ import { drawTheHen } from '../../shared/tent/tableLife.js';
 import { drawWaldi } from '../../shared/Waldi.js';
 import { drawTractor } from '../can-stab/yard.js';
 import { KINDS } from './course.js';
-import { BAND, GRANDPA_LOOK, GUESTS, LOWER, WAITRESS_LOOK, drawFolk } from './folk.js';
+import { BAND, GRANDPA_LOOK, GUESTS, LOWER, WAITRESS_LOOK, drawFolk } from '../../shared/fair/folk.js';
+import { MASTER_OF_WALDI } from '../../shared/fair/guests.js';
 import { disc, lettering, line } from './stalls.js';
 
 // What is in the way, seen from the side. LANE is where one runs; what moves comes from the stalls (BACK) and goes
@@ -82,7 +83,7 @@ function instrument(ctx, n, x, y, c, time) {
  * @param {object} one an obstacle of course.js, `x` on the screen, `p`: roundOf(), `met`: null, 'missed' or 'hit'
  * @returns {[number, () => void][]} [y of the feet, draw]
  */
-export function partsOf(ctx, one, x, { p, time, met, light, hitFor = null, near = false }) {
+export function partsOf(ctx, one, x, { p, time, met, light, who = GUESTS, hitFor = null, near = false }) {
     const c = (colour) => litStyle(rgb(colour), light);
     const lit = (draw) => () => inLight(ctx, light, draw);
     const busy = KINDS[one.kind].moves?.[1] ?? 0;
@@ -105,7 +106,7 @@ export function partsOf(ctx, one, x, { p, time, met, light, hitFor = null, near 
             const hops = hitFor !== null && hitFor < 0.5 ? Math.round(Math.sin((hitFor / 0.5) * Math.PI) * 9) : 0; // he is quicker than one thinks
             const [mx, dx] = [Math.round(x) - 42, Math.round(x) - 9];
             return [
-                [BACK + 3, lit(() => drawFolk(ctx, GUESTS[6], `pull_${pull}`, mx, BACK + 3, { flip: false }))],
+                [BACK + 3, lit(() => drawFolk(ctx, MASTER_OF_WALDI, `pull_${pull}`, mx, BACK + 3, { flip: false }))],
                 [LANE - 1, () => { for (const [grow, colour] of [[1, '#000000'], [0, c([7, 0, 1])]]) for (let i = 0; i <= 30; i++) { const s = i / 30; box(ctx, colour, Math.round(mx + 12 + (dx - mx - 12) * s) - grow, Math.round(BACK - 15 + (LANE - 9 - hops - BACK + 15) * s + Math.sin(s * Math.PI) * 3 + (pull ? 1 : 0)) - grow, 2 + grow * 2, 2 + grow * 2); } }],
                 [LANE, lit(() => drawWaldi(ctx, dx, LANE - hops, { step: pull, eager: time }))]
             ];
@@ -122,7 +123,7 @@ export function partsOf(ctx, one, x, { p, time, met, light, hitFor = null, near 
             for (const [grow, colour] of [[1, '#000000'], [0, c([6, 5, 4])], [-2, c([6, 0, 1])]]) for (let i = 0; i <= 40; i++) { const s = i / 40; box(ctx, colour, Math.round(hx - 14 + s * 26 + Math.sin(s * 7) * 5) - 2 - grow, Math.round(BACK - 2 + s * 36) - grow, 5 + grow * 2, Math.max(2, 2 + grow * 2)); }
             for (let i = 0; i < 9; i++) { const a = (time * 1.6 + i / 9) % 1; box(ctx, i % 2 ? [5, 6, 7] : '#FFFFFF', Math.round(hx + (i - 4) * a * 4), Math.round(LANE - 7 - Math.sin(a * Math.PI) * 19), 2, 2); }
         }]];
-        case 'sleeper': return [[LANE, lit(() => { drawFolk(ctx, GUESTS[(seed * 5 + 3) % GUESTS.length], `sleep_${flip(time, 1)}`, x + 3, LANE + 2); const z = (time * 0.5 + seed * 0.3) % 1; lettering(ctx, 'Z', Math.round(x + 18 + z * 8), Math.round(LANE - 14 - z * 16), z < 0.75 ? '#FFFFFF' : [4, 4, 6]); })]];
+        case 'sleeper': return [[LANE, lit(() => { drawFolk(ctx, who[0], `sleep_${flip(time, 1)}`, x + 3, LANE + 2); const z = (time * 0.5 + seed * 0.3) % 1; lettering(ctx, 'Z', Math.round(x + 18 + z * 8), Math.round(LANE - 14 - z * 16), z < 0.75 ? '#FFFFFF' : [4, 4, 6]); })]];
         case 'tray': {
             const { image: sheet, data } = athleteSheet(WAITRESS_LOOK, WAITRESS);
             const { x: sx, y: sy } = data.frames[`${met === 'hit' ? 'back' : 'carry'}_${Math.floor(time * 6) % 4}`].frame;
@@ -138,8 +139,8 @@ export function partsOf(ctx, one, x, { p, time, met, light, hitFor = null, near 
             const lean = [0, 1, 2, 1][Math.floor(time * 3) % 4];
             const hugs = hitFor !== null && hitFor < 2;
             return [[y, lit(() => {
-                drawFolk(ctx, GUESTS[(seed * 3) % GUESTS.length], `sway_${lean}`, x - (hugs ? 17 : 10), y);
-                drawFolk(ctx, GUESTS[(seed * 3 + 4) % GUESTS.length], `sway_${2 - lean}`, x + (hugs ? 17 : 10), y - 1, { flip: true });
+                drawFolk(ctx, who[0], `sway_${lean}`, x - (hugs ? 17 : 10), y);
+                drawFolk(ctx, who[1], `sway_${2 - lean}`, x + (hugs ? 17 : 10), y - 1, { flip: true });
                 for (let i = 0; i < 2; i++) { const a = (time * 0.7 + i * 0.5) % 1; const [nx, ny] = [Math.round(x - 12 + i * 22 + Math.sin(a * 9) * 3), Math.round(y - 52 - a * 14)]; box(ctx, '#FFFFFF', nx + 2, ny, 1, 6); box(ctx, '#FFFFFF', nx, ny + 5, 3, 2); box(ctx, '#FFFFFF', nx + 3, ny, 2, 1); }
             })]];
         }

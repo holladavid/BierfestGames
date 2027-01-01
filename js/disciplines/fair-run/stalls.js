@@ -4,7 +4,8 @@ import { rgb } from '../../render/palette.js';
 import { plate } from '../../render/plate.js';
 import { box, grain, grainAt } from '../../render/woodwork.js';
 import { dithered } from '../../shared/fair/backdrop.js';
-import { COOK, GUESTS, drawFolk, idlePose } from './folk.js';
+import { GUESTS, drawFolk, idlePose } from '../../shared/fair/folk.js';
+import { SHOWPEOPLE } from '../../shared/fair/guests.js';
 import { bulb } from './rides.js';
 
 // The stalls along the way. Each is a hut with a lamp in it, somebody who sells something, and on the roof what it
@@ -271,11 +272,9 @@ function drawGiantGlass(ctx, x, top, time) {
  * The stalls: how wide, who sells there and where, and what else goes on. `extra(ctx, x, top, o)`: `x` is the left
  * edge, `top` the first row of the plate; o: { time, lamps, light }.
  */
-const KEEPERS = {
-    hearts: { who: GUESTS[12], at: 42 }, almonds: { who: GUESTS[2], at: 20 }, wheat: { who: COOK, at: 84 }, candy: { who: GUESTS[5], at: 54 },
-    lottery: { who: GUESTS[6], at: 50 }, shooting: { who: GUESTS[9], at: 84 }, cans: { who: GUESTS[10], at: 42 }, fish: { who: GUESTS[13], at: 64 },
-    sausages: { who: COOK, at: 58 }, fortune: { who: GUESTS[7], at: 58 }
-};
+const KEEPERS = Object.fromEntries(Object.entries({
+    hearts: 42, almonds: 20, wheat: 84, candy: 54, lottery: 50, shooting: 84, cans: 42, fish: 64, sausages: 58, fortune: 58
+}).map(([what, at]) => [what, { who: SHOWPEOPLE[what], at }]));
 const EXTRAS = {
     almonds: (ctx, x, top, { time }) => drawSmoke(ctx, x + 44, top + 91, time, { high: 15, drift: 2 }), // all smoke stays under the roof: above it there is something to read
     wheat: (ctx, x, top, { time }) => drawGiantGlass(ctx, x + 58, top - 2, time),
@@ -359,10 +358,10 @@ const keg = plate(26, 34, (ctx) => { // one stands at it, and it is always wet
     box(ctx, [6, 4, 2], 1, 6, 24, 3);
 });
 /** Three at a barrel, and the runner is the best thing that has happened all evening. */
-export function drawTable(ctx, x, { light, time, mood, n = 0, folk }) {
+export function drawTable(ctx, x, { light, time, mood, n = 0, who = GUESTS, folk }) {
     folk(() => {
-        drawFolk(ctx, GUESTS[(n * 3 + 1) % GUESTS.length], idlePose(n, time, mood), x - 20, GROUND + 2);
-        drawFolk(ctx, GUESTS[(n * 3 + 5) % GUESTS.length], idlePose(n + 2, time + 0.4, mood), x + 20, GROUND + 2, { flip: true });
+        drawFolk(ctx, who[0], idlePose(n, time, mood), x - 20, GROUND + 2);
+        drawFolk(ctx, who[1], idlePose(n + 2, time + 0.4, mood), x + 20, GROUND + 2, { flip: true });
     });
     ctx.drawImage(keg(light), x - 13, GROUND - 31);
     for (const dx of [-7, 6]) { box(ctx, '#000000', x + dx - 2, GROUND - 34, 6, 8); box(ctx, [7, 6, 1], x + dx - 1, GROUND - 32, 4, 5); box(ctx, '#FFFFFF', x + dx - 1, GROUND - 34, 4, 2); }

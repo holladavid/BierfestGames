@@ -7,8 +7,9 @@ import { getLook } from '../../shared/athlete/looks.js';
 import { drawFar, drawSky } from '../../shared/fair/backdrop.js';
 import { CROSSED, DOES, SAFE, WORTH } from './Runner.js';
 import { KINDS, LONG, START, roundOf } from './course.js';
-import { drawBrigade, drawCape, drawField, finishPose } from './finish.js';
-import { drawRunner, faceOf } from './folk.js';
+import { drawBrigade, drawField, finishPose } from './finish.js';
+import { drawCape } from '../../shared/fair/tablecloths.js';
+import { drawRunner, faceOf } from '../../shared/fair/folk.js';
 import { drawWay } from './ground.js';
 import { drawRides } from './rides.js';
 import { drawArch, drawCarousel, drawCowFence, drawCowShow, drawEngine, drawHarvester, drawHay, drawKiddyRide, drawPhotoWall, drawPool, drawStriker, drawTractorShow } from './sights.js';
@@ -21,6 +22,7 @@ import { prepareRide } from './stations/rideView.js';
 import { closeUp } from './stations/views.js';
 import { prepareWheat } from './stations/wheatView.js';
 import { LANE, partsOf } from './things.js';
+import { bannersOf, castOf, drawArchHen, drawBanner, drawClock, drawStop, drawWelcome, tapeParts } from './village.js';
 import { cowParts, dieterParts, drawDreamer, drawFlight, drawForehead, drawShadowCow, drawSpareMallet, drawTrail, drawYodel, fleeAt, prepareTrick, rideAt } from './trickViews.js';
 import { TRICKS } from './tricks.js';
 
@@ -42,6 +44,7 @@ const SIGHTS = {
     table: (ctx, x, o) => drawTable(ctx, x + 30, o),
     loo: (ctx, x, o) => drawPost(ctx, x + 24, 'WC 2 KM', o),
     photos: drawPhotoWall, kiddy: drawKiddyRide, show: drawCowShow, cows: drawCowFence, dung: drawDung, hay: drawHay,
+    stop: (ctx, x, o) => drawStop(ctx, x, o),
     engine: drawEngine, tractors: drawTractorShow, harvester: drawHarvester, van: drawVan
 };
 const STATION = { lukas: drawStriker, carousel: drawCarousel };
@@ -215,14 +218,24 @@ export function drawScene(ctx, run) {
     const shown = (x, w) => x + w > cam + view.left - 60 && x < cam + view.right + 60;
     for (let i = 0; i + 1 < poles.length; i++) if (shown(poles[i], poles[i + 1] - poles[i])) drawLamps(ctx, poles[i] - cam, poles[i + 1] - poles[i], { light, time, lamps });
     drawArches(ctx, cam, { light, time, lamps, length }, shown);
+    for (const { x, text } of bannersOf(course)) if (shown(x - 50, 100)) drawBanner(ctx, x - cam, text, { light, time });
+    const line = Math.round(length - cam);
+    const cast = castOf(course, runner.way);
+    const arrived = run.over ? run.since : null;
+    if (shown(length - 60, 420)) {
+        drawWelcome(ctx, line, { light, time, cheers: run.started && length - runner.x < 220, crowd: cast.crowd });
+        drawClock(ctx, line, { light, time, arrived: run.over });
+        drawArchHen(ctx, line, { light, time, since: arrived });
+    }
     if (laps) {
         drawChase(ctx, runner, cam, { time, light, behind: true });
         if (isBehind(runner)) me();
     }
-    props.forEach(({ what, x, w }, n) => {
+    props.forEach((prop, n) => {
+        const { what, x, w } = prop;
         if (!shown(x, w)) return;
         const near = Math.abs(x + w / 2 - runner.x) < 150;
-        const o = { light, time: time + n * 0.37, lamps, folk, n, away: what === 'show' && Boolean(runner.tricks.charmer), cheers: near, mood: near && run.started ? (runner.does === DOES.DOWN ? 'claps' : 'cheers') : 'waits' };
+        const o = { light, time: time + n * 0.37, lamps, folk, n, who: cast.at.get(prop), past: runner.x - x - w / 2, alois: run.player.look === 'alois', away: what === 'show' && Boolean(runner.tricks.charmer), cheers: near, mood: near && run.started ? (runner.does === DOES.DOWN ? 'claps' : 'cheers') : 'waits' };
         if (WIDTHS[what]) drawStall(ctx, what, x - cam, o);
         else SIGHTS[what](ctx, x - cam, o);
         if (WIDTHS[what] && lamps) drawPool(ctx, x + WIDTHS[what] / 2 - cam);
@@ -238,6 +251,7 @@ export function drawScene(ctx, run) {
     drawShadow(ctx, run, cam);
     const parts = laps ? [[LANE + 1, () => drawChase(ctx, runner, cam, { time, light, behind: false })]] : [];
     if (shown(length - 60, 420)) {
+        parts.push(...tapeParts(ctx, line, { light, time, since: arrived, x: line + (run.over ? finishPose(run.since, time).dx : 0) }));
         parts.push([LANE - 5, () => drawField(ctx, run.field, length, cam, { time, light })]);
         if (run.over) parts.push([LANE + 2, () => drawBrigade(ctx, run.since, Math.round(length - cam) + finishPose(run.since, time).dx, { time, light, right: view.right, look: run.player.look })]);
     }
@@ -245,7 +259,7 @@ export function drawScene(ctx, run) {
     if (runner.perk === 'regular' && shown(course.station('wheat').x, 240)) parts.push(...dieterParts(ctx, runner, cam, { time, light }));
     if (runner.tricks.charmer) parts.push(...cowParts(ctx, runner, cam, { time, light }));
     if (runner.sangAt !== null) parts.push([LANE + 4, () => { const { pose } = poseOf(runner, time); const face = faceOf(pose); drawYodel(ctx, runner, Math.round(runner.x - cam), { x: face.x, y: LANE + face.y }); }]);
-    if (runner.station?.id === 'wheat' && !covered) parts.push(...queueParts(ctx, runner, cam, time, folk));
+    if (runner.station?.id === 'wheat' && !covered) parts.push(...queueParts(ctx, runner, cam, time, folk, cast.queue));
     if (shown(striker.x, striker.w)) parts.push(...strikerParts(ctx, runner, cam, { time, colour: (colour) => litStyle(rgb(colour), light) }));
     runner.way.forEach((one, i) => {
         const x = runner.at(i);
@@ -253,7 +267,7 @@ export function drawScene(ctx, run) {
         const flees = runner.fled[i] === null ? { dx: 0, dy: 0 } : fleeAt(runner.time - runner.fled[i], i);
         if (!flees) return;
         const hitFor = run.hitAt[i] === null ? null : time - run.hitAt[i];
-        const list = partsOf(ctx, one, x - cam, { p: roundOf(one, runner.time), time, met: runner.met[i], light, hitFor, near: x - runner.x < 90 && x > runner.x && Boolean(KINDS[one.kind].comes) });
+        const list = partsOf(ctx, one, x - cam, { p: roundOf(one, runner.time), time, met: runner.met[i], who: cast.at.get(one), light, hitFor, near: x - runner.x < 90 && x > runner.x && Boolean(KINDS[one.kind].comes) });
         if (runner.fled[i] === null) parts.push(...list);
         else parts.push(...list.map(([y, draw]) => [y + 20, () => { ctx.save(); ctx.translate(flees.dx, flees.dy); draw(); ctx.restore(); }])); // over the barrier with it
     });
@@ -300,5 +314,5 @@ function drawArches(ctx, cam, o, shown) {
     const { length } = o;
     if (shown(-60, 120)) drawArch(ctx, START - cam, 'start', o);
     if (shown(length - 60, 120)) drawArch(ctx, length - cam, 'finish', o);
-    if (shown(length - 4, 8)) for (let y = GROUND; y < 186; y += 4) for (let k = 0; k < 4; k++) if ((y / 4 + k) % 2 < 1) box(ctx, '#FFFFFF', length - cam - 26 + k * 5 - ((y - GROUND) >> 2), y, 5, 4); // flour, and it was meant for dumplings
+    if (shown(length - 10, 40)) for (let y = GROUND; y < 186; y += 4) for (let k = 0; k < 4; k++) if ((y / 4 + k) % 2 < 1) box(ctx, '#FFFFFF', length - cam + 2 + k * 5 - ((y - GROUND) >> 2), y, 5, 4); // flour, and it was meant for dumplings
 }

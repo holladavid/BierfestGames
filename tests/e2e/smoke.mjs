@@ -13,20 +13,29 @@
  * 6. Full screen: the button on Android, the card on an iPhone, the key on a computer.
  * 7. Training, by touch and by keyboard: choose, play, again, start over, enough; no record is broken.
  * 8. The front door: no network when the beer is ordered, and every way to open a sign of the title screen.
+ * 9. The site as GitHub Pages serves it, one folder below the root, and in it the whole form of the testing office.
  *
- * --only=screens for parts 5, 6 and 8 alone, --only=training for part 7, --only=evening for the rest; more than one with commas.
+ * 10. The festival booklet: opened and put away on the title screen, readable at every width, and it fits its 24 pages of paper.
+ * 11. Without a network: the cellar is filled, the server goes home, everything still works; and then new editions arrive.
+ *
+ * --only=screens for parts 5, 6 and 8 to 11 alone, --only=training for part 7, --only=evening for the rest; more than one with commas.
+ * --offline: every page is opened once from the site as it is published, and then plays without a network: an evening in flight mode.
  * Env: PLAYERS=2 for a shorter evening, ONLY=... the same as --only, SHOTS=<dir> to keep screenshots,
  *      ALLOW_MISSING_IMAGES=1 if the binary art is not checked out.
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { ROOT, collect } from '../../tools/collect_site.mjs';
+import { typeset } from '../../tools/print_guide.mjs';
 import { serve } from './serve.mjs';
 
 const PLAYERS = Number(process.env.PLAYERS || 8);
 const SHOTS = process.env.SHOTS;
 const ONLY = (process.argv.find((arg) => arg.startsWith('--only='))?.slice(7) ?? process.env.ONLY ?? '').split(',').filter(Boolean);
+const OFFLINE = process.argv.includes('--offline');
 const wanted = (part) => !ONLY.length || ONLY.includes(part);
 // Art with a drawn fallback in the code: nice to have, not needed to play
 const OPTIONAL_ART = [
@@ -55,6 +64,14 @@ async function openPage(browser, base, options) {
         else problems.push(`HTTP ${r.status()} ${name}`);
     });
     await page.goto(`${base}/index.html`);
+    await page.waitForFunction(() => window.app?.isLoaded, null, { timeout: 15000 });
+    if (!OFFLINE) return page;
+    await page.waitForFunction(() => window.app.cellar.state === 'full', null, { timeout: 60000 });
+    await context.setOffline(true);
+    await context.route('**/tests/**', (route) => { // the one who plays for us is not published, and neither is the event that only exists here
+        route.fulfill({ contentType: 'text/javascript', path: path.join(ROOT, new URL(route.request().url()).pathname) });
+    });
+    await page.reload();
     await page.waitForFunction(() => window.app?.isLoaded, null, { timeout: 15000 });
     return page;
 }
@@ -123,7 +140,7 @@ async function tapKeys(page, keys) {
 /** Where the picture is on the screen, and how much of the scene it shows (js/render/view.js). */
 async function pictureOf(page) {
     const view = await page.evaluate(async () => {
-        const { view: v } = await import('/js/render/view.js');
+        const { view: v } = await import(new URL('js/render/view.js', document.baseURI).href);
         return { left: v.left, width: v.width, wing: v.wing, title: v.title, thumbs: v.thumbs, buttons: v.buttons };
     });
     const box = await page.locator('#atari-canvas').boundingBox();
@@ -1117,14 +1134,12 @@ async function landscapeTournament(browser, base) {
     await page.waitForFunction(() => window.app.standingsPage === 'overall');
     await sleep(1000);
     await shot(page, '79i_overall');
+    assert.equal(await page.evaluate(() => window.app.isSlateCovered), true, 'who has won is said on the podium');
     await tapCanvas(page, 40, 100);
     await inState(page, 'PODIUM');
     assert.equal(await page.evaluate(() => window.app.tournament.finishedEvents), 7);
-    log('seven events, the overall table and the ceremony');
-    await sleep(1500);
-    await shot(page, '13_podium_hoist');
-    await sleep(4500);
-    await shot(page, '14_podium_party');
+    log('seven events and the overall table');
+    await watchPrizeGiving(page, { shots: true, battery: true });
 
     // Rematch only through its button, and only after a yes
     await tapCanvas(page, 50, 189);
@@ -1133,9 +1148,11 @@ async function landscapeTournament(browser, base) {
     await shot(page, '15_rematch_question');
     await tapStart(page); // CANCEL is preselected
     assert.equal(await state(page), 'PODIUM');
-    await tapCanvas(page, 40, 100);
+    await tapCanvas(page, 40, 100); // somebody is still clapping
+    assert.equal(await state(page), 'PODIUM');
+    await tapCanvas(page, 160, 189);
     await inState(page, 'LOBBY');
-    log('rematch asks first; a tap leaves the ceremony for the lobby');
+    log('rematch asks first; only SIGN-UP leaves the ceremony for the lobby');
 
     // New tournament: a short feast this time, sober again, and nobody has to read everything; skip one player, then abort
     await sleep(500);
@@ -1191,6 +1208,134 @@ const tabOf = (page) => page.evaluate(() => {
     if (note) delete note.at;
     return JSON.stringify(note);
 });
+
+/** SHORTER, PLEASE: with the thumb, wherever the sign is on this screen. */
+async function tapShorter(page) {
+    const { left, width, wing } = await pictureOf(page);
+    const edge = await page.evaluate(async () => (await import(new URL('js/render/view.js', document.baseURI).href)).view.edge);
+    assert.equal(left + width, 320 + wing);
+    await tapCanvas(page, 320 + wing - Math.max(6, edge) - 38, 191);
+}
+
+/**
+ * The whole prize-giving, until there are signs to leave it: the morning, the entrance, certificates if there are more than
+ * three, the podium. Taps in the picture are applause, but for the silence before gold. `hurry`: from point to point; `battery`: in the middle of it the phone goes off.
+ */
+async function watchPrizeGiving(page, { shots = false, hurry = false, battery = false } = {}) {
+    const look = async (name) => { if (shots) await shot(page, name); };
+    const show = (what, timeout = 30000) => page.waitForFunction(new Function(`const c = window.app.prizeGiving; return ${what};`), null, { timeout });
+    const field = (name) => page.evaluate((f) => new Function('c', `return c.${f};`)(window.app.prizeGiving), name);
+    await show("c.picture === 'morning' && c.time > 1");
+    for (let i = 0; i < 3; i++) await tapCanvas(page, 60 + i * 90, 100);
+    assert.deepEqual([await field('applause.taps'), await field('picture'), await state(page)], [3, 'morning', 'PODIUM'], 'a tap is applause');
+    if (hurry) {
+        for (const picture of ['morning', 'entrance', 'desk']) {
+            await show(`c.picture !== 'morning' || '${picture}' === 'morning'`);
+            for (let i = 0; i < 2; i++) {
+                await show(`c.picture !== '${picture}' || c.lock <= 0`);
+                if (await field('picture') === picture) await tapShorter(page);
+            }
+        }
+        await show("c.picture === 'podium' && c.lock <= 0");
+        await tapShorter(page);
+        await show('c.podium.awarded === 3 || (c.podium.awarded === 2 && c.lock <= 0)', 3000);
+        assert.equal(await field('isOver'), false, 'nobody shall miss who has won');
+        await tapShorter(page);
+        await show('c.podium.wish.isOn && c.lock <= 0', 3000);
+        await tapShorter(page);
+        if (!await field('short')) { // it has only just begun
+            for (const picture of ['flag', 'photo', 'dance']) {
+                await show(`c.picture === '${picture}'`, 3000);
+                for (let i = 0; i < 2; i++) {
+                    await show(`c.picture !== '${picture}' || c.isOver || c.lock <= 0`);
+                    if (await field('picture') === picture && !await field('isOver')) await tapShorter(page);
+                }
+            }
+        }
+        await show('c.isOver && c.signs.lock <= 0', 3000);
+        log('the prize-giving, for people in a hurry');
+        return;
+    }
+    await show('c.time > 3.3');
+    await look('13_morning_hen');
+    await show('c.time > 5.5');
+    await look('13a_morning_hat');
+    await show("c.time > 7.8 || c.picture !== 'morning'");
+    await look('13b_morning_keg');
+    await show("c.picture === 'entrance' && c.time > 5");
+    await look('13c_entrance');
+    if (battery) {
+        await emptyBattery(page, '13d');
+        await show("c.picture === 'morning' && c.lock <= 0"); // from the beginning: nobody shall miss it
+        await tapShorter(page);
+        await show("c.picture === 'entrance' && c.time > 5");
+    }
+    for (let i = 0; i < 30 && !await field('applause.hats'); i++) await tapCanvas(page, 100 + (i % 2) * 120, 90);
+    assert.ok(await field('applause.hats') > 0, 'the hats have not flown');
+    await look('13e_hats');
+    await show("c.picture === 'entrance' && c.time > c.plan.arrives.at(-1) + 1");
+    await look('13f_all_there');
+    if (PLAYERS > 3) {
+        await show("c.picture === 'desk' && c.time > 3");
+        await look('13g_certificate');
+        assert.equal(await page.evaluate(() => new Set([...window.app.prizeGiving.facts.values()].map(({ lines }) => lines.join())).size), PLAYERS, 'everybody has a line of their own');
+    }
+    await show("c.picture === 'podium' && c.podium.timer > 0.9", 40000);
+    await look('13h_who_is_it');
+    assert.equal(await field('podium.announcement()'), 'WHO IS IT?');
+    await show('c.podium.since(2) > 2');
+    await look('13i_bronze');
+    await show('c.podium.hushed');
+    const claps = await field('applause.taps');
+    await tapCanvas(page, 100, 90);
+    await look('13j_silence');
+    assert.equal(await field('applause.taps'), claps, 'somebody has clapped in the silence');
+    await show('c.podium.since(0) > 0.9');
+    await look('13k_gold');
+    await show("c.podium.announcement().startsWith('HOCH')");
+    await look('13l_hoch');
+    assert.equal(await song(page), 'hoch');
+    assert.notEqual(await tabOf(page), 'null', 'the tab is torn up before everybody has seen it');
+    for (const [name, t] of [['13m_wish', 1.3], ['13n_wish', 3.6], ['13o_granted', 'c.podium.wish.scene.seconds - 0.4']]) {
+        await show(`c.podium.wish.isActing && c.podium.wish.t > ${t}`);
+        await look(name);
+    }
+    assert.ok((await field('podium.announcement()')).endsWith("'S WISH"));
+    await show("c.picture === 'flag' && c.farewell.heave.isRuck");
+    await look('13p_flag');
+    for (let i = 0; i < 40 && await field('farewell.isPulling'); i++) await tapCanvas(page, 100 + (i % 2) * 120, 90);
+    assert.ok(await field('farewell.heave.time') < 9, 'thumbs do not help');
+    await show("c.picture === 'flag' && c.farewell.time > c.farewell.heave.up + 1");
+    await look('13q_flag_up');
+    await show("c.picture === 'photo' && c.farewell.time > 3.9");
+    await look('13r_cheese');
+    await show("c.picture === 'photo' && c.farewell.time > 6");
+    await look('13s_photograph');
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('bierfest-games.photograph')).length), PLAYERS, 'somebody is missing in the picture');
+    await show("c.picture === 'dance' && c.farewell.time > 1.5");
+    await look('13t_he_puts_it_down');
+    assert.notEqual(await tabOf(page), 'null', 'the tab is torn up before the last dance');
+    await show('c.isOver && c.signs.lock <= 0');
+    await sleep(700);
+    await look('14_last_dance');
+    assert.equal(await song(page), 'gute_nacht');
+    assert.equal(await tabOf(page), 'null');
+    assert.equal(await page.evaluate(() => window.app.musicPlayer.isPlaying), true);
+    await tapCanvas(page, 216, 189); // SLATE: what was below the cloth
+    await show('c.slate > 1');
+    await look('14a_final_slate');
+    await tapCanvas(page, 160, 90);
+    await show('c.slate === null && c.signs.lock <= 0');
+    await tapCanvas(page, 285, 189); // PHOTO, and TAKE IT HOME
+    await show('c.farewell.hangs > 0.5');
+    await look('14b_photograph');
+    const [home] = await Promise.all([page.waitForEvent('download'), tapCanvas(page, 160, 189)]);
+    assert.equal(home.suggestedFilename(), 'bierfest-games.png');
+    await show("c.farewell.taken === 'saved' && c.signs.lock <= 0");
+    await tapCanvas(page, 270, 189); // BACK
+    await show('c.farewell.hangs === null && c.signs.lock <= 0');
+    log('the prize-giving: the morning after, everybody marches in, certificates, tablecloths, the podium, a wish, the flag, the photograph, the last dance, the slate');
+}
 
 /** In the middle of the tournament the battery is empty: the page is gone. It comes back, and everything is where it was. */
 async function emptyBattery(page, name) {
@@ -1463,7 +1608,7 @@ async function twoEvents(browser, base) {
     await inState(page, 'PODIUM');
     // the figures chosen in the lobby reach the ceremony of the overall ranking
     assert.deepEqual(await page.evaluate(() => window.app.ceremonyResults().map((r) => r.look)), ['xaver', 'vroni']);
-    await sleep(6000);
+    await watchPrizeGiving(page, { hurry: true });
     await shot(page, '45_overall_ceremony');
     await tapCanvas(page, 50, 189); // rematch
     await page.waitForFunction(() => window.app.menu.isOpen);
@@ -1593,7 +1738,7 @@ async function training(browser, base) {
     await page.evaluate(() => window.app.stateMachine.transitionTo('START_SCREEN'));
     await page.waitForFunction(() => !window.app.transition.isRunning);
     await shot(page, '80_title_signs');
-    await tapCanvas(page, 112, 171);
+    await tapCanvas(page, 128, 171);
     await inState(page, 'TRAINING');
     await sleep(700);
     await assertPictureFree(page, 'on the training screen');
@@ -1808,9 +1953,9 @@ async function frontDoor(browser, base) {
         await page.mouse.click(box.x + ((vx - left) / width) * box.width, box.y + (vy / 200) * box.height);
         await sleep(200);
     };
-    for (const [vx, vy, goal] of [[160, 152, 'LOBBY'], [160, 90, 'LOBBY'], [96, 171, 'TRAINING'], [224, 171, 'INTRO']]) {
+    for (const [vx, vy, goal] of [[160, 152, 'LOBBY'], [160, 90, 'LOBBY'], [128, 171, 'TRAINING'], [241, 171, 'INTRO']]) {
         await title();
-        for (let i = 0; i < 2; i++) {
+        for (let i = 0; i < 3; i++) {
             await page.keyboard.press('ArrowRight', { delay: 50 });
             await sleep(100);
         }
@@ -1885,7 +2030,323 @@ async function frontDoor(browser, base) {
     await context.close();
 }
 
-const server = await serve();
+// --- 9. the site, and the testing office ---------------------------------------------
+/** Only what is published, where it is published. The man from the testing office looks at everything there is. */
+async function testingOffice(browser) {
+    console.log('The site in its folder, and the testing office');
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'bierfest-site-'));
+    const files = collect(folder);
+    const site = await serve({ root: folder, prefix: '/bierfest-games' });
+    const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, permissions: ['clipboard-read', 'clipboard-write'] });
+    const page = await context.newPage();
+    const asked = [];
+    page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
+    page.on('request', (request) => asked.push(request.url()));
+    page.on('response', (r) => { if (r.status() >= 400 && !r.url().endsWith('/favicon.ico')) problems.push(`HTTP ${r.status()} ${r.url()}`); });
+    await page.goto(`${site.base}/`); // no index.html: that is how people type it
+    await page.waitForFunction(() => window.app?.isLoaded, null, { timeout: 15000 });
+    assert.deepEqual([await page.evaluate(() => window.app.sponsors.length), asked.filter((url) => !url.startsWith(`${site.base}/`))], [8, []]);
+    log(`${files.length} files are enough, and all of them are found below ${new URL(site.base).pathname}/`);
+
+    const office = (field) => page.evaluate((f) => window.app.checkScreen[f], field);
+    const until = (what, timeout) => page.waitForFunction(new Function(`const c = window.app.checkScreen; return ${what};`), null, { timeout });
+    const before = await page.evaluate(() => JSON.stringify(localStorage));
+    await shot(page, '90_boot_office');
+    await tapCanvas(page, 270, 185);
+    await inState(page, 'CHECK');
+    await sleep(700);
+    await assertPictureFree(page, 'in the testing office');
+    await shot(page, '90a_form');
+    await tapCanvas(page, 160, 189);
+    await until("c.step === 'thumbs' && c.time > 0.5");
+    await page.evaluate(async () => {
+        const { view } = await import(new URL('js/render/view.js', document.baseURI).href);
+        const canvas = document.getElementById('atari-canvas');
+        const box = canvas.getBoundingClientRect();
+        window.thumb = (which, type, id) => canvas.dispatchEvent(new PointerEvent(type, {
+            bubbles: true, pointerId: id, pointerType: 'touch', clientX: box.x + ((view.buttons[which] - view.left) / view.width) * box.width, clientY: box.y + 0.66 * box.height
+        }));
+        window.thumb('a', 'pointerdown', 51);
+        window.thumb('b', 'pointerdown', 52);
+    });
+    await until("c.thumbs === 'both'");
+    await shot(page, '90b_two_thumbs');
+    await page.evaluate(() => { window.thumb('a', 'pointerup', 51); window.thumb('b', 'pointerup', 52); });
+    await until("c.step === 'ear' && c.time > 1.2");
+    await shot(page, '90c_one_ear');
+    await page.evaluate(() => { window.thumb('b', 'pointerdown', 53); window.thumb('b', 'pointerup', 53); });
+    for (const scene of ['tent', 'title', 'table', 'run', 'podium']) {
+        await until(`c.step === 'scene' && c.scene.id === '${scene}' && c.time > 1.5`, 30000);
+        await shot(page, `90d_${scene}`);
+        await tapCanvas(page, 160, 100); // hands off, he has said
+        await sleep(100);
+        assert.deepEqual([await office('step'), await state(page)], ['scene', 'CHECK'], `a tap while he looks at ${scene}`);
+    }
+    await until("c.step === 'form' && c.time > c.writtenAt + 0.5", 30000);
+    await shot(page, '90e_stamped');
+    await tapCanvas(page, 160, 189);
+    await page.locator('#report textarea').waitFor();
+    await page.locator('#report button').first().tap();
+    await sleep(200);
+    const text = await page.evaluate(() => navigator.clipboard.readText());
+    assert.match(text, /TESTING OFFICE, FORM 7B[^]*both at once[^]*has heard the bell[^]*THE PRIZE-GIVING/);
+    assert.doesNotMatch(text, /undefined|NaN/);
+    await shot(page, '90f_report');
+    await page.locator('#report button').last().tap();
+    await sleep(200);
+    assert.equal(await page.locator('#report').count(), 0);
+    await tapCanvas(page, 48, 189);
+    await inState(page, 'START_SCREEN');
+    assert.equal(await page.evaluate(() => JSON.stringify(localStorage)), before, 'he leaves nothing behind');
+    assert.equal(await page.evaluate(() => window.app.loop.onFrame), null);
+    log(`the form is filled in:\n${text.replace(/^/gm, '      ')}`);
+
+    await page.goto(`${site.base}/?check`);
+    await page.waitForFunction(() => window.app?.isLoaded, null, { timeout: 15000 });
+    await page.setViewportSize({ width: 390, height: 844 }); // upright, with the buttons below the picture
+    await page.evaluate(() => document.body.classList.add('rotate-dismissed'));
+    await sleep(300);
+    await tapButton(page, 'btn-touch-start');
+    await inState(page, 'CHECK');
+    await sleep(700);
+    await shot(page, '90g_upright');
+    await tapButton(page, 'btn-touch-start');
+    await until("c.step === 'thumbs'");
+    await shot(page, '90h_upright_thumbs');
+    log('?check leads straight to him, upright as well');
+    await context.close();
+    site.close();
+    fs.rmSync(folder, { recursive: true, force: true });
+}
+
+// --- 10. the booklet ------------------------------------------------------------------
+/** Read on top of the title screen, where the band plays on; and as a page of its own, in the site as it is published. */
+async function festivalBooklet(browser) {
+    console.log('The festival booklet');
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'bierfest-booklet-'));
+    collect(folder);
+    const site = await serve({ root: folder, prefix: '/bierfest-games' });
+    const begin = async (options) => {
+        const context = await browser.newContext({ ...options, serviceWorkers: 'block' }); // a browser that knows no cellar
+        const page = await context.newPage();
+        page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
+        await page.goto(`${site.base}/`);
+        await page.waitForFunction(() => window.app?.isLoaded, null, { timeout: 15000 });
+        await page.evaluate(() => window.app.stateMachine.transitionTo('START_SCREEN'));
+        await sleep(300);
+        return page;
+    };
+    const lies = (page) => page.waitForFunction(() => document.getElementById('booklet')?.className === 'is-here', null, { timeout: 10000 });
+    const put = async (page) => assert.deepEqual([await page.locator('#booklet').count(), await state(page), await song(page)], [0, 'START_SCREEN', 'title_waltz'], 'back at the same table');
+    const readAt = (page) => page.evaluate(() => { const { contentDocument: book } = document.querySelector('#booklet iframe'); return book.scrollingElement.scrollTop; });
+
+    const phone = await begin({ viewport: { width: 852, height: 393 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+    await shot(phone, '95_title_guide');
+    await tapCanvas(phone, 77, 171);
+    await lies(phone);
+    await sleep(700);
+    await shot(phone, '95a_booklet_phone');
+    const book = phone.frameLocator('#booklet iframe');
+    await book.locator('.bar summary').tap();
+    await book.locator('.bar li a', { hasText: 'Table Four' }).tap();
+    await sleep(300);
+    assert.ok(await readAt(phone) > 3000, 'the list of what is where leads there');
+    await book.locator('.bar > a').tap();
+    await put(phone);
+    await phone.route('**/guide/index.html', (route) => route.abort()); // and now without a network
+    await tapCanvas(phone, 77, 171);
+    await phone.waitForFunction(() => /PRINTER/.test(document.querySelector('#booklet p')?.textContent), null, { timeout: 10000 });
+    await sleep(600);
+    await shot(phone, '95b_no_booklet');
+    await phone.locator('#booklet button').tap();
+    await put(phone);
+    await phone.context().close();
+
+    const desk = await begin({ viewport: { width: 1440, height: 900 } });
+    await desk.keyboard.press('KeyG');
+    await lies(desk);
+    const turned = [await readAt(desk)];
+    for (let i = 0; i < 3; i++) {
+        await desk.keyboard.press('ArrowRight');
+        await sleep(100);
+        turned.push(await readAt(desk));
+    }
+    assert.ok(turned.every((at, i) => !i || at > turned[i - 1] + 100), `the arrows turn the pages: ${turned}`);
+    await shot(desk, '95c_booklet_open');
+    for (const muted of [true, false]) {
+        await desk.keyboard.press('KeyM');
+        assert.equal(await desk.evaluate(() => window.app.synth.getMuted()), muted, 'whoever wants to read in peace');
+    }
+    await desk.keyboard.press('Escape');
+    await put(desk);
+    await desk.keyboard.press('ArrowRight', { delay: 50 });
+    await sleep(150);
+    assert.equal(await desk.evaluate(() => window.app.title.choice), 'guide', 'the first sign after SIGN UP');
+    await desk.keyboard.press('Space', { delay: 50 });
+    await lies(desk);
+    await desk.evaluate(() => { // a gamepad: its arrow, and START
+        const pad = { connected: true, axes: [0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false })) };
+        navigator.getGamepads = () => [pad];
+        window.pad = pad;
+    });
+    const press = async (button) => {
+        for (const pressed of [true, false]) { await desk.evaluate(([n, on]) => { window.pad.buttons[n].pressed = on; }, [button, pressed]); await sleep(120); }
+    };
+    await press(15);
+    assert.ok(await readAt(desk) > 300, 'a gamepad turns the pages as well');
+    await press(9);
+    await put(desk);
+    await desk.context().close();
+
+    for (const [width, height] of [[393, 852], [320, 568], [852, 393], [1024, 768], [1440, 900]]) { // a page of its own
+        const page = await browser.newPage({ viewport: { width, height } });
+        const missing = [];
+        page.on('response', (r) => { if (r.status() >= 400) missing.push(r.url()); });
+        await page.goto(`${site.base}/guide/index.html`, { waitUntil: 'networkidle' });
+        const [wide, broken] = await page.evaluate(() => [document.documentElement.scrollWidth, [...document.images].filter((image) => !image.naturalWidth).map((image) => image.src)]);
+        assert.deepEqual([wide, missing, broken], [width, [], []], `at ${width} x ${height} nothing hangs over the edge`);
+        await page.close();
+    }
+    const { page, sheets, tight } = await typeset(browser, site.base);
+    assert.deepEqual([sheets, tight], [24, []], 'every page fits on its sheet of A5');
+    await page.close();
+    log('opened by thumb, key and gamepad, put away again; nothing hangs over an edge, on a phone, a desk and on paper');
+    site.close();
+    fs.rmSync(folder, { recursive: true, force: true });
+}
+
+// --- 11. without a network --------------------------------------------------------------
+/** The cellar (sw.js): filled once, then the server goes home. Later new editions come, one of them on a bad line. */
+async function withoutNetwork(browser) {
+    console.log('Without a network');
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'bierfest-cellar-'));
+    const published = collect(folder).length - 1; // the worker itself stays upstairs
+    const prefix = '/bierfest-games';
+    let site = await serve({ root: folder, prefix });
+    const again = async (how = {}) => { // the server is back, at the same address
+        site.close();
+        site = await serve({ root: folder, prefix, port: site.port, ...how });
+    };
+    const change = (file, edit) => fs.writeFileSync(path.join(folder, file), edit(fs.readFileSync(path.join(folder, file), 'utf8')));
+    const relist = () => { // the same folder, listed anew, as if somebody had published it
+        const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'bierfest-list-'));
+        fs.copyFileSync(path.join(ROOT, 'sw.js'), path.join(folder, 'sw.js'));
+        collect(temp, folder);
+        fs.copyFileSync(path.join(temp, 'sw.js'), path.join(folder, 'sw.js'));
+        fs.rmSync(temp, { recursive: true, force: true });
+    };
+    const context = await browser.newContext({ viewport: { width: 852, height: 393 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+    const page = await context.newPage();
+    page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
+    const cellar = (field) => page.evaluate((f) => window.app.cellar[f], field);
+    const revision = () => page.evaluate(() => window.app.version);
+    const loaded = () => page.waitForFunction(() => window.app?.isLoaded, null, { timeout: 15000 });
+    const full = () => page.waitForFunction(() => window.app?.cellar?.state === 'full', null, { timeout: 60000 });
+    const start = async () => { await page.goto(`${site.base}/`); await loaded(); };
+
+    // the first visit, on a line that breaks off, and with a neighbour at the same address
+    const BAD = /^(guide|data)\//;
+    await again({ instead: (file) => (BAD.test(file) && !/sponsors|music\/[a-z_]+\.json/.test(file) ? '<h1>Welcome to the Hotel Post. Please log in.</h1>' : null) });
+    await page.goto(`${site.base}/index.html`);
+    await loaded();
+    await page.evaluate(async () => { const other = await caches.open('another game'); await other.put('/theirs', new Response('beer')); });
+    await page.waitForFunction(() => window.app.cellar.state === 'open', null, { timeout: 60000 });
+    await sleep(200);
+    await shot(page, '96_not_full');
+    assert.equal(await page.evaluate(async () => { // not one login page has gone down
+        const name = (await caches.keys()).find((one) => one.startsWith('bierfest-games'));
+        const all = await (await caches.open(name)).matchAll();
+        return (await Promise.all(all.filter((one) => /html/.test(one.headers.get('Content-Type'))).map((one) => one.text()))).filter((text) => text.includes('Hotel')).length;
+    }), 0);
+    await again();
+    await start();
+    await full();
+    const resumed = new Set(site.asked.filter((file) => /^(guide|data)\//.test(file)));
+    const once = site.asked.filter((file) => file === 'assets/icons/icon-512.png').length;
+    assert.ok(resumed.size > 60 && once === 0, 'it goes on where it has stopped');
+    assert.deepEqual([await cellar('files')], [published]);
+    await shot(page, '96a_full');
+    log(`${published} files in the cellar, after a login page of some hotel was sent back`);
+
+    // the server goes home
+    site.close();
+    await context.setOffline(true);
+    for (const address of ['/', '/index.html?event=3', '/']) {
+        await page.goto(`${site.base}${address}`);
+        await loaded();
+        assert.equal(await page.evaluate(() => window.app.sponsors.length), 8);
+    }
+    await full();
+    await tapStart(page);
+    await inState(page, 'INTRO');
+    await page.evaluate(() => window.app.stateMachine.transitionTo('START_SCREEN'));
+    await sleep(300);
+    assert.equal(await song(page), 'title_waltz');
+    await tapCanvas(page, 77, 171);
+    await page.waitForFunction(() => document.getElementById('booklet')?.className === 'is-here', null, { timeout: 10000 });
+    assert.deepEqual(await page.evaluate(async () => {
+        const { contentDocument: book } = document.querySelector('#booklet iframe');
+        await book.fonts.ready;
+        return [[...book.images].filter((image) => !image.naturalWidth).length, [...book.fonts].filter(({ status }) => status === 'error').length];
+    }), [0, 0], 'the booklet has all its pictures and letters');
+    await shot(page, '96b_booklet_offline');
+    const alone = await context.newPage();
+    await alone.goto(`${site.base}/guide/`);
+    assert.match(await alone.title(), /Booklet/);
+    await alone.close();
+    log('no server, no network: boot, song, booklet, and every address');
+
+    // a new edition, while nobody has begun yet
+    change('js/core/App.js', (text) => text.replace(/this\.version = "[^"]+"/, 'this.version = "v9.9.8"'));
+    relist();
+    await context.setOffline(false);
+    await again();
+    await page.goto(`${site.base}/`);
+    await page.waitForFunction(() => window.app?.version === 'v9.9.8' && window.app.isLoaded, null, { timeout: 30000 });
+    const fetched = [...new Set(site.asked)].sort();
+    assert.deepEqual(fetched, ['js/core/App.js', 'sw.js'], 'only what has changed is carried down');
+    await full();
+    assert.equal(await state(page), 'BOOT');
+    log('a new edition: only the one changed file, and it is on the table before anybody has begun');
+
+    // and another one, in the middle of the evening
+    change('js/core/App.js', (text) => text.replace('v9.9.8', 'v9.9.9'));
+    relist();
+    await page.goto(`${site.base}/`);
+    await loaded();
+    await page.evaluate(() => window.app.stateMachine.transitionTo('START_SCREEN'));
+    await page.waitForFunction(() => window.app.cellar.fresh, null, { timeout: 30000 });
+    await sleep(500);
+    assert.deepEqual([await revision(), await state(page)], ['v9.9.8', 'START_SCREEN'], 'nobody is thrown out');
+    assert.match(await page.evaluate(() => window.app.title.news.words.map(({ word }) => word).join(' ')), /FRESH BARREL/);
+    await sleep(2500);
+    await shot(page, '96c_fresh_barrel');
+    await start();
+    assert.equal(await revision(), 'v9.9.9', 'the next start is the new one');
+    const shelves = () => page.evaluate(async () => {
+        const names = (await caches.keys()).sort();
+        return [names.length, await Promise.all(names.map(async (name) => (await (await caches.open(name)).keys()).length))];
+    });
+    await sleep(500);
+    assert.deepEqual(await shelves(), [2, [1, published]], 'the old barrels are gone, and what belongs to somebody else is still there');
+    log('another one in the middle of the evening: announced, and there at the next start');
+
+    // the repository itself at this address: no list, no cellar
+    fs.copyFileSync(path.join(ROOT, 'sw.js'), path.join(folder, 'sw.js'));
+    await start();
+    await page.waitForFunction(() => window.app?.cellar?.state === 'none', null, { timeout: 15000 });
+    await sleep(300);
+    assert.deepEqual([await shelves(), await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)], [[1, [1]], 0]);
+    await shot(page, '96d_no_cellar');
+    log('without a list the cellar is cleared: whoever works on the game sees what they have written');
+    await context.close();
+    site.close();
+    fs.rmSync(folder, { recursive: true, force: true });
+}
+
+const published = OFFLINE ? fs.mkdtempSync(path.join(os.tmpdir(), 'bierfest-offline-')) : null;
+if (published) collect(published);
+const server = await serve(published ? { root: published } : {});
 const { base } = server;
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
@@ -1901,6 +2362,9 @@ try {
         await everyScreen(browser, base);
         await fullScreen(browser, base);
         await frontDoor(browser, base);
+        await testingOffice(browser);
+        await festivalBooklet(browser);
+        await withoutNetwork(browser);
     }
     if (wanted('training')) await training(browser, base);
 } catch (error) {
@@ -1908,6 +2372,7 @@ try {
 } finally {
     await browser.close();
     server.close();
+    if (published) fs.rmSync(published, { recursive: true, force: true });
 }
 
 warnings.forEach((w) => console.log(`warning: ${w}`));

@@ -41,6 +41,19 @@ export function playDeal(synth, many = 3, apart = 1 / 12) {
     }
 }
 
+/** Somebody leafs through a thin booklet: page after page, each a little quicker, and then the back of it on the table. */
+export function playLeaves(synth, many = 4) {
+    let now = at(synth, 0.02);
+    if (now === null) return;
+    for (let i = 0; i < many; i++) {
+        synth.playNoise(now, 0.05, 0.16, null, 2400 + (i % 2) * 700, 'bandpass', 1.1);
+        synth.playNoise(now + 0.05, 0.02, 0.24, null, 3600, 'bandpass', 2);
+        now += 0.13 - i * 0.015;
+    }
+    synth.playNoise(now, 0.05, 0.2, null, 900, 'bandpass', 1.2);
+    synth.playTone(175, now, 0.05, 0.18, 0, 'woodblock');
+}
+
 /** A heavy slate comes down on two ropes: they run over the beam, and `lands` seconds later it hangs. */
 export function playHang(synth, lands = 0.35) {
     const now = at(synth, 0);
@@ -61,4 +74,11 @@ export function playChalk(synth, delay = 0, seconds = 0.6) {
         synth.playNoise(now + i * 0.055, 0.03, 0.2 + 0.09 * (i % 3 === 0), null, 2300 + ((i * 7) % 5) * 330, 'bandpass', 4);
     }
     if (strokes > 6) synth.playTone(2637, now + seconds * 0.7, 0.05, 0.035, 0, 'whistle', null, 0, { echo: 0 });
+}
+
+/** The cat of the house has something to say, and she says it only once. */
+export function playMeow(synth, delay = 0) {
+    const now = at(synth, delay);
+    if (now === null) return;
+    [[0, 622, 0.07], [0.06, 740, 0.09], [0.14, 831, 0.12], [0.25, 740, 0.1], [0.34, 587, 0.14]].forEach(([after, freq, length]) => synth.playTone(freq, now + after, length, 0.17, 0, 'erhu', null, 0, { echo: 0.08 }));
 }

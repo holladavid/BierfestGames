@@ -66,6 +66,7 @@ export default class LobbyManager {
         this.isActive = false;
         this.isReadyToStart = false;
         this.wantsTitle = false;
+        this.lastFeast = () => [];  // who is on the photograph in the office: ids of their looks
         this.mode = 'FIGURE'; // 'FIGURE' | 'SPONSOR' | 'NAME' | 'NEXT' | 'DELETE'
         this.timer = 0;
         this.actionLock = 0;
@@ -969,6 +970,7 @@ export default class LobbyManager {
         drawOffice(ctx, {
             time: this.timer,
             headline,
+            lastFeast: this.lastFeast(),
             said: this.remark,
             since: this.timer - this.remarkAt,
             stamped: this.stampedAt === null ? null : this.timer - this.stampedAt,

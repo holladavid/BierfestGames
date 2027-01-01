@@ -47,7 +47,7 @@ const STRETCHES = [
         kinds: ['bale', 'cow', 'goose', 'band', 'puddle'], less: { props: [0, 1, 3, 7], kinds: 3 } },
     { id: 'power', station: 'lukas', wide: 96, stop: 14, props: [['engine', 146], ['birch', 30], ['tractors', 88], ['table', 60], ['hearts', 84], ['harvester', 150], ['loo', 50], ['table', 60]],
         kinds: ['hose', 'tractor', 'rope', 'tray', 'drunks'], less: { props: [0, 2, 3, 6, 7], kinds: 3 } },
-    { id: 'dawn', station: 'carousel', wide: 176, props: [['birch', 30], ['van', 198], ['table', 60], ['cows', 96], ['photos', 108], ['van', 198], ['birch', 30]],
+    { id: 'dawn', station: 'carousel', wide: 176, props: [['birch', 30], ['van', 198], ['table', 60], ['cows', 96], ['photos', 108], ['van', 198], ['stop', 30]],
         kinds: ['sleeper', 'grandpa', 'goose', 'sleeper', 'crate', 'cow'], less: { props: [1, 2, 3, 6], kinds: 3 } }
 ];
 

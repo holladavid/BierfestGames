@@ -35,10 +35,10 @@ const CAT = [
     '.................kk..kk.', '................kookkok.', '......kkkkkkkkkkkoooook.', '....kkooOooOooOookkokkok',
     '...koooOooOooOooooopooko', '..koooooOooOooOoookwwwk.', '..kooooooooooooookkkkk..', '...kkkkkkkkkkkkkk.......'
 ];
-const CAT_COLOURS = { k: '#000000', o: rgb([7, 4, 1]), O: rgb([5, 2, 0]), p: rgb([7, 4, 4]), w: rgb([7, 7, 6]) };
+export const CAT_COLOURS = { k: '#000000', o: rgb([7, 4, 1]), O: rgb([5, 2, 0]), p: rgb([7, 4, 4]), w: rgb([7, 7, 6]) };
 
 /** She belongs to nobody and sleeps wherever it is warm. The tail hangs over the frame. */
-function drawCat(ctx, x, y, time) {
+export function drawCat(ctx, x, y, time) {
     stamp(ctx, CAT, x, y - CAT.length, CAT_COLOURS);
     if (Math.floor(time * 0.8) % 2) box(ctx, CAT_COLOURS.o, x + 6, y - 7, 8, 1); // she breathes
     const swing = Math.sin(time * 1.6) * 2.4;
@@ -51,11 +51,11 @@ function drawCat(ctx, x, y, time) {
 }
 
 /** Slate, chalk dust, and what always lies on the ledge below. */
-export function drawSlate(ctx, time) {
+export function drawSlate(ctx, time, { cat = true } = {}) {
     const { x, y, w, h } = SLATE;
     board(ctx, x, y, w, h);
     chalkDust(ctx, x, y, w, h);
-    drawCat(ctx, 243, y - 3, time);
+    if (cat) drawCat(ctx, 243, y - 3, time);
     // the ledge: chalk, and a sponge on a string
     box(ctx, '#000000', 60, y + h + 2, 200, 4);
     box(ctx, [5, 3, 1], 61, y + h + 3, 198, 2);

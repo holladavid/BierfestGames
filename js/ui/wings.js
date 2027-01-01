@@ -6,12 +6,12 @@
 import { rgb } from '../render/palette.js';
 import { drawText } from '../render/PixelFont.js';
 import { painted } from '../render/painted.js';
-import { halo } from '../render/raster.js';
 import { STAGE, view } from '../render/view.js';
 import { box as fill } from '../render/woodwork.js';
 import { drawMiniFlag } from '../shared/Flags.js';
 import { drawFrontFigure } from '../shared/athlete/front.js';
 import { drawAura } from '../shared/athlete/quirks.js';
+import { drawLantern } from './lantern.js';
 
 /**
  * The middle of a piece `width` pixels wide in the left and the right wing, or none if it does not
@@ -138,9 +138,8 @@ export function drawBestAndLast(ctx, { best, last, time }) {
         caption(ctx, left.x, 'TOP MUG', rgb([7, 6, 1]));
     }
     if (last) {
-        const glow = Math.sin(time * 3) > -0.4;
         drawFrontFigure(ctx, last, right.x - 3, GROUND, { mood: 'asleep', time });
-        drawLantern(ctx, right.x + 18, GROUND - 40 + Math.round(Math.sin(time * 1.7)), glow);
+        drawLantern(ctx, right.x + 18, GROUND - 45 + Math.round(Math.sin(time * 1.7)), time);
         caption(ctx, right.x, 'RED LANTERN', rgb([7, 6, 5]));
     }
 }
@@ -168,20 +167,4 @@ function drawCrate(ctx, x) {
     box([6, 1, 0], -20, -8, 40, 8);
     box([7, 3, 1], -20, -8, 40, 1);
     box([3, 0, 0], -7, -5, 14, 3); // the handle
-}
-
-const redness = painted(29, 29, (ctx) => halo(ctx, 14, 14, [[14, [3, 0, 0], 4], [10, [5, 1, 0], 2]]));
-
-function drawLantern(ctx, x, y, glow) {
-    const box = (colour, dx, dy, w, h) => {
-        ctx.fillStyle = colour;
-        ctx.fillRect(x + dx, y + dy, w, h);
-    };
-    if (glow) ctx.drawImage(redness(), x - 14, y - 5);
-    box(rgb([5, 5, 5]), -1, -5, 2, 5);
-    box('#000000', -5, 0, 10, 18);
-    box(rgb([4, 4, 4]), -4, 1, 8, 2);
-    box(rgb(glow ? [7, 1, 0] : [4, 0, 0]), -4, 4, 8, 10);
-    box(rgb(glow ? [7, 5, 2] : [6, 1, 0]), -1, 6, 3, 6);
-    box(rgb([4, 4, 4]), -4, 15, 8, 2);
 }

@@ -1,0 +1,66 @@
+{
+  "id": "morgenstimmung",
+  "title": "Morgenstimmung",
+  "tempo_bpm": 84,
+  "meter": "6/8",
+  "swing": 0,
+  "loop": false,
+  "loop_start_beat": 0,
+  "total_beats": 12,
+  "gain": 1,
+  "chorus_start_beat": 0,
+  "ym": {"bass":"tri","fills":false,"hats":false,"pad":false,"echo":0.3},
+  "sections": [{"name":"CHORUS","startBeat":0}],
+  "ym2149_channels": {
+    "channel_A": {
+      "instrument": "flute",
+      "volume": 0.22,
+      "track": [
+        { "note": "A5", "duration": 0.5 }, { "note": "F#5", "duration": 0.5 }, { "note": "E5", "duration": 0.5 }, { "note": "D5", "duration": 0.5 }, { "note": "E5", "duration": 0.5 }, { "note": "F#5", "duration": 0.5 },
+        { "note": "A5", "duration": 0.5 }, { "note": "F#5", "duration": 0.5 }, { "note": "E5", "duration": 0.5 }, { "note": "D5", "duration": 0.5 }, { "note": "E5", "duration": 0.25 }, { "note": "F#5", "duration": 0.25 }, { "note": "E5", "duration": 0.25 }, { "note": "F#5", "duration": 0.25 },
+        { "note": "A5", "duration": 0.5 }, { "note": "F#5", "duration": 0.5 }, { "note": "A5", "duration": 0.5 }, { "note": "B5", "duration": 0.5 }, { "note": "F#5", "duration": 0.5 }, { "note": "B5", "duration": 0.5 },
+        { "note": "A5", "duration": 0.5 }, { "note": "F#5", "duration": 0.5 }, { "note": "E5", "duration": 0.5 }, { "note": "REST", "duration": 1.5 }
+      ]
+    },
+    "channel_B": {
+      "instrument": "bass",
+      "volume": 0.2,
+      "track": [
+        { "note": "REST", "duration": 3 },
+        { "note": "REST", "duration": 3 },
+        { "note": "REST", "duration": 3 },
+        { "note": "REST", "duration": 3 }
+      ]
+    },
+    "channel_C": {
+      "instrument": "horn",
+      "volume": 0.075,
+      "track": [
+        { "note": "REST", "duration": 3 },
+        { "note": "REST", "duration": 3 },
+        { "note": "REST", "duration": 3 },
+        { "note": "REST", "duration": 3 }
+      ]
+    },
+    "channel_D": {
+      "instrument": "horn",
+      "volume": 0.1,
+      "track": [
+        { "note": "REST", "duration": 3 },
+        { "note": "REST", "duration": 1.5 }, { "note": "D4", "inst": "horn", "duration": 1.5 },
+        { "note": "D4", "inst": "horn", "duration": 1.5 }, { "note": "G4", "inst": "horn", "duration": 1.5 },
+        { "note": "F#4", "inst": "horn", "duration": 1.5 }, { "note": "REST", "duration": 1.5 }
+      ]
+    },
+    "noise_drums": {
+      "instrument": "shaker",
+      "volume": 0.13,
+      "track": [
+        { "note": "REST", "duration": 3 },
+        { "note": "REST", "duration": 3 },
+        { "note": "REST", "duration": 3 },
+        { "note": "REST", "duration": 3 }
+      ]
+    }
+  }
+}

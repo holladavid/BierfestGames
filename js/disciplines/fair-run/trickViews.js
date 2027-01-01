@@ -7,7 +7,7 @@ import { SIDE, drawCowFront, drawCowSide } from '../../shared/tent/cow.js';
 import { drawTheHen } from '../../shared/tent/tableLife.js';
 import { billow, heart, note, sparks } from '../../shared/trickArt.js';
 import { DOES } from './Runner.js';
-import { drawFolk } from './folk.js';
+import { drawFolk } from '../../shared/fair/folk.js';
 import { MISS_MILK } from './sights.js';
 import { GROUND, lettering, line } from './stalls.js';
 import { prepareHeaven } from './stations/heavenView.js';

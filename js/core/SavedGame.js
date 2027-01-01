@@ -40,13 +40,13 @@ export default class SavedGame {
 
     /** `stage`: what comes next when somebody carries on. */
     save(tournament, stage) {
-        const { players, events, event, turns, waiting, history, results, pending, eventIndex, index, judged, juries, ropeExplained } = tournament;
+        const { players, events, event, turns, waiting, history, results, pending, eventIndex, index, judged, juries, ropeExplained, encore } = tournament;
         const note = {
             version: VERSION, at: this.now(), stage,
             players: players.map(light), events: idsOf(events),
             turns: turns.map(idsOf), waiting: idsOf(waiting),
             history: Array.from(history, (each) => (each ?? []).map(light)), results: results.map(light), pending: pending?.map(light) ?? null,
-            eventIndex, index, judged, juries, ropeExplained,
+            eventIndex, index, judged, juries, ropeExplained, encore,
             memory: event?.memory?.take() ?? null
         };
         try {
@@ -118,7 +118,7 @@ export default class SavedGame {
             players, events, turns, history, pending,
             waiting: note.waiting.map(find),
             results: over ? history.at(-1) : resultsOf(note.results),
-            eventIndex: note.eventIndex, index: note.index, judged: note.judged ?? 0, juries: note.juries ?? 0, ropeExplained: Boolean(note.ropeExplained)
+            eventIndex: note.eventIndex, index: note.index, judged: note.judged ?? 0, juries: note.juries ?? 0, ropeExplained: Boolean(note.ropeExplained), encore: Boolean(note.encore)
         };
         return { stage, at, state, memory };
     }

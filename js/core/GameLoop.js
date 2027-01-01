@@ -10,7 +10,8 @@ export default class GameLoop {
         this.update = updateCallback;
         this.render = renderCallback;
         this.onError = errorCallback;
-        
+        this.onFrame = null; // (ms since the last picture, ms of work on this one) => void: for the testing office
+
         this.lastTime = 0;
         this.isRunning = false;
         this.requestId = null;
@@ -37,8 +38,10 @@ export default class GameLoop {
         this.requestId = requestAnimationFrame((time) => this.loop(time));
 
         // Calculate delta time in seconds
-        const deltaTime = Math.min((currentTime - this.lastTime) / 1000, LONGEST);
+        const interval = currentTime - this.lastTime;
+        const deltaTime = Math.min(interval / 1000, LONGEST);
         this.lastTime = currentTime;
+        const began = this.onFrame ? performance.now() : 0;
 
         // Game State Update & Render Cycle
         try {
@@ -48,5 +51,6 @@ export default class GameLoop {
             if (this.onError) this.onError(error);
             else console.error(error);
         }
+        this.onFrame?.(interval, performance.now() - began);
     }
 }

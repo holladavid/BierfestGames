@@ -1,4 +1,4 @@
-# Bierfest Games — UI/UX & Multi-Device Control Guidelines (`v0.9.0`)
+# Bierfest Games — UI/UX & Multi-Device Control Guidelines (`v1.0.0`)
 
 This document defines the binding UI/UX and input design standards for *Bierfest Games* across **Desktop (Keyboard + Mouse)**, **Mobile (Portrait & Landscape Touch)**, and **Gamepad**. Every existing screen and every future discipline must follow these rules so the game stays effortless to pick up — true to the *Epyx Summer Games* spirit of **"Easy to Learn, Hard to Master"**.
 
@@ -77,7 +77,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
   | Jukebox | Loudspeakers that move with treble, middle and bass | `ui/wings.js` |
   | Events, judging | Tables, guests, more of the first row, hearts and pretzels | `shared/tent/Festzelt.js`, `firstRow.js`, `hangings.js` |
   | Tables | The best on a beer crate, the last with the red lantern | `ui/wings.js` |
-  | Ceremony | The fairground in the morning: swing carousel, a beer tent, more lights and onlookers | `ui/fairground.js`, `ui/ceremonyStage.js` |
+  | Prize-giving | The fairground in the morning: swing carousel, a beer tent, more lights, one of the fire brigade beside his barrow, and the country youth at both ends of the first row | `ui/fairground.js`, `ui/ceremonyStage.js`, `ui/prizegiving/` |
 * Turning the phone or resizing the window takes effect at once.
 * Nobody and nothing in the wings may be cut in two by the edge: `neighbours()` in `Festzelt.js` seats only as many guests as fit whole, and `placesFor(width)` in `ui/wings.js` gives a place only to what fits.
 * On a monitor the barrels stay near the stage, because there they are signals and not buttons.
@@ -96,6 +96,11 @@ All physical input devices map onto four virtual actions with edge detection (`i
 * One line on the boot screen points to the button. It never opens anything by itself.
 * Installed (`manifest.webmanifest`) the game starts in the full screen and in landscape on Android. iPhones ignore both and open it without browser bars.
 
+### F. Without a Network (`js/core/Cellar.js`)
+
+* The boot screen has one line for it: `THE CELLAR`, then `...`, `FILLING 42%`, `FULL. NO NETWORK NEEDED` or `NOT FULL YET`. It is information, not a question: nobody has to wait for it. Where a browser has no service workers there is no line.
+* A new version never interrupts anybody. On the boot screen the page opens again by itself, before the first tap; later the loudspeaker on the title screen says that it will be there at the next start.
+
 ---
 
 ## 4. Screen-by-Screen Control & Label Matrix
@@ -105,11 +110,12 @@ All physical input devices map onto four virtual actions with edge detection (`i
 | State / Sub-State | `canvasMode` | Button `A` | Button `START` | Button `B` | Direct Canvas Click / Tap |
 | :--- | :---: | :---: | :---: | :---: | :--- |
 | **`BOOT` (loading)** | `'start'` | `...` *(dim)* | `LOADING` *(dim)* | `...` *(dim)* | None |
-| **`BOOT` (ready)** | `'start'` | *(hidden)* | **`START`** | *(hidden)* | Anywhere advances to Intro |
+| **`BOOT` (ready)** | `'start'` | *(hidden)* | **`START`** | *(hidden)* | Anywhere advances to Intro; the small print at the lower right leads to the testing office |
+| **`CHECK` (testing office)** | `'start'`; `'two'` for the thumbs, `'split'` for the ear | `NOT NOW` / `TITLE`; `A`; `NOTHING` | `GO AHEAD` / `REPORT` | *(hidden)* / `AGAIN`; `B`; `HEARD IT` | Only its signs; while he looks at a scene only `STOP` |
 | **`INTRO` (entrance)** | `'split'` | `SKIP` | **`TAP KEG`** | `SKIP` | Anywhere jumps to keg tap |
 | **`INTRO` (`TAP_CHALLENGE`)** | `'split'` | **`SWING`** | **`HIT!`** | **`SWING`** | Anywhere swings mallet |
 | **`INTRO` (`FOUNTAIN`/`FINALE`)** | `'start'` | *(hidden)* | **`ENTER`** | *(hidden)* | Anywhere enters Start Screen |
-| **`START_SCREEN`** | `'start'` | **`PLAY`** | **`START`** | **`PLAY`** | The three small signs open the training, the Jukebox and the intro once more, anywhere else enters Lobby |
+| **`START_SCREEN`** | `'start'` | **`PLAY`** | **`START`** | **`PLAY`** | The four small signs open the festival booklet (on top of the title screen, `BookletReader.js`), the training, the Jukebox and the intro once more, anywhere else enters Lobby |
 | **`TRAINING`** | `'split'` | **`◀`** | **`TRAIN!`** | **`▶`** | A beer mat picks the event; the arrows beside the name, the head and the friend change them; a tap on the figure does the same; `TRAIN!`, `< TITLE`. Taps elsewhere are ignored. On a keyboard up and down choose the line |
 | **`JUKEBOX`** | `'split'` | **`PREV`** | **`+0.8 BAC`** | **`NEXT`** | Track card, SFX pads, `BAC`, `EXIT` |
 | **`LOBBY` (`FIGURE`)** | `'split'` | **`<`** | **`PICK`** | **`>`** | Tap a figure, tap it again (or the big one) to take it |
@@ -123,7 +129,7 @@ All physical input devices map onto four virtual actions with edge detection (`i
 | **`PLAYING` (`COUNTDOWN`, count-in after pause)** | `'split'` | `WAIT` *(dim)* | *(hidden)* | `WAIT` *(dim)* | Ignored |
 | **`PLAYING` (active *Chug Siphon*)** | `'split'` | **`A`** | *(hidden)* | **`B`** | Left half = `A`, right half = `B` |
 | **`PLAYING` (active *Mass Lift*)** | `'split'` | **`LIFT`** (hold) | *(hidden)* | **`BREATHE`** / `WAIT` *(dim)* | Left half held = lift, right half = breathe |
-| **`PLAYING` (rules card of a duel)** | `'two'` | **`READY?`** | *(hidden)* | **`READY?`** | Each player taps their half; it starts when both have |
+| **`PLAYING` (rules card of a duel)** | `'two'` | **`READY?`** | *(hidden)* | **`READY?`** | Each player taps their half; it starts when both have. Against the house there is one player, `'start'`, and any tap will do |
 | **`PLAYING` (`WARMUP` of a duel, both rituals at once)** | `'start'` | *(hidden)* | **`SKIP`** | *(hidden)* | Anywhere goes on to the table |
 | **`PLAYING` (active *Finger Pull*)** | `'two'` | **`PULL`** (hold) / `WAIT` *(dim)* | *(hidden)* | **`PULL`** (hold) / `WAIT` *(dim)* | Each player holds down their half; both at once are not `START`. The barrel turns gold while a jerk is possible (`JERK!`, or `AGAIN!` if the button has to come up first); the accordion below it is the breath. On a computer each has a half of the keyboard |
 | **`PLAYING` (active *Table Four*)** | `'split'` | `WAIT` *(dim)*, **`LEFT`**, **`DRINK`** (hold) | *(hidden)*, **`SKIP`** during a ritual | `WAIT` *(dim)*, **`RIGHT`** | Left half = the left mat, right half = the right one, then the left half held = drink, both halves at once with Mr Tanaka. A golden bubble is the signal, a white one never is. Afterwards a golden barrel means that thumb, and says what it should do; `STOP!` wants it off (**`LET GO`**). The barrels hang lower than elsewhere, or they would hide the first and the last guest |
@@ -133,8 +139,12 @@ All physical input devices map onto four virtual actions with edge detection (`i
 | **`PLAYING` (in training, after a go)** | `'start'` | **`AGAIN`** | **`AGAIN`** | **`ENOUGH`** | Anywhere = again, `ENOUGH` in the picture = back to the training screen. While the finish still plays a tap opens the card, and the card ignores taps for its first 0.7 s |
 | **`JUDGES_SCORING` (two or more players, cards going up)** | `'many'` | **`CHEER`** | *(hidden)* | **`BOO`** | Left half = pull for the contestant, right half = against; after a duel each half is for one of the two and carries the name. Every finger counts. `Space` shows all scores at once |
 | **`JUDGES_SCORING` (alone, or the total is up)** | `'start'` | *(hidden)* | **`REVEAL` / `NEXT`** | *(hidden)* | Fast-forwards reveal / continues |
-| **`SUMMARY`** | `'start'` | **`REMATCH`** | **`PODIUM`** (with several events also `TOTALS` / `NEXT`) | **`SIGN-UP`** | `REMATCH` / `SIGN-UP` buttons in the picture; anywhere else continues |
-| **`PODIUM`** | `'start'` | **`REMATCH`** | **`SIGN-UP`** | *(hidden)* | `REMATCH` button in the picture; anywhere else returns to the sign-up desk |
+| **`SUMMARY`** | `'start'` | **`REMATCH`** | **`PRIZE-GIVING`** (with several events also `TOTALS` / `NEXT`) | **`SIGN-UP`** | `REMATCH` / `SIGN-UP` buttons in the picture; anywhere else continues |
+| **`PODIUM`** (until the last dance; after a rematch until the flag is up) | `'many'` | **`CLAP`** | **`SHORTER`** | **`CLAP`** | Every tap is applause, but for the silence before gold (and while Resi speaks or Toni sleeps): there it earns a `PSSST!`. Only `SHORTER, PLEASE` goes on, first to the point of the picture (all certificates on one sheet; the name of the winner; their wish; the flag at the top; the flash), then to the next one |
+| **`PODIUM`** (the flag) | `'many'` | **`PULL`** | **`SHORTER`** | **`PULL`** | Every tap is a pair of hands on the rope. Six in one round are as much as anybody can do, and without any it takes a few seconds longer |
+| **`PODIUM`** (the last dance) | `'start'` | **`REMATCH`** | **`SIGN-UP`** | **`SLATE`** | The four signs and the easel, for a moment after they have appeared not even those; anywhere else wishes the two of them well. The fourth sign, `PHOTO`, is `Up` on a keyboard or a gamepad. After a rematch there are three signs on the podium, and anywhere else is still applause |
+| **`PODIUM`** (the photograph) | `'start'` | **`BACK`** | **`TAKE IT`** | **`BACK`** | `TAKE IT HOME` / `BACK` in the picture; anywhere else takes it away again. Sharing has to begin right in the tap, or no browser allows it (`prizegiving/takeHome.js`) |
+| **`PODIUM`** (the final slate) | `'start'` | **`REMATCH`** | **`BACK`** | **`SIGN-UP`** | `REMATCH` / `SIGN-UP` buttons in the picture; anywhere else takes the slate away again |
 | **Menu / Question open** | `'start'` | **`<`** | **`OK`** | **`>`** | Tap a choice; taps elsewhere are ignored |
 
 ### Pause, Skip, Abort, Rematch
