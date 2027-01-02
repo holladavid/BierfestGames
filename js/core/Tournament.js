@@ -63,9 +63,12 @@ export default class Tournament {
         this.restart();
     }
 
+    /** Is it the children's day (shared/kids/day.js)? Then nobody has brought a bottle. */
+    get kids() { return this.events.some(({ kids }) => kids); }
+
     /** All events from the start, with the same players as drunk as they are, and full bottles. */
     restart() {
-        this.players.forEach((player) => { player.drinks = PORTIONS; });
+        this.players.forEach((player) => { player.drinks = this.kids ? 0 : PORTIONS; });
         this.history = [];
         this.eventIndex = 0;
         this.startEvent();

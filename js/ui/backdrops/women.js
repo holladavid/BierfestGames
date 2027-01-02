@@ -1,8 +1,12 @@
 /** Where the women of the picker come from. What stands there is in their story (stories.js). */
+import { occasion } from '../../render/occasion.js';
 import Scene, { P } from './Scene.js';
 
 const MUG = ['www..', 'wwwAA', 'yyF.A', 'yyF.A', 'yyFAA', 'AAA..'];
 const EMPTY = ['.....', 'AAAAA', 'A.A.A', 'A.A.A', 'A.AAA', 'AAA..'];
+
+/** What is in the mugs, and what runs out of the barrel: on the children's day something red. */
+const drink = () => (occasion.kids ? P.r : P.y);
 
 /** Vroni after closing time. Dieter is on her list for the last round. */
 function taproom(phase) {
@@ -10,7 +14,7 @@ function taproom(phase) {
     s.dither(0, 0, 84, 86, [2, 1, 1], true);
     for (let row = 0; row < 3; row++) {
         const y = 4 + row * 11;
-        for (let i = 0; i < 12; i++) if (row < 2 || i < 4 || i > 8) s.stamp((i * 5 + row * 3) % 4 ? EMPTY : MUG, 2 + i * 7, y, P);
+        for (let i = 0; i < 12; i++) if (row < 2 || i < 4 || i > 8) s.stamp((i * 5 + row * 3) % 4 ? EMPTY : MUG, 2 + i * 7, y, { ...P, y: drink() });
         s.rect(0, y + 6, row < 2 ? 84 : 29, 2, P.t).rect(0, y + 8, row < 2 ? 84 : 29, 1, P.D);
         if (row === 2) s.rect(64, y + 6, 20, 2, P.t).rect(64, y + 8, 20, 1, P.D);
     }
@@ -19,10 +23,10 @@ function taproom(phase) {
     s.rect(0, 86, 84, 17, P.t).rect(0, 85, 84, 2, P.F).rect(0, 102, 84, 1, P.D);
     for (let x = 9; x < 84; x += 11) s.rect(x, 88, 1, 14, P.D);
     s.ellipse(10, 95, 9, 8, P.k).ellipse(10, 95, 8, 7, P.F).ellipse(10, 95, 5, 5, P.t); // a barrel that drips
-    s.rect(9, 97, 3, 3, P.y).rect(10, 100, 1, 2, P.y);
+    s.rect(9, 97, 3, 3, P.y).rect(10, 100, 1, 2, drink());
     for (let y = 103; y < 118; y += 5) for (let x = (y % 2) * 6; x < 84; x += 12) s.rect(x, y, 6, 5, P.a);
     for (let y = 103; y < 118; y += 5) for (let x = 6 - (y % 2) * 6; x < 84; x += 12) s.rect(x, y, 6, 5, P.e);
-    s.rect(9, 102 + phase * 4, 2, 2, P.y).ellipse(10, 116, 5, 1, P.y);
+    s.rect(9, 102 + phase * 4, 2, 2, drink()).ellipse(10, 116, 5, 1, drink());
     s.stamp([ // Dieter, where he fell asleep
         '.....GGGGGG......', '....GGGGGGGG.....', '....rrrrrrrr.....', '.kGGGGGGGGGGGGk..', '..kFFFFFFFFFFk...', '..kfkkffffkkfk...', '.kfffffrrffffFk..', '.kFFFFFrrFFFFFk..', 'kFFFFFFFFFFFFFFk.', 'kFFFFFkkkkFFFFFk.', 'kFFFFFFFFFFFFFFk.', '.kFFFFFFFFFFFFk..', '..kkkkkkkkkkkk...'
     ], 66, 98, P);
@@ -87,7 +91,7 @@ function garden(phase) {
     });
     s.stamp([ // what they get
         '...kkkkkk...', '..kwwwwwwk..', '.kwwwwwwwwk.', '.kyyyyyyyykk', 'kkywyyyyoyk.', 'k.kywyyyyoyk', '.kkywyyyyoyk', '..kyyyyyyoyk', '..kkkkkkkkkk'
-    ], 70, 104, P);
+    ], 70, 104, { ...P, y: drink() });
     return s;
 }
 

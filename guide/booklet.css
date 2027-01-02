@@ -210,6 +210,12 @@ span.pencil { display: inline-block; font-size: 1.45rem; line-height: 0.8; }
 .bus figcaption { margin-top: 0.4em; }
 .imprint { font-size: 0.85em; font-style: italic; line-height: 1.35; }
 
+/* For whoever has to be home by eight: cut out with the scissors with the round tips */
+.kids { display: grid; grid-template-columns: 9rem 1fr; gap: 1rem; align-items: center; margin-top: 1.2rem; padding: 0.7rem; border: 2px dashed #db0092; }
+.kids img { width: 100%; border: 2px solid #000; }
+.kids p { font-size: 0.95em; line-height: 1.3; }
+.kids p > b:first-child { display: block; font: 700 1.5em/1 var(--display); color: #db0092; }
+
 /* Whoever has paid for the printing. A village paper has no empty corners */
 .ad { clear: both; display: grid; grid-template-columns: 4.6rem 1fr; gap: 1rem; align-items: center; padding: 0.7rem 1rem; border: 2px solid var(--blue); outline: 1px solid var(--blue); outline-offset: 3px; }
 .page > .ad { margin: 1.6rem 4px 4px; }
@@ -266,6 +272,9 @@ span.pencil { display: inline-block; font-size: 1.45rem; line-height: 0.8; }
     .back > .ad { position: static; margin: 4mm 1mm 1mm; }
     .ad { grid-template-columns: 17mm 1fr; gap: 4mm; padding: 2mm 4mm; border-width: 0.35mm; }
     .ad p { font-size: 10.6pt; }
+    .kids { grid-template-columns: 31mm 1fr; gap: 3.5mm; margin-top: 3mm; padding: 2mm; border-width: 0.35mm; }
+    .kids img { border-width: 0.35mm; }
+    .kids p { font-size: 10.2pt; line-height: 1.22; }
     .strip, .trick { grid-template-columns: 1fr 1fr; }
     .page > .half { float: right; width: 46%; margin: 1mm 0 2mm 4mm; }
     #run .story { font-size: 10.8pt; }

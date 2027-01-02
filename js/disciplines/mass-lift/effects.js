@@ -1,5 +1,6 @@
 import { rgb } from '../../render/palette.js';
 import { drawText } from '../../render/PixelFont.js';
+import { poured } from '../../render/occasion.js';
 import { angel, bubble, clink, halo, heart, ironLiver, nightcap, note, padlock, snoreBubble, sparks } from '../../shared/trickArt.js';
 import { GROUND, X } from './scene.js';
 
@@ -52,7 +53,7 @@ function slurp(ctx, run, age) {
         bubble(ctx, 'SLUUURP!', mouth.x - 60, mouth.y - 44 - (Math.floor(age * 12) % 2), 52, rgb([2, 6, 7]));
         for (let i = 0; i < 3; i++) { // gulps on their way
             const t = ((age - 0.4) * 2.4 + i / 3) % 1;
-            put(ctx, [7, 5, 0], mouth.x - 8 - t * (mouth.x - X - 6), mouth.y - 9 - Math.sin(t * Math.PI) * 7 + t * 12, 3, 3);
+            put(ctx, poured([7, 5, 0]), mouth.x - 8 - t * (mouth.x - X - 6), mouth.y - 9 - Math.sin(t * Math.PI) * 7 + t * 12, 3, 3);
         }
     }
 }

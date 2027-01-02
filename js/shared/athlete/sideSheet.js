@@ -11,7 +11,8 @@ export const S = {
     SKIN: 8, SKIN_SHADE: 9, HAIR: 10, HAIR_SHADE: 11, TOP: 12, TOP_SHADE: 13,
     LEGWEAR: 14, LEGWEAR_SHADE: 15, STRAP: 16, HAT: 17, HAT_SHADE: 18,
     APRON: 19, APRON_SHADE: 20, ACCENT: 21, SOCKS: 22, LIPS: 23, LEAF: 24,
-    X1: 25, X2: 26, X3: 27, X4: 28 // different for each figure, see sideQuirks.js
+    X1: 25, X2: 26, X3: 27, X4: 28, X5: 29, // different for each figure, see sideQuirks.js
+    DRINK: 30, DRINK_DEEP: 31 // what is in a mug: not the same every day (sheet.js)
 };
 
 export function paletteFor(look) {
@@ -19,12 +20,13 @@ export function paletteFor(look) {
     const legwear = look.legwear || none;
     const hat = look.hatColor || none;
     const apron = look.apron || none;
+    const own = (look.side ?? SIDE_QUIRKS[look.id])?.colours ?? [];
     return [
         null, [0, 0, 0], [7, 7, 7], [5, 5, 5], [7, 6, 1], [7, 3, 0], [4, 2, 0], [2, 1, 0],
         look.skin.base, look.skin.shade, look.hair[0], look.hair[1], look.top[0], look.top[1],
         legwear[0], legwear[1], look.strap || none[0], hat[0], hat[1],
         apron[0], apron[1], look.accent, look.socks, [6, 0, 1], [0, 4, 1],
-        ...((look.side ?? SIDE_QUIRKS[look.id])?.colours ?? [])
+        ...Array.from({ length: 5 }, (_, i) => own[i] ?? null), [7, 6, 1], [7, 3, 0]
     ];
 }
 
@@ -348,8 +350,8 @@ export function mallet(b, hx, hy, angle, handle) {
 
 export function mug(b, cx, cy, foam) {
     [[-4, 2], [-5, 3], [-5, 4], [-4, 5]].forEach(([dx, dy]) => px(b, cx + dx, cy + dy, S.GREY));
-    fillRect(b, cx - 3, cy, 6, 8, S.BEER);
-    fillRect(b, cx + 1, cy + 1, 1, 5, S.AMBER);
+    fillRect(b, cx - 3, cy, 6, 8, S.DRINK);
+    fillRect(b, cx + 1, cy + 1, 1, 5, S.DRINK_DEEP);
     fillRect(b, cx - 2, cy + 1, 1, 5, S.WHITE);
     fillRect(b, cx - 3, cy + 7, 6, 1, S.GREY);
     fillRect(b, cx - 3, cy - 2 - foam, 6, 3, S.WHITE);
@@ -409,8 +411,8 @@ const TAGS = [
 /** Five full mugs in one armful, the way it is done: three below, two on top. */
 const armful = (x, y) => (b) => [[0, 7], [5, 7], [10, 7], [2, 0], [7, 0]].forEach(([dx, dy]) => {
     fillRect(b, x + dx, y + dy, 5, 7, S.OUTLINE);
-    fillRect(b, x + dx, y + dy + 1, 4, 5, S.BEER);
-    fillRect(b, x + dx + 3, y + dy + 2, 1, 4, S.AMBER);
+    fillRect(b, x + dx, y + dy + 1, 4, 5, S.DRINK);
+    fillRect(b, x + dx + 3, y + dy + 2, 1, 4, S.DRINK_DEEP);
     fillRect(b, x + dx, y + dy, 4, 2, S.WHITE);
 });
 

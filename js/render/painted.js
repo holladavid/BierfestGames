@@ -1,16 +1,19 @@
+import { occasion } from './occasion.js';
 import { view } from './view.js';
 
 /**
  * For everything made of many pixels that never changes: painted at the first use, copied from
- * then on.
+ * then on, as long as it is the same kind of day (occasion.js).
  *
  *   const wall = painted(320, 200, (ctx) => { ... });
  *   ctx.drawImage(wall(), 0, 0);
  */
 export function painted(width, height, paint) {
     let canvas = null;
+    let kids = false;
     return () => {
-        if (!canvas) {
+        if (!canvas || kids !== occasion.kids) {
+            kids = occasion.kids;
             canvas = document.createElement('canvas');
             canvas.width = width;
             canvas.height = height;
@@ -31,9 +34,11 @@ export function painted(width, height, paint) {
 export function paintedWide(height, paint) {
     let canvas = null;
     let wing = 0;
+    let kids = false;
     return (target, y = 0) => {
-        if (!canvas || wing !== view.wing) {
+        if (!canvas || wing !== view.wing || kids !== occasion.kids) {
             wing = view.wing;
+            kids = occasion.kids;
             canvas = document.createElement('canvas');
             canvas.width = view.width;
             canvas.height = height;

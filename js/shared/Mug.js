@@ -1,4 +1,5 @@
 import { rgb } from '../render/palette.js';
+import { poured } from '../render/occasion.js';
 
 /**
  * A full Masskrug, 16 x 18 from its top left corner, foam and handle sticking out.
@@ -18,11 +19,11 @@ export function drawMug(ctx, x, y, mirrorHandle = false) {
     ctx.fillRect(mirrorHandle ? hx : hx + 1, y + 11, 3, 2);
 
     // Beer body + amber shade + glass glint
-    ctx.fillStyle = rgb([7, 6, 1]);
+    ctx.fillStyle = rgb(poured([7, 6, 1]));
     ctx.fillRect(x, y + 2, 16, 14);
-    ctx.fillStyle = rgb([6, 4, 0]);
+    ctx.fillStyle = rgb(poured([6, 4, 0]));
     ctx.fillRect(x + 12, y + 2, 4, 14);
-    ctx.fillStyle = rgb([7, 7, 5]);
+    ctx.fillStyle = rgb(poured([7, 7, 5]));
     ctx.fillRect(x + 2, y + 4, 2, 10);
     // Bottom rim
     ctx.fillStyle = rgb([5, 5, 5]);

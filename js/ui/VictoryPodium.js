@@ -25,6 +25,7 @@ import { playCall, playHats, playHoch, playPat, playRoll, playShush, playTusch, 
 import { drawVillage, placeInRow } from './prizegiving/villagers.js';
 import { drawText } from '../render/PixelFont.js';
 import { view } from '../render/view.js';
+import { isKidsDay } from '../shared/kids/day.js';
 
 const HEART = { x: 5, y: 3 }; // the winner's hand during the anthem, from the middle of the shoulders
 const FLAG = { from: 96, to: 31 }; // where it starts behind the band, and where it ends
@@ -325,7 +326,7 @@ export default class VictoryPodium {
     }
 
     /** How it is going to sound. */
-    get anthem() { return `${this.getBacLabel(this.winnerBac)} ${this.winnerBac.toFixed(1)}‰`; }
+    get anthem() { return isKidsDay() ? 'CHAMPION OF THE DAY!' : `${this.getBacLabel(this.winnerBac)} ${this.winnerBac.toFixed(1)}‰`; }
 
     getBacLabel(bac) {
         if (bac >= 2.0) return 'WASTED ANTHEM!';

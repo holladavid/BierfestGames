@@ -53,6 +53,7 @@ Dieses Dokument hält fest, was das Spiel **urig, kauzig und sonderbar** macht, 
 7.  **Eigene Getränke sind verboten, und jeder hat welche dabei.** Der Wirt weiß es, denn er sieht die Schatten. Dosen sind noch verbotener.
 8.  **Trainiert wird am selben Tag, aber vormittags.** Das Zelt macht um zehn auf. Vorher zählt kein Weltrekord, weil ihn niemand gesehen hat, und im Krug ist Wasser.
 9.  **Das Dorf hat keinen Namen.** Einen Namen hat nur der Gegner: das Unterdorf (*Lower Village*).
+10. **Am Kindertag ist es dasselbe Dorf mit denselben Leuten, nur nüchtern.** Frau Huber hat überall Himbeerkracherl einschenken lassen, auch bei der Jury und der Kapelle. Die Kinder haben damit kein Problem, die Großen schon. Es wird nichts erklärt und niemand belehrt: Der Witz ist, dass sich alle zusammenreißen müssen. Trinken, Rausch, Küsse und Anbandeln kommen nicht vor, Fürze, Gebisse und das Klo bleiben.
 
 ---
 
@@ -178,6 +179,7 @@ Ein laufender Witz wird **weitergedreht, nicht wiederholt**: Jede neue Stelle er
 | **Die Tuba** | Hat immer recht, ist bewohnt | Wer darin wohnt, bleibt offen. Man sieht nur die Augen, und wenn es tröpfelt, einen Schirm. An Tisch vier grüßt sie das Trinkhorn von Giorgi. Sie hält es für einen Kollegen. Wenn die Kapelle heimgeht, bleibt sie sitzen, denn da wohnt ja jemand. Irgendwann geht auch dort das Licht aus. |
 | **Wo man es sonst noch kann** | Die Geranien vom Wirt (*Do not touch*, sie wachsen davon), die Tuba, der Kühler vom Bulldog (er kocht sowieso), das Feuer der Feuerwehr (*0 fires since 3 PM*) | Man sieht nur den Hut oder die Frisur, bei Männern wie bei Frauen. Nichts geht kaputt, alles hat etwas davon. |
 | **Der Mähdrescher** | Laut Durchsage hat jemand den Mähdrescher im Biergarten geparkt, in der Hecke. Beim Volksfestlauf sieht man ihn: Der Motor läuft noch | Niemand holt ihn heraus. |
+| **Das Himbeerkracherl** | Steht am Kindertag in jedem Krug und hat trotzdem einen Schaum. Der Wirt: *Pop for all! Dieter is crying.* Der Dieter trinkt es, und es schmeckt ihm | Es ist rot, und es ist Schaum darauf. Niemand fragt, wie das geht. |
 | **Gleich wieder da** | Wer am Volksfest eine Bude zusperrt, hängt einen Zettel hin: *Back in 5 min.* | Der Zettel hängt, bis die Station gebaut ist; zur Zeit hängt keiner. |
 | **Die Gans** | Kommt einem beim Volksfestlauf entgegen und wohnt am Misthaufen. Wer dort Strafrunden dreht, dreht sie mit ihr | Sie hat Vorfahrt, und am Ende ist sie zufrieden. |
 | **Miss Milk** | Drei im Finale, alle verwandt. Sie stehen auf einem Siegertreppchen, Gold in der Mitte, und muhen, wenn man vorbeiläuft. Die in der Mitte ist verliebt und lässt für Flori und Zenzi das Finale sausen (*Back soon*) | Jede steht auf ihrem Platz, mit allen vier Beinen. |

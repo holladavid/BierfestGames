@@ -1,6 +1,7 @@
 import { drawn } from '../../render/phases.js';
 import { spun } from '../../render/spun.js';
 import { box } from '../../render/woodwork.js';
+import { poured } from '../../render/occasion.js';
 import { drawFrontFigure } from '../../shared/athlete/front.js';
 import { mug } from '../../shared/trickArt.js';
 import { drawSeated } from './pullers.js';
@@ -124,13 +125,13 @@ export function drawMugs(ctx, age, dir, jolt = 0) {
         const py = TABLE.top - 6 - Math.sin(t * Math.PI) * 22 + t * t * (FLOOR - TABLE.top);
         if (t < 1) spun(ctx, { x: px, y: py, angle: dir * t * 5, size: [30, 30], pivot: [15, 15] }, (sheet) => mug(sheet, 9, 10));
         else { // what is left of it
-            box(ctx, [6, 3, 0], goal - 10, FLOOR - 1, 21, 2);
-            box(ctx, [7, 6, 1], goal - 8, FLOOR - 1, 17, 1);
+            box(ctx, poured([6, 3, 0]), goal - 10, FLOOR - 1, 21, 2);
+            box(ctx, poured([7, 6, 1]), goal - 8, FLOOR - 1, 17, 1);
             for (const [dx, w, h] of [[-6, 3, 4], [-1, 4, 3], [5, 3, 5]]) {
                 box(ctx, '#000000', goal + dx - 1, FLOOR - h - 1, w + 2, h + 2);
                 box(ctx, [5, 6, 7], goal + dx, FLOOR - h, w, h);
             }
         }
-        if (t < 0.7) for (let k = 0; k < 4; k++) box(ctx, k % 2 ? [7, 6, 1] : '#FFFFFF', Math.round(px - dir * (4 + k * 5)), Math.round(py - 3 + k * k), 2, 2);
+        if (t < 0.7) for (let k = 0; k < 4; k++) box(ctx, k % 2 ? poured([7, 6, 1]) : '#FFFFFF', Math.round(px - dir * (4 + k * 5)), Math.round(py - 3 + k * k), 2, 2);
     });
 }

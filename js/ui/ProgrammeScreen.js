@@ -4,6 +4,7 @@ import { HEADER, box, chalkDust, chalkLine, drawShelf, drawSign, drawWall, piece
 import { KINDS } from '../core/Programme.js';
 import { getLook } from '../shared/athlete/looks.js';
 import { board } from '../shared/Hud.js';
+import { setKidsDay } from '../shared/kids/day.js';
 import { drawCaller } from '../shared/inn/callers.js';
 import { drawFlyUpClose } from '../shared/inn/fly.js';
 import { drawMat, drawPrint } from '../shared/inn/paper.js';
@@ -17,7 +18,7 @@ import { drawTeam } from './wings.js';
 
 const LOCK = 0.4;               // s: the tap that has opened this shall not start anything
 const SLATE = { x: 12, y: 55, w: 296, h: 114 };
-const SIGN = { x: 17, y: 60, w: 92, h: 20, step: 97 };
+export const SIGNS = [[17, 71], [92, 71], [167, 71], [242, 60]].map(([x, w]) => ({ x, y: 60, w, h: 20 })); // as wide as what is on them
 const MAT = { x: 17, y: 88, w: 36, h: 47, step: 42 };
 const ROPES = [129, 305];
 const BACK = { x: 8, y: 181, w: 84, h: 16 };
@@ -38,14 +39,16 @@ const WAY = 0.7;
 const SITS = 0.45;
 const DOOR = [326, 34];         // where she comes in
 
-export const NAMES = { short: 'SHORT FEAST', whole: 'WHOLE FEAST', own: 'YOUR CHOICE' };
+export const NAMES = { short: 'SHORT FEAST', whole: 'WHOLE FEAST', own: 'YOUR CHOICE', kids: 'KIDS\' DAY' };
 /** What the innkeeper says to it, a line at a time. */
 export const SAYS = {
     short: ['THE FLY DECIDES. SHE IS HONEST.', 'A QUICK ONE? THEY ALL SAY THAT.', 'THE FLY HAS NEVER BEEN BRIBED.'],
     whole: ['ALL OF IT? WAKE THE DOCTOR!', 'I WILL ORDER A SECOND CART.', 'TELL YOUR WIFE. OR DO NOT.'],
     own: ['FUSSY EATERS, ARE WE?', 'WHAT WILL IT BE, THEN?', 'AS YOU LIKE. IT IS YOUR HEAD.'],
+    kids: ['POP FOR ALL! DIETER IS CRYING.', 'WELL. IT IS RED, AND IT FIZZES.', 'THE LITTLE ONES WIN ANYWAY.'],
     again: ['SHE HATES BEING ASKED TWICE.', 'NOW SHE IS OFFENDED.', 'ASK HER NICELY.'],
-    nothing: ['NOTHING? THEN I AM CLOSING.']
+    nothing: ['NOTHING? THEN I AM CLOSING.'],
+    less: ['BEDTIME COMES EARLY TODAY?', 'AS YOU LIKE. MORE POP FOR ME.']
 };
 
 const flip = (time, pace) => Math.floor(time * pace) % 2;
@@ -83,7 +86,7 @@ function drawMugs(ctx, players, time) {
 }
 
 /**
- * After the sign-up: the innkeeper hangs up the slate with what there is today. Three signs, and below them
+ * After the sign-up: the innkeeper hangs up the slate with what there is today. Four signs, and below them
  * a beer mat for every event that is played; the others are only drawn in chalk. For the short feast a
  * fly decides, by sitting down. core/Programme.js knows what has been chosen.
  */
@@ -100,6 +103,7 @@ export default class ProgrammeScreen {
     enter(players) {
         this.players = players;
         this.programme.open();
+        setKidsDay(this.programme.kind === 'kids');
         this.choice = null;
         this.lock = LOCK;
         this.time = 0;
@@ -109,7 +113,7 @@ export default class ProgrammeScreen {
         this.sat = 0;           // how many of her mats are on the slate
         this.put = {};          // when a mat has been put down, by event
         this.lines = Math.floor(Math.random() * 3);
-        this.say('short', FALL);
+        this.say(this.programme.kind, FALL);
         playHang(this.synth, BLINDS + FALLS.indexOf(-4) / 12);
         this.play();
     }
@@ -138,6 +142,8 @@ export default class ProgrammeScreen {
 
     /** Can she be asked again? */
     get asks() { return this.programme.kind === 'short'; }
+    /** Is it up to them what is on the slate? */
+    get chooses() { return ['own', 'kids'].includes(this.programme.kind); }
     get rows() { return this.programme.kind === 'whole' ? ['kind'] : ['kind', 'more', 'go']; }
 
     choose(kind) {
@@ -146,6 +152,8 @@ export default class ProgrammeScreen {
         this.sitDown();
         const before = new Set(programme.events);
         programme.choose(kind);
+        setKidsDay(kind === 'kids'); // from now on everybody in here minds their language
+        this.cursor = Math.max(0, Math.min(this.cursor, programme.disciplines.length - 1));
         this.synth?.playSelectSFX();
         playDeal(this.synth, this.mark(before));
         this.say(kind);
@@ -164,7 +172,8 @@ export default class ProgrammeScreen {
         this.cursor = index;
         if (programme.has(discipline)) playStamp(this.synth);
         else this.synth?.playSelectSFX();
-        if (was !== 'own') this.say('own');
+        if (was === 'kids') this.say(programme.events.length ? 'less' : 'nothing');
+        else if (was !== 'own') this.say('own');
     }
 
     /** Whatever was not there before is being put down just now, one after the other: how many that are. */
@@ -224,7 +233,7 @@ export default class ProgrammeScreen {
     step(delta) {
         const { programme } = this;
         const wrap = (value, length) => (value + delta + length) % length;
-        if (this.row === 'more' && programme.kind === 'own') {
+        if (this.row === 'more' && this.chooses) {
             this.cursor = wrap(this.cursor, programme.disciplines.length);
             this.synth?.playSelectSFX();
         } else this.choose(KINDS[wrap(KINDS.indexOf(programme.kind), KINDS.length)]);
@@ -263,7 +272,7 @@ export default class ProgrammeScreen {
 
     handleCanvasTap(vx, vy) {
         if (this.lock > 0) return true;
-        const sign = KINDS.findIndex((_, i) => hits({ ...SIGN, x: SIGN.x + i * SIGN.step }, vx, vy));
+        const sign = SIGNS.findIndex((place) => hits(place, vx, vy, 1));
         const mat = this.programme.disciplines.findIndex((_, i) => hits(this.matAt(i), vx, vy));
         if (hits(BACK, vx, vy, 4)) this.finish('back');
         else if (hits(GO, vx, vy, 4)) this.finish('go');
@@ -311,7 +320,7 @@ export default class ProgrammeScreen {
         board(ctx, x, y, w, h);
         chalkDust(ctx, x, y, w, h);
         KINDS.forEach((kind, i) => {
-            drawSign(ctx, { ...SIGN, x: SIGN.x + i * SIGN.step }, NAMES[kind], { hot: kind === programme.kind, font: 'bold 8px monospace', base: 13 });
+            drawSign(ctx, SIGNS[i], NAMES[kind], { hot: kind === programme.kind, font: 'bold 8px monospace', base: 13 });
         });
         programme.disciplines.forEach((discipline, i) => this.drawEvent(ctx, discipline, i));
         chalkLine(ctx, x + 6, MAT.y + MAT.h + 4, w - 12, [3, 3, 3]);
@@ -340,7 +349,7 @@ export default class ProgrammeScreen {
         const { x, y, w, h } = place;
         const since = time - (this.put[discipline.id] ?? -9);
         const lies = this.lies(discipline) && since >= 0;
-        const marked = programme.kind === 'own' && row === 'more' && i === this.cursor;
+        const marked = this.chooses && row === 'more' && i === this.cursor;
         const top = y - (lies && since < DEAL ? 3 : 0);
         const { icon } = coachOf(discipline);
         if (lies) drawMat(ctx, x, top, w, h, marked ? 'hot' : 'plain');
@@ -363,8 +372,9 @@ export default class ProgrammeScreen {
         const { events, kind } = programme;
         if (this.asks && this.sat < programme.drawn.length) return ['...', 'WHERE THE FLY SITS DOWN, WE PLAY.'];
         const line = !events.length ? 'NOTHING AT ALL' : `${events.length} ${events.length === 1 ? 'EVENT' : 'EVENTS'}, ABOUT ${programme.minutes(this.players.length)} MINUTES`;
-        if (kind === 'own' && isMobile()) return [line, events.length ? 'TAP A MAT TO TAKE IT AWAY, OR TO PUT IT BACK.' : 'TAP WHAT YOU WANT TO PLAY.'];
-        if (kind === 'own') return [line, row === 'more' ? 'SPACE: PUT IT DOWN, OR AWAY. ARROW DOWN: ENOUGH.' : 'ARROW DOWN: TO THE MATS. OR CLICK ON THEM.'];
+        if (this.chooses && row === 'kind' && kind === 'kids') return [line, 'RASPBERRY POP IN EVERY MUG. MRS. HUBER HAS SAID SO.'];
+        if (this.chooses && isMobile()) return [line, events.length ? 'TAP A MAT TO TAKE IT AWAY, OR TO PUT IT BACK.' : 'TAP WHAT YOU WANT TO PLAY.'];
+        if (this.chooses) return [line, row === 'more' ? 'SPACE: PUT IT DOWN, OR AWAY. ARROW DOWN: ENOUGH.' : 'ARROW DOWN: TO THE MATS. OR CLICK ON THEM.'];
         return [line, kind === 'whole' ? 'EVERYTHING THERE IS. THE LAST ONE COUNTS DOUBLE.' : 'TWO FROM THE FLY, AND THE FINALE. IT COUNTS DOUBLE.'];
     }
 

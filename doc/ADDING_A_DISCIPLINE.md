@@ -450,3 +450,17 @@ export const COACH = {
 
 Every tip has to be **true**: first what to do, then the joke. Two in each list, so that he does not repeat himself.
 `tests/training.test.mjs` measures the lines and plays every event through.
+
+## 13. On the children's day
+
+Some events can be played by children as well: `js/disciplines/kids.js` has a list of them, each made from the
+description of the grown-ups' event with a record of its own. Put yours in if nobody has to drink anything in it. An
+event in which the drinking is the game stays out.
+
+*   `promille` is 0 there, whatever your description says, and `context.kids` is true, if something has to be different.
+*   **The colour of a drink** goes through `poured()` (`render/occasion.js`), whether children are ever going to see it or
+    not. Beer comes out as beer, and as raspberry on their day.
+*   **What is said** needs nothing: `drawText()` asks the dictionary of `shared/kids/words.js`. Only whoever wraps a line
+    or says it letter by letter has to ask first, with `spoken(text)`.
+*   `tests/kids.test.mjs` reads every line in the village. If it does not like one of yours, write another one for the
+    children into `words.js`.

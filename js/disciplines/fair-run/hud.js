@@ -14,7 +14,7 @@ const MAP = { from: 66, to: 262, y: BARRIER + 8 };
 
 /** What the stations are, five by five pixels each and in chalk. */
 const ICONS = {
-    wheat: ['#####', '.###.', '.###.', '..#..', '.###.'], cans: ['..#..', '.###.', '.....', '##.##', '##.##'], sausages: ['....#', '...##', '..##.', '.##..', '##...'],
+    wheat: ['#####', '.###.', '.###.', '..#..', '.###.'], candy: ['.###.', '#####', '.###.', '..#..', '..#..'], cans: ['..#..', '.###.', '.....', '##.##', '##.##'], sausages: ['....#', '...##', '..##.', '.##..', '##...'],
     lukas: ['..#..', '.###.', '..#..', '..#..', '#####'], carousel: ['..#..', '#####', '#.#.#', '#.#.#', '..#..']
 };
 
@@ -59,9 +59,12 @@ export function drawMap(ctx, run) {
     box(ctx, '#FFFFFF', me, MAP.y - 2, 1, 3);
 }
 
-/** The same at a station: what each of the two buttons is good for just now. */
+/** The queue before the first stall, whatever it sells. */
+const lineUp = (rules) => (rules.held ? ['DIETER!', '...'] : [rules.stunned > 0 ? 'SORRY!' : rules.guest.does === 'looks' ? 'WAIT!' : 'PUSH IN', '...']);
+/** What each of the two buttons is good for just now, at every station. */
 const AT = {
-    wheat: (rules) => (rules.held && rules.phase === 'QUEUE' ? ['DIETER!', '...'] : rules.phase === 'QUEUE' ? [rules.stunned > 0 ? 'SORRY!' : rules.guest.does === 'looks' ? 'WAIT!' : 'PUSH IN', '...']
+    candy: (rules) => (rules.phase === 'QUEUE' ? lineUp(rules) : [rules.ends !== null ? 'MMMH!' : rules.eats ? 'BITE BITE!' : rules.stunned > 0 ? 'ONLY AIR!' : rules.near ? 'NOW!' : 'WAIT...', '...']),
+    wheat: (rules) => (rules.phase === 'QUEUE' ? lineUp(rules)
         : [rules.ends !== null ? 'AAAH!' : rules.stunned > 0 ? 'ACHOO!' : rules.tilt - rules.need > ROOM * 0.86 ? 'LET GO!' : rules.gushes ? 'GLUG GLUG!' : 'HOLD=TIP', '...']),
     cans: ({ balls, ends }) => [ends === null ? 'THROW' : '...', `${balls} ${balls === 1 ? 'BALL' : 'BALLS'}`],
     sausages: ({ kind, hot, busy, turbo }) => (kind && turbo ? ['SCHLURP!', '...'] : kind ? [busy ? 'OUCH!' : hot ? 'TOO HOT' : 'BITE', 'BLOW'] : ['SHORT', 'LONG']),
@@ -94,6 +97,7 @@ export function wordsFor(run) {
 function litAt({ id, rules }) {
     if (rules.ends > 0 || (rules.held && rules.phase === 'QUEUE') || rules.iron || rules.asleep || (rules.turbo && rules.kind)) return false;
     if (id === 'loo') return rules.phase === 'SPRINT' ? Math.floor(rules.age * 10) % 2 === 0 : rules.phase === 'SPOT' && rules.guard.does === 'away' && !rules.stunned;
+    if (id === 'candy') return rules.phase === 'QUEUE' ? rules.guest.does === 'away' && !rules.stunned : rules.eats ? Math.floor(rules.age * 10) % 2 === 0 : rules.near;
     if (id === 'wheat') return rules.phase === 'QUEUE' ? rules.guest.does === 'away' && !rules.stunned : rules.tilt - rules.need < ROOM * (GOLD + 1) / 2;
     if (id === 'sausages') return !rules.kind || (!rules.hot && !rules.busy && !rules.chewing);
     if (id === 'carousel') return !rules.spits && rules.tower >= 0 && Math.abs(TOWERS[rules.tower] * BAR - rules.age) < LOOK.good;
@@ -104,6 +108,7 @@ function litAt({ id, rules }) {
 /** Now or never: a word for each barrel, or null. */
 export function callsFor(station) {
     if (station?.id === 'lukas') return [station.rules.now ? 'NOW!' : null, null];
+    if (station?.id === 'candy') return [station.rules.now ? 'NOW!' : null, null];
     if (station?.id === 'sausages') return [station.rules.prompt ? 'BITE!' : null, null];
     if (station?.id !== 'carousel' || station.rules.asleep || station.rules.spits > 0) return [null, null];
     const { tower, age, gulped, surge } = station.rules;

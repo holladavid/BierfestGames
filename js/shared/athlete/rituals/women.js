@@ -1,3 +1,4 @@
+import { occasion } from '../../../render/occasion.js';
 import { rgb } from '../../../render/palette.js';
 import { drawText } from '../../../render/PixelFont.js';
 import { playSnore } from '../../trickSounds.js';
@@ -325,15 +326,15 @@ const traudl = {
             const [x, y] = [t < 1.7 ? mouth.x - 1 : mouth.x - 2, hand.y - 6];
             const at = t < 0.35 || t > 2.4 ? hand.x : x;
             const low = t > 1.7 && t < 2.4 ? 3 : 0;
-            box(ctx, rgb([4, 2, 0]), at - 4, y - 15 + low, 9, 12);
-            rect(ctx, rgb([6, 4, 1]), at - 3, y - 14 + low, 2, 10);
+            box(ctx, rgb(occasion.kids ? [5, 0, 2] : [4, 2, 0]), at - 4, y - 15 + low, 9, 12); // or is it raspberry syrup
+            rect(ctx, rgb(occasion.kids ? [7, 4, 5] : [6, 4, 1]), at - 3, y - 14 + low, 2, 10);
             box(ctx, WHITE, at - 1, y - 3 + low, 3, 3);
             rect(ctx, WHITE, at - 3, y - 12 + low, 7, 6);
-            rect(ctx, RED, at, y - 12 + low, 1, 5);
-            rect(ctx, RED, at - 2, y - 10 + low, 5, 1);
+            if (occasion.kids) for (const [dx, dy, w] of [[-2, -11, 2], [1, -11, 2], [-2, -10, 5], [-1, -9, 3], [0, -8, 1]]) rect(ctx, RED, at + dx, y + dy + low, w, 1);
+            else for (const [dx, dy, w, h] of [[0, -12, 1, 5], [-2, -10, 5, 1]]) rect(ctx, RED, at + dx, y + dy + low, w, h);
         }
         DROPS.forEach((from, i) => {
-            if (t > from && t < from + 0.16) rect(ctx, rgb([6, 3, 0]), mouth.x - 1, Math.round(hand.y - 5 + span(t, from, from + 0.16) * (mouth.y - hand.y + 6)), 2, 3);
+            if (t > from && t < from + 0.16) rect(ctx, rgb(occasion.kids ? [6, 0, 2] : [6, 3, 0]), mouth.x - 1, Math.round(hand.y - 5 + span(t, from, from + 0.16) * (mouth.y - hand.y + 6)), 2, 3);
             if (t > from && t < from + 0.42) say(ctx, `${['ONE', 'TWO', 'THREE'][i]}...`, { y: 85, small: true });
         });
         if (t > 1.75 && t < 2.45) say(ctx, '...FIFTY.', { y: 84 });

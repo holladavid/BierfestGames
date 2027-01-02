@@ -51,6 +51,15 @@ const STRETCHES = [
         kinds: ['sleeper', 'grandpa', 'goose', 'sleeper', 'crate', 'cow'], less: { props: [1, 2, 3, 6], kinds: 3 } }
 ];
 
+/** On the children's day: a shorter way, nobody who sways, and the first stall has candy floss. */
+const FOR_CHILDREN = [
+    { id: 'tent', station: 'candy', wide: 70, stop: 10, props: [['hearts', 84], ['table', 60], ['photos', 108], ['loo', 50], ['kiddy', 100]], kinds: ['puddle', 'hen', 'crate'] },
+    { id: 'lane', station: 'cans', wide: 118, props: [['lottery', 142], ['fish', 80], ['fortune', 74], ['birch', 30], ['loo', 50]], kinds: ['leash', 'floss', 'tray'] },
+    { id: 'cows', station: 'sausages', wide: 118, props: [['dung', 92], ['show', 172], ['cows', 96], ['loo', 50]], kinds: ['bale', 'cow', 'goose'] },
+    { id: 'power', station: 'lukas', wide: 96, stop: 14, props: [['engine', 146], ['tractors', 88], ['almonds', 66], ['loo', 50], ['table', 60]], kinds: ['hose', 'tractor', 'rope'] },
+    { id: 'dawn', station: 'carousel', wide: 176, props: [['van', 198], ['birch', 30], ['cows', 96], ['van', 198]], kinds: ['sleeper', 'grandpa', 'goose'] }
+];
+
 const FIRST = 84;               // px from the start to the first thing beside the way: until there it is the arch
 const CLEAR = 150;              // px without anything in the way after the start and after a station
 const APART = 50;               // px between two of them, if they have to make room
@@ -72,9 +81,9 @@ const mod = (a, b) => ((a % b) + b) % b;
  *   length    where the finish line is
  */
 class Course {
-    constructor(short) {
+    constructor(short, stretches = STRETCHES) {
         this.short = short;
-        this.stretches = STRETCHES.map((one) => (short ? { ...one, props: one.less.props.map((i) => one.props[i]), kinds: one.kinds.slice(0, one.less.kinds) } : one));
+        this.stretches = stretches.map((one) => (one.less && short ? { ...one, props: one.less.props.map((i) => one.props[i]), kinds: one.kinds.slice(0, one.less.kinds) } : one));
         this.props = [];
         this.stations = [];
         let x = FIRST;
@@ -96,6 +105,8 @@ class Course {
     }
 
     station(id) { return this.stations.find((one) => one.id === id); }
+    /** The first one, where there is a queue. */
+    get queue() { return this.stations[0]; }
 
     /** What there is for whoever cannot wait any longer: always what comes next. */
     placeNear(x) { return (this.signs.find(({ to }) => to > x) ?? this.signs.at(-1)).place; }
@@ -153,6 +164,7 @@ class Course {
 }
 export const LONG = new Course(false);
 export const SHORT = new Course(true);
+export const KIDS = new Course(true, FOR_CHILDREN);
 /** From so many players on it is the short one: by then the first of them has been asleep for a while. */
 export const MANY = 5;
 export const metres = (px) => Math.max(0, Math.round(px / PER_METRE));

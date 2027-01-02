@@ -21,6 +21,7 @@ import TugOfWar from '../shared/tug/TugOfWar.js';
 import { drawText, textWidth } from '../render/PixelFont.js';
 import Particles from '../shared/Particles.js';
 import { playClink, playFart, playSmooch, playYodel } from '../shared/trickSounds.js';
+import { spoken } from '../render/occasion.js';
 
 // What the judges' desk shows and plays when a trick reaches one of them (perks.js, `judge`)
 const TRICK_SOUNDS = { regular: playClink, charmer: playSmooch, fart: playFart, yodel: playYodel };
@@ -180,7 +181,7 @@ export default class ScoringScreen {
             judge.since = null;
             judge.level = levelOf(judge.score);
             judge.variant = Math.floor(Math.random() * VARIANTS);
-            judge.comment = judge.said ?? lineFor(judge.id, judge.level, Math.random(), discipline?.judgeLines);
+            judge.comment = spoken(judge.said ?? lineFor(judge.id, judge.level, Math.random(), discipline?.judgeLines));
             thinkingCues(judge.id, judge.variant).filter(({ at }) => at < this.cardsAt[seat])
                 .forEach((cue) => this.cues.push({ ...cue, thinking: true }));
         });

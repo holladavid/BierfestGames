@@ -67,7 +67,7 @@ function reasons(tournament, results) {
     const crowd = people.length > 1;
     const found = [];
     const add = (id, who, lines) => { if (who) found.push({ id, who: who.id, lines }); };
-    const at = (who, id) => who.turns.find(({ event }) => event.id === id)?.result;
+    const at = (who, id) => who.turns.find(({ event }) => (event.like ?? event.id) === id)?.result;
     const mistakes = (who) => sum(who.turns.map(({ result }) => result.mistakes ?? 0));
 
     for (const [id, { from, lines }] of Object.entries(MISTAKES)) add(id, top(people, (who) => at(who, id)?.mistakes ?? NaN, from), lines);
@@ -81,9 +81,9 @@ function reasons(tournament, results) {
         if (turns.length > 2 && !mistakes(who)) add('clean', who, ['DID NOTHING WRONG', 'ALL EVENING.', 'SUSPICIOUS.']);
         if (people.length > 2 && wins.length && turns.some((turn) => turn.place === turn.of - 1 && turn.of > 2)) add('tour', who, ['FIRST ONCE, LAST ONCE.', 'HAS SEEN THE WHOLE', 'VILLAGE ON THE WAY.']);
         if (people.length > 2 && turns.length > 2 && turns.every((turn) => turn.place === place)) add('clock', who, [`ALWAYS ${ordinal(place)}.`, 'THE CHURCH CLOCK', 'IS LESS RELIABLE.']);
-        const quiet = turns.filter(({ event, result }) => NOTES_TRICKS.includes(event.id) && result.perk && !SILENT.includes(result.perk));
+        const quiet = turns.filter(({ event, result }) => NOTES_TRICKS.includes(event.like ?? event.id) && result.perk && !SILENT.includes(result.perk));
         if (quiet.length && quiet.every(({ result }) => !Object.keys(result.tricks ?? {}).length)) add('trick', who, ['HAD A TRICK.', 'FORGOT TO MENTION IT.']);
-        if (player.drinks === 0) add('cork', who, ['BROUGHT A BOTTLE.', 'TOOK HOME THE CORK.']);
+        if (player.drinks === 0 && !tournament.kids) add('cork', who, ['BROUGHT A BOTTLE.', 'TOOK HOME THE CORK.']);
         if (several && player.drinks === PORTIONS) add('bottle', who, ['BROUGHT A BOTTLE.', 'TOOK IT HOME AGAIN.', 'NOBODY KNOWS WHY.']);
     }
     if (!crowd) return found;

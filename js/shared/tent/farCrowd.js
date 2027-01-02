@@ -4,6 +4,7 @@
  */
 import { rgb } from '../../render/palette.js';
 import { MAX_WING, STAGE, view } from '../../render/view.js';
+import { pouredSet } from '../../render/occasion.js';
 import { stamp } from './pixelMaps.js';
 import { swayOffset } from './sway.js';
 
@@ -67,7 +68,7 @@ export function drawFarCrowd(ctx, { doing, time, beat = null, up = 0, bottom = 9
         const hop = still ? 0 : Math.round(Math.abs(Math.sin(time * (wild ? 8 : 2.4) + phase)) * (wild ? 3 : 1));
         const left = x - 3 + (beat === null ? 0 : swayOffset(beat, 2, y % 2 ? Math.PI : 0)); // every other bench the other way
         const top = y - hop - up;
-        if (mug && cheers) stamp(ctx, RAISED, left + 9, top - 3, colours);
+        if (mug && cheers) stamp(ctx, RAISED, left + 9, top - 3, pouredSet(colours, 'y'));
         stamp(ctx, rows, left, top - 2, colours);
         if (claps && clap) stamp(ctx, clap, left + 1, top + 1, colours);
     }

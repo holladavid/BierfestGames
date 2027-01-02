@@ -3,6 +3,7 @@ import { rgb } from '../../render/palette.js';
 import { drawText } from '../../render/PixelFont.js';
 import { drawn } from '../../render/phases.js';
 import { box } from '../../render/woodwork.js';
+import { occasion, poured } from '../../render/occasion.js';
 import { drawFrontFigure } from '../../shared/athlete/front.js';
 import { DIETER_LOOK } from '../../shared/athlete/looks.js';
 import { GREENS, angel, billow, bubble, clink, heart, ironLiver, mug, nightcap, note, padlock, snoreBubble, sparks } from '../../shared/trickArt.js';
@@ -125,15 +126,20 @@ export function drawBetween(ctx, run) {
 
 // --- In front of everybody -----------------------------------------------------------------------
 
-/** A schnapps. The glass is empty before anybody has seen it. */
+/** A schnapps, or for the children something else that burns. The glass is empty before anybody has seen it. */
 function schnapps(ctx, run, side, age, at) {
     const { drink, down, fire } = BEATS;
     const { x, y } = at.mouth;
-    if (age < down && at.hand) {
+    if (age < down && at.hand && occasion.kids) { // a chili, and it was called sweet
+        const [gx, gy] = [at.hand.x - 2, at.hand.y - 9];
+        const left = age < drink ? 9 : 3;
+        for (const [grow, colour] of [[1, '#000000'], [0, [7, 1, 0]]]) for (let i = 0; i < left; i++) box(ctx, colour, gx + (i > 6 ? 1 : 0) - grow, gy + 8 - i - grow, (i < 2 ? 2 : 3) + grow * 2, 1 + grow * 2);
+        box(ctx, [1, 5, 1], gx, gy + 8, 3, 3);
+    } else if (age < down && at.hand) {
         const [gx, gy] = [at.hand.x - 2, at.hand.y - 8];
         box(ctx, '#000000', gx - 1, gy - 1, 7, 9);
         box(ctx, [6, 7, 7], gx, gy, 5, 7);
-        if (age < drink) box(ctx, [7, 5, 1], gx + 1, gy + 2, 3, 4);
+        if (age < drink) box(ctx, poured([7, 5, 1]), gx + 1, gy + 2, 3, 4);
     }
     if (age >= down && age < fire) { // and out it comes again
         const t = part(age, down, fire);

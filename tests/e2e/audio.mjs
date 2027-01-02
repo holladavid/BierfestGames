@@ -301,6 +301,7 @@ async function measure([files, fading]) {
         'run: a station, faster': (s) => race.playSplit(s, true),
         'run: a station, slower': (s) => race.playSplit(s, false),
         ...Object.fromEntries(Object.entries(stops).filter(([name]) => !['playTrickle', 'playComes', 'playScold', 'playRelief'].includes(name)).map(([name, play]) => [`stop ${name.slice(4).toLowerCase()}`, (s) => play(s)])),
+        'stop tuft, golden': (s) => stops.playTuft(s, 6, true),
         ...Object.fromEntries(['geraniums', 'tuba', 'bulldog', 'drum'].flatMap((place) => [['Trickle', 3], ['Comes'], ['Scold'], ['Relief']].map(([name, n]) => [`${place} ${name.toLowerCase()}`, (s) => stops[`play${name}`](s, place, n)]))),
         // the prize-giving
         ...Object.fromEntries(['Birds', 'Crow', 'Keg', 'Cloths', 'Hands', 'Hats', 'Name', 'Tusch', 'Call', 'Whip', 'Pat', 'Shush', 'Lantern', 'Hoch'].map((name) => [`prizes ${name.toLowerCase()}`, (s) => prizes[`play${name}`](s)])),

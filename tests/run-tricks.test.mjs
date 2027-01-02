@@ -11,7 +11,8 @@ import Grill, { KINDS as SAUSAGES } from '../js/disciplines/fair-run/stations/Gr
 import Loo from '../js/disciplines/fair-run/stations/Loo.js';
 import Ride, { BAR, TURNS } from '../js/disciplines/fair-run/stations/Ride.js';
 import Striker from '../js/disciplines/fair-run/stations/Striker.js';
-import Wheat, { QUEUE } from '../js/disciplines/fair-run/stations/Wheat.js';
+import { QUEUE } from '../js/disciplines/fair-run/stations/Queue.js';
+import Wheat from '../js/disciplines/fair-run/stations/Wheat.js';
 import { fleeAt } from '../js/disciplines/fair-run/trickViews.js';
 import { LINES, TRICKS, TRICK_TEXTS } from '../js/disciplines/fair-run/tricks.js';
 import { textWidth } from '../js/render/PixelFont.js';

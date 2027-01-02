@@ -10,6 +10,7 @@
  * inside lamp() shines by itself, so no light of the world changes it.
  */
 import { litStyle } from './light.js';
+import { occasion } from './occasion.js';
 
 const RGB = /^rgb\((\d+)[ ,]+(\d+)[ ,]+(\d+)\)$/;
 const HEX = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i;
@@ -86,7 +87,10 @@ export class Tracing {
 export function plate(width, height, paint, mix = litStyle) {
     let sheet = null;
     let last;
+    let kids = false;
     return (light = null) => {
+        if (kids !== occasion.kids) sheet = null; // other things are written on it, and other things are in the glasses
+        kids = occasion.kids;
         if (sheet && last === light) return sheet.canvas;
         if (!sheet) {
             const tracing = new Tracing(width, height);

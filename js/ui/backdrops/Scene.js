@@ -1,3 +1,4 @@
+import { spoken } from '../../render/occasion.js';
 import Picture from '../../render/Picture.js';
 import { SMALL, LARGE } from '../../render/glyphs.js';
 
@@ -57,7 +58,7 @@ export default class Scene extends Picture {
 
     #letters(glyphs, text, x, y, colour) {
         let left = x;
-        for (const char of text) {
+        for (const char of spoken(text)) {
             const rows = glyphs[char].split(' ');
             rows.forEach((row, dy) => [...row].forEach((dot, dx) => { if (dot === '#') this.set(left + dx, y + dy, colour); }));
             left += rows[0].length + 1;
@@ -87,4 +88,4 @@ export default class Scene extends Picture {
     }
 }
 
-const widthOf = (text) => [...text].reduce((sum, char) => sum + SMALL[char].split(' ')[0].length + 1, -1);
+const widthOf = (text) => [...spoken(text)].reduce((sum, char) => sum + SMALL[char].split(' ')[0].length + 1, -1);

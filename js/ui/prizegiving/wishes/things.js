@@ -1,5 +1,6 @@
 import { rgb } from '../../../render/palette.js';
 import { drawText } from '../../../render/PixelFont.js';
+import { poured } from '../../../render/occasion.js';
 import { BLACK, CX, FEET, WHITE, ball, box, rect, stick } from '../../../shared/athlete/frontPixels.js';
 import { frame, say } from '../../../shared/athlete/rituals/props.js';
 import { stamp } from '../../../shared/tent/pixelMaps.js';
@@ -109,8 +110,8 @@ export function mass(ctx, x, y, left = 1) {
     rect(ctx, BLACK, x + 6, y + 5, 1, 3);
     box(ctx, rgb([5, 6, 6]), x - 5, y, 11, 13);
     const high = Math.round(10 * left);
-    rect(ctx, GOLD, x - 4, y + 12 - high, 9, high);
-    rect(ctx, rgb([7, 7, 4]), x - 3, y + 12 - high, 2, high);
+    rect(ctx, poured(GOLD), x - 4, y + 12 - high, 9, high);
+    rect(ctx, rgb(poured([7, 7, 4])), x - 3, y + 12 - high, 2, high);
     if (left > 0.2) box(ctx, WHITE, x - 6, y - 2 + 10 - high, 13, 3);
 }
 

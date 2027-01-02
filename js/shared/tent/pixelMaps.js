@@ -1,5 +1,6 @@
 import { rgb } from '../../render/palette.js';
 import { litSet } from '../../render/light.js';
+import { spoken } from '../../render/occasion.js';
 import { painted } from '../../render/painted.js';
 import { drawText, textWidth } from '../../render/PixelFont.js';
 
@@ -65,7 +66,8 @@ export function stamp(ctx, rows, x, y, plain, flip = false) {
 }
 
 /** A speech bubble; (x, y) is its top left corner, `tail` where it points down, or null; so many `letters` are said. */
-export function bubble(ctx, text, x, y, tail = null, letters = Infinity) {
+export function bubble(ctx, line, x, y, tail = null, letters = Infinity) {
+    const text = spoken(line);
     ctx.save();
     ctx.font = '6px monospace';
     ctx.textAlign = 'left';

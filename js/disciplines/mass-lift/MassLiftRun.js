@@ -1,3 +1,4 @@
+import { poured } from '../../render/occasion.js';
 import DisciplineRun from '../DisciplineRun.js';
 import Festzelt from '../../shared/tent/Festzelt.js';
 import * as voices from '../../shared/tent/tentSounds.js';
@@ -379,7 +380,7 @@ export default class MassLiftRun extends DisciplineRun {
         for (let i = 0; i < count; i++) {
             this.particles.add(() => ({
                 x: x + (this.random() - 0.5) * 16, y, vx: (this.random() - 0.5) * 60, vy: -up * (0.5 + this.random() * 0.7),
-                gravity: 170, size: i % 3 === 0 ? 2 : 1, life: 0.5 + this.random() * 0.3, color: i % 2 ? [7, 6, 1] : [7, 7, 7]
+                gravity: 170, size: i % 3 === 0 ? 2 : 1, life: 0.5 + this.random() * 0.3, color: i % 2 ? poured([7, 6, 1]) : [7, 7, 7]
             }));
         }
     }
@@ -598,7 +599,7 @@ export default class MassLiftRun extends DisciplineRun {
             const glass = i % 3 === 0;
             this.particles.push({
                 x: SMASH_AT.x + (this.random() - 0.5) * 18, y: SMASH_AT.y - 4, vx: (this.random() - 0.5) * 150, vy: -50 - this.random() * 120,
-                gravity: 330, size: glass ? 3 : i % 2 + 1, life: 0.5 + this.random() * 0.6, color: glass ? [5, 6, 7] : i % 2 ? [7, 6, 1] : [7, 7, 7]
+                gravity: 330, size: glass ? 3 : i % 2 + 1, life: 0.5 + this.random() * 0.6, color: glass ? [5, 6, 7] : i % 2 ? poured([7, 6, 1]) : [7, 7, 7]
             });
         }
     }

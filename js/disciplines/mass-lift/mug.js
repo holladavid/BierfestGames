@@ -1,4 +1,5 @@
 import { rgb } from '../../render/palette.js';
+import { poured } from '../../render/occasion.js';
 import { heart } from '../../shared/trickArt.js';
 
 // The Mass: a litre of beer behind dimpled glass. The glass follows the hand, the beer
@@ -12,7 +13,7 @@ const put = (ctx, colour, x, y, w, h) => {
     ctx.fillRect(x, y, w, h);
 };
 const [GLASS, EDGE, SHINE] = [rgb([3, 4, 5]), rgb([5, 6, 6]), rgb([7, 7, 7])];
-const [BEER, DEEP, LIGHT] = [rgb([7, 5, 0]), rgb([6, 3, 0]), rgb([7, 7, 3])];
+const GOLDS = [rgb([7, 5, 0]), rgb([6, 3, 0]), rgb([7, 7, 3])]; // beer, the shade in it, and the light
 const [FOAM, SHADE] = [rgb([7, 7, 7]), rgb([7, 6, 4])];
 
 /** Where the middle of the beer's surface is, from the middle of the fist. */
@@ -23,6 +24,7 @@ export const surfaceOf = (mass) => ({ x: 14, y: Math.round(RIM + 3 + (1 - mass.l
  * stands above the rim), heart, kissed, snow; tilt: pixels up or down across the glass.
  */
 export function drawMass(ctx, x, y, mass, tilt = 0, time = 0) {
+    const [BEER, DEEP, LIGHT] = GOLDS.map(poured);
     // the handle
     put(ctx, '#000000', x - 2, y - 8, 9, 16);
     put(ctx, EDGE, x - 1, y - 7, 7, 14);

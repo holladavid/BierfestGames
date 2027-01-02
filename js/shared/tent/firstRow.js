@@ -5,6 +5,7 @@
  *   drawBack(ctx, CAST.gust, { x, y, arms, side, together, time, still })   (x, y): between the shoulders
  */
 import { rgb } from '../../render/palette.js';
+import { pouredSet } from '../../render/occasion.js';
 import { stamp } from './pixelMaps.js';
 
 // --- Backs -----------------------------------------------------------------------------------------------------------
@@ -237,7 +238,7 @@ export function drawBack(ctx, who, { x, y, arms = null, side = 1, together = fal
         hangs = side > 0 ? [true, false] : [false, true];
         const hand = [x + side * (wide + 1), y - 9 + high];
         if (child) stamp(ctx, PINWHEEL[flip(time, 12)], hand[0] - 2, hand[1] - 11, WHEEL_COLOURS);
-        else stamp(ctx, MUG, side > 0 ? hand[0] - 3 : hand[0] - 5, hand[1] - 10, MUG_COLOURS, side < 0);
+        else stamp(ctx, MUG, side > 0 ? hand[0] - 3 : hand[0] - 5, hand[1] - 10, pouredSet(MUG_COLOURS, 'yY'), side < 0);
         arm(ctx, who, side > 0 ? R : L, [x + side * (wide + 3), y], hand);
     } else if (arms === 'head') {
         hangs = [false, false];
@@ -253,7 +254,7 @@ export function drawBack(ctx, who, { x, y, arms = null, side = 1, together = fal
                 const lifts = Math.min(1, p * 5, (1 - p) * 5);
                 dy = lifts > 0.7 ? 1 : 0;
                 const hand = [x + 8, Math.round(y - 2 - lifts * 8)];
-                stamp(ctx, MUG, hand[0] - 7, hand[1] - 5, MUG_COLOURS, true);
+                stamp(ctx, MUG, hand[0] - 7, hand[1] - 5, pouredSet(MUG_COLOURS, 'yY'), true);
                 arm(ctx, who, R, [x + wide + 4, Math.round(y + 3 - lifts * 7)], hand);
             }
         } else if (habit === 'scratches') {

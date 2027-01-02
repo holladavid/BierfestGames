@@ -12,7 +12,7 @@ import { MISS_MILK } from './sights.js';
 import { GROUND, lettering, line } from './stalls.js';
 import { prepareHeaven } from './stations/heavenView.js';
 import { STUMP } from './stations/outside.js';
-import { QUEUE } from './stations/Wheat.js';
+import { QUEUE } from './stations/Queue.js';
 import { LANE } from './things.js';
 import { TRICKS } from './tricks.js';
 
@@ -33,13 +33,13 @@ export function prepareTrick(ctx, perk, light) {
 
 /** At the far end of the queue, with a towel over the counter. [y of the feet, draw] */
 export function dieterParts(ctx, { course, x: at, station, splits }, cam, { time, light }) {
-    const wheat = course.station('wheat');
-    const x = wheat.at - cam + 24 + QUEUE * 21 + 8;
+    const stand = course.queue;
+    const x = stand.at - cam + 24 + QUEUE * 21 + 8;
     const c = paint(light);
-    const waits = !splits.length && wheat.at - at < 190;
-    const waves = waits || station?.id === 'wheat';
+    const waits = !splits.length && stand.at - at < 190;
+    const waves = waits || station?.id === stand.id;
     return [[GROUND + 1, () => { // red and white, and his name is on it; nobody has ever moved it
-        const left = wheat.x - cam + 58;
+        const left = stand.x - cam + (stand.w >> 1);
         for (let dy = 0; dy < 17; dy++) { box(ctx, '#000000', left - 1, GROUND - 26 + dy, 36, 1); box(ctx, c(dy % 5 < 2 ? [6, 1, 1] : [7, 7, 7]), left, GROUND - 26 + dy, 34, 1); }
         box(ctx, '#000000', left - 1, GROUND - 9, 36, 1);
         box(ctx, c([7, 7, 7]), left, GROUND - 21, 34, 8);

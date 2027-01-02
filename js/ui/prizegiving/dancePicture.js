@@ -3,6 +3,7 @@ import { rgb } from '../../render/palette.js';
 import { castShadow } from '../../render/raster.js';
 import { view } from '../../render/view.js';
 import { box, grainAt } from '../../render/woodwork.js';
+import { poured } from '../../render/occasion.js';
 import { GUESTS } from '../../disciplines/table-four/guests.js';
 import { FEET } from '../../shared/athlete/frontPixels.js';
 import { man, woman } from '../../shared/athlete/looks.js';
@@ -51,7 +52,7 @@ function drawHisMass(ctx, time) {
     box(ctx, [6, 6, 7], x + 5, y - 8, 2, 5);
     box(ctx, [6, 6, 7], x - 4, y - 10, 8, 9);
     const full = Math.round(left * 7);
-    if (full) box(ctx, [7, 6, 0], x - 4, y - 1 - full, 8, full);
+    if (full) box(ctx, poured([7, 6, 0]), x - 4, y - 1 - full, 8, full);
     if (full) box(ctx, '#FFFFFF', x - 4, y - 2 - full, 8, 2);
     box(ctx, '#FFFFFF', x - 3, y - 7, 1, 4);
 }

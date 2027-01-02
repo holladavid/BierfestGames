@@ -8,6 +8,7 @@
 //
 // What begins with readme- is not for the booklet, but for the front page of the repository.
 
+import { KIDS_EVENTS } from '../../js/disciplines/kids.js';
 import { DISCIPLINES } from '../../js/disciplines/registry.js';
 import { drawScene as drawFair } from '../../js/disciplines/fair-run/scene.js';
 import { drawScene as drawTable } from '../../js/disciplines/table-four/scene.js';
@@ -111,6 +112,15 @@ export const MOTIFS = {
     } },
 
     // --- how to ------------------------------------------------------------------------------------------------------
+    'kids-floss': { wide: STAGE, shoot: (room) => { // at the stall on the children's day, and it is going to be a big one
+        const { runner } = room.play(KIDS_EVENTS.at(-1), ['liesl']);
+        runner.x = runner.course.queue.at - 30;
+        room.until(() => runner.station, { BUTTON_A: true });
+        const { rules } = runner.station;
+        room.until(() => rules.phase === 'DRUM', (i) => ({ BUTTON_A: i % 2 && rules.guest.does === 'away' && !rules.passing }));
+        room.until(() => rules.cloud >= 4 && rules.at > -0.24 && rules.at < 0, (i) => ({ BUTTON_A: i % 2 && rules.now && rules.cloud < 4 }));
+        return { crop: [62, 46, 196, 126] };
+    } },
     phone: { wide: PHONE, shoot: (room) => {
         const { stand, place } = fair(room, 'resi'); stand(place('table') - 40);
         return { crop: [-56, 0, 432, 200] };

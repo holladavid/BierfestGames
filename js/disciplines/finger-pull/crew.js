@@ -2,6 +2,7 @@ import { rgb } from '../../render/palette.js';
 import { drawn } from '../../render/phases.js';
 import { view } from '../../render/view.js';
 import { box } from '../../render/woodwork.js';
+import { poured } from '../../render/occasion.js';
 import { drawCrate } from '../../shared/athlete/footing.js';
 import { drawFrontFigure } from '../../shared/athlete/front.js';
 import { FIREMEN, HOST_LOOK } from '../../shared/athlete/looks.js';
@@ -34,9 +35,9 @@ function drawMass(ctx, x, y, level, tilted = false) {
     box(ctx, [4, 5, 6], left, top, w, h);
     const beer = Math.round(level * (h - 3));
     if (beer > 0) {
-        box(ctx, [7, 5, 0], left + 1, y - 1 - beer, w - 2, beer);
-        box(ctx, [6, 3, 0], left + w - 3, y - 1 - beer, 2, beer);
-        box(ctx, [7, 7, 4], left + 2, y - beer, 1, Math.max(0, beer - 2));
+        box(ctx, poured([7, 5, 0]), left + 1, y - 1 - beer, w - 2, beer);
+        box(ctx, poured([6, 3, 0]), left + w - 3, y - 1 - beer, 2, beer);
+        box(ctx, poured([7, 7, 4]), left + 2, y - beer, 1, Math.max(0, beer - 2));
         box(ctx, '#FFFFFF', left + (tilted ? 0 : 1), y - 3 - beer, w - 2, 3);
     }
     box(ctx, [6, 7, 7], left, top, 1, h);

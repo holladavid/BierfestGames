@@ -366,6 +366,24 @@ Jede Disziplin ist nach dem Prinzip **„Easy to Learn, Hard to Master“** entw
 *   **Was die Tricks bringen:** Simuliert auf beiden Strecken: bis zu 4 s, meistens 1 bis 3. Mit dem, was die Jury dafür gibt oder nimmt, sind das 0 bis gut 1 Punkt. Am wenigsten hat ein Champion vom Schläfer, denn dem wird es auch wach nicht schlecht; ein Anfänger spart damit in jedem zweiten Lauf den Punktabzug.
 *   **Der Schatten** des Schnellsten reitet mit, wenn der Schnellste geritten ist.
 
+### Der Kindertag (*Kids' Day*)
+
+Vier der sieben Disziplinen, ohne einen Tropfen Bier. Sie stehen in `js/disciplines/kids.js` und sind dieselben wie am Abend, unter eigener ID (`like` nennt das Vorbild) und mit eigenen Rekorden. Chug Siphon, Table Four und Can Stab fehlen: Dort ist das Trinken das Spiel.
+
+| Disziplin | Was anders ist | Rekord |
+| :--- | :--- | :--- |
+| **Mug Lift** | nur der Name und was im Krug ist | `20 s` statt `32 s` |
+| **Finger Pull** | Wo Xaver und Resi einen Schnaps kippen, beißen sie in eine Chili. Das Feuer bleibt | `90 kg` statt `110 kg` |
+| **Bottle Caps** | nichts, außer dem Krug unter der Kante | `25` statt `37` |
+| **The Fair Run** | eigene Strecke (`KIDS` in `course.js`): so kurz wie die kurze, keine Betrunkenen, **Zuckerwatte statt Weizen**; im Ziel ein Eimer Wasser statt des Trichters | `85 s` |
+
+*   **Die Zuckerwatte** (`stations/Candy.js`): Zuerst die Schlange wie beim Weizen (`stations/Queue.js`). Dann fliegt ein Büschel Zucker in der Trommel herum. Ist es beim Stecken, fängt `A` es ein: im Grünen zählt es eins, im Goldenen zwei. Wer daneben drückt, hat Luft am Stecken und wartet 0,45 s. Bei sechs ist die Wolke so groß wie der eigene Kopf, und dann hilft nur noch beißen: achtmal `A`. Wer nur Gold erwischt, bekommt ein Lebkuchenherz. Nach 18 s holt sie der Wind, und es geht trotzdem weiter.
+*   **Zucker macht durstig:** Zur Watte gibt es ein Kracherl. Die Blase drückt also auch hier, und das Klo ist auch hier besetzt.
+*   **Die Jury hat es nicht eilig:** Wer das erste Mal läuft, braucht in der Simulation etwa 87 s und bekommt gut 6 Punkte, ein Champion mit 75 s über 9.
+*   **Keine Promille:** Keine der vier bringt welche, niemand hat eine Flasche dabei, also gibt es auch keinen Gang hinters Zelt. Die Spalte fehlt auf der Tafel.
+*   **Was geredet wird,** läuft durch ein Wörterbuch (`js/shared/kids/words.js`): Ganze Zeilen werden ersetzt, in allen anderen einzelne Wörter. Wer eine neue Zeile fürs Zelt schreibt, muss nicht an die Kinder denken, denn `tests/kids.test.mjs` liest alles, was im Dorf geschrieben steht, und schlägt Alarm.
+*   **Wie lange er dauert:** vom Schild auf der Tafel bis zum Ende der Siegerehrung, und danach, bis jemand beim Wirt etwas anderes will. Anmeldung und Tafel sind so lange ebenfalls kindgerecht.
+
 ---
 
 ## 3. Promille und Lieblingstrunk

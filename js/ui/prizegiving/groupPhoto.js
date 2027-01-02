@@ -2,6 +2,7 @@ import { drawText, textWidth } from '../../render/PixelFont.js';
 import { rgb } from '../../render/palette.js';
 import { view } from '../../render/view.js';
 import { box } from '../../render/woodwork.js';
+import { poured } from '../../render/occasion.js';
 import { CLARA_LOOK, DIETER_LOOK, FIREMEN, GRANDPA_LOOK, SVETLANA_LOOK, YOUTH_LOOK, getLook, man } from '../../shared/athlete/looks.js';
 import { riseOf } from '../../shared/athlete/builds.js';
 import { drawFrontFigure } from '../../shared/athlete/front.js';
@@ -73,8 +74,8 @@ function drawSmile(ctx, smiles) {
     box(ctx, '#000000', x + w, y + 8, 8, 18);
     box(ctx, [6, 6, 7], x + w + 1, y + 9, 6, 16);
     box(ctx, '#000000', x + w + 1, y + 12, 3, 10);
-    box(ctx, [7, 5, 0], x, y, w, h);
-    box(ctx, [7, 6, 1], x + 1, y + 7, w - 7, h - 8);
+    box(ctx, poured([7, 5, 0]), x, y, w, h);
+    box(ctx, poured([7, 6, 1]), x + 1, y + 7, w - 7, h - 8);
     box(ctx, '#FFFFFF', x, y, w, 7);
     box(ctx, [6, 6, 7], x, y + 6, w, 1);
     box(ctx, '#FFFFFF', x + 2, y + 9, 2, h - 14);

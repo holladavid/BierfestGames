@@ -53,6 +53,7 @@ bierfest-games/
 │   │   └── StateMachine.js      # Globaler Zustands-Manager (Lobby -> Spieldurchlauf)
 │   ├── disciplines/             # siehe doc/ADDING_A_DISCIPLINE.md
 │   │   ├── registry.js          # Liste aller Disziplinen in Spielreihenfolge
+│   │   ├── kids.js              # Die vier Disziplinen des Kindertags: dieselben, ohne Bier, mit eigenen Rekorden
 │   │   ├── DisciplineRunner.js  # Regelkarte, Anzählen, Ergebniskarte für jede Disziplin
 │   │   ├── DisciplineRun.js     # Basisklasse für einen Auftritt (ein Spieler, im Duell zwei, an einem Tisch bis zu vier)
 │   │   ├── chug-siphon/         # Disziplin: Trichter-Exen (ein Ordner je Disziplin; karl.js = der Goldfisch)
@@ -71,6 +72,7 @@ bierfest-games/
 │   │   ├── phases.js            # Zwölf Bilder in der Sekunde: drawn()
 │   │   ├── painted.js           # Einmal gemalte, danach nur noch kopierte Bilder
 │   │   ├── light.js             # Licht = andere Palette: inLight(), Lichtkegel inCone(), litPainted(), litWide()
+│   │   ├── occasion.js          # Was für ein Tag ist: am Kindertag ist Himbeer im Krug (poured()) und es wird anders geredet (spoken())
 │   │   ├── raster.js            # Schatten und Schein aus Punkten statt Durchsichtigkeit
 │   │   ├── plate.js             # Bilder aus Farbnummern: anderes Licht = andere Palette, einmal gemalt
 │   │   ├── woodwork.js          # Woraus die Menüs sind: Balken, Bretter, Schiefer, Holzwand
@@ -83,6 +85,7 @@ bierfest-games/
 │   │   ├── WarmUp.js            # Vor dem Start: erst die Macke, dann der Griff in Nahaufnahme
 │   │   ├── athlete/             # Die 16 Figuren: Aussehen, vier Körperformen (builds.js), Markenzeichen, Macken (rituals/), Lieblingsgetränke (drinks/), Hand (closeUp.js)
 │   │   ├── promille.js          # Was Alkohol mit Kraft, Ausdauer, Balance und Technik macht
+│   │   ├── kids/                # Der Kindertag: wann er ist (day.js) und was das Dorf dann sagt (words.js)
 │   │   ├── inn/                 # Das Wirtshaus: Papier & Bierdeckel, Frau Huber, Wirt & Häusl, Durchsagen, Töne
 │   │   ├── tent/                # Das Festzelt (outside.js = Plane, Himmel und Wiese von draußen): Tisch (frontTable.js), Gäste, Stammgäste (regulars.js), Leben an den Tischen (tableLife.js), erste Reihe von hinten (firstRow.js), das Volk hinten im Dunkeln (farCrowd.js), Zwischenrufe, Bedienung, Blaskapelle, Stimmen (Festzelt.js = Bühne der Disziplinen, morning.js = dasselbe am Vormittag, grandpa.js, cow.js)
 │   │   ├── fair/                # Das Volksfest draußen: Himmel und Berge (backdrop.js), alle von der Seite (folk.js), wer da ist und wer was verkauft (guests.js), Tischdecken und Schubkarre (tablecloths.js)

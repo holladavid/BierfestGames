@@ -3,7 +3,7 @@ import { playClink, playGold, playHic } from '../../shared/trickSounds.js';
 import { playGasp, playGroan, playOvation, playYuck } from '../../shared/tent/tentSounds.js';
 import { perkIdOf } from '../../shared/athlete/perks.js';
 import Runner, { DOES } from './Runner.js';
-import { KINDS, LONG, MANY, SHORT, dice } from './course.js';
+import { KIDS, KINDS, LONG, MANY, SHORT, dice } from './course.js';
 import { FALLS } from './finish.js';
 import { callsFor, drawHud } from './hud.js';
 import { drawRitualFrame, drawScene, poseOf, prepare } from './scene.js';
@@ -26,10 +26,10 @@ const numbers = ['NONE', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX'];
 
 const clamp = (v, from, to) => Math.max(from, Math.min(to, v));
 
-/** What so many seconds are worth, 1.0 to 10.0, on the long course and on the short one. */
-const PAR = { long: [87.7, 21.5], short: [67.7, 16.5] };
-export const scoreOf = (seconds, { short } = LONG) => {
-    const [from, falls] = PAR[short ? 'short' : 'long'];
+/** What so many seconds are worth, 1.0 to 10.0, on each of the courses; with the children the jury is in no hurry. */
+const PAR = new Map([[LONG, [87.7, 21.5]], [SHORT, [67.7, 16.5]], [KIDS, [73.5, 26]]]);
+export const scoreOf = (seconds, course = LONG) => {
+    const [from, falls] = PAR.get(course);
     return clamp(Math.round((1 + 8.8 * Math.exp(-(seconds - from) / falls)) * 10) / 10, 1, 10);
 };
 const SPAT = 1;                                 // point, for whoever has not kept it down
@@ -57,7 +57,7 @@ export default class FairRun extends DisciplineRun {
         const fresh = !evening || (this.early ? !this.again : !context.best);
         if (fresh) evening = newEvening();
         this.evening = evening;
-        this.course = (context.field ?? 1) >= MANY ? SHORT : LONG;
+        this.course = context.kids ? KIDS : (context.field ?? 1) >= MANY ? SHORT : LONG;
         this.runner = new Runner(this.player, this.course.obstacles(dice(evening.seed)), { course: this.course, random: dice(evening.seed + 7), perk: perkIdOf(this.player) }); // the same queue as well
         this.ghost = evening.ghost;     // { look, time, splits, track }, or null
         this.track = [];                // [x, pose, up, flip] every tenth of a second
@@ -69,7 +69,7 @@ export default class FairRun extends DisciplineRun {
         this.finale = FALLS.all;
         this.since = 0;                 // s that it has been over
         this.field = this.early ? [] : [...evening.field];
-        this.official = !this.course.short;     // no world records on the short one
+        this.official = this.course !== SHORT;  // no world records on the short one; the children have only one
         this.steps = 0;
         this.next = { heart: 0, hopp: 0, note: 0, gulp: 0, trick: 0 };
         this.golden = [false, false]; // barrels
@@ -248,10 +248,15 @@ export default class FairRun extends DisciplineRun {
             moves: () => noises.playShuffle(synth),
             pushed: () => noises.playShuffle(synth),
             elbow: () => { noises.playElbow(synth); this.shakeTimer = 0.15; this.say('BACK OF THE QUEUE!', 1.2); },
-            served: () => { noises.playServed(synth); this.say('ONE WHEAT. DOWN IN ONE!', 1.4); },
+            served: () => { noises.playServed(synth); this.say(rules.cloud === undefined ? 'ONE WHEAT. DOWN IN ONE!' : 'CATCH THE SUGAR: [A]!', 1.6); },
             sneeze: () => { noises.playSneeze(synth); this.shakeTimer = 0.2; this.say('FOAM IN THE NOSE!', 1.2); },
-            empty: () => { noises.playAah(synth); playOvation(synth, 0.4, 0.1); this.say('EMPTY!', 1); },
-            gone: () => { playGroan(synth); this.say('THE INNKEEPER HELPED.', 1.4); },
+            empty: () => { noises.playAah(synth); playOvation(synth, 0.4, 0.1); this.say(rules.cloud === undefined ? 'EMPTY!' : 'NOSE: STICKY!', 1); },
+            tuft: () => noises.playTuft(synth, rules.cloud, false),
+            fluffy: () => noises.playTuft(synth, rules.cloud, true),
+            air: () => { noises.playAir(synth); this.say('ONLY AIR!', 0.8); },
+            made: () => { noises.playCloud(synth); playOvation(synth, 0.35, 0.1); this.say('BIGGER THAN YOUR HEAD!', 1.3); },
+            nibble: () => noises.playNibble(synth, rules.bites),
+            gone: () => { playGroan(synth); this.say(rules.cloud === undefined ? 'THE INNKEEPER HELPED.' : 'THE WIND HAS TAKEN IT.', 1.4); },
             throw: () => noises.playThrow(synth),
             hit: () => { noises.playCans(synth, 6 - rules.left); this.shakeTimer = 0.08; },
             thud: () => noises.playCanvasThud(synth),
@@ -359,7 +364,9 @@ export default class FairRun extends DisciplineRun {
         if (passes(FALLS.flat)) sounds.playPant(synth);
         if (passes(FALLS.comes)) sounds.playBarrow(synth);
         if (passes(FALLS.hose)) this.say('FIRST AID: ONE MASS.', 1.7);
-        for (let at = FALLS.pours; at < FALLS.wakes - 0.1; at += GULPS) if (passes(at)) noises.playGulp(synth, 1 - (at - FALLS.pours) / (FALLS.wakes - FALLS.pours));
+        if (this.course === KIDS) { // theirs is for the outside
+            if (passes(FALLS.pours)) noises.playBucket(synth, FALLS.wakes - FALLS.pours);
+        } else for (let at = FALLS.pours; at < FALLS.wakes - 0.1; at += GULPS) if (passes(at)) noises.playGulp(synth, 1 - (at - FALLS.pours) / (FALLS.wakes - FALLS.pours));
         if (passes(FALLS.wakes)) {
             sounds.playBoing(synth);
             sounds.playCloth(synth);

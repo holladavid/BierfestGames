@@ -3,6 +3,7 @@ import { rgb } from '../../render/palette.js';
 import { castShadow } from '../../render/raster.js';
 import { view } from '../../render/view.js';
 import { box } from '../../render/woodwork.js';
+import { poured } from '../../render/occasion.js';
 import { getLook } from '../../shared/athlete/looks.js';
 import { drawFar, drawSky } from '../../shared/fair/backdrop.js';
 import { CROSSED, DOES, SAFE, WORTH } from './Runner.js';
@@ -126,11 +127,11 @@ function drawContestant(ctx, run, x, light) {
     }
     if (splash) for (let i = 0; i < 12; i++) {
         const a = Math.min(1, runner.age * 1.4 + (i % 4) * 0.12);
-        box(ctx, i % 3 ? [7, 5, 0] : '#FFFFFF', Math.round(x + (i - 4) * 5 * a + 6), Math.round(LANE - 4 - Math.sin(a * Math.PI) * (10 + (i * 5) % 13)), 2, 2);
+        box(ctx, i % 3 ? poured([7, 5, 0]) : '#FFFFFF', Math.round(x + (i - 4) * 5 * a + 6), Math.round(LANE - 4 - Math.sin(a * Math.PI) * (10 + (i * 5) % 13)), 2, 2);
     }
     if (foam) { // what was in the mugs
         for (const [dx, dy, r] of [[-4, -7, 4], [2, -9, 5], [6, -5, 4]]) { disc(ctx, '#000000', fx + dx, fy + dy, r + 1); disc(ctx, '#FFFFFF', fx + dx, fy + dy, r); }
-        for (let i = 0; i < 5; i++) { const a = Math.min(1, runner.age * 1.1); const [mx, my] = [Math.round(x + 8 + (i - 1) * 13 * a), Math.round(LANE - 38 - Math.sin(a * Math.PI) * (16 + i * 4) + a * 34)]; box(ctx, '#000000', mx - 1, my - 1, 7, 8); box(ctx, [6, 6, 7], mx, my, 5, 6); box(ctx, [7, 5, 0], mx, my + 2, 5, 3); }
+        for (let i = 0; i < 5; i++) { const a = Math.min(1, runner.age * 1.1); const [mx, my] = [Math.round(x + 8 + (i - 1) * 13 * a), Math.round(LANE - 38 - Math.sin(a * Math.PI) * (16 + i * 4) + a * 34)]; box(ctx, '#000000', mx - 1, my - 1, 7, 8); box(ctx, [6, 6, 7], mx, my, 5, 6); box(ctx, poured([7, 5, 0]), mx, my + 2, 5, 3); }
     }
     if (sticky) for (let i = 0; i < 4; i++) box(ctx, i % 2 ? [7, 4, 6] : [7, 6, 7], x - 12 - i * 5, LANE - 2 - (i % 2) - flip(time, 6), 6, 2);
     if (polite && flip(time, 2)) { box(ctx, '#FFFFFF', x + 9, LANE - 52, 9, 7); for (const d of [0, 3, 6]) box(ctx, '#000000', x + 10 + d, LANE - 49, 1, 1); }
@@ -256,10 +257,10 @@ export function drawScene(ctx, run) {
         if (run.over) parts.push([LANE + 2, () => drawBrigade(ctx, run.since, Math.round(length - cam) + finishPose(run.since, time).dx, { time, light, right: view.right, look: run.player.look })]);
     }
     if (!laps || !isBehind(runner)) parts.push([runner.does === DOES.DOWN ? LANE + 9 : LANE + 0.5, me]);
-    if (runner.perk === 'regular' && shown(course.station('wheat').x, 240)) parts.push(...dieterParts(ctx, runner, cam, { time, light }));
+    if (runner.perk === 'regular' && shown(course.queue.x, 240)) parts.push(...dieterParts(ctx, runner, cam, { time, light }));
     if (runner.tricks.charmer) parts.push(...cowParts(ctx, runner, cam, { time, light }));
     if (runner.sangAt !== null) parts.push([LANE + 4, () => { const { pose } = poseOf(runner, time); const face = faceOf(pose); drawYodel(ctx, runner, Math.round(runner.x - cam), { x: face.x, y: LANE + face.y }); }]);
-    if (runner.station?.id === 'wheat' && !covered) parts.push(...queueParts(ctx, runner, cam, time, folk, cast.queue));
+    if (runner.station?.id === course.queue.id && !covered) parts.push(...queueParts(ctx, runner, cam, time, folk, cast.queue));
     if (shown(striker.x, striker.w)) parts.push(...strikerParts(ctx, runner, cam, { time, colour: (colour) => litStyle(rgb(colour), light) }));
     runner.way.forEach((one, i) => {
         const x = runner.at(i);

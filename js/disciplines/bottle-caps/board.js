@@ -2,6 +2,7 @@ import { painted } from '../../render/painted.js';
 import { rgb } from '../../render/palette.js';
 import { drawText } from '../../render/PixelFont.js';
 import { box, grainAt } from '../../render/woodwork.js';
+import { poured } from '../../render/occasion.js';
 import { MATS, MUG } from './Table.js';
 import { EDGE, MIDDLE, TOP, disc, halfAt, project } from './perspective.js';
 import { drawCap } from './things.js';
@@ -110,10 +111,10 @@ export function drawMass(ctx, colours, splash = null) {
     box(ctx, [5, 6, 6], left + w, top + 8, 7, 17);
     box(ctx, '#000000', left + w, top + 12, 4, 9);
     box(ctx, '#000000', left - 1, top - 1, w + 2, h);
-    box(ctx, [7, 5, 0], left, top + 3, w, h);
-    box(ctx, [7, 7, 3], left + 3, top + 6, 2, h);
-    box(ctx, [6, 3, 0], left + w - 6, top + 5, 6, h);
-    for (const dx of [9, 18]) box(ctx, [7, 6, 1], left + dx, top + 7, 5, h); // the dimples
+    box(ctx, poured([7, 5, 0]), left, top + 3, w, h);
+    box(ctx, poured([7, 7, 3]), left + 3, top + 6, 2, h);
+    box(ctx, poured([6, 3, 0]), left + w - 6, top + 5, 6, h);
+    for (const dx of [9, 18]) box(ctx, poured([7, 6, 1]), left + dx, top + 7, 5, h); // the dimples
     // on the bottom nobody would see them: they float
     colours.slice(-6).forEach((each, i) => drawCap(ctx, left + 9 + (i % 2) * 13, top + 11 + Math.floor(i / 2) * 8, 0.7, each, i));
     for (let dy = -3; dy <= 3; dy++) { // the foam, from above
@@ -126,6 +127,6 @@ export function drawMass(ctx, colours, splash = null) {
     for (let i = 0; i < 9; i++) {
         const out = (i - 4) * 5;
         const up = Math.sin(Math.min(1, splash / 0.5) * Math.PI) * (14 - Math.abs(i - 4) * 2);
-        box(ctx, i % 2 ? '#FFFFFF' : [7, 6, 1], Math.round(x + out * (0.5 + splash)), Math.round(top - up), i % 3 ? 2 : 3, 2);
+        box(ctx, i % 2 ? '#FFFFFF' : poured([7, 6, 1]), Math.round(x + out * (0.5 + splash)), Math.round(top - up), i % 3 ? 2 : 3, 2);
     }
 }

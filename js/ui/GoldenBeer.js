@@ -4,6 +4,7 @@
  */
 import { rgb } from '../render/palette.js';
 import { painted } from '../render/painted.js';
+import { poured } from '../render/occasion.js';
 import { drawSparkle } from './medals.js';
 
 export const MUGS = [216, 240, 264, 288]; // left edge of each
@@ -12,7 +13,7 @@ export const SIZE = { w: 16, h: 17 };
 export const TABLE = { x: 208, y: 150, w: 108 };
 const HALO = { x: MUGS[0] - 12, y: TOP - 15, w: 118, h: 34 };
 
-const [GLINT, BRIGHT, DEEP, AMBER] = [[7, 7, 4], [7, 6, 1], [7, 5, 0], [6, 3, 0]].map(rgb);
+const [GLINT, BRIGHT, DEEP, AMBER] = [[7, 7, 4], [7, 6, 1], [7, 5, 0], [6, 3, 0]].map(rgb); // on the children's day it is liquid raspberry
 
 /** The colour of the beer at (i, j) in the glass: lit from the left, amber at the rim. */
 export function goldAt(i, j) {
@@ -35,7 +36,7 @@ const mug = painted(30, 30, (ctx) => {
     box('#000000', 23, 12, 3, 8);
     box('#000000', 4, 5, 20, 24);
     box(glass, 5, 6, 18, 22);
-    for (let j = 0; j < SIZE.h; j++) for (let i = 0; i < SIZE.w; i++) box(goldAt(i, j), 6 + i, 8 + j, 1, 1);
+    for (let j = 0; j < SIZE.h; j++) for (let i = 0; i < SIZE.w; i++) box(poured(goldAt(i, j)), 6 + i, 8 + j, 1, 1);
     box(rgb([3, 4, 4]), 5, 27, 18, 1);
     box('#000000', 2, 1, 22, 8); // foam, more than the glass can hold
     box('#000000', 6, 0, 13, 2);
@@ -48,7 +49,7 @@ const mug = painted(30, 30, (ctx) => {
 
 /** The halo in two sizes, a checkerboard as the ST would do it: dense near the glass, then thin. */
 const halos = [3, 5].map((reach) => painted(HALO.w, HALO.h, (ctx) => {
-    ctx.fillStyle = rgb([7, 5, 0]);
+    ctx.fillStyle = rgb(poured([7, 5, 0]));
     for (let y = 0; y < HALO.h; y++) {
         for (let x = 0; x < HALO.w; x++) {
             const far = Math.min(...MUGS.map((left) => {

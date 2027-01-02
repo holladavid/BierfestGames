@@ -1,6 +1,7 @@
 import { rgb } from '../../render/palette.js';
 import { drawn } from '../../render/phases.js';
 import { box } from '../../render/woodwork.js';
+import { poured } from '../../render/occasion.js';
 import { drawGrandpasBack, drawSleepingArm, drawSleepingHead } from '../../shared/tent/grandpa.js';
 import { drawTheHen } from '../../shared/tent/tableLife.js';
 import { snoreBubble } from '../../shared/trickArt.js';
@@ -92,8 +93,8 @@ function puddle(ctx, thing, time) {
         box(ctx, colour, from + ((y * 7) % 3), Math.round(middle) + dy, wide - ((y * 5) % 4), 1);
     });
     flat(r + 0.012, [4, 2, 0]);
-    flat(r, [7, 5, 0]);
-    flat(r * 0.72, [7, 6, 1]);
+    flat(r, poured([7, 5, 0]));
+    flat(r * 0.72, poured([7, 6, 1]));
     const at = project(x, z);
     const [px, py] = [Math.round(at.x), Math.round(at.y)];
     box(ctx, '#FFFFFF', px - 9 + flip(time, 1.5), py - 2, 6, 1);

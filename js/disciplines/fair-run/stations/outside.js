@@ -5,7 +5,7 @@ import { drawHope } from '../hearts.js';
 import { LANE, drawGoose } from '../things.js';
 import { TRICKS } from '../tricks.js';
 import { LONGEST } from './Striker.js';
-import { QUEUE } from './Wheat.js';
+import { QUEUE } from './Queue.js';
 
 // What happens at the stations beside the way, where everybody is as small as they are when they run: the queue, the
 // laps round the dung heap, and the high striker.
@@ -41,7 +41,7 @@ export function stationPose({ id, rules }, time) {
         return { pose: { READY: 'idle_0', RAISES: 'windup_0', STRIKES: 'strike_0', RISES: 'strike_0', SINKS: 'miss_0' }[does] };
     }
     if (id === 'loo') return { pose: `squirm_${flip(time, 6)}`, away: true };
-    if (id !== 'wheat') return { pose: 'jog_1' };
+    if (id !== 'wheat' && id !== 'candy') return { pose: 'jog_1' };
     const dx = Math.round((rules.passed + (rules.passing > 0 ? 1 - rules.passing / (rules.held ? TRICKS.regular.slot : PASSES) : 0)) * SLOT);
     if (rules.phase === 'QUEUE' && rules.stunned > 0) return { pose: `dizzy_${flip(time, 6)}`, dx };
     return { pose: rules.held ? `jog_${Math.floor(time * 12) % 4}` : rules.passing > 0 ? `duck_${Math.floor(time * 14) % 4}` : `jog_${1 + flip(time, 3) * 2}`, dx };
@@ -51,7 +51,7 @@ export function stationPose({ id, rules }, time) {
 
 /** [y of the feet, draw] for everybody in front; `lit(draw)`: in the light of the hour. */
 export function queueParts(ctx, { course, station: { rules } }, cam, time, lit, who = GUESTS) {
-    const { at } = course.station('wheat');
+    const { at } = course.queue;
     return Array.from({ length: QUEUE }, (_, i) => [LANE - 3, () => {
         const x = at - cam + 24 + i * SLOT;
         const next = i === rules.passed && rules.phase === 'QUEUE' && !rules.passing;

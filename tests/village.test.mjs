@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LONG, SHORT, dice } from '../js/disciplines/fair-run/course.js';
 import { bannersOf, castOf, drawArchHen, drawBanner, drawClock, drawStop, drawWelcome, tapeParts } from '../js/disciplines/fair-run/village.js';
-import { QUEUE } from '../js/disciplines/fair-run/stations/Wheat.js';
+import { QUEUE } from '../js/disciplines/fair-run/stations/Queue.js';
 import { MAX_WING, view } from '../js/render/view.js';
 import { CLARA_LOOK, FIREMEN, LOOKS } from '../js/shared/athlete/looks.js';
 import { QUIRKS } from '../js/shared/athlete/quirks.js';

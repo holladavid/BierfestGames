@@ -3,6 +3,7 @@ import { rgb } from '../../render/palette.js';
 import { drawn } from '../../render/phases.js';
 import { plate } from '../../render/plate.js';
 import { box, grainAt } from '../../render/woodwork.js';
+import { poured } from '../../render/occasion.js';
 import { athleteSheet } from '../../shared/athlete/sheet.js';
 import { CELL } from '../../shared/athlete/pixels.js';
 import { WAITRESS } from '../../shared/athlete/sideSheet.js';
@@ -31,8 +32,8 @@ function depthOf(p, busy, takes = 0.13) {
 }
 
 const puddle = plate(48, 18, (ctx) => { // somebody has cried over it already
-    for (const [grow, c] of [[1, '#000000'], [0, [7, 5, 0]]]) for (let y = 0; y < 14; y++) { const half = Math.round(Math.sqrt(1 - ((y - 7) / 7.2) ** 2) * (17 + Math.sin(y * 1.3) * 3)); box(ctx, c, 23 - half - grow, y + 2 - (grow && y === 0 ? 1 : 0), half * 2 + 1 + grow * 2, grow ? 2 : 1); }
-    for (const [x, y, w] of [[12, 5, 9], [18, 8, 14], [14, 11, 6]]) box(ctx, [7, 6, 2], x, y, w, 1);
+    for (const [grow, c] of [[1, '#000000'], [0, poured([7, 5, 0])]]) for (let y = 0; y < 14; y++) { const half = Math.round(Math.sqrt(1 - ((y - 7) / 7.2) ** 2) * (17 + Math.sin(y * 1.3) * 3)); box(ctx, c, 23 - half - grow, y + 2 - (grow && y === 0 ? 1 : 0), half * 2 + 1 + grow * 2, grow ? 2 : 1); }
+    for (const [x, y, w] of [[12, 5, 9], [18, 8, 14], [14, 11, 6]]) box(ctx, poured([7, 6, 2]), x, y, w, 1);
     for (const [x, y, w] of [[9, 9, 4], [30, 6, 6], [26, 13, 7], [20, 3, 5]]) box(ctx, '#FFFFFF', x, y, w, 2);
 });
 const crate = plate(26, 30, (ctx) => {
@@ -91,7 +92,7 @@ export function partsOf(ctx, one, x, { p, time, met, light, who = GUESTS, hitFor
     const seed = one.id;
     const image = (picture, dx, y) => () => ctx.drawImage(picture(light), Math.round(x) + dx, y);
     switch (one.kind) {
-        case 'puddle': return [[LANE - 12, () => { ctx.drawImage(puddle(light), Math.round(x) - 22, LANE - 11); if (flip(time + seed, 2)) box(ctx, [7, 7, 6], Math.round(x) - 6 + (seed % 9), LANE - 6, 3, 1); }], [BACK + 6, () => { const mx = Math.round(x) + 26; box(ctx, '#000000', mx - 1, LANE - 9, 11, 8); box(ctx, c([5, 6, 7]), mx, LANE - 8, 9, 6); box(ctx, c([7, 5, 0]), mx, LANE - 4, 6, 2); }]];
+        case 'puddle': return [[LANE - 12, () => { ctx.drawImage(puddle(light), Math.round(x) - 22, LANE - 11); if (flip(time + seed, 2)) box(ctx, [7, 7, 6], Math.round(x) - 6 + (seed % 9), LANE - 6, 3, 1); }], [BACK + 6, () => { const mx = Math.round(x) + 26; box(ctx, '#000000', mx - 1, LANE - 9, 11, 8); box(ctx, c([5, 6, 7]), mx, LANE - 8, 9, 6); box(ctx, c(poured([7, 5, 0])), mx, LANE - 4, 6, 2); }]];
         case 'crate': return [[LANE, image(crate, -13, LANE - 28)]];
         case 'bale': return [[LANE, image(bale, -17, LANE - 18)]];
         case 'hen': {

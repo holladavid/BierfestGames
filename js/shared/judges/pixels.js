@@ -13,7 +13,7 @@ export const COLORS = {
     red: [6, 0, 1], redDark: [4, 0, 0], redLight: [7, 2, 2], lip: [7, 0, 2],
     ginger: [7, 3, 0], gingerDark: [5, 1, 0], gingerLight: [7, 5, 1],
     blonde: [7, 6, 2], blondeLight: [7, 7, 5], blondeDark: [6, 4, 0],
-    gold: [7, 6, 1], goldDark: [5, 4, 0], beer: [7, 5, 0], beerDark: [6, 3, 0],
+    gold: [7, 6, 1], goldDark: [5, 4, 0], beer: [7, 5, 0], beerDark: [6, 3, 0], beerLight: [7, 6, 1], beerGlint: [7, 7, 5],
     green: [0, 4, 1], greenDark: [0, 2, 0], greenLight: [1, 6, 2],
     blue: [3, 5, 7], navy: [1, 2, 4], sky: [6, 7, 7],
     brown: [4, 2, 0], brownDark: [2, 1, 0], brownLight: [5, 3, 1],
@@ -23,6 +23,7 @@ export const COLORS = {
 
 const NAMES = Object.keys(COLORS);
 export const SLOT = Object.fromEntries(NAMES.map((name, i) => [name, i + 1]));
+export const nameOf = (slot) => NAMES[slot - 1] ?? '';
 export const colorOf = (slot) => (slot && NAMES[slot - 1] ? COLORS[NAMES[slot - 1]] : null);
 
 export const createLayer = () => new Uint8Array(W * H);

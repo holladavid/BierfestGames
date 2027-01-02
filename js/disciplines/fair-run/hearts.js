@@ -5,7 +5,7 @@ import { gingerbread, lettering } from './stalls.js';
 // Gingerbread hearts, as they are won at a fair. There is one at every stall for whoever does it the way it should be
 // done; it hangs at the corner of the stall as long as it can still be won, and breaks as soon as it cannot.
 
-const SAYS = { wheat: ['DOWN IN', 'ONE!'], cans: ['SURE', 'SHOT!'], sausages: ['MAHL-', 'ZEIT!'], lukas: ['ONE', 'BLOW!'], carousel: ['KING OF', 'CHAIRS'], loo: ['NOT A', 'DROP!'] };
+const SAYS = { wheat: ['DOWN IN', 'ONE!'], candy: ['CLOUD', 'NINE!'], cans: ['SURE', 'SHOT!'], sausages: ['MAHL-', 'ZEIT!'], lukas: ['ONE', 'BLOW!'], carousel: ['KING OF', 'CHAIRS'], loo: ['NOT A', 'DROP!'] };
 const AWARD = { grows: 0.16, stays: 1.05, flies: 0.45 };        // s
 const FROM = { x: 160, y: 90, r: 23 };
 /** s until it is where it belongs. */

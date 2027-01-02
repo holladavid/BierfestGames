@@ -2,6 +2,7 @@ import { rgb } from '../render/palette.js';
 import { drawMiniFlag } from '../shared/Flags.js';
 import { getLook } from '../shared/athlete/looks.js';
 import { drawPortrait } from '../shared/athlete/portrait.js';
+import { isKidsDay } from '../shared/kids/day.js';
 import { formatValue } from '../shared/metrics.js';
 import { drawFooterButtons, summaryButtons } from '../shared/FooterButtons.js';
 import { drawText, textWidth } from '../render/PixelFont.js';
@@ -144,7 +145,8 @@ export function drawEventTable(renderer, { discipline, results, players, time, m
     const { ctx } = renderer;
     const gold = GOLD;
     const amber = AMBER;
-    const col = { face: 30, flag: 41, name: 55, valueRight: 180, scoreRight: 226, bacRight: 266, errRight: 298 };
+    const sober = isKidsDay(); // nobody has anything in the blood that would have to be measured
+    const col = { face: 30, flag: 41, name: 55, ...(sober ? { valueRight: 196, scoreRight: 250 } : { valueRight: 180, scoreRight: 226, bacRight: 266 }), errRight: 298 };
     const count = results.length;
 
     drawBoard(renderer, {
@@ -154,7 +156,7 @@ export function drawEventTable(renderer, { discipline, results, players, time, m
         looks: results.map((r) => getLook(r.look)),
         columns: [
             [discipline.metric.label, col.valueRight], ['SCORE', col.scoreRight],
-            ['BAC', col.bacRight], ['ERR', col.errRight]
+            ...(sober ? [] : [['BAC', col.bacRight]]), ['ERR', col.errRight]
         ]
     });
 
@@ -181,7 +183,7 @@ export function drawEventTable(renderer, { discipline, results, players, time, m
         drawText(ctx, r.calculated_score.toFixed(1), col.scoreRight, ry + 8);
 
         ctx.fillStyle = amber;
-        drawText(ctx, bac, col.bacRight, ry + 8);
+        if (!sober) drawText(ctx, bac, col.bacRight, ry + 8);
 
         ctx.fillStyle = mistakes > 0 ? rgb([7, 2, 2]) : '#888888';
         drawText(ctx, String(mistakes), col.errRight, ry + 8);
@@ -195,7 +197,7 @@ export function drawEventTable(renderer, { discipline, results, players, time, m
         drawLeader(ctx, {
             name: leader.player_name,
             line: judged ? `JUDGES ${leader.judges.map(j => `${j.name[0]}:${j.score.toFixed(1)}`).join('  ')}${leader.tent ? `  TENT:${signed(leader.tent)}` : ''}` : '',
-            note: 'BAC IN PERMILLE',
+            note: sober ? 'ERR: MISTAKES' : 'BAC IN PERMILLE',
             points: `${leader.calculated_score.toFixed(1)} PTS${discipline.counts > 1 ? ` x${discipline.counts}` : ''}`
         });
     }
@@ -210,11 +212,12 @@ export function drawEventTable(renderer, { discipline, results, players, time, m
  */
 export function drawOverallTable(renderer, { events, rows, played, time, mobile, next, news = 0 }) {
     const { ctx } = renderer;
-    const totalRight = 267;
+    const sober = isKidsDay();
     const bacRight = 298;
+    const totalRight = sober ? bacRight : 267;
     const wide = Math.min(28, Math.floor(134 / Math.max(1, events.length - 0.6))); // the names need room as well
     const widths = events.map(({ short }) => Math.max(wide, textWidth(short, 'bold 7px monospace') + 4));
-    const eventRight = (i) => 237 - widths.slice(i + 1).reduce((sum, w) => sum + w, 0);
+    const eventRight = (i) => totalRight - 30 - widths.slice(i + 1).reduce((sum, w) => sum + w, 0);
     const nameRoom = Math.min(62, eventRight(0) - 17 - 55); // "10.0", and a little air
 
     drawBoard(renderer, {
@@ -224,7 +227,7 @@ export function drawOverallTable(renderer, { events, rows, played, time, mobile,
         looks: rows.map((row) => getLook(row.player.look)),
         columns: [
             ...events.map((event, i) => [event.short, eventRight(i)]),
-            ['TOTAL', totalRight], ['BAC', bacRight]
+            ['TOTAL', totalRight], ...(sober ? [] : [['BAC', bacRight]])
         ]
     });
 
@@ -248,7 +251,7 @@ export function drawOverallTable(renderer, { events, rows, played, time, mobile,
         ctx.fillStyle = '#00FF00';
         drawText(ctx, row.total.toFixed(1), totalRight, ry + 8);
         ctx.fillStyle = AMBER;
-        drawText(ctx, (player.promille ?? 0).toFixed(2), bacRight, ry + 8);
+        if (!sober) drawText(ctx, (player.promille ?? 0).toFixed(2), bacRight, ry + 8);
         ctx.textAlign = 'left';
     }));
     drawFreeSpace(ctx, rows.length, time, news);

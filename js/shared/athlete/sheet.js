@@ -1,5 +1,6 @@
 import { lightNow, lit } from '../../render/light.js';
-import { composeSheet, SHEET_DATA } from './sideSheet.js';
+import { occasion, poured } from '../../render/occasion.js';
+import { composeSheet, S, SHEET_DATA } from './sideSheet.js';
 
 // The side view sheets as canvases, built on first use and kept.
 
@@ -10,7 +11,7 @@ const channel = (value) => Math.round((value / 7) * 255);
 /** { image, data }: the sheet of this figure and its frames; `job`: other poses, with a `key` if the figure has several jobs. In the light of the moment. */
 export function athleteSheet(look, job = null) {
     const light = lightNow();
-    const key = `${look.id} ${job?.key ?? ''} ${light}`;
+    const key = `${look.id} ${job?.key ?? ''} ${light} ${occasion.kids}`;
     let sheet = cache.get(key);
     if (!sheet) {
         const drawing = `${look.id} ${job?.key ?? ''}`;
@@ -21,7 +22,7 @@ export function athleteSheet(look, job = null) {
         image.height = height;
         const ctx = image.getContext('2d');
         const data = ctx.createImageData(width, height);
-        const colours = palette.map((colour) => colour && lit(colour, light).map(channel));
+        const colours = palette.map((colour, slot) => colour && lit([S.DRINK, S.DRINK_DEEP].includes(slot) ? poured(colour) : colour, light).map(channel));
         for (let i = 0; i < pixels.length; i++) {
             if (!pixels[i]) continue;
             const [r, g, b] = colours[pixels[i]];

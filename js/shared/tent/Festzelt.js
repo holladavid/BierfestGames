@@ -32,6 +32,7 @@ import { drawBandName, drawHen, drawPeeper, drawPosters, drawShoes, POSTERS } fr
 import { drawCards, drawPretzel, drawTelling, drawTrick, gameAt, playSlam, slams, theftAt } from './tableHabits.js';
 import { TentHum } from './tentSounds.js';
 import { drawWaitress } from './Waitress.js';
+import { nameOf } from '../kids/day.js';
 
 const FLOOR = 172;     // the boards of the stage
 const TABLE = 113;     // top of the table and of the bandstand
@@ -376,7 +377,7 @@ export default class Festzelt {
         drawMiniFlag(ctx, sponsor, 12 + sway, 51);
         ctx.fillStyle = sponsor.ui_accent || '#FFDB00';
         ctx.font = 'bold 6px monospace';
-        drawText(ctx, sponsor.name.toUpperCase().slice(0, 14), 27 + sway, 58, 62);
+        drawText(ctx, nameOf(sponsor).slice(0, 14), 27 + sway, 58, 62);
     }
 
     /** Where a guest is and what hands and face do: { dx, dy, toast, hands, eyes, mouth, green }. */

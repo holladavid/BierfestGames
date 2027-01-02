@@ -1,4 +1,5 @@
 /** Where the men of the picker come from. What stands there is in their story (stories.js). */
+import { occasion } from '../../render/occasion.js';
 import Scene, { P } from './Scene.js';
 
 /** Sepp has had the same chair for twenty years, and the photographs to prove it. */
@@ -190,7 +191,8 @@ function busStop(phase) {
     const s = new Scene(P.S).sky([[0, P.S], [30, P.s], [58, P.i]]);
     s.rect(24, 8, 18, 4, P.w).rect(28, 5, 9, 3, P.w).rect(2, 22, 14, 3, P.w).rect(5, 20, 7, 2, P.w);
     s.ellipse(20, 84, 34, 18, P.l).ellipse(76, 88, 24, 14, P.l).rect(0, 82, 84, 20, P.g);
-    for (const x of [0, 12, 24]) s.ellipse(x + 5, 63, 5, 5, P.k).rect(x, 63, 11, 12, P.k).ellipse(x + 5, 63, 4, 4, P.A).rect(x + 1, 63, 9, 11, P.A).small('DR', x + 2, 64, P.k);
+    if (occasion.kids) for (const x of [0, 12, 24]) s.rect(x + 3, 64, 5, 3, P.k).rect(x + 4, 65, 3, 2, P.S).frame(x, 66, 11, 9, P.e).rect(x + 5, 68, 1, 5, P.w).rect(x + 3, 70, 5, 1, P.w); // they have only left their bags here
+    else for (const x of [0, 12, 24]) s.ellipse(x + 5, 63, 5, 5, P.k).rect(x, 63, 11, 12, P.k).ellipse(x + 5, 63, 4, 4, P.A).rect(x + 1, 63, 9, 11, P.A).small('DR', x + 2, 64, P.k);
     s.rect(0, 74, 34, 2, P.G);
     s.rect(0, 102, 84, 16, P.e).rect(0, 101, 84, 2, P.A); // the road
     for (let x = 3; x < 84; x += 20) s.rect(x, 113, 11, 2, P.w);

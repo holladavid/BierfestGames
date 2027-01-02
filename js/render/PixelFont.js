@@ -1,4 +1,5 @@
 import { LARGE, RISE, SMALL } from './glyphs.js';
+import { spoken } from './occasion.js';
 
 /**
  * Bitmap text: every glyph pixel is a whole game pixel, so text stays sharp at any size.
@@ -86,7 +87,7 @@ function measure(face, text) {
 
 /** Width in game pixels of `text` set in `font` (a canvas font string or a size in px). */
 export function textWidth(text, font) {
-    return measure(typeof font === 'number' ? faceFor(font) : faceOf(font), text);
+    return measure(typeof font === 'number' ? faceFor(font) : faceOf(font), spoken(text));
 }
 
 /** Smaller face first, then shorten: keeps a long player name inside its box. */
@@ -100,7 +101,7 @@ function fit(face, text, maxWidth) {
 }
 
 export function drawText(ctx, text, x, y, maxWidth = Infinity) {
-    const [face, value] = fit(faceOf(ctx.font), String(text), maxWidth);
+    const [face, value] = fit(faceOf(ctx.font), spoken(text), maxWidth);
     const { scale } = face;
 
     let left = x;

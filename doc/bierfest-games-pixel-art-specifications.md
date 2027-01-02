@@ -54,6 +54,8 @@ Kein `globalAlpha`, keine Verläufe: Geht irgendwo Licht an oder aus, werden die
 
 Für alles, was im Code gezeichnet wird, gibt es dasselbe als Hülle: `inLight(ctx, 'night', () => ...)` aus `js/render/light.js`. Was darin gezeichnet oder gestempelt wird, bekommt die Farben dieses Lichts, ohne davon zu wissen. Einmal Gemaltes (`litPainted()`) hebt sich je Licht ein Bild auf. Wo sich das Licht oft ändert, ist `plate()` aus `js/render/plate.js` besser: Das Bild besteht dort wie auf dem ST aus Farbnummern, und ein anderes Licht mischt nur die Palette neu. Was in `ctx.lamp(() => ...)` gemalt wird, leuchtet selbst und bleibt, wie es ist.
 
+Dasselbe gibt es für das, was im Krug ist: Am Kindertag ist es Himbeerkracherl. Jede Farbe von etwas zu trinken geht darum durch `poured([7, 5, 0])` aus `js/render/occasion.js` (bei Stempeln `pouredSet(farben, 'yY')`, bei Figuren von der Seite die Plätze `S.DRINK` und `S.DRINK_DEEP`). An allen anderen Tagen kommt heraus, was hineingeht. Gold, das kein Getränk ist, bleibt Gold. Einmal Gemaltes wird neu gemalt, wenn sich der Tag ändert.
+
 | Licht | Wofür | Wirkung |
 | :--- | :--- | :--- |
 | `fair0` bis `fair8`, `far0` bis `far8` | Volksfestlauf: die Buden vorn, alles weiter hinten | von Mitternacht bis Sonnenaufgang in neun Stufen |

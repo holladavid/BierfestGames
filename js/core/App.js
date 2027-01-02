@@ -9,7 +9,9 @@ import StateMachine, { STATES } from './StateMachine.js';
 import IntroAnimation from '../ui/IntroAnimation.js';
 import LobbyManager from '../ui/LobbyManager.js';
 import DisciplineRunner from '../disciplines/DisciplineRunner.js';
-import { DISCIPLINES, eventsFor } from '../disciplines/registry.js';
+import { ALL_EVENTS, DISCIPLINES, eventsFor } from '../disciplines/registry.js';
+import { KIDS_EVENTS } from '../disciplines/kids.js';
+import { setKidsDay } from '../shared/kids/day.js';
 import { drawGetReady } from '../shared/Overlays.js';
 import { hitPractice } from '../shared/training/PracticeCard.js';
 import { drawEventTable, drawOverallTable, writingTime } from '../ui/Standings.js';
@@ -97,14 +99,15 @@ class App {
             if (previous === STATES.CHECK) this.checkScreen.leave();
             if (previous === STATES.JUDGES_SCORING) this.scoringScreen.leave();
             if (next !== STATES.INTRO) this.transition.start(); // the intro has blinds of its own
+            this.keepTheDay(next);
             if (RESUMED_AT[next] && !this.training.active) this.savedGame.save(this.tournament, RESUMED_AT[next]);
         };
         this.tournament = new Tournament();
         this.records = new Records(browserStorage());
         this.training = new Training(DISCIPLINES, browserStorage());
-        this.programme = new Programme(DISCIPLINES, browserStorage());
+        this.programme = new Programme(DISCIPLINES, browserStorage(), Math.random, KIDS_EVENTS);
         this.keepsake = new Keepsake(browserStorage());
-        this.savedGame = new SavedGame({ storage: browserStorage(), disciplines: DISCIPLINES, sponsors: () => this.sponsors });
+        this.savedGame = new SavedGame({ storage: browserStorage(), disciplines: ALL_EVENTS, sponsors: () => this.sponsors });
         this.tab = null;         // what the title screen says of it: SavedGame.peek()
         this.cellar = new Cellar({ onFresh: () => this.tapFresh() }); // so that nobody needs a network
         this.menu = new OverlayMenu(this.renderer, this.synth, this.input);
@@ -561,6 +564,13 @@ class App {
         if (isInstalled(window)) navigator.storage?.persist?.().catch(() => {}); // on the home screen: please do not tidy up
     }
 
+    /** It is the children's day as long as their contest lasts, and then until somebody wants something else of the innkeeper (ui/ProgrammeScreen.js). */
+    keepTheDay(next) {
+        const kids = RESUMED_AT[next] ? !this.training.active && this.tournament.kids : [STATES.LOBBY, STATES.PROGRAMME].includes(next) && this.programme.forKids;
+        setKidsDay(kids);
+        if (this.runner) this.runner.recordTrack = (kids && this.musicAssets.hoch) || this.musicAssets.ein_prosit;
+    }
+
     /** A new edition is in the cellar. Whoever has not begun yet gets it at once, everybody else at the next start. */
     tapFresh() {
         this.title.announce('A FRESH BARREL HAS COME IN. IT WILL BE TAPPED THE NEXT TIME THE GAME STARTS.');
@@ -784,7 +794,7 @@ class App {
         // and the title waltz should not keep playing from a pocket.
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) this.pauseIfRunning();
-            const cardMusic = [STATES.PLAYING, STATES.BREAK].includes(this.stateMachine.currentState) || this.musicPlayer.currentTrackId === 'ein_prosit';
+            const cardMusic = [STATES.PLAYING, STATES.BREAK].includes(this.stateMachine.currentState) || ['ein_prosit', 'hoch'].includes(this.musicPlayer.currentTrackId);
             if (document.hidden && cardMusic) this.musicPlayer.stop();
             if (this.stateMachine.currentState === STATES.LOBBY) this.lobby.setHidden(document.hidden);
             if (this.stateMachine.currentState === STATES.TRAINING) this.trainingScreen.setHidden(document.hidden);

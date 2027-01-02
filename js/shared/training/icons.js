@@ -1,4 +1,5 @@
 /** The pictures on the beer mats of the training, 17 px high and up to 21 wide: one for each event. */
+import { pouredSet } from '../../render/occasion.js';
 import { box } from '../../render/woodwork.js';
 
 const COLOURS = {
@@ -9,7 +10,7 @@ const COLOURS = {
 export const CHALK = { ...Object.fromEntries(Object.keys(COLOURS).map((key) => [key, [2, 2, 2]])), k: [4, 4, 4] };
 
 /** `rows` as a discipline has them in its coach.js. */
-export function drawIcon(ctx, rows, x, y, colours = COLOURS) {
+export function drawIcon(ctx, rows, x, y, colours = pouredSet(COLOURS, 'yY')) {
     rows.forEach((row, dy) => {
         for (let dx = 0; dx < row.length;) {
             let to = dx + 1;

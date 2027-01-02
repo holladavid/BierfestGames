@@ -1,5 +1,6 @@
 import { rgb } from '../render/palette.js';
 import { drawText } from '../render/PixelFont.js';
+import { poured } from '../render/occasion.js';
 
 // The small pictures of the tricks: used at the funnel, at the judges' desk and on the
 // result card. All in game pixels; (x, y) is the top left corner unless said otherwise.
@@ -83,7 +84,7 @@ const MUG = [
 /** A full mug, handle on the left; `mirrored` for the one that comes from the right. */
 export function mug(ctx, x, y, { mirrored = false, size = 1 } = {}) {
     sprite(ctx, MUG, x, y, {
-        K: '#000000', F: '#FFFFFF', Y: rgb([7, 5, 0]), y: rgb([7, 7, 4])
+        K: '#000000', F: '#FFFFFF', Y: rgb(poured([7, 5, 0])), y: rgb(poured([7, 7, 4]))
     }, { mirrored, size });
 }
 

@@ -26,7 +26,12 @@ function hands({ slow, shaky, aims, waits, long, sleeps, dares, chews, nerve }, 
     };
     return ({ time, pulse, station: { id, rules } }) => {
         const none = { runs: false, jumps: false };
-        if (id === 'wheat' && rules.phase === 'QUEUE') return { ...none, runs: tap(!rules.passing && !rules.stunned && sees(`${rules.guest.does}${rules.passed}`, time) > slow && rules.guest.does === 'away') };
+        if (rules.phase === 'QUEUE') return { ...none, runs: tap(!rules.passing && !rules.stunned && sees(`${rules.guest.does}${rules.passed}`, time) > slow && rules.guest.does === 'away') };
+        if (id === 'candy') {
+            if (rules.eats) return { ...none, runs: Math.floor(time * (3.2 + 0.8 / slow)) % 2 === 0 };
+            if (sees(`tuft${rules.cloud}${rules.slips}`, time) === 0) mind.wants = (dice() + dice() - 1) * shaky * 1.1; // of a round: where they think the stick is
+            return { ...none, runs: tap(!rules.stunned && rules.at > mind.wants && rules.at < 0.3) };
+        }
         if (id === 'wheat') {
             if (sees(Math.floor(time * 3), time) === 0) mind.wants = ROOM * dares + mind.off * shaky * 1.1;
             return { ...none, runs: !rules.stunned && rules.tilt - rules.need < mind.wants };

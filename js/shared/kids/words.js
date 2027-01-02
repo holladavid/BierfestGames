@@ -1,0 +1,70 @@
+/**
+ * What the village says on the children's day instead. Every text on the screen goes past here (render/PixelFont.js), whoever
+ * has written it: a line that stands below is replaced as a whole; in all others the words are. So nobody who writes a new line
+ * for the tent has to think of the children, and tests/kids.test.mjs reads everything that is said on such a day.
+ */
+
+/** As it is drawn: in one piece, and not much longer than what it replaces, or it does not fit (tests/kids.test.mjs). */
+export const LINES = {
+    // the jury
+    'PROST MEISTER!': 'JUHU MEISTER!', 'I NEED A BEER.': 'I NEED A NAP.', 'I WOULD MARRY IT': 'STRONG AS A COW!', 'AT LEAST FULL.': 'STILL FULL. GOOD.',
+    'THE POOR BEER!': 'THE POOR JUICE!', 'BEER ABUSE!!': 'ALL ON MY SHOES!', 'HOLD ME NEXT.': 'HOLD MY BAG NEXT.', 'THAT FINGER. MINE.': 'WHAT A FINGER!',
+    'SUCH A GRIP...': 'WHAT A GRIP!', 'SUCH CALVES...': 'LIKE A DEER!', 'RUN TO ME, DARLING!': 'RUN, LITTLE ONE!', 'SUCH FINGERS...': 'CLEVER FINGERS!', '...CALL ME.': '...LOVELY.',
+    'LIKE ME AT CLOSING!': 'LIKE ME AT DINNER!', 'DID YOU SAVE A BEER?': 'DID YOU SAVE A BITE?', 'WHO SPILLS WHEAT?!': 'WHO HAS MY FLOSS?!', 'TAKE A TAXI.': 'TAKE A PONY.',
+    'MY BEST DRINKING BUDDY!': 'MY BEST FRIEND!', 'A LIVER MADE OF STEEL!': 'A TUMMY OF STEEL!', 'SWEET. ARE YOU ALIVE?': 'SWEET. LIE DOWN.',
+    'MARRY ME.': 'TEACH ME.', 'HAVE A MASS!': 'HAVE A MUG!',
+    // who they are
+    'CARRIES TEN MASS AT ONCE, AND AFTER CLOSING TIME': 'CARRIES TEN MUGS AT ONCE, AND AFTER SUPPER', 'HEARTBREAKER': 'PROFESSIONAL WINKER', 'OFFICIALLY, THE BEER. ALSO, SVETLANA.': 'OFFICIALLY, THE CAKE. ALSO, SVETLANA.',
+    'GETS WATERED WITH WHEAT BEER.': 'GETS WATERED WITH LEMONADE.', 'HIS GUARDIAN ANGEL IS PAID IN BEER.': 'HIS GUARDIAN ANGEL IS PAID IN CAKE.', 'TOASTER NUMBER 15. GUSTL WANTS THE HOPS.': 'TOASTER NUMBER 15. GUSTL WANTS TOAST.',
+    'ONE BEER A DAY, DOCTOR\'S ORDERS. SOME OF THOSE DAYS': 'ONE NAP A DAY, DOCTOR\'S ORDERS. SOME OF THOSE DAYS', 'WERE VERY LONG. THE DOCTOR HAS DIED SINCE. SO HAVE': 'WERE VERY LONG. THE DOCTOR HAS GIVEN UP. SO HAVE',
+    'CALLS HER SCHNAPS "HEART DROPS" AND HAS A VERY': 'PUTS SUGAR ON HER SUGAR, AND STILL HAS A VERY', 'HEART DROPS? AT YOUR AGE? GIVE ME SOME.': 'SUGAR? AT YOUR AGE? GIVE ME SOME.', 'WHO DRINKS WITH US?': 'WHO PLAYS WITH US?',
+    '3.8%': 'POP!', 'HIC. DANKE.': 'AAH. DANKE.', 'JUST THREE DROPS': 'THREE DROPS OF SYRUP',
+    // the tent
+    'THAT IS MY BEER!': 'THAT IS MY POP!', 'IN MY DAY: 2 LITRES': 'IN MY DAY: NO STRAWS', 'WHO IS PAYING?': 'WHO IS STICKY?', 'NO BEER BEFORE TEN.': 'NO POP BEFORE TEN.', 'EX!': 'JA!',
+    'PLEASE FINISH DRINKING.': 'PLEASE FINISH SPLASHING.', 'LOST: ONE HUSBAND, GREEN HAT.': 'LOST: ONE GRANDPA, GREEN HAT.', 'PLEASE COLLECT IT AT THE BAR.': 'PLEASE COLLECT IT AT THE DESK.',
+    'IN THE BEER GARDEN? NICE HEDGE.': 'IN THE SANDPIT? NICE CASTLE.', 'TODAY AT TEN: SPEED DATING.': 'TODAY AT TEN: HIDE AND SEEK.', 'BOTH OF THEM HAVE CONFIRMED.': 'THE PRIEST IS STILL HIDING.',
+    'ONE HUSBAND': 'ONE GRANDPA', '14 BEERS': '14 POPS', 'MASS': 'POP', 'TOP MUG': 'TOP CUP',
+    'CANS ARE FORBIDDEN IN THIS TENT.': 'FROGS ARE FORBIDDEN IN THIS TENT.', 'THE TRAILER IS BEHIND IT.': 'THE POND IS BEHIND IT.', 'OWN DRINKS STAY OUT.': 'OWN FROGS STAY OUT.',
+    'MUGS UP...': 'STEADY...', 'ONLY STANDING UP IS DIFFICULT.': 'ONLY THE SLIDE IS DIFFICULT.',
+    'TO EVERYBODY BEHIND THE TENT:': 'TO EVERYBODY BEHIND THE CURTAIN:', 'WE CAN SEE YOUR SHADOWS.': 'WE CAN SEE YOUR FEET.',
+    // the tricks
+    'TURBO GULLET': 'TURBO TUMMY', 'SWALLOWS LIKE A DRAIN': 'EATS LIKE A GOAT', 'BUT COUGHS FOR AGES': 'BUT HICCUPS FOR AGES', 'TWO FARTS PUSH THE BEER DOWN': 'TWO FARTS HELP WITH EVERYTHING', 'KEEPS DRINKING WHILE ASLEEP': 'GOES ON WHILE ASLEEP',
+    'WAKE UP CALLS END IN COUGHING': 'WAKES UP WITH A JERK', 'YODELS, THEN GULPS BIGGER': 'YODELS, AND THE VILLAGE OBEYS', 'HALF THE PROMILLE, SHORT COUGHS': 'NOTHING UPSETS THIS TUMMY', 'IRON LIVER': 'IRON TUMMY', 'SLEEP DRINKER': 'SLEEPWALKER', 'A SCHNAPPS FOR A BREATH': 'A CHILI FOR A BREATH',
+    'A SECRET SIP: THE MASS GETS LIGHTER': 'A SECRET SIP: THE MUG GETS LIGHTER', 'PROST, LITTLE ONE!': 'JUHU, LITTLE ONE!', 'DIETER! TWO WHEATS!': 'DIETER! TWO CLOUDS!', 'MY TABLE, MY TAP!': 'MY STICK, MY CLOUD!',
+    'THAT WAS MEDICINE!': 'THAT WAS A CHILI!', 'SHE WANTS A KISS': 'SHE LICKS YOUR FACE', 'A KISS FOR THE RIDE!': 'A LICK FOR THE RIDE!',
+    // mug lift and bottle caps
+    'PROST, MATE!': 'JUHU, MATE!', 'BAC: STILL SOBER': 'MRS. HUBER IS PROUD.', 'THAT WAS GOOD BEER!': 'THAT WAS GOOD POP!', 'WELL... PROST!': 'WELL... JUHU!', 'QUICK BEER IS WET BEER.': 'QUICK POP IS WET POP.',
+    'INTO THE MASS!': 'INTO THE MUG!', 'THE MASS IS FULL!': 'THE MUG IS FULL!', 'THE MASS: IN THE MIDDLE.': 'THE MUG: IN THE MIDDLE.', 'A MASS WELL HELD': 'A MUG WELL HELD',
+    // the fair
+    'SLIPPERY WHEN GOLDEN!': 'SLIPPERY WHEN RED!', 'EMPTIES!': 'POP BOTTLES!', 'FIVE MASS, ON THE HOUSE.': 'FIVE POPS, ON THE HOUSE.', 'THE WHEAT WANTS OUT.': 'THE POP WANTS OUT.', 'FIRST AID: ONE MASS.': 'FIRST AID: ONE BUCKET.',
+    'HOLD YOUR BEER': 'HOLD YOUR HAT', 'YOU ARE THIRSTY': 'YOU ARE STICKY', 'BREAKFAST IS BEER': 'BREAKFAST IS CAKE', 'BEER': 'POP', 'SMOOCH!': 'SLURP!',
+    'MORE RADISH!': 'MORE PRETZELS!', 'WHO RUNS DRINKS IT.': 'WHO RUNS WEARS IT.', 'DRINK WHERE IT IS GOLD.': 'CATCH WHERE IT IS GOLD.', 'IT RUNS LIKE A BROOK.': 'THEN IT COUNTS TWICE.', 'STOP WHEN IT FOAMS.': 'WAIT FOR THE CLOUD.', 'A NOSE IS NO MOUTH.': 'AIR DOES NOT STICK.',
+    // the slate, and what comes after it
+    'I HAVE JUST TAPPED A NEW ONE!': 'I HAVE ONE MORE CRATE!', 'NO SCORE FOR THIS TURN. THE BAND DRINKS THE BEER.': 'NO SCORE FOR THIS TURN. THE BAND DRINKS THE POP.', 'AND WHO PAYS FOR ALL THIS?': 'AND WHO TIDIES UP?', 'LEGS GONE ALREADY?': 'TIRED ALREADY?',
+    'CLOSING TIME?': 'BEDTIME?', 'EIN PROSIT DER GEMÜTLICHKEIT!': 'HOCH SOLLST DU LEBEN!', 'THE MORNING AFTER': 'THE NEXT MORNING', 'FULL MASS': 'FULL MUG', 'SPILLED MORE BEER': 'SPILLED MORE POP', 'TENT WAS THIRSTY.': 'TENT WAS STICKY.', 'KISS: 2 MARKS.': 'HUG: 2 MARKS.', '1 MASS': '1 POP', 'HIC!': 'HUI!'
+};
+
+/** Word by word, for whatever is put together while it is played. */
+const WORDS = [
+    [/\bMASS LIFT\b/g, 'MUG LIFT'], [/\bBEERS\b/g, 'POPS'], [/\bBEER\b/g, 'POP'], [/\bMASS\b/g, 'MUG'], [/\bPROST\b/g, 'JUHU'], [/\bSCHNAPPS\b/g, 'POP'], [/\bBUYS THE NEXT ROUND\b/g, 'IS THE STAR OF THE DAY'], [/\bTHE BAR\b/g, 'THE DESK'],
+    [/\bWORLD RECORD\b/g, 'KIDS\' RECORD'], [/^WR /, 'KR '], [/\bBEFORE LAST ORDERS\b/g, 'BEFORE BEDTIME'], [/\bWHEATS?\b/g, 'POP']
+];
+
+/** What may stand before a line, and behind it: "+ ", "< ", "VRONI: ", and " >". */
+const FRAMED = /^([+<-] |[^:]{1,14}: )?(.+?)( >)?$/;
+function translate(text) {
+    const [, before = '', line, behind = ''] = FRAMED.exec(text) ?? [null, '', text, ''];
+    const other = LINES[text] ?? (LINES[line] === undefined ? undefined : before + LINES[line] + behind);
+    return other ?? WORDS.reduce((said, [what, instead]) => said.replace(what, instead), text);
+}
+
+const heard = new Map(); // the same few lines, ten times a second
+export function forChildren(text) {
+    let line = heard.get(text);
+    if (line === undefined) {
+        line = translate(text);
+        if (heard.size > 2000) heard.clear(); // the clock runs, and every tenth of a second is a new text
+        heard.set(text, line);
+    }
+    return line;
+}

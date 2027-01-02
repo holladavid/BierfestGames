@@ -3,6 +3,7 @@ import { STORIES } from '../../shared/athlete/stories.js';
 import { drawPrint } from '../../shared/inn/paper.js';
 import { SLATE_ROOM, SLATE, drawFact } from './call.js';
 import { READ, WISHES, drawWish, isGranted, lastsOf, soundsOf } from './wishes/index.js';
+import { spoken } from '../../render/occasion.js';
 
 /** A line of the sign-up book, as wide as the slate. */
 export function linesOf(text, room = SLATE_ROOM) {
@@ -25,7 +26,7 @@ export default class Wish {
         this.scene = WISHES[look?.id] ?? null;
         this.lasts = lastsOf(look);
         this.sounds = this.scene ? soundsOf(look) : [];
-        this.goal = this.scene ? linesOf(STORIES[look.id].goal) : [];
+        this.goal = this.scene ? linesOf(spoken(STORIES[look.id].goal)) : [];
         this.time = -Infinity;       // s since it has begun
     }
 

@@ -69,6 +69,50 @@ export function playSneeze(synth) {
     shout(synth, 0.21, { pitch: 440, to: 196, length: 0.24, volume: 0.22, vowel: 'i' });
 }
 
+// --- Candy floss, on the children's day ----------------------------------------------------------------------------
+
+/** A tuft on the stick, `size` 1 to 6: the bigger the cloud, the higher; a golden one sparkles. */
+export function playTuft(synth, size = 1, golden = false) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    const freq = [523, 587, 659, 784, 880, 1047][Math.min(5, size - 1)];
+    noise(synth, now, 0.07, 0.2, 3000, 1);
+    synth.playTone(freq, now, 0.16, 0.2, 0, 'marimba', null, 0, { echo: 0.15 });
+    if (golden) for (let i = 1; i < 4; i++) synth.playTone(freq * [1, 1.5, 2, 3][i], now + i * 0.045, 0.14, 0.13, 0, 'vibes', null, 0, { echo: 0.2 });
+}
+
+/** The stick goes round in the drum, and there was nothing. */
+export function playAir(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    noise(synth, now, 0.16, 0.26, 900, 0.8);
+    synth.playTone(330, now + 0.04, 0.16, 0.2, 196, 'horn', null, 0, dry);
+}
+
+/** It is done, and it is enormous. */
+export function playCloud(synth) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    [523, 659, 784, 1047, 1319].forEach((freq, i) => synth.playTone(freq, now + i * 0.05, 0.22, 0.15, 0, 'vibes', null, 0, { echo: 0.2 }));
+}
+
+/** A bucket of water for somebody who lies in the grass: so many seconds of it, and somebody gurgles. */
+export function playBucket(synth, seconds = 1.8) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    noise(synth, now, 0.18, 0.4, 700, 0.6);
+    for (let t = 0.1; t < seconds; t += 0.09) noise(synth, now + t, 0.13, 0.3 * (1 - (t / seconds) * 0.7), 1500 - (t / seconds) * 700 + (Math.round(t * 100) % 4) * 190, 0.9);
+    for (let i = 0; i < 5; i++) synth.playTone(190 + (i % 3) * 45, now + 0.35 + i * 0.27, 0.09, 0.16, 330 + (i % 2) * 70, 'horn', null, 0, dry);
+}
+
+/** A bite into next to nothing: it crackles, and is gone. */
+export function playNibble(synth, n = 0) {
+    const now = at(synth, 0);
+    if (now === null) return;
+    for (let i = 0; i < 3; i++) noise(synth, now + i * 0.018, 0.02, 0.34, 2600 + ((n + i) % 3) * 700, 2);
+    synth.playTone(440 + (n % 4) * 55, now, 0.05, 0.16, 0, 'woodblock', null, 0, dry);
+}
+
 /** Everything down, and the glass as well. */
 export function playAah(synth) {
     const now = at(synth, 0);

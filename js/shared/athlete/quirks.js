@@ -1,5 +1,6 @@
 import { rgb } from '../../render/palette.js';
 import { drawText } from '../../render/PixelFont.js';
+import { poured } from '../../render/occasion.js';
 import { BLACK, CX, WHITE, ball, box, rect, stick } from './frontPixels.js';
 
 // What makes each figure one of a kind in the front view: the thing their story is about.
@@ -35,9 +36,9 @@ function mug(ctx, x, y, empty = false) {
         rect(ctx, rgb([3, 4, 5]), x + 1, y + 1, 3, 5);
         return;
     }
-    box(ctx, GOLD, x, y, 5, 7);
-    rect(ctx, rgb([7, 7, 4]), x + 1, y + 2, 1, 4);
-    rect(ctx, rgb([6, 4, 0]), x + 4, y + 2, 1, 5);
+    box(ctx, poured(GOLD), x, y, 5, 7);
+    rect(ctx, rgb(poured([7, 7, 4])), x + 1, y + 2, 1, 4);
+    rect(ctx, rgb(poured([6, 4, 0])), x + 4, y + 2, 1, 5);
     rect(ctx, WHITE, x - 1, y - 1, 7, 2);
 }
 

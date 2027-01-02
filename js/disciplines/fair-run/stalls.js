@@ -3,6 +3,7 @@ import { litStyle } from '../../render/light.js';
 import { rgb } from '../../render/palette.js';
 import { plate } from '../../render/plate.js';
 import { box, grain, grainAt } from '../../render/woodwork.js';
+import { poured } from '../../render/occasion.js';
 import { dithered } from '../../shared/fair/backdrop.js';
 import { GUESTS, drawFolk, idlePose } from '../../shared/fair/folk.js';
 import { SHOWPEOPLE } from '../../shared/fair/guests.js';
@@ -364,7 +365,7 @@ export function drawTable(ctx, x, { light, time, mood, n = 0, who = GUESTS, folk
         drawFolk(ctx, who[1], idlePose(n + 2, time + 0.4, mood), x + 20, GROUND + 2, { flip: true });
     });
     ctx.drawImage(keg(light), x - 13, GROUND - 31);
-    for (const dx of [-7, 6]) { box(ctx, '#000000', x + dx - 2, GROUND - 34, 6, 8); box(ctx, [7, 6, 1], x + dx - 1, GROUND - 32, 4, 5); box(ctx, '#FFFFFF', x + dx - 1, GROUND - 34, 4, 2); }
+    for (const dx of [-7, 6]) { box(ctx, '#000000', x + dx - 2, GROUND - 34, 6, 8); box(ctx, poured([7, 6, 1]), x + dx - 1, GROUND - 32, 4, 5); box(ctx, '#FFFFFF', x + dx - 1, GROUND - 34, 4, 2); }
 }
 
 const signs = new Map();

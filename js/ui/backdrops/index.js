@@ -2,6 +2,7 @@
  * What stands behind the highlighted figure in the picker: the place its story talks about. Each is
  * a picture in up to sixteen colours with four phases; they are painted when they are first shown.
  */
+import { occasion } from '../../render/occasion.js';
 import { PHASES } from './Scene.js';
 import { MEN_AT_HOME } from './men.js';
 import { WOMEN_AT_HOME } from './women.js';
@@ -14,7 +15,7 @@ const painted = new Map();
 export function backdropOf(id, step) {
     if (!BACKDROPS[id]) return null;
     const phase = ((step % PHASES) + PHASES) % PHASES;
-    const key = `${id}${phase}`;
+    const key = `${id}${phase}${occasion.kids}`;
     if (!painted.has(key)) painted.set(key, BACKDROPS[id](phase).toCanvas());
     return painted.get(key);
 }

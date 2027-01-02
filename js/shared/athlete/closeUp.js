@@ -1,5 +1,6 @@
 import { rgb } from '../../render/palette.js';
 import { painted } from '../../render/painted.js';
+import { poured } from '../../render/occasion.js';
 import { BLACK, WHITE, isPale, rect, shift } from './frontPixels.js';
 import * as snd from './rituals/sounds.js';
 
@@ -116,9 +117,9 @@ const things = {
         const left = 75;
         rect(ctx, BLACK, left - 1, 0, 14, 64);
         rect(ctx, edge, left, 0, 2, 64);
-        rect(ctx, rgb([7, 5, 0]), left + 2, 0, 11, 60);
-        rect(ctx, rgb([7, 7, 3]), left + 4, 14, 2, 42);
-        for (const y of [18, 32, 46]) { rect(ctx, rgb([6, 3, 0]), left + 8, y, 5, 9); rect(ctx, rgb([7, 6, 2]), left + 8, y, 5, 2); }
+        rect(ctx, rgb(poured([7, 5, 0])), left + 2, 0, 11, 60);
+        rect(ctx, rgb(poured([7, 7, 3])), left + 4, 14, 2, 42);
+        for (const y of [18, 32, 46]) { rect(ctx, rgb(poured([6, 3, 0])), left + 8, y, 5, 9); rect(ctx, rgb(poured([7, 6, 2])), left + 8, y, 5, 2); }
         rect(ctx, WHITE, left + 2, 0, 11, 9);
         rect(ctx, rgb([7, 6, 4]), left + 2, 9, 7, 2);
         rect(ctx, glass, left, 60, 13, 4);

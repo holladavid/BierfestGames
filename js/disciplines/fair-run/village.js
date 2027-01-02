@@ -8,7 +8,7 @@ import { GUESTS, drawFolk, idlePose } from '../../shared/fair/folk.js';
 import { bubble } from '../../shared/tent/pixelMaps.js';
 import { drawTheHen } from '../../shared/tent/tableLife.js';
 import { GROUND, lettering } from './stalls.js';
-import { QUEUE } from './stations/Wheat.js';
+import { QUEUE } from './stations/Queue.js';
 import { LANE } from './things.js';
 
 // What the village has put up for whoever runs, besides the fair itself: words of comfort over the way, a stop at which nothing stops, a tape at
@@ -23,16 +23,16 @@ const casts = new WeakMap();
 
 /**
  * Everybody of the first row gets a place along the way, one after the other: so that nobody is at a barrel and asleep in the dust a few steps further on.
- * @returns {{at: Map<object, object[]>, queue: object[], crowd: object[]}} looks: for a prop or an obstacle, before the wheat beer, and behind the line
+ * @returns {{at: Map<object, object[]>, queue: object[], crowd: object[]}} looks: for a prop or an obstacle, before the first stall, and behind the line
  */
 export function castOf(course, way) {
     if (!casts.has(way)) {
-        const wheat = { x: course.station('wheat').x, needs: QUEUE };
+        const stand = { x: course.queue.x, needs: QUEUE };
         const crowd = { x: course.length, needs: CROWD.filter((one) => one === null).length };
-        const all = [...course.props.map((one) => ({ one, x: one.x, needs: PLACES[one.what] })), ...way.map((one) => ({ one, x: one.x, needs: PLACES[one.kind] })), wheat, crowd];
+        const all = [...course.props.map((one) => ({ one, x: one.x, needs: PLACES[one.what] })), ...way.map((one) => ({ one, x: one.x, needs: PLACES[one.kind] })), stand, crowd];
         let n = 0;
         for (const place of all.filter(({ needs }) => needs).sort((a, b) => a.x - b.x)) place.who = Array.from({ length: place.needs }, () => STROLLS[n++ % STROLLS.length]);
-        casts.set(way, { at: new Map(all.filter(({ one, who }) => one && who).map(({ one, who }) => [one, who])), queue: wheat.who, crowd: crowd.who });
+        casts.set(way, { at: new Map(all.filter(({ one, who }) => one && who).map(({ one, who }) => [one, who])), queue: stand.who, crowd: crowd.who });
     }
     return casts.get(way);
 }

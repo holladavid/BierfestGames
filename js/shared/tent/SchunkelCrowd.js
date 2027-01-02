@@ -14,6 +14,7 @@ import { bubble, coloursOf, stamp } from './pixelMaps.js';
 import { textWidth } from '../../render/PixelFont.js';
 import { drawChild, drawDog, drawFootBath, drawGamsbart, drawKnitting, drawScarf, drawSleeper } from './regulars.js';
 import { STAGE, view } from '../../render/view.js';
+import { pouredSet } from '../../render/occasion.js';
 import { HEADS, BODIES, ARM_REST, ARM_RAISED, ARM_CHEST, MUG, PLATES, SPARK } from './schunkelSprites.js';
 import { swayOffset } from './sway.js';
 
@@ -143,6 +144,7 @@ export function drawGuest(ctx, guest, toast, beat, shouts = [], sparks = []) {
     const sizes = row.size;
     const look = LOOKS[guest.look];
     const colours = coloursOf(look, row.dim);
+    const drink = pouredSet(colours, 'yY');
     const pose = toast ? toastPose(toast.age, toast.length) : null;
     const lean = beat === null ? 0 : swayOffset(beat, row.sway, row.phase);
 
@@ -173,8 +175,8 @@ export function drawGuest(ctx, guest, toast, beat, shouts = [], sparks = []) {
     if (pose.mug === 'mouth') {
         const wide = sizes === 'big' ? 8 : 5;
         for (const side of [0, 1]) limb(ctx, bodyX + (side ? width - 1 : -1), bodyY + 2, headX + (side ? wide + 1 : -1), headY + (wide === 8 ? 8 : 5), colours.s || colours.w);
-        if (wide === 8) stamp(ctx, DRINKING, headX + 1, headY + 5 + (toast.age % 1 < 0.5 ? 0 : 1), colours); // the throat at work
-        else stamp(ctx, MUG.small, headX + 1, headY + 3, colours);
+        if (wide === 8) stamp(ctx, DRINKING, headX + 1, headY + 5 + (toast.age % 1 < 0.5 ? 0 : 1), drink); // the throat at work
+        else stamp(ctx, MUG.small, headX + 1, headY + 3, drink);
         return parts;
     }
     // The raised arm, drawn for the right side and mirrored for the left.
@@ -187,7 +189,7 @@ export function drawGuest(ctx, guest, toast, beat, shouts = [], sparks = []) {
     stamp(ctx, arm, at(raised.armX, arm[0].length), bodyY + raised.armY + bob, colours, flip);
     const mugX = at(toast.clink ? raised.clinkX ?? raised.mugX : raised.mugX, mug[0].length);
     const mugY = bodyY + raised.mugY + bob;
-    stamp(ctx, mug, mugX, mugY, colours, flip);
+    stamp(ctx, mug, mugX, mugY, drink, flip);
 
     if (toast.shout && pose.mug === 'high' && guest.row === 'front' && toast.age < 4) {
         shouts.push({ x: mugX + Math.floor(mug[0].length / 2), y: mugY - 3, text: toast.shout });
@@ -418,7 +420,7 @@ export default class SchunkelCrowd {
     layTable(ctx, shift, seated) {
         seated.forEach(({ guest, toast }) => {
             const pose = toast ? toastPose(toast.age, toast.length) : null;
-            if (!pose && !guest.busy) stamp(ctx, MUG.small, guest.x + 4, guest.seat + 1 - MUG.small.length + 3, PLAIN);
+            if (!pose && !guest.busy) stamp(ctx, MUG.small, guest.x + 4, guest.seat + 1 - MUG.small.length + 3, pouredSet(PLAIN, 'yY'));
         });
         PLATES.forEach(({ x, rows }, n) => {
             if (shift && n === 1) return; // that plate belongs to the dog

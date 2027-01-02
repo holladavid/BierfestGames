@@ -177,8 +177,8 @@ function mug(buf, x, y, tilted = false) {
     if (tilted) {
         part(buf, (layer) => {
             poly(layer, [[x, y + 7], [x + 14, y], [x + 21, y + 13], [x + 7, y + 20]], 'beer');
-            capsule(layer, x + 4, y + 9, x + 9, y + 18, 0.6, 'gold');
-            capsule(layer, x + 9, y + 6, x + 15, y + 16, 0.3, 'blondeLight');
+            capsule(layer, x + 4, y + 9, x + 9, y + 18, 0.6, 'beerLight');
+            capsule(layer, x + 9, y + 6, x + 15, y + 16, 0.3, 'beerGlint');
             capsule(layer, x + 14, y, x + 21, y + 13, 1, 'silver');
         });
         part(buf, (layer) => {
@@ -190,11 +190,11 @@ function mug(buf, x, y, tilted = false) {
     part(buf, (layer) => {
         rect(layer, x, y + 1, 14, 17, 'beer');
         rect(layer, x, y + 17, 14, 2, 'silver');
-        rect(layer, x + 2, y + 3, 2, 13, 'gold');
-        rect(layer, x + 5, y + 3, 1, 13, 'blondeLight');
+        rect(layer, x + 2, y + 3, 2, 13, 'beerLight');
+        rect(layer, x + 5, y + 3, 1, 13, 'beerGlint');
         [[9, 5], [11, 9], [9, 12], [7, 8], [7, 15]].forEach(([dx, dy]) => {
             rect(layer, x + dx, y + dy, 2, 2, 'beerDark');
-            px(layer, x + dx, y + dy, 'gold');
+            px(layer, x + dx, y + dy, 'beerLight');
         });
         rect(layer, x + 12, y + 2, 2, 15, 'beerDark');
     });

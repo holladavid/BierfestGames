@@ -18,7 +18,9 @@
  * 10. The festival booklet: opened and put away on the title screen, readable at every width, and it fits its 24 pages of paper.
  * 11. Without a network: the cellar is filled, the server goes home, everything still works; and then new editions arrive.
  *
- * --only=screens for parts 5, 6 and 8 to 11 alone, --only=training for part 7, --only=evening for the rest; more than one with commas.
+ * 12. The children's day: chosen on the slate, four events, the prize-giving, and every word that is said meanwhile.
+ *
+ * --only=screens for parts 5, 6 and 8 to 11 alone, --only=kids for part 12, --only=training for part 7, --only=evening for the rest; more than one with commas.
  * --offline: every page is opened once from the site as it is published, and then plays without a network: an evening in flight mode.
  * Env: PLAYERS=2 for a shorter evening, ONLY=... the same as --only, SHOTS=<dir> to keep screenshots,
  *      ALLOW_MISSING_IMAGES=1 if the binary art is not checked out.
@@ -30,6 +32,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { ROOT, collect } from '../../tools/collect_site.mjs';
 import { typeset } from '../../tools/print_guide.mjs';
+import { NOT_FOR_CHILDREN } from '../fixtures/not-for-children.mjs';
 import { serve } from './serve.mjs';
 
 const PLAYERS = Number(process.env.PLAYERS || 8);
@@ -207,8 +210,8 @@ async function toResultCard(page, { shots = false } = {}) {
         () => window.app.runner.card && window.app.runner.actionLock <= 0, null, { timeout: 15000 });
     await cardReady();
     if (await page.evaluate(() => window.app.runner.card === 'record')) {
-        assert.ok(await page.evaluate(() => window.app.musicPlayer.isPlaying &&
-            window.app.musicPlayer.currentTrackId === 'ein_prosit'), 'no song for the record');
+        const kids = await page.evaluate(() => window.app.tournament.kids && !window.app.training.active);
+        assert.equal(await song(page), kids ? 'hoch' : 'ein_prosit', 'no song for the record');
         await assertPictureFree(page, 'world record');
         if (shots) await shot(page, '10_record');
         await tapStart(page);
@@ -686,12 +689,12 @@ async function fairTurn(page, { shots = false, first = false } = {}) {
         assert.equal(await song(page), null, 'the band goes on while paused');
         await tapStart(page); // RESUME is preselected
         await page.waitForFunction(() => window.app.resumeTimer <= 0 && !window.app.menu.isOpen);
-        const wanted = [['wheat', 'GLASS'], ['loo', 'DOOR'], ['loo', 'SPOT'], ['cans', null], ['sausages', null], ['lukas', null]];
+        const wanted = [...(await page.evaluate(() => window.app.tournament.kids) ? [['candy', 'DRUM'], ['candy', 'EATS']] : [['wheat', 'GLASS']]), ['loo', 'DOOR'], ['loo', 'SPOT'], ['cans', null], ['sausages', null], ['lukas', null]];
         while (wanted.length) { // in whatever order: it depends on the evening which of the four signs one turns off at
             const seen = await page.waitForFunction((list) => { const { station } = window.app.runner.run.runner; return 1 + list.findIndex(([id, phase]) => station?.id === id && (!phase || station.rules.phase === phase)); }, wanted, { timeout: 90000 });
             const [[id, phase]] = wanted.splice(await seen.jsonValue() - 1, 1);
             await sleep(700);
-            await shot(page, `79d_run_${id}${phase === 'SPOT' ? '_spot' : ''}`);
+            await shot(page, `79d_run_${id}${phase && phase !== 'DOOR' ? `_${phase.toLowerCase()}` : ''}`);
         }
         await page.waitForFunction(() => window.app.runner.run.runner.splits.length === 4 && !window.app.runner.run.runner.station, null, { timeout: 60000 });
         await shot(page, '79e_run_dawn');
@@ -711,7 +714,8 @@ async function fairTurn(page, { shots = false, first = false } = {}) {
     assert.ok(cans !== null && snack, 'nobody gets past the alley and the sausages');
     assert.ok(stops >= 1, 'what is drunk wants out');
     assert.ok(perk && tricks[perk] >= 1, `everybody has a trick, and it happens on every run: ${perk}, ${JSON.stringify(tricks)}`);
-    assert.ok(time > (PLAYERS < 5 ? 75 : 55) && time < 170, `${time} s`); // from five on it is the short course
+    const quick = await page.evaluate(() => window.app.runner.run.course.short);
+    assert.ok(time > (quick ? 55 : 75) && time < 170, `${time} s`); // from five on it is the short course
     await tapStart(page);
     await throughJury(page, { shots: false });
     return `${time.toFixed(1)} s, ${hits} bumps, ${cans} cans left, a ${snack} sausage, ${stops} times to the loo, the trick: ${perk}${spat ? ', umbrellas' : ''}`;
@@ -970,7 +974,7 @@ async function landscapeTournament(browser, base) {
     assert.deepEqual(await feast(), ['short', 3]);
     await tapCanvas(page, 270, 189); // ASK HER AGAIN
     assert.equal(await page.evaluate(() => window.app.programmeScreen.sat), 0);
-    await tapCanvas(page, 260, 70); // YOUR CHOICE
+    await tapCanvas(page, 202, 70); // YOUR CHOICE
     await tapCanvas(page, 293, 110); // no finale, and then it is back
     assert.deepEqual(await feast(), ['own', 2]);
     await sleep(300);
@@ -984,7 +988,7 @@ async function landscapeTournament(browser, base) {
     await inState(page, 'PROGRAMME');
     assert.deepEqual(await feast(), ['short', 3]);
     await sleep(600);
-    await tapCanvas(page, 160, 70); // WHOLE FEAST
+    await tapCanvas(page, 127, 70); // WHOLE FEAST
     await sleep(700);
     await shot(page, '04d_slate_whole');
     assert.deepEqual(await feast(), ['whole', 7]);
@@ -1356,6 +1360,90 @@ async function emptyBattery(page, name) {
     log(`the battery was empty: ${await page.evaluate(() => window.app.tab.players.length)} players carry on in ${screen}`);
 }
 
+// --- 12. the children's day ------------------------------------------------
+/** Keeps what is said on the screen, all of it: read(page) brings it. */
+const listen = (page) => page.evaluate(async () => {
+    const { occasion } = await import('/js/render/occasion.js');
+    window.said = new Set();
+    let say = occasion.say;
+    Object.defineProperty(occasion, 'say', { configurable: true, get: () => (text) => { const line = say ? say(text) : text; if (occasion.kids) window.said.add(line); return line; }, set: (value) => { say = value; } });
+});
+const read = (page) => page.evaluate(() => [...window.said]);
+
+/** Two children and a phone: chosen with a thumb, four events, no bottle, and not one word that is not for them. */
+async function childrensDay(browser, base) {
+    console.log('The children\'s day, two of them');
+    const page = await openPage(browser, base, { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+    await listen(page);
+    const isTheirs = () => page.evaluate(async () => (await import('/js/shared/kids/day.js')).isKidsDay());
+    await page.evaluate(() => window.app.stateMachine.transitionTo('LOBBY'));
+    for (let i = 0; i < 2; i++) {
+        for (const mode of ['FIGURE', 'SPONSOR']) {
+            await page.waitForFunction((m) => window.app.lobby.mode === m, mode);
+            await sleep(300);
+            await tapStart(page);
+        }
+        await page.waitForFunction(() => window.app.lobby.mode === 'NEXT');
+        await sleep(300);
+        if (!i) await tapStart(page);
+    }
+    assert.equal(await isTheirs(), false, 'nobody has said so yet');
+    await tapCanvas(page, 260, 136); // START!
+    await inState(page, 'PROGRAMME');
+    await sleep(900);
+    await tapCanvas(page, 272, 70); // KIDS' DAY
+    await sleep(700);
+    await shot(page, '98a_kids_slate');
+    await assertPictureFree(page, 'slate of the children');
+    assert.deepEqual(await page.evaluate(() => [window.app.programme.kind, window.app.programme.events.length]), ['kids', 4]);
+    assert.equal(await isTheirs(), true);
+    await tapStart(page);
+
+    const next = async (name) => {
+        await inState(page, 'SUMMARY');
+        await sleep(1200);
+        await shot(page, name);
+        assert.equal(await page.evaluate(() => window.app.tournament.results.length), 2);
+        await tapCanvas(page, 40, 100);
+        if (await page.evaluate(() => window.app.standingsPage === 'overall')) {
+            await sleep(1000);
+            await tapCanvas(page, 40, 100);
+        }
+        await page.waitForFunction(() => window.app.stateMachine.currentState !== 'SUMMARY');
+        assert.notEqual(await state(page), 'BREAK', 'there is nothing behind the tent today');
+    };
+    for (let turn = 0; turn < 2; turn++) await holdTurn(page, 5 + turn);
+    await next('98b_kids_lift');
+    const wins = await duelTurn(page);
+    await next('98c_kids_pull');
+    const sums = await capsTurn(page);
+    await emptyBattery(page, '98d_kids'); // in the middle of it the phone goes off
+    assert.equal(await isTheirs(), true, 'and the grown-ups are back');
+    await listen(page);
+    await next('98d_kids_caps');
+    log(`Mug Lift, Finger Pull ${wins.join(':')}, Bottle Caps ${sums.join(' ')}, and a battery`);
+    for (let turn = 0; turn < 2; turn++) log(`their Fair Run ${turn + 1}/2: ${await fairTurn(page, { shots: turn === 1, first: !turn })}`);
+    await next('98e_kids_run');
+    await inState(page, 'PODIUM');
+    await watchPrizeGiving(page, { hurry: true });
+    assert.ok(await page.evaluate(() => window.app.tournament.players.every(({ promille, drinks }) => promille === 0 && drinks === 0)), 'somebody has had a drop');
+    await tapCanvas(page, 160, 189); // SIGN-UP
+    await inState(page, 'LOBBY');
+    await sleep(500);
+    assert.equal(await isTheirs(), true, 'they will want to do it again');
+    await tapCanvas(page, 260, 136);
+    await inState(page, 'PROGRAMME');
+    assert.equal(await page.evaluate(() => window.app.programme.kind), 'kids');
+    const said = await read(page);
+    assert.ok(said.length > 300, `${said.length} lines`);
+    assert.deepEqual(said.filter((line) => NOT_FOR_CHILDREN.test(line)), [], 'not in front of the children');
+    await sleep(600);
+    await tapCanvas(page, 50, 70); // SHORT FEAST: they are in bed
+    assert.equal(await isTheirs(), false);
+    log(`the children's day: ${said.length} lines, and all of them fit for eight-year-olds`);
+    await page.context().close();
+}
+
 // --- 2. phone, portrait ----------------------------------------------------
 async function portraitNotice(browser, base) {
     console.log('Phone portrait');
@@ -1430,6 +1518,7 @@ async function desktopKeyboard(browser, base) {
     await key('Space', 700);
     await inState(page, 'PROGRAMME');
     await key('ArrowLeft');
+    await key('ArrowLeft'); // the other way round: past the KIDS' DAY
     assert.deepEqual(await page.evaluate(() => [window.app.programme.kind, window.app.programme.events.length]), ['own', 2]);
     await key('Space', 700);
     await inState(page, 'PLAYING');
@@ -2366,6 +2455,7 @@ try {
         await festivalBooklet(browser);
         await withoutNetwork(browser);
     }
+    if (wanted('kids')) await childrensDay(browser, base);
     if (wanted('training')) await training(browser, base);
 } catch (error) {
     problems.push(error.stack || String(error));

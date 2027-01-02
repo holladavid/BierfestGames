@@ -18,6 +18,7 @@ import { backdropOf } from './backdrops/index.js';
 import { KEYS, OK_KEY, centreOf, cleanName, keyAt, stepKey, stepRow } from './nameKeyboard.js';
 import { PHOTO_SIZE, bustOf, inBrown, inColour } from './photos.js';
 import { drawChoices, drawMats, drawOffice, drawRoster, slotAt } from './signUpDesk.js';
+import { nameOf, poursOf } from '../shared/kids/day.js';
 
 // The figure picker: a row of men and a row of women, indexes as in LOOKS.
 const FIGURES_PER_ROW = MEN.length;
@@ -340,7 +341,7 @@ export default class LobbyManager {
         };
         this.players.push(added);
 
-        this.lastAddedSummary = `${added.name} FOR ${sponsor.name.toUpperCase()}`;
+        this.lastAddedSummary = `${added.name} FOR ${nameOf(sponsor)}`;
         this.stampedAt = this.timer;
         this.comment(this.players.length < this.maxPlayers ? REMARKS[added.look] : FULL_BENCH);
         this.selectedSponsorIndex = (this.selectedSponsorIndex + 1) % this.sponsors.length;
@@ -931,10 +932,10 @@ export default class LobbyManager {
 
         ctx.fillStyle = accent;
         ctx.font = 'bold 10px monospace';
-        drawText(ctx, sponsor.name.toUpperCase(), SPONSOR_TEXT, 122);
+        drawText(ctx, nameOf(sponsor), SPONSOR_TEXT, 122);
         ctx.fillStyle = '#FFFFFF';
         ctx.font = '8px monospace';
-        drawText(ctx, `POURS: ${sponsor.drink_type.toUpperCase()}`, SPONSOR_TEXT, 135, 160);
+        drawText(ctx, `POURS: ${poursOf(sponsor)}`, SPONSOR_TEXT, 135, 160);
         this.renderAnthem(ctx, sponsor, accent);
 
         ctx.fillStyle = rgb([7, 6, 4]);

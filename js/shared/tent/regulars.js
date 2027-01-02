@@ -6,6 +6,7 @@
  */
 import { rgb } from '../../render/palette.js';
 import { drawText } from '../../render/PixelFont.js';
+import { pouredSet } from '../../render/occasion.js';
 import { bubble, coloursOf, stamp } from './pixelMaps.js';
 import { edgeAt, floorAt } from './frontTable.js';
 import { ARM_RAISED, HEADS, MUG } from './schunkelSprites.js';
@@ -34,7 +35,7 @@ export function drawSleeper(ctx, guest, look, toast, time) {
             const { arm, armX, armY, mugX, mugY } = ARM_RAISED.big;
             const bob = toast.age % 1 < 0.25 ? 1 : 0;
             stamp(ctx, arm, guest.x + armX + 2, y + armY + bob, colours);
-            stamp(ctx, MUG.big, guest.x + mugX + 2, y + mugY + bob, colours);
+            stamp(ctx, MUG.big, guest.x + mugX + 2, y + mugY + bob, pouredSet(colours, 'yY'));
         }
         stamp(ctx, SLEEPER, guest.x - 2, y, colours);
         for (const n of [0, 1]) { // Zzz

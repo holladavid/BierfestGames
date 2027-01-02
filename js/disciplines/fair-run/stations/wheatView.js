@@ -101,8 +101,8 @@ function drawGlass(ctx, x, y, { angle, left, foam, size }) {
 // --- Inside ---------------------------------------------------------------------------------------------------------
 
 /** What one really wants to see, from much closer: a window beside whoever drinks. */
-const LENS = { x: PANEL.x + 68, y: PANEL.y + 17, w: 106, h: 90 };
-const MOUTH = { x: LENS.x + 40, y: LENS.y + 47 };
+export const LENS = { x: PANEL.x + 68, y: PANEL.y + 17, w: 106, h: 90 };
+export const MOUTH = { x: LENS.x + 40, y: LENS.y + 47 };
 
 const stand = inside((ctx) => {
     boards(ctx, [[4, 2, 0], [6, 4, 1]]);
@@ -127,7 +127,8 @@ function reachAt(dy) {
     return Math.round(x0 + ((x1 - x0) * (1 - Math.cos((Math.PI * (dy - y0)) / (y1 - y0)))) / 2);
 }
 
-function drawFace(ctx, look, rules, time) {
+/** `rules`: whether it `flows`, how much is `left`, and how long somebody is `stunned`; `froth`: what the moustache is made of. */
+export function drawFace(ctx, look, rules, time, froth = ['#FFFFFF', [5, 6, 7]]) {
     const { x: lipX, y } = MOUTH;
     const { base, shade, cheek: red } = look.skin;
     const [hair, dark] = look.hair;
@@ -180,7 +181,7 @@ function drawFace(ctx, look, rules, time) {
     }
     box(ctx, hair, ex - 1, ey - 8 - (sneezes || drinks ? 2 : 0), 14, 3);
     box(ctx, dark, ex - 1, ey - 6 - (sneezes || drinks ? 2 : 0), 14, 1);
-    if (rules.left < 0.96 || sneezes) for (const [dx, r] of [[-11, 2], [-7, 2], [-3, 2]]) ball(ctx, '#FFFFFF', x + dx, y - 5, r, [5, 6, 7]); // whoever drinks wheat beer has a moustache
+    if (rules.left < 0.96 || sneezes) for (const [dx, r] of [[-11, 2], [-7, 2], [-3, 2]]) ball(ctx, froth[0], x + dx, y - 5, r, froth[1]); // whoever drinks wheat beer has a moustache
 }
 
 /** ACHOO: foam, all over the place. */

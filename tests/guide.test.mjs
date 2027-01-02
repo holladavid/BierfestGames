@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, siteFiles } from '../tools/collect_site.mjs';
+import { KIDS_EVENTS } from '../js/disciplines/kids.js';
 import { DISCIPLINES } from '../js/disciplines/registry.js';
 import ChugSiphonRun from '../js/disciplines/chug-siphon/ChugSiphonRun.js';
 import { LEAVES_AT } from '../js/disciplines/chug-siphon/karl.js';
@@ -63,7 +64,7 @@ const FACTS = {
     'cans.cans': CANS,
     'run.counts': { 2: 'double' }[run.counts], 'run.many': MANY, 'run.balls': BALLS,
     'clara.weight': `${weightOf('clara')} %`, 'dieter.weight': `${weightOf('dieter')} %`, 'svetlana.weight': `${weightOf('svetlana')} %`,
-    'tug.most': MOST
+    'tug.most': MOST, 'kids.events': KIDS_EVENTS.length
 };
 const POINTS = {
     chug: ChugSiphonRun.scoreForTime, lift: MassLiftRun.scoreForTime, toast: toastScore, caps: capsScore,

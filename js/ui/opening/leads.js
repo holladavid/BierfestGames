@@ -23,7 +23,7 @@ export const MAID_LOOK = {
     side: { colours: [[7, 7, 3], [7, 3, 4], [6, 6, 7], [3, 0, 1], [7, 3, 3]] }  // X1: shine on the hair, X2: a kiss, X3: petticoat, X4: folds
 };
 
-const ROSY = S.X4 + 1;  // the fifth colour of both: cheeks that are only beginning to
+const ROSY = S.X5;      // of both: cheeks that are only beginning to
 
 // --- What both of them have ---------------------------------------------------------------------------
 
@@ -58,9 +58,9 @@ function drawFace(b, hx, hy, { eyes = 'open', mouth = null, blush = 0, foam = fa
 /** A Mass on its way down: (x, y) is where the lips are, the bottom of it points up and away. */
 function drinks(b, x, y, left) {
     fillRect(b, x, y - 5, 9, 7, S.GREY);
-    fillRect(b, x + 1, y - 4, 7, 5, S.X4 && left > 0 ? S.BEER : S.WHITE);
+    fillRect(b, x + 1, y - 4, 7, 5, left > 0 ? S.DRINK : S.WHITE);
     fillRect(b, x + 1, y - 4, 7, Math.max(0, 5 - left), S.WHITE);
-    fillRect(b, x + 7, y - 4, 1, 5, S.AMBER);
+    fillRect(b, x + 7, y - 4, 1, 5, S.DRINK_DEEP);
     fillRect(b, x, y - 5, 2, 7, S.WHITE);
     fillRect(b, x + 3, y - 7, 4, 1, S.GREY); // the handle
     px(b, x + 3, y - 6, S.GREY);

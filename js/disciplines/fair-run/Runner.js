@@ -29,7 +29,7 @@ const SQUEEZED = 0.9;           // of the speed
 export const WORTH = 0.3;              // below that nobody turns off
 const REELS = { least: 0.5, most: 2.4, speed: 36 };     // s and px/s after the ride: the world still goes round
 /** Of the pulse, for a gingerbread heart: a good belch gives room, and those who have rung the bell are carried for a while. */
-const HEARTENS = { wheat: 0.4, lukas: 0.3 };
+const HEARTENS = { wheat: 0.4, candy: 0.4, lukas: 0.3 };
 export const SAFE = 0.9;               // s after a mishap in which nothing else happens
 
 /** What a mishap costs: s, and the speed during that. */
@@ -365,7 +365,7 @@ export default class Runner {
         this.z = 0;
         this.rise = 0;
         this.mishap = null;
-        this.station = { id, rules: new Rules({ random: this.random, technique: this.body.technique, strength: this.body.strength, power: SAUSAGES[this.snack]?.power ?? 0, weight: (SAUSAGES[this.snack]?.weight ?? 0) + (this.perk === 'turbo' ? TRICKS.turbo.heavier : 0), balance: this.balance, presses: this.presses, perk: this.once({ wheat: 'regular', sausages: 'turbo', lukas: 'liver', carousel: 'sleeper' }[id], news) }) };
+        this.station = { id, rules: new Rules({ random: this.random, technique: this.body.technique, strength: this.body.strength, power: SAUSAGES[this.snack]?.power ?? 0, weight: (SAUSAGES[this.snack]?.weight ?? 0) + (this.perk === 'turbo' ? TRICKS.turbo.heavier : 0), balance: this.balance, presses: this.presses, perk: this.once({ wheat: 'regular', candy: 'regular', sausages: 'turbo', lukas: 'liver', carousel: 'sleeper' }[id], news) }) };
         this.enter(DOES.STOPS);
     }
 
@@ -387,10 +387,10 @@ export default class Runner {
         }
         this.safe = SAFE;
         this.age = 0;
-        if (id === 'wheat') {
+        if (id === 'wheat' || id === 'candy') {
             const { x, w } = this.course.station(id);
             this.x = x + w - 24; // at the other end of the counter
-            this.kidneys += BLADDER.wheat;
+            this.kidneys += BLADDER.wheat; // sugar makes thirsty: with the floss comes a pop
         } else if (id === 'carousel') {
             this.spat = rules.spat;
             this.reels = rules.golden ? 0 : REELS.least + REELS.most * rules.queasy;

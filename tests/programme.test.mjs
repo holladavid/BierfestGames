@@ -5,11 +5,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import Programme, { KINDS, STORAGE_KEY, minutesFor } from '../js/core/Programme.js';
+import { KIDS_EVENTS } from '../js/disciplines/kids.js';
 import { DISCIPLINES } from '../js/disciplines/registry.js';
 import DisciplineRunner from '../js/disciplines/DisciplineRunner.js';
 import Tournament from '../js/core/Tournament.js';
-import ProgrammeScreen, { NAMES, SAYS } from '../js/ui/ProgrammeScreen.js';
+import ProgrammeScreen, { NAMES, SAYS, SIGNS } from '../js/ui/ProgrammeScreen.js';
 import { textWidth } from '../js/render/PixelFont.js';
+import { isKidsDay } from '../js/shared/kids/day.js';
 import tapSprint from './fixtures/tap-sprint.js';
 
 const FINALE = DISCIPLINES.at(-1);
@@ -23,7 +25,7 @@ function drawer(content = {}) {
     const data = { ...content };
     return { data, getItem: (key) => data[key] ?? null, setItem: (key, value) => { data[key] = value; } };
 }
-const fresh = ({ storage = drawer(), seed = 7, disciplines = DISCIPLINES } = {}) => new Programme(disciplines, storage, seeded(seed));
+const fresh = ({ storage = drawer(), seed = 7, disciplines = DISCIPLINES } = {}) => new Programme(disciplines, storage, seeded(seed), KIDS_EVENTS);
 
 // --- What is played ---------------------------------------------------------------------------------
 
@@ -213,10 +215,10 @@ test('whoever is quicker than the fly finds both mats down', () => {
     assert.ok(programme.events.every((discipline) => screen.lies(discipline)));
 });
 
-test('left and right go round the three signs, down leads to the mats', () => {
+test('left and right go round the four signs, down leads to the mats', () => {
     const { screen, programme, press, wait } = hung();
     wait(0.5);
-    for (const kind of [...KINDS.slice(1), KINDS[0], KINDS[1], KINDS[2]]) {
+    for (const kind of [...KINDS.slice(1), ...KINDS.slice(0, 3)]) {
         press('BUTTON_B');
         assert.equal(programme.kind, kind);
     }
@@ -232,6 +234,32 @@ test('left and right go round the three signs, down leads to the mats', () => {
     press('START');
     assert.equal(screen.choice, 'go');
     assert.deepEqual(screen.events, programme.events);
+});
+
+test('on the children\'s day there are four mats, and none of them leads back to the grown-ups', () => {
+    const { screen, programme, press, wait } = hung();
+    wait(0.5);
+    screen.handleCanvasTap(SIGNS[3].x + 20, SIGNS[3].y + 8);
+    assert.equal(programme.kind, 'kids');
+    assert.equal(isKidsDay(), true, 'everybody minds their language at once');
+    assert.ok(SAYS.kids.includes(screen.said));
+    const { x, y, w, h } = screen.matAt(1);
+    screen.handleCanvasTap(x + w / 2, y + h / 2);
+    assert.equal(programme.kind, 'kids');
+    assert.deepEqual(programme.events, KIDS_EVENTS.filter((_, i) => i !== 1));
+    press('ROW_DOWN');
+    press('BUTTON_A');
+    press('START'); // and the first one goes as well
+    assert.deepEqual(programme.events, KIDS_EVENTS.slice(2));
+    press('ROW_UP');
+    press('START');
+    assert.equal(screen.choice, 'go');
+    const other = hung();
+    assert.equal(isKidsDay(), false, 'another browser, another day');
+    other.wait(0.5);
+    other.screen.choose('kids');
+    other.screen.choose('whole');
+    assert.equal(isKidsDay(), false);
 });
 
 test('with the arrows she can be asked again', () => {
@@ -294,7 +322,8 @@ test('no sound has a wrong number in it', () => {
 
 test('everything that is said and written fits', () => {
     for (const line of Object.values(SAYS).flat()) assert.ok(textWidth(line, '6px monospace') + 5 <= 312 - 177, `${line}: ${textWidth(line, '6px monospace')}`);
-    for (const name of Object.values(NAMES)) assert.ok(textWidth(name, 'bold 8px monospace') <= 80, name);
+    KINDS.forEach((kind, i) => assert.ok(textWidth(NAMES[kind], 'bold 8px monospace') <= SIGNS[i].w - 4, NAMES[kind])); // or it is set smaller
+    SIGNS.slice(1).forEach(({ x }, i) => assert.ok(x - SIGNS[i].x - SIGNS[i].w >= 4, 'room for a thumb to miss'));
     for (const { name } of DISCIPLINES) for (const word of name.replace(/^THE /, '').split(' ')) assert.ok(textWidth(word, '6px monospace') <= 32, word);
     for (const { name } of DISCIPLINES) assert.ok(name.replace(/^THE /, '').split(' ').length <= 2, name);
     for (const mobile of [true, false]) {
